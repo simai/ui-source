@@ -36,7 +36,7 @@ export function renderSwitchTemplate(context) {
           type="checkbox"
           role="switch"
           name=${name || ''}
-          .value=${value || ''}
+          value=${value || nothing}
           .checked=${checked}
           ?disabled=${disabled}
           aria-label=${!labelContent && ariaLabel ? ariaLabel : nothing}

@@ -36,7 +36,7 @@ export function renderToggleTemplate(context) {
           type="checkbox"
           role="switch"
           name=${context.name || ''}
-          .value=${context.value || ''}
+          value=${context.value || nothing}
           .checked=${context.checked}
           ?disabled=${context.disabled}
         />

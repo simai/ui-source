@@ -58,7 +58,7 @@ export function renderCheckboxTemplate(context) {
         <input
                 type="checkbox"
                 name=${name || ''}
-                .value=${value || ''}
+                value=${value || nothing}
                 .checked=${checked}
                 ?disabled=${disabled}
                 .indeterminate=${indeterminate}

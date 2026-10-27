@@ -39,7 +39,7 @@ export function renderRadioTemplate(context) {
         <input
           type="radio"
           name=${name || ''}
-          .value=${value || ''}
+          value=${value || nothing}
           .checked=${checked}
           ?disabled=${disabled}
         />
