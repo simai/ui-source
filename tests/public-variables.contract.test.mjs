@@ -27,6 +27,7 @@ const FOLDERS = {
   'range-slider': 'range-slider',
   'file-upload': 'file-upload',
   datepicker: 'datepicker',
+  close: 'close',
 };
 
 const scss = async (folder) => {
