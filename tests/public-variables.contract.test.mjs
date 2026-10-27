@@ -27,18 +27,18 @@ const FOLDERS = {
   'range-slider': 'range-slider',
   'file-upload': 'file-upload',
   datepicker: 'datepicker',
-  'profile-picker': 'smart/profile-picker',
-  resizer: 'smart/resizer',
-  gallery: 'smart/gallery/js/templates',
-  slider: 'slider',
-  'file-preview': 'file-preview',
-  // A Smart component whose sheet sits in its own folder.
-  'empty-state': 'smart/empty-state',
-  skeleton: 'skeleton',
-  spinner: 'spinner',
-  'progress-scale': 'progress-scale',
-  // Display group B of standard 1.3.8 (2026-10-27): the class sheets the Smart elements draw with.
+  // Display group B, with its move to standard 1.3.8 (2026-10-27): the class
+  // sheets the Smart elements draw with, or a sheet of the element's own.
   'progress-bar': 'progress-bar',
+  'progress-scale': 'progress-scale',
+  spinner: 'spinner',
+  skeleton: 'skeleton',
+  'empty-state': 'smart/empty-state',
+  'file-preview': 'file-preview',
+  slider: 'slider',
+  gallery: 'smart/gallery/js/templates',
+  resizer: 'smart/resizer',
+  'profile-picker': 'smart/profile-picker',
 };
 
 const scss = async (folder) => {
