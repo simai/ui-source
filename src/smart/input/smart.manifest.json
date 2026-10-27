@@ -549,7 +549,7 @@
       },
       {
         "path": "src/smart/input/rule.js",
-        "sha256": "dfe837b976e8a6670661e7ae342bfde7079e8fae34afa484a2068b21d104ccf4"
+        "sha256": "b8b2a9878eaa148955cd427ecb1af6856cd09216b6f96096b2348da6766d21bb"
       },
       {
         "path": "src/smart/input/js/templates/default.js",

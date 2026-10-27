@@ -28,6 +28,7 @@ const FOLDERS = {
   'file-upload': 'file-upload',
   datepicker: 'datepicker',
   close: 'close',
+  icon: 'icons',
 };
 
 const scss = async (folder) => {
