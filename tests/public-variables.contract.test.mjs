@@ -27,6 +27,8 @@ const FOLDERS = {
   'range-slider': 'range-slider',
   'file-upload': 'file-upload',
   datepicker: 'datepicker',
+  // A Smart component whose sheet sits in its own folder.
+  'empty-state': 'smart/empty-state',
   skeleton: 'skeleton',
   spinner: 'spinner',
   'progress-scale': 'progress-scale',
