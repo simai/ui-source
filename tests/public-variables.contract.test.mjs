@@ -18,6 +18,8 @@ const FOLDERS = {
   'image-field': 'smart/image-field',
   // sf-quantity draws the class component's markup, so the class sheet reads them.
   quantity: 'quantity',
+  // Group B of the form fields, with their move to standard 1.3.8 (2026-10-27).
+  'country-code': 'country-code',
 };
 
 const scss = async (folder) => {
