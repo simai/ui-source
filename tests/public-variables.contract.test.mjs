@@ -29,6 +29,7 @@ const FOLDERS = {
   datepicker: 'datepicker',
   close: 'close',
   icon: 'icons',
+  'reference-link': 'reference-link',
 };
 
 const scss = async (folder) => {
