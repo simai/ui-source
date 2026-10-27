@@ -27,6 +27,7 @@ const FOLDERS = {
   'range-slider': 'range-slider',
   'file-upload': 'file-upload',
   datepicker: 'datepicker',
+  resizer: 'smart/resizer',
   gallery: 'smart/gallery/js/templates',
   slider: 'slider',
   'file-preview': 'file-preview',
