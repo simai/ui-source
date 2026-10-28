@@ -21,6 +21,21 @@ import * as smartBase from "./smart-base";
 import * as pageLanguage from "./page-language";
 import * as position from "./position.js";
 import * as controlSpacing from "./control-spacing";
+// The element layer every Smart element is built from (stand 25, 2026-10-28):
+// each Smart bundle carried its own element-manifest, aliases, alias table,
+// host port, deprecations and page actions -- 26 KB minified, 61% of an
+// average bundle, the same code 59 times. Their state already lives on SF
+// (aliases, deprecations, page actions, the layer stack); here they become
+// one module instance as well.
+import * as elementManifest from "./element-manifest.js";
+import * as aliases from "./aliases.js";
+import * as aliasTable from "./alias-table.js";
+import * as hostPort from "./host-port.js";
+import * as deprecations from "./deprecations.js";
+import * as pageActions from "./page-actions.js";
+import * as layerStack from "./layer-stack.js";
+import * as openSurfaceMark from "./open-surface-mark.js";
+import * as instancePath from "./instance-path.js";
 
 // webpack reads a default import off an external as `.default` only when the
 // value says it is an ES module.
@@ -38,4 +53,13 @@ export const RUNTIME_MODULES = Object.freeze({
   "page-language": asModule(pageLanguage),
   "position": asModule(position),
   "control-spacing": asModule(controlSpacing),
+  "element-manifest": asModule(elementManifest),
+  "aliases": asModule(aliases),
+  "alias-table": asModule(aliasTable),
+  "host-port": asModule(hostPort),
+  "deprecations": asModule(deprecations),
+  "page-actions": asModule(pageActions),
+  "layer-stack": asModule(layerStack),
+  "open-surface-mark": asModule(openSurfaceMark),
+  "instance-path": asModule(instancePath),
 });
