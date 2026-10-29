@@ -3191,6 +3191,219 @@
           "to": "sf-chat-window-settled"
         }
       ]
+    },
+    {
+      "id": "event-pro-vocabulary-names",
+      "recorded_on": "2026-10-29",
+      "stage": "compat",
+      "kind": "event",
+      "summary": "The SIMAI Pro admin and thread components (simai/ui-pro sf-admin-menu, sf-table, sf-data-view, sf-property-view, sf-change-confirm, sf-thread-list, sf-message-log) carry the vocabulary's verbs under their own DOM names. Thirty-nine names of their earlier form follow with their detail until they are swept.",
+      "deprecated_on": "2026-10-27",
+      "remove_after": "2026-12-01",
+      "rewrite": "rename-event",
+      "examples": {
+        "before": "table.addEventListener('sf-table-query-intent', …)",
+        "after": "table.addEventListener('sf-table-query', …)"
+      },
+      "manual": "Three of the rows need a reader rather than a rename. A row whose mode is split sends one old name for several new ones and the element's adapter (sfAliasAdapters) makes the old detail: sf-admin-menu-intent for eleven verbs by detail.intent, sf-table-action-intent {action_id, record_ids} for apply, sf-port-output {port: selection, value} for select. A row whose mode is detail-adds keeps the old detail inside the new one and is sent on a condition: sf-change-confirm-accept and -decline are the one answer {id, accepted}, sf-admin-menu-search is query {kind: menu}, sf-table-column-settings-change is save {kind: columns}. Four camelCase names outside §8 (simai/ui-pro#1) are heard by ui-admin and follow the same dates: onColumnSettingsChange, onSearchEnd, onTemplateSave, onFilterUpdate. sf-host-port-request has no new name: the page or an assembly hands the port with connect-port {port}, and the request is still sent until the date.",
+      "source": "simai/ui-pro components/src/smart/<folder>/aliases.json, kind event",
+      "items": [
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-intent",
+          "to": "sf-admin-menu-refresh"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-intent",
+          "to": "sf-admin-menu-open"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-intent",
+          "to": "sf-admin-menu-toggle"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-intent",
+          "to": "sf-admin-menu-save"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-intent",
+          "to": "sf-admin-menu-query"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-intent",
+          "to": "sf-admin-menu-create"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-intent",
+          "to": "sf-admin-menu-rename"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-intent",
+          "to": "sf-admin-menu-delete"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-intent",
+          "to": "sf-admin-menu-read"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-intent",
+          "to": "sf-admin-menu-reset"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-intent",
+          "to": "sf-admin-menu-sign-out"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-search",
+          "to": "sf-admin-menu-query"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-admin-menu-settings-reset",
+          "to": "sf-admin-menu-reset"
+        },
+        {
+          "component": "sf-admin-menu",
+          "from": "sf-host-port-request",
+          "to": null
+        },
+        {
+          "component": "sf-change-confirm",
+          "from": "sf-change-confirm-accept",
+          "to": "sf-change-confirm-answer"
+        },
+        {
+          "component": "sf-change-confirm",
+          "from": "sf-change-confirm-decline",
+          "to": "sf-change-confirm-answer"
+        },
+        {
+          "component": "sf-change-confirm",
+          "from": "sf-change-confirm-expire",
+          "to": "sf-change-confirm-expired"
+        },
+        {
+          "component": "sf-data-view",
+          "from": "sf-table-tree-intent",
+          "to": "sf-data-view-tree"
+        },
+        {
+          "component": "sf-message-log",
+          "from": "sf-message-log-load-earlier",
+          "to": "sf-message-log-load-more"
+        },
+        {
+          "component": "sf-property-view",
+          "from": "sf-property-view-open-record",
+          "to": "sf-property-view-open"
+        },
+        {
+          "component": "sf-property-view",
+          "from": "sf-property-view-delete-record",
+          "to": "sf-property-view-delete"
+        },
+        {
+          "component": "sf-table",
+          "from": "sf-table-action-intent",
+          "to": "sf-table-apply"
+        },
+        {
+          "component": "sf-table",
+          "from": "sf-table-create-intent",
+          "to": "sf-table-create"
+        },
+        {
+          "component": "sf-table",
+          "from": "sf-port-output",
+          "to": "sf-table-select"
+        },
+        {
+          "component": "sf-table",
+          "from": "sf-table-query-intent",
+          "to": "sf-table-query"
+        },
+        {
+          "component": "sf-table",
+          "from": "sf-table-retry",
+          "to": "sf-table-refresh"
+        },
+        {
+          "component": "sf-table",
+          "from": "sf-table-tree-toggle",
+          "to": "sf-table-expand"
+        },
+        {
+          "component": "sf-table",
+          "from": "sf-table-tree-more",
+          "to": "sf-table-load-more"
+        },
+        {
+          "component": "sf-table",
+          "from": "sf-table-rows-reorder",
+          "to": "sf-table-move"
+        },
+        {
+          "component": "sf-table",
+          "from": "sf-table-column-settings-change",
+          "to": "sf-table-save"
+        },
+        {
+          "component": "sf-table",
+          "from": "sf-table:column-settings-change",
+          "to": "sf-table-save"
+        },
+        {
+          "component": "sf-table",
+          "from": "onColumnSettingsChange",
+          "to": "sf-table-save"
+        },
+        {
+          "component": "sf-table",
+          "from": "onSearchEnd",
+          "to": "sf-table-search-change"
+        },
+        {
+          "component": "sf-table",
+          "from": "onTemplateSave",
+          "to": "sf-table-template-save"
+        },
+        {
+          "component": "sf-table",
+          "from": "onFilterUpdate",
+          "to": "sf-table-filter-change"
+        },
+        {
+          "component": "sf-thread-list",
+          "from": "sf-thread-list-select",
+          "to": "sf-thread-list-open"
+        },
+        {
+          "component": "sf-thread-list",
+          "from": "sf-thread-list-unarchive",
+          "to": "sf-thread-list-restore"
+        },
+        {
+          "component": "sf-thread-list",
+          "from": "sf-thread-list-action",
+          "to": "sf-thread-list-apply"
+        },
+        {
+          "component": "sf-thread-list",
+          "from": "sf-thread-list-view",
+          "to": "sf-thread-list-toggle"
+        }
+      ]
     }
   ]
 }
