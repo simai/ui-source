@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.profile-picker",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "title": "Profile picker",
   "summary": "One way to choose, make, rename, remove and reset a profile: a field-like button naming the profile in use, and a panel where every act happens inline. The profiles and the rights are the host's; the component says what was asked.",
   "kind": "smart",
@@ -85,7 +85,30 @@
     },
     "additionalProperties": false
   },
-  "item_contract": {},
+  "item_contract": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "shared": {
+        "type": "boolean"
+      },
+      "builtin": {
+        "type": "boolean"
+      },
+      "editable": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "label"
+    ],
+    "additionalProperties": false
+  },
   "contracts": {
     "profiles": {
       "type": "array",

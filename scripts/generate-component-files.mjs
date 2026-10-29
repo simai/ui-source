@@ -478,6 +478,53 @@ export function eventsOf(component) {
   return out;
 }
 
+// item_contract (§4.2): the shape of one item of the collection a component
+// renders. The collection is a list setting with an `of` -- `items` when there
+// is one, otherwise the only list that declares an item -- and `of` already
+// says every field and its type, so the schema is derived rather than carried:
+// x-registry.item_contract held `{}` for eleven components that declare their
+// item in full, and a page or a tool reading the manifest learnt nothing about
+// what goes in the list.
+//
+// Two rules are the item's own, measured against the two schemas that were
+// written by hand (sf-menu, sf-accordion, which this derivation reproduces
+// field for field):
+//
+//   - a field of type `id` is a string, and is not required: it names the item
+//     for open(id) and the events, and a component that has none places the
+//     item by its position (item-1, section-2);
+//   - a nested list holds items of the same kind, so it is an array of objects.
+//
+// Everything else is the ordinary field schema, and a field is required unless
+// it says "optional": true. An authored item_contract still wins: the six that
+// carry one say more than `of` can (prose kinds, a value format, a field's
+// description), and each can be dropped once what it says has a home.
+const itemField = (spec) => {
+  const t = typeof spec === 'string' ? {type: spec} : (spec ?? {});
+  if (t.type === 'id') return {type: 'string'};
+  const out = fieldSchema(t);
+  if (t.type === 'list') out.items ??= {type: 'object'};
+  return out;
+};
+
+export function itemContractOf(component) {
+  const carried = component['x-registry']?.item_contract;
+  if (carried && Object.keys(carried).length) return carried;
+  const settings = component.settings ?? {};
+  const isCollection = (spec) => spec?.type === 'list' && spec.of && typeof spec.of === 'object';
+  const name = isCollection(settings.items) ? 'items' : Object.keys(settings).find((key) => isCollection(settings[key]));
+  if (!name) return {};
+  const of = settings[name].of;
+  const properties = {};
+  for (const [field, spec] of Object.entries(of)) properties[camel(field)] = itemField(spec);
+  const required = Object.entries(of)
+    .filter(([, spec]) => !(spec && typeof spec === 'object' && spec.optional) && (typeof spec === 'string' ? spec : spec?.type) !== 'id')
+    .map(([field]) => camel(field));
+  // Key order is the one the two hand-written schemas use, so dropping an
+  // authored block moves no bytes.
+  return {type: 'object', properties, ...(required.length ? {required} : {}), additionalProperties: false};
+}
+
 export function methodsOf(component) {
   const out = {};
   for (const [name, spec] of Object.entries(component.actions ?? {})) {
@@ -550,7 +597,7 @@ export function genManifest(component, lang, stamp = {}) {
     exported_parts: reg['exported-parts'] ?? [],
     composition,
     inputs: {type: 'object', ...(reg['inputs-required'] ? {required: reg['inputs-required']} : {}), properties: inputsOf(component, lang), additionalProperties: false},
-    item_contract: reg.item_contract ?? {},
+    item_contract: itemContractOf(component),
     contracts: reg.contracts ?? {},
     methods: methodsOf(component),
     events: eventsOf(component),

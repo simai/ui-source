@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.tree-item",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "title": "Tree item",
   "summary": "A node of a tree: a folder that opens a group of nodes, or a file or link. Inside sf-tree it is read once as data and the tree draws its row; alone it draws itself.",
   "kind": "smart",
@@ -164,7 +164,81 @@
     },
     "additionalProperties": false
   },
-  "item_contract": {},
+  "item_contract": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "href": {
+        "type": "string"
+      },
+      "target": {
+        "type": "string"
+      },
+      "rel": {
+        "type": "string"
+      },
+      "kind": {
+        "enum": [
+          "folder",
+          "file"
+        ]
+      },
+      "value": {
+        "type": "string"
+      },
+      "open": {
+        "type": "boolean"
+      },
+      "selected": {
+        "type": "boolean"
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "disabled": {
+        "type": "boolean"
+      },
+      "icon": {
+        "type": "boolean"
+      },
+      "openIcon": {
+        "type": "string"
+      },
+      "closedIcon": {
+        "type": "string"
+      },
+      "chevronOpenIcon": {
+        "type": "string"
+      },
+      "chevronClosedIcon": {
+        "type": "string"
+      },
+      "openLabel": {
+        "type": "string"
+      },
+      "closeLabel": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "string"
+      },
+      "children": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    },
+    "required": [
+      "label"
+    ],
+    "additionalProperties": false
+  },
   "contracts": {},
   "methods": {
     "expand": {

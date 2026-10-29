@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import test from 'node:test';
 import {ALIAS_KINDS, readAliasTable, signatureOf as runtimeSignatureOf} from '../src/core/js/alias-table.js';
-import {GENERATED, domEvent, eventsOf, genAliases, genManifest, methodsOf, run, signatureOf, stampProvenance} from '../scripts/generate-component-files.mjs';
+import {GENERATED, domEvent, eventsOf, genAliases, genManifest, itemContractOf, methodsOf, run, signatureOf, stampProvenance} from '../scripts/generate-component-files.mjs';
 
 // Standard simai.smart-component 1.4, phase 1: scripts/generate-component-files.mjs
 // makes seven files of a Smart component from the five a person writes. Until
@@ -84,6 +84,42 @@ test('an object setting is a property input, as a list is (context-menu search, 
   const manifest = (name) => JSON.parse(results.find((result) => result.component === name).generated['smart.manifest.json']);
   assert.equal(manifest('context-menu').inputs.properties.search.type, 'object');
   assert.deepEqual({type: manifest('image-field').inputs.properties.value.type, default: manifest('image-field').inputs.properties.value.default}, {type: 'object', default: null});
+});
+
+test('item_contract is the schema of one item, derived from the collection\'s `of` (§4.2)', () => {
+  const manifest = (name) => JSON.parse(results.find((result) => result.component === name).generated['smart.manifest.json']);
+  // Every component that renders a collection says what one item is. Eleven of
+  // them carried `{}`, so nothing read the `of` they already declared.
+  for (const name of ['avatars', 'breadcrumbs', 'composition-overlay', 'dropdown', 'empty-state', 'file-upload', 'profile-picker', 'steps', 'tabs', 'tree', 'tree-item']) {
+    const contract = manifest(name).item_contract;
+    assert.equal(contract.type, 'object', `${name} says what one item is`);
+    assert.ok(Object.keys(contract.properties ?? {}).length > 0, `${name} names the item's fields`);
+    assert.equal(contract.additionalProperties, false);
+  }
+  // A field is required unless it says optional, and an id never is: the
+  // component places an item without one (sf-tree, sf-menu).
+  assert.deepEqual(manifest('tree').item_contract.required, ['label']);
+  assert.equal('id' in manifest('tree').item_contract.properties, true);
+  assert.equal(manifest('avatars').item_contract.required, undefined, 'an image or its text: neither alone is required');
+  // A hyphenated field is the camel name the item data carries
+  // (breadcrumbs index.js:76 item.ariaLabel, tree-item index.js:164 openIcon).
+  assert.ok('ariaLabel' in manifest('breadcrumbs').item_contract.properties);
+  assert.ok('openIcon' in manifest('tree-item').item_contract.properties);
+  // A nested list holds items of the same kind.
+  assert.deepEqual(manifest('tree').item_contract.properties.children, {type: 'array', items: {type: 'object'}});
+  // An authored contract wins: the six that carry one say more than `of` can,
+  // and for the two written as a schema the derivation reproduces it exactly,
+  // descriptions aside -- so dropping one later moves no bytes.
+  for (const name of ['menu', 'accordion']) {
+    const component = JSON.parse(readFileSync(resolve(root, `src/smart/${name}/component.json`), 'utf8'));
+    const authored = component['x-registry'].item_contract;
+    assert.deepEqual(manifest(name).item_contract, authored, `${name} keeps its authored contract`);
+    delete component['x-registry'].item_contract;
+    const bare = (schema) => JSON.stringify(schema, (key, value) => (key === 'description' ? undefined : value));
+    assert.equal(bare(itemContractOf(component)), bare(authored), `${name}: the derivation says the same`);
+  }
+  // A component with no collection says nothing rather than inventing one.
+  assert.deepEqual(manifest('toggle').item_contract, {});
 });
 
 test('a native event name with a detail (x-detail) describes that detail (dropdown, quantity change)', () => {

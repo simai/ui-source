@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.dropdown",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "title": "Dropdown",
   "summary": "Accessible single or multiple selection control with searchable options and optional portal projection.",
   "kind": "smart",
@@ -167,7 +167,30 @@
     },
     "additionalProperties": false
   },
-  "item_contract": {},
+  "item_contract": {
+    "type": "object",
+    "properties": {
+      "value": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      },
+      "icon": {
+        "type": "string"
+      },
+      "disabled": {
+        "type": "boolean"
+      },
+      "group": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "additionalProperties": false
+  },
   "contracts": {
     "change_detail": {
       "type": "object",

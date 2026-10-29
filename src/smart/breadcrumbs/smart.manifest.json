@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.breadcrumbs",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "title": "Breadcrumbs",
   "summary": "Shows the current page's place in a hierarchy as a trail of native links built from items, the items attribute or sf-breadcrumbs-item children. A long trail collapses its middle into an ellipsis button (max-items, default 4) that expands in place.",
   "kind": "smart",
@@ -101,7 +101,57 @@
     },
     "additionalProperties": false
   },
-  "item_contract": {},
+  "item_contract": {
+    "type": "object",
+    "properties": {
+      "label": {
+        "type": "string"
+      },
+      "href": {
+        "type": "string"
+      },
+      "icon": {
+        "type": "string"
+      },
+      "current": {
+        "type": "boolean"
+      },
+      "disabled": {
+        "type": "boolean"
+      },
+      "ellipsis": {
+        "type": "boolean"
+      },
+      "target": {
+        "type": "string"
+      },
+      "rel": {
+        "type": "string"
+      },
+      "value": {
+        "type": "string"
+      },
+      "ariaLabel": {
+        "type": "string"
+      },
+      "itemClass": {
+        "type": "string"
+      },
+      "containerClass": {
+        "type": "string"
+      },
+      "hiddenItems": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    },
+    "required": [
+      "label"
+    ],
+    "additionalProperties": false
+  },
   "contracts": {},
   "methods": {
     "getCapturedItems": {

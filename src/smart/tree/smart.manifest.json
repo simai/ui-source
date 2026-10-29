@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.tree",
-  "version": "2.0.6",
+  "version": "2.0.7",
   "title": "Tree",
   "summary": "A tree of entries: folders that open, files and links; one Tab stop walked with the arrows, optional selection, drops of records and files on an entry. Thousands of entries: keyed rows, a window over more than 300.",
   "kind": "smart",
@@ -93,7 +93,81 @@
     },
     "additionalProperties": false
   },
-  "item_contract": {},
+  "item_contract": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "href": {
+        "type": "string"
+      },
+      "target": {
+        "type": "string"
+      },
+      "rel": {
+        "type": "string"
+      },
+      "kind": {
+        "enum": [
+          "folder",
+          "file"
+        ]
+      },
+      "value": {
+        "type": "string"
+      },
+      "open": {
+        "type": "boolean"
+      },
+      "selected": {
+        "type": "boolean"
+      },
+      "active": {
+        "type": "boolean"
+      },
+      "disabled": {
+        "type": "boolean"
+      },
+      "icon": {
+        "type": "boolean"
+      },
+      "openIcon": {
+        "type": "string"
+      },
+      "closedIcon": {
+        "type": "string"
+      },
+      "chevronOpenIcon": {
+        "type": "string"
+      },
+      "chevronClosedIcon": {
+        "type": "string"
+      },
+      "openLabel": {
+        "type": "string"
+      },
+      "closeLabel": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "string"
+      },
+      "children": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    },
+    "required": [
+      "label"
+    ],
+    "additionalProperties": false
+  },
   "contracts": {},
   "methods": {
     "expand": {

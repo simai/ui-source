@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.tabs",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "title": "Tabs",
   "summary": "A tab list that shows one local panel at a time, with text or icon tabs given as attributes, slots or data, roving keyboard focus and linked tab panels.",
   "kind": "smart",
@@ -129,7 +129,36 @@
     },
     "additionalProperties": false
   },
-  "item_contract": {},
+  "item_contract": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "icon": {
+        "type": "string"
+      },
+      "count": {
+        "type": "number"
+      },
+      "href": {
+        "type": "string"
+      },
+      "disabled": {
+        "type": "boolean"
+      },
+      "pinned": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "label"
+    ],
+    "additionalProperties": false
+  },
   "contracts": {},
   "methods": {
     "setData": {
