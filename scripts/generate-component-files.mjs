@@ -23,7 +23,10 @@
 //   x-registry      <- smart.manifest.json (what only the registry says)
 //   studio          <- studio.fixture.json / studio.scenario.json (what differs from the derivation)
 //   pages           <- probe.json
-//   stamp           <- smart.manifest.json provenance and compatibility.runtime_pair (a build computes it)
+//   stamp           <- smart.manifest.json provenance.source_revision,
+//                      provenance.generated_runtime and compatibility.runtime_pair
+//                      (a release writes them; the provenance digests are
+//                      computed here, see "The build stamp" below)
 //
 // Nothing in a component folder changes unless --write is given.
 //
@@ -46,6 +49,8 @@
 //   --json       write the full result (every difference by path) to a file
 //   --quiet      print only the summary line
 import {Buffer} from 'node:buffer';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -560,6 +565,87 @@ export function generateFiles(view, {stamp = {}, withMeta = true} = {}) {
 }
 
 // ======================================================================
+// The build stamp: the provenance digests
+//
+// A manifest names the sources it was written from with their SHA-256, and the
+// contract build refuses a manifest whose source changed since
+// (manifest_source_artifact_drift). A digest is a pure function of the file it
+// names, so the generator computes it: no package needs a refresh script of
+// its own beside --write, and a hand-edited digest cannot survive --check.
+//
+// What stays carried, and why it must stay carried:
+//
+//   provenance.source_revision   the commit that wrote those sources. It does
+//                                not exist while the generator runs -- naming
+//                                it would be a file naming the commit that
+//                                contains it -- so the release step that cuts
+//                                the pair writes it (ui-control
+//                                tools/release/), and a package still moves it
+//                                in a follow-up commit. Nothing else can.
+//   provenance.generated_runtime the built bundle in ui-smart: a revision and
+//                                a digest of a file this repository does not
+//                                hold. A build writes it.
+//   compatibility.runtime_pair   the pair the component was built into. A
+//                                release writes it.
+//
+// Where a path is read from, and why:
+//
+//   under the package root        from the working tree -- it is the authored
+//                                 file the manifest beside it describes, so a
+//                                 commit always holds the two agreeing.
+//   a Framework path in a package from ui-source at the revision
+//                                 framework.lock.json pins, through git,
+//                                 never from its working tree: the shared
+//                                 checkout runs ahead of the pinned pair, and
+//                                 on 2026-10-27 the working tree rewrote two
+//                                 sf-table digests the pinned overlay then
+//                                 refused, which dropped the admin composites
+//                                 out of the package registry. (In the overlay
+//                                 the pinned file is already laid out under
+//                                 the root, so this is the path taken only
+//                                 when the generator runs over a package
+//                                 checkout directly.)
+//   unresolvable                  the committed digest is kept: the generator
+//                                 states no digest it could not compute.
+//
+// UI_SOURCE_ROOT names the ui-source checkout a package reads its pinned
+// Framework files from; without it the repository this script lives in.
+
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+// The ui-source revision a package pins (framework.lock.json beside src/), or
+// null for ui-source itself and for a root that pins nothing.
+export function pinnedSourceRevision(packageRoot) {
+  const lock = path.join(packageRoot, 'framework.lock.json');
+  if (!existsSync(lock)) return null;
+  const revision = readJson(lock).source?.revision;
+  return /^[0-9a-f]{40}$/u.test(revision ?? '') ? revision : null;
+}
+
+function pinnedBytes(revision, file) {
+  const root = process.env.UI_SOURCE_ROOT ? path.resolve(process.env.UI_SOURCE_ROOT) : repositoryRoot;
+  try {
+    return execFileSync('git', ['-C', root, 'show', `${revision}:${file}`], {maxBuffer: 64 * 1024 * 1024});
+  } catch { return null; }
+}
+
+// The carried provenance with every source_artifacts digest recomputed.
+export function stampProvenance(provenance, packageRoot) {
+  if (!provenance || !Array.isArray(provenance.source_artifacts)) return provenance;
+  const revision = pinnedSourceRevision(packageRoot);
+  const artifacts = provenance.source_artifacts.map((artifact) => {
+    if (!artifact || typeof artifact.path !== 'string') return artifact;
+    const own = path.join(packageRoot, artifact.path);
+    const bytes = existsSync(own) ? readFileSync(own) : revision ? pinnedBytes(revision, artifact.path) : null;
+    return bytes === null ? artifact : {...artifact, sha256: sha256(bytes)};
+  });
+  return {...provenance, source_artifacts: artifacts};
+}
+
+// <package root>/src/smart/<name> -> <package root>
+const packageRootOf = (folder) => path.resolve(folder, '..', '..', '..');
+
+// ======================================================================
 // The bridge: a 1.3.10 folder -> its 1.4 view in memory (stand 26 convert.mjs)
 
 function listFiles(root, base = root) {
@@ -845,8 +931,8 @@ export async function viewOfToday(folder) {
     const other = Object.fromEntries(Object.entries(manifest).filter(([key]) => !known.has(key)));
     if (Object.keys(other).length) carry('other', other, `top-level fields schema v2 allows beyond the derived ones: ${Object.keys(other).join(', ')}`);
     if (Object.keys(registry).length) component['x-registry'] = registry;
-    stamp = {provenance: manifest.provenance, runtime_pair: manifest.compatibility?.runtime_pair};
-    log.bridge.push('stamp <- smart.manifest.json provenance, runtime_pair');
+    stamp = {provenance: stampProvenance(manifest.provenance, packageRootOf(folder)), runtime_pair: manifest.compatibility?.runtime_pair};
+    log.bridge.push('stamp <- smart.manifest.json source_revision, generated_runtime, runtime_pair (the digests are computed)');
   }
 
   // ---------------------------------------------------------------- examples.json
@@ -930,8 +1016,8 @@ export async function viewOf(folder) {
   const manifestPath = path.join(folder, 'smart.manifest.json');
   if (existsSync(manifestPath)) {
     const manifest = readJson(manifestPath);
-    stamp = {provenance: manifest.provenance, runtime_pair: manifest.compatibility?.runtime_pair};
-    log.bridge.push('stamp <- smart.manifest.json provenance, runtime_pair');
+    stamp = {provenance: stampProvenance(manifest.provenance, packageRootOf(folder)), runtime_pair: manifest.compatibility?.runtime_pair};
+    log.bridge.push('stamp <- smart.manifest.json source_revision, generated_runtime, runtime_pair (the digests are computed)');
   }
   return {component, examples, lang, files: listFiles(folder), folder: name, stamp, log, hasMeta: existsSync(path.join(folder, 'meta.mjs'))};
 }

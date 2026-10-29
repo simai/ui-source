@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import test from 'node:test';
-import {GENERATED, run} from '../scripts/generate-component-files.mjs';
+import {GENERATED, run, stampProvenance} from '../scripts/generate-component-files.mjs';
 
 // Standard simai.smart-component 1.4, phase 1: scripts/generate-component-files.mjs
 // makes seven files of a Smart component from the five a person writes. Until
@@ -158,6 +160,30 @@ for (const [file, pending] of [['smart.manifest.json', PENDING_MANIFEST], ['meta
     assert.deepEqual(problems, []);
   });
 }
+
+/* The provenance digests are the generator's, not a refresh script's: a digest
+   is a pure function of the file it names, so --write refreshes it and --check
+   refuses a hand-edited one. What the generator must NOT invent is the commit
+   that wrote those sources (source_revision) and the built bundle beside them
+   (generated_runtime): neither exists while it runs. */
+test('provenance: the generator computes every source digest, and only the digests', () => {
+  const wrong = [];
+  for (const result of results) {
+    const manifest = JSON.parse(result.generated?.['smart.manifest.json'] ?? 'null');
+    const artifacts = manifest?.provenance?.source_artifacts ?? [];
+    for (const artifact of artifacts) {
+      const digest = createHash('sha256').update(readFileSync(resolve(root, artifact.path))).digest('hex');
+      if (artifact.sha256 !== digest) wrong.push(`${result.component}: ${artifact.path}`);
+    }
+  }
+  assert.deepEqual(wrong, [], 'run node scripts/generate-component-files.mjs --write');
+
+  const committed = JSON.parse(readFileSync(resolve(root, 'src/smart/switch/smart.manifest.json'), 'utf8')).provenance;
+  const stale = {...committed, source_revision: '0'.repeat(40), source_artifacts: committed.source_artifacts.map((one) => ({...one, sha256: 'f'.repeat(64)}))};
+  const stamped = stampProvenance(stale, root);
+  assert.deepEqual(stamped.source_artifacts, committed.source_artifacts, 'a stale digest is recomputed');
+  assert.equal(stamped.source_revision, '0'.repeat(40), 'source_revision is carried, never guessed');
+});
 
 test('the generator makes the seven files of standard 1.4', () => {
   assert.deepEqual([...GENERATED].sort(), ['aliases.json', 'meta.mjs', 'probe.json', 'rule.js', 'smart.manifest.json', 'studio.fixture.json', 'studio.scenario.json']);
