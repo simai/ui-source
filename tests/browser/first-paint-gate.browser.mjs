@@ -9,8 +9,10 @@
 // frame by frame through three phases:
 //
 //   1. the HTML and the sheets: the static markup or the skeleton is the
-//      first frame (Core is in <head>; the components' scripts are held back
-//      SCRIPT_DELAY ms);
+//      first frame (Core is in <head>; the components' scripts are held until
+//      the page says its own sheets and fonts are in and one frame has been
+//      measured -- never for a span of wall clock, which a loaded machine
+//      loses the race to; FIRST_PAINT_HOLD_MS is only the backstop);
 //   2. the code: the element adopts its printed markup;
 //   3. the data: a skeleton's late settings are set (presentation.skeleton.late)
 //      and it turns into content; a component fed through a host port is
@@ -25,6 +27,16 @@
 // and fonts are in; phase 1 is the last frame before the code, and a shift
 // before the code -- nothing but the page's fonts can move it then -- is
 // reported as fontShift, not counted.
+//
+// Phase 1 is an event, not a duration. The hold was 400 ms of wall clock, and
+// on a loaded machine the sheets and the fonts needed longer: the code won the
+// race, no frame stood before it, and the measurement failed with "no frame
+// before the code" -- taking the font-shift excuse with it, because that
+// excuse holds only while such a frame exists. One cause, two symptoms: 103 of
+// 686 measurements at load average ~100, and no box moved in any of them
+// (ui-control control/evidence/2026-10-29-first-paint-gate-load). The page now
+// releases the code itself, and a measurement that still loses the first paint
+// is taken again before it is believed: only a repeat counts.
 //
 // The composed first paint of an assembly (§7.3; an assembly of
 // src/smart, or a test assembly of Framework parts under
@@ -42,7 +54,15 @@ import {components, assemblies, serveOutput, head, coreScript, staticDir, assemb
 if (!process.argv[2]) throw new Error('Build output root is required');
 const out = resolve(process.argv[2]);
 const only = process.argv.slice(3).filter((one) => !one.startsWith('--'));
-const SCRIPT_DELAY = Number(process.env.SCRIPT_DELAY || 400);
+// The longest a page is given to report its sheets and fonts before the code
+// is let through anyway, so a page that never reports fails by its own problem
+// line instead of hanging. SCRIPT_DELAY is the old name of the fixed hold and
+// still sets this backstop, for a run that pins the gate's timing by hand.
+const HOLD_MS = Number(process.env.FIRST_PAINT_HOLD_MS || process.env.SCRIPT_DELAY || 20000);
+// A measurement that lost phase 1 is taken again this many times before it is
+// reported: the first paint is an event a busy machine can fail to show.
+const REMEASURE = Number(process.env.FIRST_PAINT_REMEASURE ?? 2);
+const LOST_PHASE_1 = 'no frame before the code';
 const WIDTHS = [1280, 390];
 const TOLERANCE = 0.5;
 const concurrency = Number(process.env.FIRST_PAINT_CONCURRENCY || 6);
@@ -126,8 +146,11 @@ const WATCH = `(() => {
 
 const pages = new Map([['/first-paint-watch.js', WATCH]]);
 // Core is in <head>, as a page prints it; the components' code is what comes
-// late, so it is what is held back.
-const site = await serveOutput(out, {pages, delay: (path) => (/\.m?js$/u.test(path) && path.startsWith('/distr/') && !path.startsWith('/distr/core/') ? SCRIPT_DELAY : 0)});
+// late, so it is what is held back. The hold is per page -- a route on the page
+// itself, not a delay in the server, which serves every page of the run at
+// once -- and that page's own signal lifts it (measure()).
+const HELD = (path) => /\.m?js$/u.test(path) && path.startsWith('/distr/') && !path.startsWith('/distr/core/');
+const site = await serveOutput(out, {pages});
 const browser = await chromium.launch();
 
 const strip = (html) => html.replace(/<!--[\s\S]*?-->\n?/gu, '').trim();
@@ -176,6 +199,20 @@ ${assembly ? assemblyModule(component) : ''}
   const page = await context.newPage();
   // The instant the snapshot was printed at (first-paint-lib.mjs clockOf).
   await freezeClock(page, example);
+  // The components' code waits for this page to say its first paint stands:
+  // the sheets and the fonts are in (fp.sheetsAt) and one frame has been
+  // measured, so there is a frame for phase 1 whatever the machine is doing.
+  // Nothing held here is needed to reach that point -- the sheets are CSS and
+  // Core is served from /distr/core/ -- so the hold cannot deadlock; the
+  // backstop only covers a page that breaks before it reports.
+  let standing = null;
+  const firstPaintStands = () => (standing ??= page
+    .waitForFunction(() => window.__fp?.sheetsAt !== null && window.__fp.frames.length > 0, null, {timeout: HOLD_MS})
+    .catch(() => null));
+  await page.route((url) => HELD(url.pathname), async (route) => {
+    await firstPaintStands();
+    await route.continue().catch(() => {});
+  });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const problems = [];
@@ -310,7 +347,14 @@ const queue = jobs.filter((job) => !job.missing);
 async function worker() {
   for (let job = queue.shift(); job; job = queue.shift()) {
     try {
-      results.push(await measure(job));
+      let one = await measure(job);
+      // A measurement that never saw the first paint saw nothing, which is not
+      // a component that moved: it is taken again, and only a repeat counts
+      // (ui-control control/evidence/2026-10-29-first-paint-gate-load).
+      for (let again = 1; again <= REMEASURE && one.problems.some((problem) => problem.startsWith(LOST_PHASE_1)); again += 1) {
+        one = {...(await measure(job)), remeasured: again};
+      }
+      results.push(one);
     } catch (error) {
       results.push({id: `${job.component.folder}/${job.example.name} ${job.kind} @${job.width}`, folder: job.component.folder, problems: [String(error.message ?? error).slice(0, 300)]});
     }
@@ -337,7 +381,10 @@ const cleared = Object.keys(known).filter((key) => !failing.some((one) => keyOf(
 const report = {
   gate: 'first paint (standard simai.smart-component 1.3.8 gate 24)',
   widths: WIDTHS,
-  scriptDelayMs: SCRIPT_DELAY,
+  // The hold is the page's own signal; this is the backstop it never reaches
+  // on a sound page, and how many measurements had to be taken again.
+  holdBackstopMs: HOLD_MS,
+  remeasured: results.filter((one) => one.remeasured).map(({id, remeasured}) => ({id, taken: remeasured + 1})),
   measured: results.length,
   components: new Set(results.map((one) => one.folder)).size,
   passed: results.length - failing.length,

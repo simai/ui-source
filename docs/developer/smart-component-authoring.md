@@ -259,7 +259,11 @@ the next one.
   `tests/fixtures/first-paint/document-browser` is the test assembly.
 - **Gate 24** (`tests/browser/first-paint-gate.browser.mjs`): every snapshot
   is printed with its sheets, Core in `<head>`, the components' code held
-  back; at 1280 and 390 px the element's box (each part's, for an assembly)
+  until that page says its own sheets and fonts are in and one frame has been
+  measured -- phase 1 is an event, not a span of wall clock, which a loaded
+  machine loses the race to; a measurement that still never saw the first
+  paint is taken again, and only a repeat counts;
+  at 1280 and 390 px the element's box (each part's, for an assembly)
   is the same once the sheets are in, once the code adopted and once the late
   data arrived, the text below never moves and no layout shift is recorded.
   A shift before any code while nothing moved, or of text alone while no box

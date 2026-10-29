@@ -298,9 +298,11 @@ const TYPES = new Map([
 /**
  * Serves <output>/{core,component,utility,smart} under /distr/ and the pages
  * put in `pages` (path -> html). `onRequest(path)` hears every request;
- * `delay(path)` holds a response back (ms). Port 0: never a fixed port.
+ * Port 0: never a fixed port. Nothing here holds a response back: a run serves
+ * every page at once, so a hold belongs to the page that wants it (the first-
+ * paint gate routes its own requests and lifts the hold on its own signal).
  */
-export async function serveOutput(out, {pages = new Map(), onRequest = () => {}, delay = () => 0, packages = config.packages, fonts = 'measured'} = {}) {
+export async function serveOutput(out, {pages = new Map(), onRequest = () => {}, packages = config.packages, fonts = 'measured'} = {}) {
   const mounts = [
     ['/distr/core/', join(out, 'core', 'core')],
     ['/distr/rule/', join(out, 'core', 'rule')],
@@ -315,8 +317,6 @@ export async function serveOutput(out, {pages = new Map(), onRequest = () => {},
     const url = new URL(request.url, 'http://localhost');
     const path = decodeURIComponent(url.pathname);
     onRequest(path, url);
-    const wait = delay(path);
-    if (wait) await new Promise((settle) => setTimeout(settle, wait));
     if (pages.has(path)) {
       const type = TYPES.get(extname(path)) ?? 'text/html';
       response.writeHead(200, {'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store'});

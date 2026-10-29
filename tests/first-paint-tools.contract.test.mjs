@@ -267,3 +267,21 @@ test('9. the clock is frozen: one instant per example, before any page code runs
     }
   }
 });
+
+test('10. the gate holds the code on the page\'s signal, and takes a lost first paint again', () => {
+  const gate = readFileSync(join(root, 'tests/browser/first-paint-gate.browser.mjs'), 'utf8');
+  // The hold is a route on the page, lifted by that page saying its sheets and
+  // fonts are in and a frame is measured -- not a span of wall clock, which a
+  // loaded machine loses the race to (103 of 686 measurements at load average
+  // ~100: ui-control control/evidence/2026-10-29-first-paint-gate-load).
+  assert.match(gate, /await page\.route\(\(url\) => HELD\(url\.pathname\)/u, 'the hold is per page, not in the shared server');
+  assert.match(gate, /window\.__fp\?\.sheetsAt !== null && window\.__fp\.frames\.length > 0/u, 'the page says when the first paint stands');
+  assert.doesNotMatch(gate, /serveOutput\([^)]*delay:/u, 'the server delays nothing: it serves every page of the run at once');
+  // Nothing the page needs to reach that point is held, or the hold would
+  // never lift: the sheets are CSS and Core is served from /distr/core/.
+  assert.match(gate, /HELD = \(path\) => \/\\\.m\?js\$\/u\.test\(path\) && path\.startsWith\('\/distr\/'\) && !path\.startsWith\('\/distr\/core\/'\)/u);
+  // A measurement that never saw the first paint is taken again; only a repeat
+  // counts, and the report says which ones were taken twice.
+  assert.match(gate, /again <= REMEASURE && one\.problems\.some\(\(problem\) => problem\.startsWith\(LOST_PHASE_1\)\)/u);
+  assert.match(gate, /remeasured: results\.filter/u, 'the report names them');
+});
