@@ -312,6 +312,49 @@ test('an old action calls the new one with its arguments and answers its result'
   assert.equal(listDeprecations().find((one) => one.kind === 'action').to, 'rerender');
 });
 
+// --- accessors ---------------------------------------------------------------------
+
+/* A method a member of the interface replaced (§4.4: no reader methods, and no
+   set-<name> action for a setting that is writable from outside). Before the
+   kind existed such a method could only be written as a retired action
+   (to: null), which keeps the date and loses what to call instead. */
+test('an old accessor reads its member, or writes it when the row says write', () => {
+  const element = new FakeElement('sf-table');
+  let columns = [];
+  Object.defineProperty(element, 'columns', {configurable: true, get: () => columns, set: (value) => { columns = value; }});
+  element.sort = 'name:asc';
+  const handle = installAliases(element, [
+    row({kind: 'accessor', from: 'setColumns', to: 'columns'}),
+    row({kind: 'accessor', from: 'getSort', to: 'sort'}),
+    row({kind: 'accessor', from: 'treeColumnKey', to: 'sort', signature: 'read'}),
+    row({kind: 'accessor', from: 'getGone', to: 'nothing-here'}),
+    row({kind: 'accessor', from: 'addEventListener', to: 'sort'}),
+  ]);
+  assert.equal(handle.installed, 3);
+  assert.deepEqual(handle.refused.map((one) => [one.from, one.reason]), [['getGone', 'no-new-property'], ['addEventListener', 'native-member']]);
+
+  assert.equal(element.getSort(), 'name:asc', 'a reader gives the member back');
+  assert.equal(element.treeColumnKey(), 'name:asc');
+  assert.equal(element.setColumns([{key: 'id'}]), undefined, 'a writer answers nothing');
+  assert.deepEqual(element.columns, [{key: 'id'}]);
+  // A page that passed nothing to a setter is not left with undefined written.
+  assert.deepEqual(element.setColumns(), [{key: 'id'}]);
+
+  const notes = listDeprecations().filter((one) => one.kind === 'accessor');
+  assert.deepEqual(notes.map((one) => [one.from, one.to]).sort(), [['getSort', 'sort'], ['setColumns', 'columns'], ['treeColumnKey', 'sort']]);
+});
+
+test('an accessor without a member on the element is refused, and a bad name never installs', () => {
+  const read = readAliasTable([
+    row({kind: 'accessor', from: 'set-columns', to: 'columns'}),
+    row({kind: 'accessor', from: 'setColumns', to: 'Columns'}),
+    row({kind: 'accessor', from: 'setColumns', to: 'columns', signature: 'both'}),
+    row({kind: 'action', from: 'setColumns', to: 'replaceColumns', signature: 'write'}),
+  ], {tag: 'sf-table'});
+  assert.deepEqual(read.refused.map((one) => one.reason), ['bad-accessor-name', 'bad-accessor-name', 'unknown-signature', 'signature-on-non-accessor']);
+  assert.deepEqual(read.rows, []);
+});
+
 test('expired members keep working, noted expired; under strict mode they are gone', () => {
   const element = new FakeElement('sf-x');
   element.rerender = () => 'ok';

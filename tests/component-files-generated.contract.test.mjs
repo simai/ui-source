@@ -3,7 +3,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import test from 'node:test';
-import {GENERATED, domEvent, eventsOf, genManifest, run, stampProvenance} from '../scripts/generate-component-files.mjs';
+import {ALIAS_KINDS, readAliasTable, signatureOf as runtimeSignatureOf} from '../src/core/js/alias-table.js';
+import {GENERATED, domEvent, eventsOf, genAliases, genManifest, methodsOf, run, signatureOf, stampProvenance} from '../scripts/generate-component-files.mjs';
 
 // Standard simai.smart-component 1.4, phase 1: scripts/generate-component-files.mjs
 // makes seven files of a Smart component from the five a person writes. Until
@@ -218,6 +219,65 @@ test('events: "shared" drops the tag from the name, "direction": "in" says the c
   // A composition document binds what the component sends, never what it hears.
   const declarative = genManifest({...component, 'x-registry': {'composition-declarative': {events: []}}}, {}).composition.declarative;
   assert.deepEqual(declarative.events, ['sf-probe-open', 'sf-field-reset', 'sf-host-port-request']);
+});
+
+/* A method a member of the interface replaced (§4.4: no reader methods, no
+   set-<name> action for a writable setting) had no alias kind: it could only be
+   written as a retired action, which keeps the date and loses what to call
+   instead, so ui-pro's sf-table parked 23 of them in x-registry.methods. The
+   kind `accessor` goes from a method name to a member -- the one row whose two
+   names are different kinds of thing -- and the manifest names the method with
+   the member's own signature. */
+test('aliases: an accessor row is a method a setting or a value replaced', () => {
+  assert.ok(ALIAS_KINDS.includes('accessor'), 'the runtime table knows the kind');
+  const component = {
+    id: 'smart.probe', tag: 'sf-probe', version: '1.0.0',
+    settings: {columns: {type: 'list', default: [], summary: 'The columns, as the host gives them.'}},
+    values: {sort: {type: 'string', summary: 'The sort shown on the headers.'}},
+    aliases: {
+      since: '2026-10-27', 'remove-after': '2026-12-01',
+      rows: [
+        {from: 'setColumns', to: 'columns', kind: 'accessor'},
+        {from: 'getSort', to: 'sort', kind: 'accessor'},
+        {from: 'treeColumnKey', to: 'sort', kind: 'accessor', signature: 'read', summary: 'The column a tree hangs from.'},
+      ],
+    },
+  };
+  // The one rule that tells a reader from a writer, read the same way by the
+  // build and by the shim.
+  for (const row of component.aliases.rows) assert.equal(signatureOf(row), runtimeSignatureOf(row), row.from);
+  assert.deepEqual(component.aliases.rows.map(signatureOf), ['write', 'read', 'read']);
+
+  const methods = methodsOf(component);
+  assert.deepEqual(methods.setColumns, {
+    summary: 'Dated accessor of columns until 2026-12-01: write columns instead.',
+    arguments: [{name: 'columns', schema: {type: 'array', description: 'The columns, as the host gives them.'}}],
+    returns: {type: 'object'},
+  });
+  assert.deepEqual(methods.getSort, {
+    summary: 'Dated accessor of sort until 2026-12-01: read sort instead.',
+    arguments: [],
+    returns: {type: 'string', description: 'The sort shown on the headers.'},
+  });
+  assert.equal(methods.treeColumnKey.summary, 'The column a tree hangs from.', 'an authored summary is kept');
+
+  // The row ships with its signature: the shim installs the method by it.
+  const shipped = genAliases(component).aliases;
+  assert.deepEqual(shipped[0], {from: 'setColumns', to: 'columns', kind: 'accessor', component: 'sf-probe', since: '2026-10-27', remove_after: '2026-12-01'});
+  assert.equal(shipped[2].signature, 'read');
+  const read = readAliasTable({tag: 'sf-probe', aliases: shipped});
+  assert.deepEqual(read.refused, [], 'the runtime table takes every accessor row');
+  assert.deepEqual(read.rows.map((row) => `${row.from}:${row.signature}`), ['setColumns:write', 'getSort:read', 'treeColumnKey:read']);
+
+  // A method name is a method name: an accessor and an action cannot both own it.
+  const clash = readAliasTable({tag: 'sf-probe', aliases: [
+    {...shipped[0]}, {from: 'setColumns', to: 'replaceColumns', kind: 'action', since: '2026-10-27', remove_after: '2026-12-01'},
+  ]});
+  assert.deepEqual(clash.refused.map(({reason}) => reason), ['conflict']);
+  // Each side is checked by its own rule: a method name on the left, a member
+  // on the right.
+  const wrong = readAliasTable({tag: 'sf-probe', aliases: [{from: 'set-columns', to: 'columns', kind: 'accessor', since: '2026-10-27', remove_after: '2026-12-01'}]});
+  assert.deepEqual(wrong.refused.map(({reason}) => reason), ['bad-accessor-name']);
 });
 
 test('the generator makes the seven files of standard 1.4', () => {

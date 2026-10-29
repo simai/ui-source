@@ -49,9 +49,11 @@
       "exports": [
         "ALIAS_KINDS",
         "ALIAS_MODES",
+        "ALIAS_SIGNATURES",
         "aliasExpired",
         "propertyOf",
-        "readAliasTable"
+        "readAliasTable",
+        "signatureOf"
       ]
     },
     "aliases": {

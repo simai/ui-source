@@ -1,6 +1,7 @@
 // Dated aliases on an element (standard simai.smart-component 1.3.8 §16.20,
 // §8, §16 items 6, 7, 13, 26, 32, 41; vocabulary 1.1.5 §9). When a component
-// renames an event, a setting, an attribute, an action or a value, the old
+// renames an event, a setting, an attribute, an action or a value, or replaces
+// a method with a member of its interface (an accessor, §4.4), the old
 // name keeps working until its `remove_after` day, and each use of it is
 // noted in SF.deprecations with its dates, so a person, a probe or an AI can
 // read off a running page which old names it still leans on.
@@ -45,6 +46,10 @@
 // property: the old property reads and writes the new one.
 //
 // Actions. The old method calls the new one with the same arguments.
+//
+// Accessors. A method a member replaced (§4.4: no reader methods, and no
+// set-<name> action for a writable setting). The old method reads the member,
+// or writes it when the row says write and a value is passed.
 //
 // Values. An attribute set to an old value is written with the new one.
 //
@@ -435,6 +440,28 @@ function installProperty(state, element, row, refuse) {
   return true;
 }
 
+// An accessor: the old method stands for a member of the interface. A reader
+// gives the member back, a writer writes it the way the old setter did -- a
+// call with no argument still reads, so a page that passed nothing to a setter
+// is not left with undefined written.
+function installAccessor(state, element, row, refuse) {
+  if (!ownableMember(element, row.from)) return refuse(row, 'native-member');
+  const to = propertyOf(row.to);
+  if (!(to in element)) return refuse(row, 'no-new-property');
+  defineOwn(state, element, row.from, {
+    writable: true,
+    value(...args) {
+      const {expired, usable} = life(row);
+      note(row, expired);
+      if (!usable) throw new TypeError(`[SIMAI Framework] ${row.tag || element.localName}: ${row.from}() was removed after ${row.remove_after}; ${row.signature === 'write' ? 'write' : 'read'} ${row.to} instead.`);
+      if (row.signature !== 'write' || !args.length) return element[to];
+      writeSetting(state, element, row, to, args[0]);
+      return undefined;
+    },
+  });
+  return true;
+}
+
 function installAction(state, element, row, refuse) {
   if (!ownableMember(element, row.from)) return refuse(row, 'native-member');
   if (typeof element[row.to] !== 'function') return refuse(row, 'no-new-action');
@@ -504,6 +531,8 @@ export function installAliases(element, table, {signal, adapters = {}, tag} = {}
       state.values.get(row.setting).set(row.from, row);
       handle.installed += 1;
     } else if (row.kind === 'action' && installAction(state, element, row, refuse)) {
+      handle.installed += 1;
+    } else if (row.kind === 'accessor' && installAccessor(state, element, row, refuse)) {
       handle.installed += 1;
     }
   }

@@ -92,9 +92,16 @@ const same = (a, b) => canon(a) === canon(b);
 
 // ---------------------------------------------------------------- aliases.json
 
-export const ALIAS_ROW_ORDER = ['from', 'to', 'kind', 'setting', 'component', 'since', 'remove_after', 'mode', 'cancelable', 'manifest', 'section', 'note', 'when'];
+// What an accessor row's old method did. This script imports node builtins
+// only -- a package runs it inside an overlay -- so the runtime's rule
+// (core/js/alias-table.js signatureOf) is repeated here and the two are held
+// equal by tests/component-files-generated.contract.test.mjs.
+export const signatureOf = (row) => row?.signature ?? (/^set[A-Z_$]/u.test(String(row?.from)) ? 'write' : 'read');
+
+export const ALIAS_ROW_ORDER = ['from', 'to', 'kind', 'setting', 'signature', 'component', 'since', 'remove_after', 'mode', 'cancelable', 'manifest', 'section', 'note', 'when'];
 // Fields of a row that only the generators read (never shipped to the shim).
-const ALIAS_AUTHOR_ONLY = new Set(['summary', 'values', 'default', 'signature']);
+// `signature` is not among them: the shim installs an accessor by it.
+const ALIAS_AUTHOR_ONLY = new Set(['summary', 'values', 'default']);
 
 export function aliasRows(component) {
   const a = component.aliases;
@@ -475,6 +482,21 @@ export function methodsOf(component) {
       // An action answers with an outcome (an object); x-returns in words is
       // that object's description.
       returns: typeof spec?.['x-returns'] === 'string' ? {type: 'object', description: spec['x-returns']} : spec?.['x-returns'] ?? {type: 'object'},
+    };
+  }
+  // An accessor row: a method a member of the interface replaced (§4.4). It is
+  // still a public method until its date, so the manifest names it, and its
+  // signature is the member's own -- a reader gives the member back, a writer
+  // takes it.
+  for (const row of aliasRows(component)) {
+    if (row.kind !== 'accessor' || !row.to) continue;
+    const member = component.settings?.[row.to] ?? component.values?.[row.to] ?? {type: 'string'};
+    const schema = fieldSchema(member);
+    const write = signatureOf(row) === 'write';
+    out[row.from] ??= {
+      summary: row.summary ?? `Dated accessor of ${row.to} until ${row.remove_after}: ${write ? 'write' : 'read'} ${row.to} instead.`,
+      arguments: write ? [{name: camel(row.to), schema}] : [],
+      returns: write ? {type: 'object'} : schema,
     };
   }
   return {...out, ...(component['x-registry']?.methods ?? {})};
