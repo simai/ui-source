@@ -844,6 +844,15 @@
           "type": "string",
           "minLength": 1
         },
+        "shared": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The trait or convention that owns this name, for an event whose DOM name holds no tag (sf-<verb>): a trait such as field-inherit@1 (standard simai.smart-component 1.3.13 §8, §20.2) or a convention several components follow such as host-port."
+        },
+        "direction": {
+          "const": "in",
+          "description": "The component listens to this event instead of sending it. Absent means it sends it, which is every other event of a manifest."
+        },
         "payload": {
           "$ref": "#/$defs/jsonSchema"
         },

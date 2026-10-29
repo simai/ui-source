@@ -57,6 +57,22 @@ import process from 'node:process';
 import vm from 'node:vm';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
+// Two fields an entry of component.json "events" may carry beside its verb,
+// for an event §8's derivation alone cannot name or place (both optional, both
+// absent from every manifest written before 2026-10-29):
+//
+//   "shared": "<owner>"   the DOM name holds no tag: sf-<verb>, because the
+//                         name belongs to something several components follow
+//                         -- a trait (field-inherit@1, §20.2) or a convention
+//                         (host-port: sf-host-port-request). <owner> names it.
+//   "direction": "in"     the component listens to the event instead of
+//                         sending it (§4's Direction column; sf-chat-window
+//                         hears its parts). Default "out", never written.
+//
+// Before them, an event sent under a name §8 does not derive and an event a
+// component listens to could only be kept in x-registry.alias-events, which
+// says "a former name" of something that is neither former nor a name of this
+// component's own.
 export const GENERATED = ['rule.js', 'aliases.json', 'meta.mjs', 'studio.fixture.json', 'studio.scenario.json', 'probe.json', 'smart.manifest.json'];
 export const AUTHORED = ['component.json', 'examples.json', 'index.js', 'lang', 'docs.md'];
 export const GENERATOR = 'scripts/generate-component-files.mjs';
@@ -359,14 +375,22 @@ export function inputsOf(component, lang = {}) {
 
 // The DOM name of an event (core/js/element-manifest.js eventName, §8): the
 // verb itself for "carries": "native" and for change/input (unless
-// "x-native": false), otherwise <tag>-<verb>.
+// "x-native": false), sf-<verb> for a shared name, otherwise <tag>-<verb>.
 const NATIVE_EVENTS = new Set(['change', 'input']);
 export function domEvent(component, verb) {
   const declared = component.events?.[verb];
   if (declared?.carries === 'native') return verb;
   if (NATIVE_EVENTS.has(verb) && declared?.['x-native'] !== false) return verb;
+  // "shared": the name belongs to something several components follow, so it
+  // holds no tag (§8). The key is the shared verb in full: "field-reset"
+  // declared "shared": "field-inherit@1" is sf-field-reset.
+  if (declared?.shared) return `sf-${verb}`;
   return `${component.tag}-${verb}`;
 }
+
+// An event the component listens to rather than sends (§4, the Direction
+// column). Default: out.
+export const listened = (spec) => spec?.direction === 'in';
 const valueAliases = (rows) => rows.filter((row) => row.kind === 'value' && row.setting);
 
 // A carried field or a parameter as JSON Schema: §4.2 types, values, nullable,
@@ -395,7 +419,12 @@ export function eventsOf(component) {
     const required = Object.entries(carries).filter(([, type]) => !(type && typeof type === 'object' && type.optional)).map(([field]) => camel(field));
     // A native event (§8) is the browser's Event: it has no detail.
     const payload = spec?.carries === 'native' && !detail ? {type: 'null', description: 'A native Event: there is no detail.'} : {type: 'object', required, properties, additionalProperties: true};
-    out[domEvent(component, verb)] = {summary: spec?.summary ?? `${verb} (vocabulary).`, payload};
+    out[domEvent(component, verb)] = {
+      summary: spec?.summary ?? `${verb} (vocabulary).`,
+      ...(spec?.shared ? {shared: spec.shared} : {}),
+      ...(listened(spec) ? {direction: 'in'} : {}),
+      payload,
+    };
   }
   for (const [name, fields] of Object.entries(component['x-registry']?.['event-fields'] ?? {})) if (out[name]) Object.assign(out[name], fields);
   // The events of the vocabulary, before the dated names are added: what
@@ -416,11 +445,15 @@ export function eventsOf(component) {
   // (ui-doc ef9e3e6f). The target is named by its own key in this map, because
   // that is what the manifest schema asks for (an alias_of points at a
   // canonical event of the same manifest) and what lets the documentation find
-  // its detail (ui-doc build-smart-reference.mjs). A row whose target is
-  // another element's event -- sf-field:reset -> sf-field-reset, which the
-  // field base sends and no field declares -- gets no alias_of: there is
-  // nothing in this manifest to point at. Its summary already describes the
-  // event; the name it should be keyed under is a standard question of its own.
+  // its detail (ui-doc build-smart-reference.mjs). A row whose target is a
+  // shared event the component does not declare -- sf-field:reset ->
+  // sf-field-reset, which the field base sends and no field declares yet --
+  // gets no alias_of: there is nothing in this manifest to point at. Its
+  // summary already describes the event. The name it should be keyed under is
+  // settled now: the component declares the shared verb, "field-reset":
+  // {"shared": "field-inherit@1"}, and the canonical event is in the manifest
+  // for the row to point at (§8; the six field-inherit components follow when
+  // §20.2 fixes that event's detail).
   for (const row of aliasRows(component)) {
     if (row.kind !== 'event' || !row.to || vocabulary.has(row.from)) continue;
     const event = out[row.from];
@@ -535,7 +568,11 @@ function declarativeOf(component, carried, lang) {
   // A document sets the interface, never arbitrary classes or styles: the base
   // settings root-class and root-style stay out of the props a document holds.
   if ('props' in carried) out.props = Object.keys(attributes).filter((name) => !aliasNames.has(name) && !['root-class', 'root-style'].includes(name));
-  if ('events' in carried) out.events = Object.keys(component.events ?? {}).map((verb) => domEvent(component, verb));
+  // A document binds what the component sends; an event it listens to is not
+  // one of its outputs.
+  if ('events' in carried) {
+    out.events = Object.entries(component.events ?? {}).filter(([, spec]) => !listened(spec)).map(([verb]) => domEvent(component, verb));
+  }
   if ('renderer' in carried) out.renderer = {kind: 'custom-element', name: component.tag};
   if ('assets' in carried) out.assets = [`smart/${component.folder ?? short(component.tag)}`];
   if ('host_port' in carried && component.port) {
@@ -898,7 +935,7 @@ export async function viewOfToday(folder) {
     if (Object.keys(compat).length) carry('compatibility', compat, 'what the aliases do not give');
     const eventFields = {};
     for (const [eventName, event] of Object.entries(manifest.events ?? {})) {
-      const extra = Object.fromEntries(Object.entries(event).filter(([key]) => !['summary', 'payload', 'alias_of'].includes(key)));
+      const extra = Object.fromEntries(Object.entries(event).filter(([key]) => !['summary', 'payload', 'alias_of', 'shared', 'direction'].includes(key)));
       if (Object.keys(extra).length && draft.events[eventName]) eventFields[eventName] = extra;
     }
     if (Object.keys(eventFields).length) carry('event-fields', eventFields, 'registry-only fields of an event (canonical)');

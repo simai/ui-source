@@ -2370,5 +2370,5 @@
   "schema": "simai.smart-component-contract-registry.v2",
   "schema_id": "https://simai.io/contracts/smart-component-manifest.v2.schema.json",
   "schema_path": "contracts/schema/smart-component-manifest.v2.schema.json",
-  "schema_sha256": "d5b0a5b299fa4b044d8125a315458c37de76f0bb5c6cb686962cdec7922b14ce"
+  "schema_sha256": "9497e8ebb5e1ef6a77a19afd739d967a64f965bb1c7beebf0386cbfa2aefc940"
 }

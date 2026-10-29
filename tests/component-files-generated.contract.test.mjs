@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import test from 'node:test';
-import {GENERATED, run, stampProvenance} from '../scripts/generate-component-files.mjs';
+import {GENERATED, domEvent, eventsOf, genManifest, run, stampProvenance} from '../scripts/generate-component-files.mjs';
 
 // Standard simai.smart-component 1.4, phase 1: scripts/generate-component-files.mjs
 // makes seven files of a Smart component from the five a person writes. Until
@@ -183,6 +183,41 @@ test('provenance: the generator computes every source digest, and only the diges
   const stamped = stampProvenance(stale, root);
   assert.deepEqual(stamped.source_artifacts, committed.source_artifacts, 'a stale digest is recomputed');
   assert.equal(stamped.source_revision, '0'.repeat(40), 'source_revision is carried, never guessed');
+});
+
+/* Two kinds of event §8's derivation alone cannot place: one sent under a name
+   that belongs to a trait or a convention rather than to this component
+   (sf-field-reset, sf-host-port-request), and one the component listens to
+   (sf-chat-window hears its parts). Both had to be kept in
+   x-registry.alias-events, which calls them former names of this component.
+   They are declared now, so the manifest says which way an event goes and who
+   owns its name. */
+test('events: "shared" drops the tag from the name, "direction": "in" says the component listens', () => {
+  const component = {
+    id: 'smart.probe', tag: 'sf-probe', version: '1.0.0',
+    events: {
+      open: {carries: {id: 'id'}, summary: 'The component opened something.'},
+      'field-reset': {shared: 'field-inherit@1', carries: {tag: 'string'}, summary: 'A field was reset to the inherited value.'},
+      'host-port-request': {shared: 'host-port', carries: {component: 'object'}, summary: 'Asks the page for a host port.'},
+      'thread-list-open': {direction: 'in', carries: {id: 'id'}, summary: 'A thread list inside asked for a conversation.'},
+    },
+  };
+  assert.equal(domEvent(component, 'open'), 'sf-probe-open', 'a name of the component\'s own keeps its tag');
+  assert.equal(domEvent(component, 'field-reset'), 'sf-field-reset');
+  assert.equal(domEvent(component, 'host-port-request'), 'sf-host-port-request');
+
+  const events = eventsOf(component);
+  assert.deepEqual(Object.keys(events), ['sf-probe-open', 'sf-field-reset', 'sf-host-port-request', 'sf-probe-thread-list-open']);
+  assert.equal(events['sf-field-reset'].shared, 'field-inherit@1');
+  assert.equal(events['sf-host-port-request'].shared, 'host-port');
+  assert.equal(events['sf-probe-open'].shared, undefined, 'only a shared name says who owns it');
+  assert.equal(events['sf-probe-thread-list-open'].direction, 'in');
+  assert.equal(events['sf-probe-open'].direction, undefined, 'out is the default and is never written');
+  assert.deepEqual(Object.keys(events['sf-field-reset'].payload.properties), ['tag'], 'a shared event keeps its own detail');
+
+  // A composition document binds what the component sends, never what it hears.
+  const declarative = genManifest({...component, 'x-registry': {'composition-declarative': {events: []}}}, {}).composition.declarative;
+  assert.deepEqual(declarative.events, ['sf-probe-open', 'sf-field-reset', 'sf-host-port-request']);
 });
 
 test('the generator makes the seven files of standard 1.4', () => {
