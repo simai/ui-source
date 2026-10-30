@@ -17,6 +17,13 @@
 //      handed the fake port its example declares (example.port,
 //      scripts/first-paint-lib.mjs portOf) and draws its answers.
 //
+// The icon subset stays on, as a page has it. Switching it off
+// (SF_ICON_SUBSET_ENABLED=false) was tried and is wrong here: with the subset
+// pending, an icon is set in a family nothing declares, so the wait for the
+// page's faces skips it; with the subset off, the icons' family is the full
+// Material Symbols the sheet declares, the wait asks for that face for all the
+// page's text, and 32 of 798 measurements never saw their sheets come in.
+//
 // The code is let in when the page is ready for it, not after a fixed wait:
 // the server holds every component script of a page until that page's first
 // paint stands still -- its sheets and text faces are in, the icon font has
@@ -57,7 +64,7 @@ const TOLERANCE = 0.5;
 const concurrency = Number(process.env.FIRST_PAINT_CONCURRENCY || 6);
 // A page that never settles is not held for good: its code comes in after this,
 // and the measurement says the first paint never stood still.
-const MAX_HOLD = Number(process.env.SCRIPT_HOLD_MAX || 12000);
+const MAX_HOLD = Number(process.env.SCRIPT_HOLD_MAX || 10000);
 
 // Installed before the document parses: a record per frame of the element's
 // box and of the text below it, the layout shifts, the moment the sheets and
@@ -99,7 +106,7 @@ const WATCH = `(() => {
   // declares, and the face that arrives changes the metrics of the text
   // around it. A page that draws no icon has nothing to wait for; a page
   // whose icons never settle is not held up by them (fp.iconsLate says so).
-  const ICON_WAIT = 6000;
+  const ICON_WAIT = 4000;
   const iconsSettled = () => {
     if (fp.iconsLiftedAt === null && !document.documentElement.hasAttribute('data-sf-icons')) fp.iconsLiftedAt = performance.now();
     if (fp.iconsLoadedAt === null && document.body?.classList?.contains('sf-icons-loaded')) fp.iconsLoadedAt = performance.now();
@@ -129,8 +136,15 @@ const WATCH = `(() => {
         // with its subset): a face that comes in later sets text again, and
         // the gate measures the element taking over, not the fonts arriving.
         const faces = [...document.fonts].filter((face) => !/Material Symbols/u.test(face.family)).map((face) => face.load());
+        // document.fonts.ready is asked for, but not waited on for good: Core's
+        // icon runtime polls every 50 ms and asks for its faces again, which
+        // arms a fresh ready promise each time, and on a loaded machine the
+        // wait outlived the hold (8 of 798 measurements then had no frame
+        // before the code). The faces this page's text needs are asked for by
+        // name above; ready only adds what the page did not name.
+        const ready = Promise.race([document.fonts.ready, new Promise((settle) => setTimeout(settle, 1500))]);
         Promise.allSettled([...faces, ...[...fonts].map((font) => document.fonts.load(font, text))])
-          .then(() => document.fonts.ready)
+          .then(() => ready)
           .then(() => requestAnimationFrame(() => { fp.sheetsAt = performance.now(); }));
       }
       if (fp.definedAt === null && host.matches(':defined')) fp.definedAt = performance.now();
