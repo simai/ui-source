@@ -17,6 +17,15 @@
 //      handed the fake port its example declares (example.port,
 //      scripts/first-paint-lib.mjs portOf) and draws its answers.
 //
+// The code is let in when the page is ready for it, not after a fixed wait:
+// the server holds every component script of a page until that page's first
+// paint stands still -- its sheets and text faces are in, the icon font has
+// settled (Core lifts data-sf-icons="subset-pending" once the subset or the
+// full face is in place) and the box has not moved for two frames. A fixed
+// 400 ms wait made the gate a race on a loaded machine: a measurement failed
+// once in some 800 because the icon font or a sheet came in while the code was
+// adopting, and the gate read that 1-2 px as the code moving the box.
+//
 // At the desktop and the phone width, the element's box is the same in the
 // three phases (±0.5 px), the text below it never moves, no layout shift is
 // recorded once the sheets are in (CLS 0), no static markup is left beside
@@ -46,12 +55,15 @@ const SCRIPT_DELAY = Number(process.env.SCRIPT_DELAY || 400);
 const WIDTHS = [1280, 390];
 const TOLERANCE = 0.5;
 const concurrency = Number(process.env.FIRST_PAINT_CONCURRENCY || 6);
+// A page that never settles is not held for good: its code comes in after this,
+// and the measurement says the first paint never stood still.
+const MAX_HOLD = Number(process.env.SCRIPT_HOLD_MAX || 12000);
 
 // Installed before the document parses: a record per frame of the element's
 // box and of the text below it, the layout shifts, the moment the sheets and
 // the fonts were in, and when the element was defined and drew.
 const WATCH = `(() => {
-  const fp = window.__fp = {frames: [], shifts: [], sheetsAt: null, definedAt: null, drawnAt: null, dataAt: null};
+  const fp = window.__fp = {frames: [], shifts: [], sheetsAt: null, standingAt: null, iconsLate: false, iconsLiftedAt: null, iconsLoadedAt: null, definedAt: null, drawnAt: null, dataAt: null};
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) fp.shifts.push({t: Math.round(entry.startTime), value: entry.value,
@@ -80,6 +92,26 @@ const WATCH = `(() => {
   };
   const sheetsIn = () => [...document.querySelectorAll('link[rel=stylesheet]')].every((link) => link.sheet);
   const round = (n) => Math.round(n * 10) / 10;
+  // The icon font is the one face the gate cannot wait for by name: the
+  // icons sheet declares the full Material Symbols, and Core replaces it with
+  // the subset it fetches, lifting data-sf-icons="subset-pending" once one of
+  // the two is in place. Until then an icon is set in a family nothing
+  // declares, and the face that arrives changes the metrics of the text
+  // around it. A page that draws no icon has nothing to wait for; a page
+  // whose icons never settle is not held up by them (fp.iconsLate says so).
+  const ICON_WAIT = 6000;
+  const iconsSettled = () => {
+    if (fp.iconsLiftedAt === null && !document.documentElement.hasAttribute('data-sf-icons')) fp.iconsLiftedAt = performance.now();
+    if (fp.iconsLoadedAt === null && document.body?.classList?.contains('sf-icons-loaded')) fp.iconsLoadedAt = performance.now();
+    if (!document.querySelector('#stage .sf-icon, #stage sf-icon')) return true;
+    if (!document.documentElement.hasAttribute('data-sf-icons') && document.fonts.status === 'loaded') return true;
+    if (fp.sheetsAt !== null && performance.now() - fp.sheetsAt > ICON_WAIT) {
+      fp.iconsLate = true;
+      return true;
+    }
+    return false;
+  };
+  const sameBox = (a, b) => Boolean(a && b) && a.every((n, i) => Math.abs(n - b[i]) <= 0.5);
   const tick = () => {
     const host = document.querySelector('#stage ' + window.__fpTag);
     if (host && document.body) {
@@ -117,6 +149,14 @@ const WATCH = `(() => {
           statics: host.querySelectorAll(':scope > [data-sf-static]').length,
           parts: Object.fromEntries(parts.map((part) => { const one = boxOf(part); return [part.getAttribute('data-sf-role'), [one.left, one.top, one.width, one.height].map(round)]; })),
           drawn: fp.drawnAt !== null});
+        // The first paint stands still: the sheets and the text faces are in,
+        // the icon font has settled and the box held through two frames. This
+        // is what the server waits for before it hands the page its code.
+        if (fp.standingAt === null && iconsSettled() && fp.frames.length > 1) {
+          const last = fp.frames[fp.frames.length - 1];
+          const prev = fp.frames[fp.frames.length - 2];
+          if (sameBox(last.box, prev.box) && last.after === prev.after) fp.standingAt = performance.now();
+        }
       }
     }
     if (performance.now() < 15000) requestAnimationFrame(tick);
@@ -126,8 +166,25 @@ const WATCH = `(() => {
 
 const pages = new Map([['/first-paint-watch.js', WATCH]]);
 // Core is in <head>, as a page prints it; the components' code is what comes
-// late, so it is what is held back.
-const site = await serveOutput(out, {pages, delay: (path) => (/\.m?js$/u.test(path) && path.startsWith('/distr/') && !path.startsWith('/distr/core/') ? SCRIPT_DELAY : 0)});
+// late, so it is what is held back -- until the page that asked for it says
+// its first paint stands still (measure releases the hold), or until the
+// longest hold runs out. Many pages are measured at once and ask for the same
+// file, so the hold is the asking page's: the referer says which page that is.
+// A request with no referer the gate knows waits the fixed SCRIPT_DELAY, as
+// it did before.
+const holds = new Map();
+const pageOf = (referer) => {
+  try {
+    return referer ? new URL(referer).pathname : null;
+  } catch {
+    return null;
+  }
+};
+const site = await serveOutput(out, {pages, delay: (path, request) => {
+  if (!(/\.m?js$/u.test(path) && path.startsWith('/distr/') && !path.startsWith('/distr/core/'))) return 0;
+  const hold = holds.get(pageOf(request.headers.referer));
+  return hold ? hold.promise : SCRIPT_DELAY;
+}});
 const browser = await chromium.launch();
 
 const strip = (html) => html.replace(/<!--[\s\S]*?-->\n?/gu, '').trim();
@@ -179,8 +236,20 @@ ${assembly ? assemblyModule(component) : ''}
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const problems = [];
+  // This page's hold: its component code is answered when the page's first
+  // paint stands still. The page is not waited on for its load -- its own
+  // scripts are held, so the load event is the hold's to give.
+  const hold = {late: false};
+  hold.promise = new Promise((settle) => { hold.release = settle; });
+  const longest = setTimeout(() => { hold.late = true; hold.release(); }, MAX_HOLD);
+  holds.set(path, hold);
   try {
-    await page.goto(`${site.origin}${path}`, {waitUntil: 'load'});
+    await page.goto(`${site.origin}${path}`, {waitUntil: 'commit'});
+    const standing = await page.waitForFunction(() => window.__fp?.standingAt !== null, null, {timeout: MAX_HOLD})
+      .then(() => true).catch(() => false);
+    clearTimeout(longest);
+    hold.release();
+    if (!standing) problems.push(`the first paint never stood still in ${MAX_HOLD} ms: the code was let in anyway`);
     await page.waitForFunction(() => window.__fp?.drawnAt !== null, null, {timeout: 20000}).catch(() => problems.push('the element never drew'));
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
@@ -266,8 +335,12 @@ ${assembly ? assemblyModule(component) : ''}
     }
     if (errors.length) problems.push(`page errors: ${errors.slice(0, 2).join('; ')}`);
     return {id, folder: component.folder, example: example.name, kind, width, phases: Object.fromEntries(Object.entries(phases).map(([k, v]) => [k, box4(v)])), ...(assembly ? {parts} : {}), cls, ...(fontShift ? {fontShift} : {}), frames: frames.length, problems,
-      ...(process.env.FIRST_PAINT_FRAMES ? {trace: {sheetsAt: fp.sheetsAt, definedAt: fp.definedAt, drawnAt: fp.drawnAt, dataAt: fp.dataAt, shifts: fp.shifts, frames}} : {})};
+      ...(fp.iconsLate ? {iconsLate: true} : {}),
+      ...(process.env.FIRST_PAINT_FRAMES ? {trace: {sheetsAt: fp.sheetsAt, standingAt: fp.standingAt, iconsLiftedAt: fp.iconsLiftedAt, iconsLoadedAt: fp.iconsLoadedAt, definedAt: fp.definedAt, drawnAt: fp.drawnAt, dataAt: fp.dataAt, shifts: fp.shifts, frames}} : {})};
   } finally {
+    clearTimeout(longest);
+    hold.release();
+    holds.delete(path);
     await context.close();
     pages.delete(path);
   }

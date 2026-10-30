@@ -301,6 +301,12 @@ const TYPES = new Map([
  * `delay(path)` holds a response back (ms). Port 0: never a fixed port.
  */
 export async function serveOutput(out, {pages = new Map(), onRequest = () => {}, delay = () => 0, packages = config.packages, fonts = 'measured'} = {}) {
+  // `delay(path, request)` answers with the milliseconds to wait, or with a
+  // promise to wait for: a caller that holds a file back until the page is
+  // ready for it (the first-paint gate holds a component's code until that
+  // page's first paint stands still) needs the page, not a clock, to say when.
+  // The request is handed over so one page's hold is told from another's
+  // (same file, many pages at once: the referer is the page that asks).
   const mounts = [
     ['/distr/core/', join(out, 'core', 'core')],
     ['/distr/rule/', join(out, 'core', 'rule')],
@@ -315,8 +321,10 @@ export async function serveOutput(out, {pages = new Map(), onRequest = () => {},
     const url = new URL(request.url, 'http://localhost');
     const path = decodeURIComponent(url.pathname);
     onRequest(path, url);
-    const wait = delay(path);
-    if (wait) await new Promise((settle) => setTimeout(settle, wait));
+    const wait = delay(path, request);
+    if (typeof wait === 'number') {
+      if (wait > 0) await new Promise((settle) => setTimeout(settle, wait));
+    } else if (wait) await wait;
     if (pages.has(path)) {
       const type = TYPES.get(extname(path)) ?? 'text/html';
       response.writeHead(200, {'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store'});
