@@ -74,3 +74,14 @@ named action.
 
 External project templates remain available at
 `/local/smart/templates/tag/<template>/index.js` and `index.css`.
+
+## First paint
+
+The build snapshot is the markup a server prints, and the tag has its box
+before any code. A tag is inline-flex, so it sits in its parent's line and took
+its baseline from its first item, the icon -- and an icon's metrics change while
+it loads: the glyph has no size until the runtime marks the icon loaded, and the
+fallback's metrics until the face arrives. Since 1.1.7 the icon's layout is
+contained (`contain: layout`), so the icon's baseline is its box in every state
+and the tag and the text under it stand still from the first frame. What a
+finished tag looks like is unchanged.

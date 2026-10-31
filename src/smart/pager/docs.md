@@ -134,3 +134,11 @@ cards and row are links from string settings, so their build snapshot is
 the markup a server prints, and it works and has its box before any code.
 steps, course and counter have their box from the settings: every text whose
 length is data is one line with an ellipsis.
+
+counter is inline-flex, so it sits in its parent's line and took its baseline
+from the first arrow's icon -- and an icon's metrics change while it loads: the
+glyph has no size until the runtime marks the icon loaded, and the fallback's
+metrics until the face arrives. Since 1.0.1 the icon's layout is contained
+(`contain: layout`), so the icon's baseline is its box in every state and the
+counter and the text under it stand still from the first frame. What a finished
+pager looks like is unchanged.
