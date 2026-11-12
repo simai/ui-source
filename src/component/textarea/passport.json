@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.textarea",
   "kind": "component",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "owner": "simai/ui-source",
   "files": [
     "src/component/textarea/docs/docs.md",
@@ -15,7 +15,7 @@
     "src/component/textarea/scss/_css__textarea.scss",
     "src/component/textarea/scss/index.scss"
   ],
-  "content_sha256": "7afb4481636091332a76cdf5d58832a7c52c70df2377441d6edf0698ea471679",
+  "content_sha256": "4d59eb4a25ee1cd39aa2c33e465f220c1fb8d3a18a920bde3e3751d7a414b701",
   "dependencies": [
     {
       "id": "core.runtime",
@@ -36,6 +36,10 @@
     {
       "id": "tokens.motion",
       "range": "^1.0.0"
+    },
+    {
+      "id": "tokens.radius",
+      "range": "^1.1.0"
     },
     {
       "id": "tokens.size",
