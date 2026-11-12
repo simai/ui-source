@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.range-slider",
   "kind": "component",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "owner": "simai/ui-source",
   "files": [
     "src/component/range-slider/docs/docs.md",
@@ -14,10 +14,11 @@
     "src/component/range-slider/rule.js",
     "src/component/range-slider/scss/_css__range_slider.scss",
     "src/component/range-slider/scss/_css__range_slider_custom.scss",
+    "src/component/range-slider/scss/_css__range_slider_field.scss",
     "src/component/range-slider/scss/_css__thumbs.scss",
     "src/component/range-slider/scss/index.scss"
   ],
-  "content_sha256": "4e7345e21c2c037280a4a2bb5b91f82ad68257052f8a6ef9e24aba7a75f7349e",
+  "content_sha256": "a10c1d023033515bc3b8f902d80805f2db94daba54b356e602af6cf4bbe6323c",
   "dependencies": [
     {
       "id": "core.runtime",
