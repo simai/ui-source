@@ -193,7 +193,7 @@ to alter a legacy consumer.
 `document.fonts.ready` says the files are in, not that the page draws with
 them. Under `font-display: optional` a face whose file was not in when its text
 was first laid out stays unused for that document while its status reads
-`loaded`. Before core.runtime 1.54.2 the Cyrillic Inter face of a Russian page
+`loaded`. Before core.runtime 1.55.0 the Cyrillic Inter face of a Russian page
 started only when the first Cyrillic label was drawn (a Smart component's,
 after the first frame), so cold loads of the button and segmented demos drew
 their labels in the fallback on most cold loads, and the 500 labels looked
