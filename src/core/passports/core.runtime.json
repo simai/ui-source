@@ -178,6 +178,7 @@
     "src/core/js/tag-aliases.js",
     "src/core/js/tailwind-map.js",
     "src/core/js/template-utilities.generated.json",
+    "src/core/js/text-fonts.js",
     "src/core/js/theme-palette.js",
     "src/core/js/upgrade-properties.js",
     "src/core/js/utilityModuleAliases.js",
@@ -220,7 +221,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "7bde15e1635a794e8aaa7ca12ea5bfb634b5fcbd9f7da7adc94d2101135b4019",
+  "content_sha256": "72d9689169eb72e1d307089522cf1b56ec03e958707791db16f2670209dfb614",
   "dependencies": [
     {
       "id": "core.styles",
