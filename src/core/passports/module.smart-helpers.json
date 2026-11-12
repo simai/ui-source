@@ -11,6 +11,8 @@
   ],
   "files": [
     "src/smart/helpers/anchored-badge.js",
+    "src/smart/helpers/checkable-row.css",
+    "src/smart/helpers/checkable-row.js",
     "src/smart/helpers/checkableReset.js",
     "src/smart/helpers/confirm-surface.js",
     "src/smart/helpers/cycle.js",
@@ -24,7 +26,7 @@
     "src/smart/helpers/refs.js",
     "src/smart/helpers/text.js"
   ],
-  "content_sha256": "f61fa8133ba1a93afdcbb129179774868aac9a4d0bdc201377ca7ad27b0ce45f",
+  "content_sha256": "3c4402f01e81b08b5d5e782ce6685fbadfde8af6672c50eda988e3628d1c6c94",
   "dependencies": [
     {
       "id": "component.badges",

@@ -431,7 +431,7 @@
       },
       {
         "path": "src/smart/switch/js/templates/default.js",
-        "sha256": "6558015e609a991286e3c8ed44d11056a897378c3f0827444fac30859d115b0c"
+        "sha256": "a0b31e6e7c0383225fbf49f2f73a903595fcb3b32bf971627be7457ffefa1387"
       },
       {
         "path": "src/smart/helpers/inherited-value.js",
