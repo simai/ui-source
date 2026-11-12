@@ -39,6 +39,28 @@ function tabIndexOf(element) {
   return own !== undefined && Number.isInteger(index) ? index : null;
 }
 
+// The drawn box of a tab: the button inside an sf-button or sf-button-icon,
+// or the tab itself. The row measures it and the resize observer watches it,
+// the same element both times.
+function tabBox(host) {
+  return (host.matches('sf-button') || isTag(host, 'sf-button-icon'))
+    ? host.querySelector(':scope > .sf-button, :scope > .sf-icon-button, :scope > button')
+    : host;
+}
+
+// The width a text takes in the face of an element, for a text it does not
+// draw yet (the «Ещё (n)» count before its button draws it).
+let measureCanvas = null;
+function textWidth(element) {
+  const style = getComputedStyle(element);
+  measureCanvas ??= globalThis.document?.createElement('canvas') ?? null;
+  const context = measureCanvas?.getContext?.('2d');
+  if (!context) return null;
+  context.font = style.font;
+  if ('letterSpacing' in context) context.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
+  return (text) => context.measureText(text).width;
+}
+
 function parseItems(items = '') {
   // The list as JSON in the attribute reads like the property.
   if (typeof items === 'string' && items.trim().startsWith('[')) {
@@ -152,9 +174,10 @@ class SfTabs extends TabsElement {
       variant: { default: 'buttons' },
       scheme: { default: 'default' },
       topPosition: {default: 'start'},
-      // scroll (the default), wrap, or more: what does not fit goes into
-      // «Ещё» (owner, 2026-10-14).
-      overflow: { default: 'scroll' },
+      // more (the default since 1.2.0, owner decision C54, 2026-11-11): what
+      // does not fit goes into «Ещё (n)» whole; scroll keeps the former
+      // scrolling row, wrap wraps the rows.
+      overflow: { default: 'more' },
       // A gear at the end of the tabs: the person orders and hides them; the
       // host keeps the choice (sf-tabs-settings-change, setSettings).
       configurable: { type: Boolean, default: false },
@@ -183,13 +206,28 @@ class SfTabs extends TabsElement {
     this.addEventListener('click', this.handleRootClick);
     this.addEventListener('keydown', this.handleRootKeyDown);
     this._settings = { order: [], hidden: [] };
+    // A change of the row's box or of a tab's box is laid out in the
+    // observer's own callback, which runs after the browser's layout and
+    // before it paints: the row is never painted as it stood before the
+    // change. Laid out a frame later, the first frame of every row showed all
+    // its tabs clipped (C54 D3): the Smart base defines its elements in a
+    // frame callback, so the tabs and their buttons are drawn in one, and a
+    // layout asked for from there came a frame later, after a paint. The
+    // trigger's own resize -- «Ещё (n)» drawing its new count, which the
+    // layout already took into account (D2) -- is laid out a frame later as
+    // before: laid out in the callback too, every pass of a large page ran
+    // before its first paint (470 rows at 390: painted after 24 s, not 11 s).
     this._resizeObserver = typeof ResizeObserver === 'function'
-      ? new ResizeObserver(() => this.scheduleOverflow())
+      ? new ResizeObserver((entries) => this.onResize(entries))
       : null;
     this.addEventListener('sf-after-render', (event) => {
       // Built-in Smart buttons can finish rendering after their owning Tabs.
       if (event.target !== this && event.target.parentElement === this.tabList) {
         this.syncTabSemantics();
+        // A tab drawn after the row was laid out has its width only now; its
+        // box is watched, so the observer lays the row out before the paint.
+        this.observeTabBoxes();
+        this.scheduleOverflow();
       }
     });
   }
@@ -230,16 +268,112 @@ class SfTabs extends TabsElement {
     // resize (docs trial 4, 2026-10-15).
     const container = this.tabList?.parentElement;
     if (this._resizeObserver && container && this._observed !== container) {
+      // disconnect() lets every box go: the trigger and the tabs are watched
+      // again below.
       this._resizeObserver.disconnect();
+      this._observedTrigger = null;
+      this._observedTabs = null;
       this._resizeObserver.observe(container);
       this._observed = container;
     }
+    // «Ещё (n)» changes its width with its count after the row was laid out
+    // (its sf-button draws the new text later), and the room it takes is the
+    // tabs' room: the last tab stood clipped under overflow-x: clip (C54
+    // defect, «Архив» in the filled look at 640 px). Its button is watched as
+    // well, so the row is laid out again with the trigger's real width.
+    const trigger = this.querySelector(':scope > .sf-tabs > .sf-tabs-top-container > .sf-tabs-more > button');
+    if (this._resizeObserver && trigger && this._observedTrigger !== trigger) {
+      if (this._observedTrigger) this._resizeObserver.unobserve(this._observedTrigger);
+      this._resizeObserver.observe(trigger);
+      this._observedTrigger = trigger;
+    }
+    // A tab's own box: a sheet or a text face arriving later widens the tabs
+    // without resizing the row, and the observer lays the row out again before
+    // that frame is painted.
+    this.observeTabBoxes();
+    // The text face arriving later widens every tab without resizing the box.
+    if (!this._fontsListener && globalThis.document?.fonts?.addEventListener) {
+      this._fontsListener = () => this.scheduleOverflow();
+      document.fonts.addEventListener('loadingdone', this._fontsListener);
+    }
     this.scheduleOverflow();
+  }
+
+  // The drawn box of each tab (its button, or the tab itself), each watched
+  // once; a box gone from the row is let go.
+  observeTabBoxes() {
+    if (!this._resizeObserver) return;
+    const boxes = new Set();
+    for (const element of Array.from(this.tabList?.children || [])) {
+      if (!Number.isInteger(tabIndexOf(element))) continue;
+      const box = tabBox(element);
+      if (box) boxes.add(box);
+    }
+    this._observedTabs ??= new Set();
+    for (const box of this._observedTabs) {
+      if (!boxes.has(box)) { this._resizeObserver.unobserve(box); this._observedTabs.delete(box); }
+    }
+    for (const box of boxes) {
+      if (!this._observedTabs.has(box)) { this._resizeObserver.observe(box, {box: 'border-box'}); this._observedTabs.add(box); }
+    }
+  }
+
+  // The width each tab box is left at by the last layout: none for a tab put
+  // in «Ещё», its measured width for one kept in the row. A shortened tab has
+  // none to expect.
+  expectTabSizes(hosts, widths, kept) {
+    const expected = new WeakMap();
+    hosts.forEach((host, at) => {
+      const box = tabBox(host);
+      if (!box || host.classList.contains('sf-tabs-squeezed')) return;
+      expected.set(box, kept && !kept.includes(at) ? 0 : widths[at]);
+    });
+    this._expectedTabSizes = expected;
+  }
+
+  // The trigger's own resize (its new count, «Ещё (7)») is laid out a frame
+  // later, unless the row now stands past its room: then a tab would be
+  // painted clipped for that frame (2 rows of 470 at 390), and it is laid out
+  // now. The row was just laid out, so reading its widths costs nothing.
+  onResize(entries) {
+    if (this.onlyOwnSizes(entries)) return;
+    const later = entries.every((entry) => entry.target === this._observedTrigger || this.ownSize(entry));
+    if (later && !this.rowOverflows()) this.scheduleOverflow();
+    else this.layoutOverflowNow();
+  }
+
+  rowOverflows() {
+    const list = this.tabList;
+    return Boolean(list) && list.scrollWidth > list.clientWidth;
+  }
+
+  // The observer's report of the layout's own work -- tabs it hid or showed
+  // again, at the widths it left them -- is not a change to lay out again:
+  // laid out for it, every row was laid out twice for each resize and the
+  // 470-row page took twice as long to settle (C54 D3, cost.mjs: 27 s, base
+  // 12 s, at 1440).
+  onlyOwnSizes(entries) {
+    const expected = this._expectedTabSizes;
+    if (!expected) return false;
+    return entries.every((entry) => this.ownSize(entry));
+  }
+
+  ownSize(entry) {
+    const expected = this._expectedTabSizes;
+    if (!expected?.has(entry.target)) return false;
+    const size = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+    return Math.abs(size - expected.get(entry.target)) <= 0.5;
   }
 
   disconnectedCallback() {
     this._resizeObserver?.disconnect();
     this._observed = null;
+    this._observedTrigger = null;
+    this._observedTabs = null;
+    if (this._fontsListener) {
+      document.fonts?.removeEventListener?.('loadingdone', this._fontsListener);
+      this._fontsListener = null;
+    }
     this._panelObserver?.disconnect();
     this._moreMenu?.close?.({restoreFocus: false});
     this._moreMenu?.remove?.();
@@ -557,7 +691,7 @@ class SfTabs extends TabsElement {
 
   get overflow() {
     const value = this.getAttribute('overflow');
-    return OVERFLOWS.includes(value) ? value : 'scroll';
+    return OVERFLOWS.includes(value) ? value : 'more';
   }
 
   get configurable() {
@@ -634,12 +768,22 @@ class SfTabs extends TabsElement {
     });
   }
 
+  // Now, in place of the frame asked for: from the resize observer, whose
+  // callback runs before the paint.
+  layoutOverflowNow() {
+    if (this._overflowFrame) {
+      cancelAnimationFrame(this._overflowFrame);
+      this._overflowFrame = 0;
+    }
+    this.layoutOverflow();
+  }
+
   layoutOverflow() {
     const list = this.tabList;
     const more = this.querySelector(':scope > .sf-tabs > .sf-tabs-top-container > .sf-tabs-more');
     if (!list) return;
     const hosts = Array.from(list.children).filter((element) => Number.isInteger(tabIndexOf(element)));
-    for (const host of hosts) host.classList.remove('sf-tabs-overflowed');
+    for (const host of hosts) host.classList.remove('sf-tabs-overflowed', 'sf-tabs-squeezed');
     this._overflowed = [];
     const container = list.parentElement;
     const showMore = (shown) => {
@@ -648,55 +792,110 @@ class SfTabs extends TabsElement {
     };
     if (this.overflow !== 'more' || this.getAttribute('type') === 'vertical') {
       showMore(false);
+      this._expectedTabSizes = null;
       return;
     }
-    const width = (host) => {
-      const box = (host.matches('sf-button') || isTag(host, 'sf-button-icon'))
-        ? host.querySelector(':scope > .sf-button, :scope > .sf-icon-button, :scope > button')
-        : host;
-      return box?.getBoundingClientRect().width ?? 0;
-    };
+    const width = (host) => tabBox(host)?.getBoundingClientRect().width ?? 0;
     const widths = hosts.map(width);
-    const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+    const style = getComputedStyle(list);
+    const gap = parseFloat(style.columnGap) || 0;
+    // The tabs' room is the row's content box, in fractional pixels: the row
+    // clips and has no scrollbar, so its border box less borders and padding.
+    // clientWidth is rounded to a whole pixel, and a row 383.6 px wide read as
+    // 383 or 384 with the trigger's count: the same box came back from a
+    // narrower one with a tab fewer than at load (C54 return, 560 px, underline).
+    const edges = ['borderInlineStartWidth', 'borderInlineEndWidth', 'paddingInlineStart', 'paddingInlineEnd'];
+    const room = () => list.getBoundingClientRect().width - edges.reduce((sum, edge) => sum + (parseFloat(style[edge]) || 0), 0);
+    // The tabs in their order up to the first that does not fit: a tab is in
+    // the row whole or in «Ещё», and a later narrower tab does not jump the
+    // queue past a wider one (owner decision C54).
     const fits = (available) => {
       const kept = [];
       let used = 0;
-      hosts.forEach((host, at) => {
+      for (let at = 0; at < hosts.length; at += 1) {
         const next = used + (kept.length ? gap : 0) + widths[at];
-        if (next <= available + 0.5) { kept.push(at); used = next; }
-      });
+        if (next > available + 0.5) break;
+        kept.push(at);
+        used = next;
+      }
       return kept.length === hosts.length ? null : kept;
     };
     showMore(false);
-    let kept = fits(list.clientWidth);
+    let kept = fits(room());
+    if (!kept) this.expectTabSizes(hosts, widths, null);
     if (kept) {
       showMore(true);
-      kept = fits(list.clientWidth) ?? hosts.map((_, at) => at);
-      // The pinned tabs and the active one always stay in the row: the last
-      // kept tabs that are neither give way to them. (Only the active one did:
-      // at 375px a pinned first tab went into «Ещё» beside an active one,
-      // docs trial 5.)
       const items = this.computedItems;
       const must = hosts.map((host, at) => at).filter((at) => {
         const index = tabIndexOf(hosts[at]);
         return index === this.activeIndex || items[index]?.pinned === true;
       });
-      const missing = must.filter((at) => !kept.includes(at));
-      if (missing.length) {
-        const span = (indices) => indices.reduce((sum, at, n) => sum + widths[at] + (n ? gap : 0), 0);
-        const next = [...kept, ...missing];
-        while (span(next) > list.clientWidth + 0.5) {
-          const dropAt = next.slice().reverse().find((at) => !must.includes(at));
-          if (dropAt === undefined) break;
-          next.splice(next.indexOf(dropAt), 1);
+      const activeAt = hosts.findIndex((host) => tabIndexOf(host) === this.activeIndex);
+      const span = (indices) => indices.reduce((sum, at, n) => sum + widths[at] + (n ? gap : 0), 0);
+      const choose = (available) => {
+        let chosen = fits(available) ?? hosts.map((_, at) => at);
+        // The pinned tabs and the active one always stay in the row: the last
+        // kept tabs that are neither give way to them. (Only the active one did:
+        // at 375px a pinned first tab went into «Ещё» beside an active one,
+        // docs trial 5.)
+        const missing = must.filter((at) => !chosen.includes(at));
+        if (missing.length) {
+          const next = [...chosen, ...missing];
+          while (span(next) > available + 0.5) {
+            // The last kept tabs that are neither pinned nor current go first;
+            // then, when the pinned tabs and the current one still do not fit
+            // beside «Ещё», a pinned tab gives way to the current one, the last
+            // pinned first (contract call on the C54 return D1, 2026-11-11: a
+            // pinned first tab and a current sixth one stood clipped, the
+            // current one under the trigger, in 300-430 px boxes).
+            const dropAt = next.slice().reverse().find((at) => !must.includes(at))
+              ?? next.slice().reverse().find((at) => at !== activeAt);
+            if (dropAt === undefined) break;
+            next.splice(next.indexOf(dropAt), 1);
+          }
+          chosen = next.sort((a, b) => a - b);
         }
-        kept = next.sort((a, b) => a - b);
+        return chosen;
+      };
+      // «Ещё (n)» draws its new count a task later, and the digits are not of
+      // one width: the row laid out beside «Ещё (7)» stood 2 px past its room
+      // beside «Ещё (4)» until the trigger's resize laid it out again (C54
+      // return D2, 390 px, underline, current last, 590 px box). The room is
+      // taken with the width the trigger will have with the count it gets,
+      // measured in its text face: the row with the most tabs that fits
+      // beside its own count. Taking the count the trigger drew instead left
+      // a row that came back from a narrower box with fewer tabs than it had
+      // at load (330 px, underline: «Архив» beside «Ещё (8)», where «Обзор,
+      // Архив» fit beside «Ещё (7)»).
+      const free = room();
+      const label = (count) => `${this.text('more')} (${count})`;
+      const textBox = more?.querySelector(':scope > button .sf-button-text-container');
+      const widthOfText = textBox ? textWidth(textBox) : null;
+      kept = null;
+      if (widthOfText) {
+        const drawn = widthOfText(textBox.textContent.trim());
+        const besides = [];
+        for (let count = 1; count < hosts.length && !kept; count += 1) {
+          const extra = widthOfText(label(count)) - drawn;
+          besides.push(extra);
+          const chosen = choose(free - extra);
+          if (hosts.length - chosen.length === count) kept = chosen;
+        }
+        // No count agrees with its row: the row that fits beside the widest.
+        kept ??= choose(free - Math.max(...besides));
+      }
+      kept ??= choose(free);
+      // The current tab alone is wider than the row: it alone may be
+      // shortened, with an ellipsis; every other tab is whole or in «Ещё».
+      if (kept.length === 1 && kept[0] === activeAt && span(kept) > room() + 0.5) {
+        hosts[activeAt].classList.add('sf-tabs-squeezed');
       }
       hosts.forEach((host, at) => {
         // A class, not a data attribute: sf-button moves its data attributes
         // to the button inside it, and only class and style stay on the host.
         if (!kept.includes(at)) host.classList.add('sf-tabs-overflowed');
       });
+      this.expectTabSizes(hosts, widths, kept);
       this._overflowed = hosts.filter((_, at) => !kept.includes(at)).map((host) => tabIndexOf(host));
       if (more) {
         const label = `${this.text('more')} (${this._overflowed.length})`;

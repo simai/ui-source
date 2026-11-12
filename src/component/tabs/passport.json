@@ -14,7 +14,7 @@
     "src/component/tabs/scss/_css__tabs.scss",
     "src/component/tabs/scss/index.scss"
   ],
-  "content_sha256": "bd41c30e9a57e236a92c864a8d5f35f39f4e07de21dc1d72b6e935fd33759123",
+  "content_sha256": "d7d2dfd41fd9b3344c0d3ae3dcbb20a9193d5597b745f4a548b79a9d863472a8",
   "dependencies": [
     {
       "id": "core.runtime",
