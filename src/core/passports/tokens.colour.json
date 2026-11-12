@@ -34,7 +34,7 @@
     "src/core/scss/vars/_sf_var__color.scss",
     "src/core/scss/vars/_sf_var__hue.scss"
   ],
-  "content_sha256": "eb958133f5b2e6e6acd9ba943d4e4662d5313451f26ee038ca226de6b5018721",
+  "content_sha256": "98deb073c5b2cf975228f5dd9ca59fdd91ed48276ee39366d2ee45e015ece9e1",
   "dependencies": [
     {
       "id": "tokens.elevation",
