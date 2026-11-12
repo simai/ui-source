@@ -460,7 +460,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/button-icon/smart.manifest.json",
-      "manifest_sha256": "1d347e73c2962e28e375535fda7ff30074e701303cf89c7067477b7674532812",
+      "manifest_sha256": "4a9fb11421299a6a9b8b77b978be34cdfd536a01e7ad3ad09ffc2ca1980aa061",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "094f3d549aa7921d2d7f8773972c73711dd6a72e",
@@ -868,8 +868,11 @@
         "uses": [
           "component.download-file",
           "component.icons",
+          "component.progress-ring",
           "component.spinner",
-          "smart.alert",
+          "component.tooltip",
+          "smart.button",
+          "smart.button-icon",
           "smart.icon"
         ]
       },
@@ -882,7 +885,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/file-download/smart.manifest.json",
-      "manifest_sha256": "a15446cd6c3d1db5d4031a210cf1e641754ea5fc476000ce388760f6610a4f52",
+      "manifest_sha256": "f954d835a4d899e1103f76c60a04d2b5d24a21d157b6dbcf9dc7f10ade5a05c6",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "094f3d549aa7921d2d7f8773972c73711dd6a72e",
