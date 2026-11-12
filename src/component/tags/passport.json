@@ -15,10 +15,14 @@
     "src/component/tags/scss/_var__tags.scss",
     "src/component/tags/scss/index.scss"
   ],
-  "content_sha256": "9444c5559d42b485217d061b53d7689b40b85be1043c8a90b42b37304486c723",
+  "content_sha256": "32bb8c85c5f2be397d0d6134ad5be8607c941264522614e28090d1c9d154da68",
   "dependencies": [
     {
       "id": "tokens.border",
+      "range": "^1.0.0"
+    },
+    {
+      "id": "tokens.breakpoint",
       "range": "^1.0.0"
     },
     {
