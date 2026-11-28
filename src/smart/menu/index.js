@@ -441,7 +441,7 @@ class SfSmartMenu extends MenuElement {
   }
 
   // appearance="rail" without first-level: the dated alias of
-  // first-level="rail" until 2027-03-01 (journal
+  // first-level="rail" until 2027-01-01 (journal
   // value-menu-appearance-rail-to-first-level).
   get legacyRail() {
     return this.appearance === 'rail' && !this.hasAttribute('first-level');
@@ -452,7 +452,7 @@ class SfSmartMenu extends MenuElement {
     const legacy = this.legacyRail;
     if (legacy && !this._legacyNoted) {
       this._legacyNoted = true;
-      noteDeprecated({component: 'sf-menu', tag: 'sf-menu', kind: 'value', attribute: 'appearance', from: 'rail', to: 'first-level="rail"', since: '2026-11-28', remove_after: '2027-03-01'});
+      noteDeprecated({component: 'sf-menu', tag: 'sf-menu', kind: 'value', attribute: 'appearance', from: 'rail', to: 'first-level="rail"', since: '2026-11-28', remove_after: '2027-01-01'});
     }
     const firstLevel = this.hasAttribute('first-level') ? this.firstLevel : legacy ? 'rail' : 'expanded';
     return {

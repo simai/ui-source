@@ -21760,14 +21760,15 @@
         }
       ],
       "deprecated_on": "2026-11-28",
-      "remove_after": "2027-03-01",
+      "remove_after": "2027-01-01",
       "rewrite": "none",
       "examples": {
         "before": "<sf-menu appearance=\"rail\" items=\"…\"></sf-menu>",
         "after": "<sf-menu first-level=\"rail\" items=\"…\"></sf-menu>"
       },
       "owner": "ui-source",
-      "source": "src/smart/menu/component.json first-level; ui-control control/smart-architecture/standard/menu-c436.md; control/docs-review/decisions.md C436"
+      "source": "src/smart/menu/component.json first-level; ui-control control/smart-architecture/standard/menu-c436.md; control/docs-review/decisions.md C436",
+      "manual": "Write first-level=\"rail\" where appearance=\"rail\" stood; keep appearance for the look (default, navigation, documentation-tree). Branches of the rail open as flyouts now; a page that wanted none writes branches=\"inline\" on an expanded column instead."
     },
     {
       "id": "behaviour-menu-c436-adapt",
@@ -21788,14 +21789,15 @@
         }
       ],
       "deprecated_on": "2026-11-28",
-      "remove_after": "2027-03-01",
+      "remove_after": "2027-01-01",
       "rewrite": "none",
       "examples": {
         "before": "<sf-menu items=\"…\"></sf-menu>",
         "after": "<sf-menu adapt=\"none\" collapse=\"none\" items=\"…\"></sf-menu>"
       },
       "owner": "ui-source",
-      "source": "ui-control control/smart-architecture/standard/menu-c436.md R5, R10-R12 and resolved ambiguities"
+      "source": "ui-control control/smart-architecture/standard/menu-c436.md R5, R10-R12 and resolved ambiguities",
+      "manual": "Nothing to rewrite for the default. A page that must keep one view at every width writes adapt=\"none\" (tablet) and collapse=\"none\" (phone); a menu in a site header, drawer panel or dialog keeps drawing in place."
     }
   ]
 }

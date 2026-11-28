@@ -269,7 +269,7 @@ $xl: map.get(bp.$breakpoint-array, xl);
     block-size: var(--sf-menu-element--line-height, var(--sf-text-height-1));
     font-size: var(--sf-text-size-1);
     line-height: var(--sf-menu-element--line-height, var(--sf-text-height-1));
-    font-weight: var(--sf-font-weight-medium);
+    font-weight: var(--sf-weight--medium);
   }
 
   // The layers' surface: the open-state layer's (the submenu variables), a
@@ -322,13 +322,12 @@ $xl: map.get(bp.$breakpoint-array, xl);
     inset: 0;
     margin: var(--sf-0);
     padding: var(--sf-0);
-    border: var(--sf-0);
+    border-width: var(--sf-0);
     inline-size: auto;
     block-size: auto;
     max-inline-size: none;
     max-block-size: none;
     overflow: visible;
-    background: none;
   }
 
   .sf-smart-menu-drawer[hidden] {
@@ -412,7 +411,14 @@ $xl: map.get(bp.$breakpoint-array, xl);
   .sf-smart-menu-drawer-panel {
     border-color: var(--sf-menu-submenu-border-color, var(--sf-outline-variant));
     background-color: var(--sf-menu-submenu-background-color, var(--sf-surface-popup));
-    color: var(--sf-on-surface-popup);
+    color: var(--sf-on-surface);
+  }
+
+  // The drawer's own box is the whole screen and draws nothing: the scrim
+  // and the panel do (a popover's UA fill and frame cleared).
+  .sf-smart-menu-drawer {
+    border-color: var(--sf-transparent);
+    background-color: var(--sf-transparent);
   }
 
   .sf-smart-menu-drawer-scrim {
