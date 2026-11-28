@@ -5,7 +5,8 @@ import test from 'node:test';
 // sf-menu in a header row (owner decisions C30, C104, C181 (2); recipe
 // site-header gap check, ui-control control/evidence/2026-11-15-recipe-gaps-check).
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const sheet = read('src/component/menu/scss/_css__menu.scss');
+// GB22: the class sheet's mixins and selectors live in _css__menu_mixins.scss.
+const sheet = [read('src/component/menu/scss/_css__menu_mixins.scss'), read('src/component/menu/scss/_css__menu.scss')].join('\n');
 const source = read('src/smart/menu/index.js');
 
 test('C30: the header row finds its current section with no :has() inside a :has()', () => {

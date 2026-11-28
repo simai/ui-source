@@ -74,7 +74,8 @@ test('smart menu: the current page from current, the location, or the item flag'
   assert.equal(pathTo(items, 'missing'), null);
   // The link of the current page says so, and nothing else does.
   // (A row, a split row's link, a group-less span and -- C30 -- a region's link.)
-  assert.equal((template.match(/aria-current=\$\{current \? 'page' : nothing\}/gu) || []).length, 4);
+  // (C436: and a rail root with children, a button over its own page.)
+  assert.equal((template.match(/aria-current=\$\{current \? 'page' : nothing\}/gu) || []).length, 5);
 });
 
 test('smart menu: a column opens the way to the current page; a row opens what the items flag, one chain', () => {
@@ -179,8 +180,17 @@ test('smart menu: the class markup, the class runtime kept off it', () => {
   for (const selector of searchRules.match(/^  [.a-z][^{\n]*\{/gmu)) {
     assert.match(selector, /sf-smart-menu-search|sf-smart-menu--search/u, selector);
   }
-  assert.match(sticky, /sf-menu\[sticky\]:not\(\[sticky='false'\]\) \{\n    position: sticky;/u);
-  assert.doesNotMatch(sticky, /padding|background|border-color|font-size/u);
+  // The universal menu (C436, sf-menu 1.17.0): the layers are the element's
+  // own parts -- the overlay, a flyout, the drawer, the pin, a rail letter --
+  // which the class has not; its rules select only them and the printed
+  // first paint (data-sf-static).
+  const [stickyOnly, universal] = sticky.split('// The universal menu (owner decision C436');
+  for (const selector of universal.match(/^ {2,4}[.a-z:][^{\n;]*\{/gmu)) {
+    if (/^\s*(from|to) \{/u.test(selector)) continue;
+    assert.match(selector, /sf-smart-menu-(layer|overlay|flyout|drawer|pin|letter)|sf-smart-menu--(rail|drawer)|\[data-sf-static\]|data-sf-motion/u, selector);
+  }
+  assert.match(stickyOnly, /sf-menu\[sticky\]:not\(\[sticky='false'\]\) \{\n    position: sticky;/u);
+  assert.doesNotMatch(stickyOnly, /padding|background|border-color|font-size/u);
   for (const part of ['sf-menu-item--group', 'sf-menu-group-heading', 'sf-menu-group-label', 'sf-menu-element-status']) {
     assert.ok(template.includes(part), part);
   }
@@ -302,7 +312,8 @@ test('smart menu: navigate is cancellable and modified presses stay the browser\
   assert.match(source, /const allowed = this\.sfEmit\('navigate', \{id: item\.id, href: item\.href, item\}\);/u);
   assert.match(source, /if \(!allowed\) event\.preventDefault\(\);/u);
   assert.match(source, /event\.button > 0 \|\| event\.metaKey \|\| event\.ctrlKey \|\| event\.shiftKey \|\| event\.altKey/u);
-  assert.match(source, /this\.sfEmit\('toggle', \{id: one\.id, open: after\.has\(one\.id\), source, item: one\}\);/u);
+  // C436: the detail names the layer that opened (panel or inline).
+  assert.match(source, /this\.sfEmit\('toggle', \{id: one\.id, open: after\.has\(one\.id\), source, item: one, layer\}\);/u);
 });
 
 test('smart menu: the manifest is the element', () => {
@@ -432,7 +443,7 @@ test('smart menu: appearance navigation is a row or a column of frameless rows',
   ]);
   // C238: the preset's selector is $nav (the navigation class or no look
   // modifier); read it as the navigation class.
-  const sheet = unfoldModes(read('src/component/menu/scss/_css__menu.scss')).replaceAll('#{$nav}', '.sf-menu--navigation');
+  const sheet = unfoldModes([read('src/component/menu/scss/_css__menu_mixins.scss'), read('src/component/menu/scss/_css__menu.scss')].join('\n')).replaceAll('#{$nav}', '.sf-menu--navigation');
   const block = sheet.slice(sheet.indexOf('.sf-menu.sf-menu--navigation {'), sheet.indexOf('/* Documentation navigation'));
   const rule = (selector) => {
     const at = block.indexOf(`${selector} {`);
@@ -502,7 +513,10 @@ test('smart menu: appearance navigation is a row or a column of frameless rows',
   assert.match(line, /inset-block-end: calc\(-1 \* var\(--sf-site-header--edge, calc\(var\(--sf-px\) \* 0\)\)\);[\s\S]*block-size: var\(--sf-a2\);[\s\S]*background-color: var\(--sf-primary\);/u);
   // The compact rail: the plate on the current row, the path's line on the
   // rail's start edge at the row whose section holds it (no border, no inset).
-  const compact = read('src/component/menu/scss/_css__menu_compact.scss');
+  // GB22: the rail's rules are mixins in _css__menu_rail.scss, which the
+  // compact sheet includes.
+  const compact = read('src/component/menu/scss/_css__menu_rail.scss');
+  assert.match(read('src/component/menu/scss/_css__menu_compact.scss'), /@include rail\.rail-shape\(/u);
   assert.match(compact, /@include menu\.current-plate;[\s\S]*--sf-menu--inset: calc\(var\(--sf-px\) \* 0\);\n    --sf-menu--border-width: calc\(var\(--sf-px\) \* 0\);\n    @include menu\.path-line\('\.sf-menu-element\.sf-menu-element--holds-current:not\(\[aria-current\]\)'\);/u);
   assert.doesNotMatch(compact, /holds-current-bar/u);
   assert.match(read('src/smart/menu/js/templates/default.js'), /holds \? 'sf-menu-element--holds-current' : ''/u);

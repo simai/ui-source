@@ -405,6 +405,21 @@ export function writeMenuMemory(name, collapsed, from, tag = 'sf-menu') {
  * roots(): the elements that count as inside (the opener and its layer).
  * Answers {destroy(), cancel(), opening()}.
  */
+// The input in use over an element (C436 R14): a press or a move of a touch
+// or a pen is touch, a mouse move or press is a mouse. A touch's own moves
+// say nothing new. Answers the stop.
+export function watchPointerKind(element, change) {
+  const listen = (event) => {
+    const touch = event.pointerType === 'touch' || event.pointerType === 'pen';
+    if (event.type === 'pointermove' && touch) return;
+    change(touch);
+  };
+  for (const type of ['pointerdown', 'pointermove']) element.addEventListener(type, listen, true);
+  return () => {
+    for (const type of ['pointerdown', 'pointermove']) element.removeEventListener(type, listen, true);
+  };
+}
+
 export function watchRestIntent({roots, open, close, delay = MENU_REST_DELAY, grace = MENU_CLOSE_GRACE.overlay, isOpen = () => false, allowed = () => true}) {
   let openTimer = 0;
   let closeTimer = 0;

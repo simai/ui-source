@@ -351,7 +351,6 @@ $xl: map.get(bp.$breakpoint-array, xl);
     padding: var(--sf-space-1\/4);
     overflow-y: auto;
     overscroll-behavior: contain;
-    outline: 0;
     box-shadow: var(--sf-shadow-modal);
     animation: sf-smart-menu-slide-start var(--sf-duration-normal, 250ms) var(--sf-ease-enter);
   }

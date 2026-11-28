@@ -232,7 +232,7 @@ test('a tonal badge on a translucent fill lays its tone over the solid place (C4
     ['src/component/context-menu/scss/_css__context_menu.scss', /\.sf-context-menu-item--chosen \{[^}]*@include places\.sf-place-fill\(/u],
     ['src/component/admin-menu/scss/_css__admin_menu.scss', /\.sf-admin-menu-search-row\.selected \{[^}]*@include places\.sf-place-fill\(/u],
     ['src/component/tree/scss/_css__tree.scss', /\[aria-selected='true'\] > \.sf-tree-item-container \{[^}]*@include places\.sf-place-fill\(/u],
-    ['src/component/menu/scss/_css__menu.scss', /@mixin current-plate \{(?:[^}]*\})?[^}]*@include places\.sf-place-fill\(/u], // (C273: a mode block may come first)
+    ['src/component/menu/scss/_css__menu_mixins.scss', /@mixin current-plate \{(?:[^}]*\})?[^}]*@include places\.sf-place-fill\(/u], // (C273: a mode block may come first)
     ['src/smart/list/js/templates/default.css', /\.sf-list__row--current(?:,\s*\.sf-list__row--chosen)? \{[^}]*--sf-surface-underlay: var\(--sf-surface-place-solid\);\s*--sf-surface-place-fill: var\(--sf-list--current\);/u],
   ];
   for (const [path, pattern] of rows) assert.match(await read(path), pattern, path);
@@ -253,7 +253,7 @@ test('an anchored badge rings with the row it stands on, and hover rows keep a t
     read('src/component/tree/scss/_css__tree.scss'),
     read('src/component/dropdown/scss/_css__list.scss'),
     read('src/component/dropdown/scss/_css__list-item.scss'),
-    read('src/component/menu/scss/_css__menu.scss'),
+    Promise.all([read('src/component/menu/scss/_css__menu_mixins.scss'), read('src/component/menu/scss/_css__menu.scss')]).then((parts) => parts.join('\n')),
     read('src/smart/input-choice/scss/_smart__choice.scss'),
     read('src/smart/list/js/templates/default.css'),
   ]);

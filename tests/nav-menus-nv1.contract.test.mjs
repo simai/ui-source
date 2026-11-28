@@ -7,7 +7,8 @@ import {URL} from 'node:url';
 // C238, C239, C240). Measured in a browser by ui-control's helper probe
 // (control/evidence: nav-c); these pins keep the sources from drifting back.
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const menu = read('src/component/menu/scss/_css__menu.scss');
+// GB22: the class sheet's mixins and selectors live in _css__menu_mixins.scss.
+const menu = [read('src/component/menu/scss/_css__menu_mixins.scss'), read('src/component/menu/scss/_css__menu.scss')].join('\n');
 const menuJs = read('src/component/menu/js/_menu.js');
 const cm = read('src/component/context-menu/scss/_css__context_menu.scss');
 const cmCustom = read('src/component/context-menu/scss/_css__context_menu_custom.scss');

@@ -41,6 +41,7 @@ import {
   sameMenuView,
   watchMenuStep,
   watchRestIntent,
+  watchPointerKind,
   writeMenuMemory,
 } from '../../core/js/menu-view.js';
 // The icon buttons' shared name tooltip: a rail row (data-sf-name-tip) shows
@@ -280,9 +281,7 @@ class SfSmartMenu extends MenuElement {
     });
     // The input in use, per pointer event (R14): a touch or a pen makes the
     // overlay act as the rail, a mouse brings the overlay back.
-    this._onPointerKind = (event) => {
-      const touch = event.pointerType === 'touch' || event.pointerType === 'pen';
-      if (event.type === 'pointermove' && touch) return;
+    this._stopPointerKind = watchPointerKind(this, (touch) => {
       if (touch === this._touch) return;
       this._touch = touch;
       if (this.writtenView().firstLevel === 'overlay' || this._view?.firstLevel === 'overlay' || this._view?.resolved?.includes('R14')) {
@@ -290,9 +289,7 @@ class SfSmartMenu extends MenuElement {
         if (touch) this.setOverlayOpen(false, 'user');
         this.requestComponentUpdate('pointer');
       }
-    };
-    this.addEventListener('pointerdown', this._onPointerKind, true);
-    this.addEventListener('pointermove', this._onPointerKind, true);
+    });
     // The overlay opens on a mouse resting 300 ms on the rail and closes
     // 150 ms after it left the rail and the overlay (section 7).
     this._overlayRest = watchRestIntent({
@@ -332,8 +329,7 @@ class SfSmartMenu extends MenuElement {
     this._stopStep?.();
     this._leaveShortcut?.();
     this._overlayRest?.destroy();
-    this.removeEventListener('pointerdown', this._onPointerKind, true);
-    this.removeEventListener('pointermove', this._onPointerKind, true);
+    this._stopPointerKind?.();
     for (const owner of [...this._layers.keys()]) this.leaveLayer(owner);
     this._overlayOpen = false;
     this._flyoutId = '';
