@@ -137,7 +137,7 @@ const check = (ok, label, extra) => {
 const runs = {};
 const wanted = (name) => !only || only.has(name);
 
-async function open(path, {width = 1440, height = 900, theme = 'light', touch = false, reduced = false, storage = null} = {}) {
+async function open(path, {width = 1440, height = 900, theme = 'light', touch = false, reduced = false, storage = null, empty = false} = {}) {
   const context = await browser.newContext({viewport: {width, height}, colorScheme: theme, hasTouch: touch, isMobile: touch && width < 704, reducedMotion: reduced ? 'reduce' : 'no-preference'});
   if (storage) await context.addInitScript((entries) => { for (const [key, value] of entries) localStorage.setItem(key, value); }, Object.entries(storage));
   const page = await context.newPage();
@@ -149,10 +149,11 @@ async function open(path, {width = 1440, height = 900, theme = 'light', touch = 
     if (message.type() === 'info') infos.push(message.text());
   });
   await page.goto(`${base}${path}`);
-  await page.waitForFunction(() => {
+  await page.waitForFunction((empty) => {
     const menus = [...document.querySelectorAll('sf-menu')];
+    if (empty) return Boolean(globalThis.SF) && document.fonts.status === 'loaded';
     return menus.length && menus.every((menu) => menu.hasAttribute('data-first-level') && menu.querySelector(':scope > nav:not([data-sf-static])')) && document.fonts.status === 'loaded';
-  }, null, {timeout: 20000});
+  }, empty, {timeout: 20000});
   // The page has no printed markup: the drawing after load moves the content
   // once (the printed first paint is probe 11). Wait for the boxes to settle,
   // then count shifts from zero.
@@ -204,7 +205,7 @@ async function matrix() {
   const reached = new Set();
   let compared = 0;
   for (const width of [1440, 1024, 768, 390]) {
-    const {page, close, infos} = await open('/matrix.html?x=1', {width}).catch(async () => ({}));
+    const {page, close, infos} = await open('/matrix.html?x=1', {width, empty: true}).catch(async (error) => { console.log(String(error).slice(0, 300)); return {}; });
     if (!page) { check(false, `matrix ${width}: page`); continue; }
     const results = await page.evaluate(async ({combos, extras, tree, noicon}) => {
       const host = document.getElementById('host');
@@ -217,7 +218,7 @@ async function matrix() {
         for (const [key, name] of Object.entries(map)) if (combo[key]) menu.setAttribute(name, combo[key]);
         menu.items = combo.tree === 'noicon' ? noicon : tree;
         host.replaceChildren(menu);
-        await menu.whenRendered?.(() => {});
+        for (let at = 0; at < 150 && !(menu.hasAttribute('data-first-level') && menu.querySelector(':scope > nav')); at++) await new Promise((done) => setTimeout(done, 20));
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
         const collapsedRow = Boolean(menu.querySelector(':scope > nav > [data-sf-menu-panel-toggle]'));
         found.push({combo, id: menu.id, collapsedRow, first: menu.getAttribute('data-first-level'), branches: menu.getAttribute('data-branches'), side: menu.getAttribute('data-side'), panels: menu.getAttribute('data-panels'), resolved: menu.getAttribute('data-resolved')});
@@ -244,7 +245,9 @@ async function matrix() {
     }
     await close(`matrix ${width}`);
   }
-  for (const id of MENU_RULES) check(reached.has(id), `matrix reaches ${id}`);
+  // R2 and R3 are sf-admin-menu's (two panels): the units reach them on the
+  // base; R14 needs a touch and is probe 10's.
+  for (const id of MENU_RULES.filter((one) => !['R2', 'R3', 'R14'].includes(one))) check(reached.has(id), `matrix reaches ${id}`);
   runs.matrix = {compared, reached: [...reached].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))};
 }
 
