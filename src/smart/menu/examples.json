@@ -711,6 +711,244 @@
           "current": "password"
         }
       }
+    },
+    {
+      "name": "view-expanded",
+      "title": "Первый уровень раскрыт (C436)",
+      "settings": {
+        "label": "Разделы",
+        "current": "users",
+        "first-level": "expanded",
+        "items": [
+          {
+            "id": "home",
+            "label": "Главная",
+            "href": "#home",
+            "icon": "home"
+          },
+          {
+            "id": "orders",
+            "label": "Заказы",
+            "icon": "shopping_cart",
+            "href": "#orders",
+            "badge": "12",
+            "children": [
+              {
+                "id": "new",
+                "label": "Новые",
+                "href": "#new"
+              },
+              {
+                "id": "paid",
+                "label": "Оплаченные",
+                "href": "#paid"
+              }
+            ]
+          },
+          {
+            "id": "people",
+            "label": "Люди",
+            "icon": "group",
+            "children": [
+              {
+                "id": "users",
+                "label": "Пользователи",
+                "href": "#users"
+              },
+              {
+                "id": "roles",
+                "label": "Роли",
+                "href": "#roles"
+              }
+            ]
+          },
+          {
+            "id": "files",
+            "label": "Файлы",
+            "icon": "folder",
+            "href": "#files"
+          }
+        ]
+      }
+    },
+    {
+      "name": "view-overlay",
+      "title": "Узкая полоса, раскрывается поверх (C436)",
+      "settings": {
+        "label": "Разделы",
+        "current": "users",
+        "first-level": "overlay",
+        "items": [
+          {
+            "id": "home",
+            "label": "Главная",
+            "href": "#home",
+            "icon": "home"
+          },
+          {
+            "id": "orders",
+            "label": "Заказы",
+            "icon": "shopping_cart",
+            "href": "#orders",
+            "badge": "12",
+            "children": [
+              {
+                "id": "new",
+                "label": "Новые",
+                "href": "#new"
+              },
+              {
+                "id": "paid",
+                "label": "Оплаченные",
+                "href": "#paid"
+              }
+            ]
+          },
+          {
+            "id": "people",
+            "label": "Люди",
+            "icon": "group",
+            "children": [
+              {
+                "id": "users",
+                "label": "Пользователи",
+                "href": "#users"
+              },
+              {
+                "id": "roles",
+                "label": "Роли",
+                "href": "#roles"
+              }
+            ]
+          },
+          {
+            "id": "files",
+            "label": "Файлы",
+            "icon": "folder",
+            "href": "#files"
+          }
+        ]
+      }
+    },
+    {
+      "name": "view-rail",
+      "title": "Полоса иконок, ветки сбоку (C436)",
+      "settings": {
+        "label": "Разделы",
+        "current": "users",
+        "first-level": "rail",
+        "branches": "flyout",
+        "items": [
+          {
+            "id": "home",
+            "label": "Главная",
+            "href": "#home",
+            "icon": "home"
+          },
+          {
+            "id": "orders",
+            "label": "Заказы",
+            "icon": "shopping_cart",
+            "href": "#orders",
+            "badge": "12",
+            "children": [
+              {
+                "id": "new",
+                "label": "Новые",
+                "href": "#new"
+              },
+              {
+                "id": "paid",
+                "label": "Оплаченные",
+                "href": "#paid"
+              }
+            ]
+          },
+          {
+            "id": "people",
+            "label": "Люди",
+            "icon": "group",
+            "children": [
+              {
+                "id": "users",
+                "label": "Пользователи",
+                "href": "#users"
+              },
+              {
+                "id": "roles",
+                "label": "Роли",
+                "href": "#roles"
+              }
+            ]
+          },
+          {
+            "id": "files",
+            "label": "Файлы",
+            "icon": "folder",
+            "href": "#files"
+          }
+        ]
+      }
+    },
+    {
+      "name": "view-drawer",
+      "title": "Шторка с переходом внутрь (C436)",
+      "settings": {
+        "label": "Разделы",
+        "current": "users",
+        "collapse": "always",
+        "branches": "drill",
+        "items": [
+          {
+            "id": "home",
+            "label": "Главная",
+            "href": "#home",
+            "icon": "home"
+          },
+          {
+            "id": "orders",
+            "label": "Заказы",
+            "icon": "shopping_cart",
+            "href": "#orders",
+            "badge": "12",
+            "children": [
+              {
+                "id": "new",
+                "label": "Новые",
+                "href": "#new"
+              },
+              {
+                "id": "paid",
+                "label": "Оплаченные",
+                "href": "#paid"
+              }
+            ]
+          },
+          {
+            "id": "people",
+            "label": "Люди",
+            "icon": "group",
+            "children": [
+              {
+                "id": "users",
+                "label": "Пользователи",
+                "href": "#users"
+              },
+              {
+                "id": "roles",
+                "label": "Роли",
+                "href": "#roles"
+              }
+            ]
+          },
+          {
+            "id": "files",
+            "label": "Файлы",
+            "icon": "folder",
+            "href": "#files"
+          }
+        ]
+      }
     }
   ],
   "pages": [

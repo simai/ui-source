@@ -909,8 +909,8 @@ class SfSmartMenu extends MenuElement {
   // that is not above it, closing one closes the panels inside it. A column's
   // groups open and close each on its own. A disabled branch is not opened or
   // closed by the person. Answers an outcome: applied, or refused with
-  // unknown (no such branch), compact (the rail: no groups; the reason keeps
-  // its name, an outcome is not an attribute value), disabled or already.
+  // unknown (no such branch), disabled, fixed or already; a rail root opens
+  // its flyout instead (C436 R7).
   setOpen(id, open, source = 'method') {
     const item = this.item(id);
     if (!item || !item.children.length) return {outcome: 'refused', reason: 'unknown'};
@@ -1106,7 +1106,50 @@ class SfSmartMenu extends MenuElement {
     this._hoverTimers.delete(key);
   }
 
+  // A rail root's flyout by a resting mouse (C436 sections 5, 7): 300 ms on
+  // the root opens it, a neighbour root switches at once while one is open,
+  // 300 ms outside the root and its flyout closes it. Touch and a pen never.
+  railRest(event, over) {
+    if (!this.railFlyouts || event.pointerType !== 'mouse') return false;
+    const open = this._flyoutId;
+    const inOpen = (node) => node instanceof Node && open && (this.flyoutLayer(open)?.contains(node)
+      || this.railList()?.querySelector(`[data-sf-menu-rail-root="${CSS.escape(open)}"]`)?.contains(node));
+    clearTimeout(this._flyRestTimer);
+    this._flyRestTimer = 0;
+    if (over) {
+      if (inOpen(event.target)) {
+        clearTimeout(this._flyCloseTimer);
+        this._flyCloseTimer = 0;
+        return true;
+      }
+      const root = event.target?.closest?.('[data-sf-menu-rail-root]');
+      if (!root || !this.railList()?.contains(root) || root.disabled) return true;
+      const id = root.dataset.sfMenuRailRoot;
+      if (open) {
+        clearTimeout(this._flyCloseTimer);
+        this._flyCloseTimer = 0;
+        this.setFlyout(id, 'user');
+        return true;
+      }
+      this._flyRestTimer = setTimeout(() => {
+        this._flyRestTimer = 0;
+        if (this.isConnected && this.railFlyouts) this.setFlyout(id, 'user');
+      }, MENU_REST_DELAY);
+      return true;
+    }
+    if (open && !inOpen(event.relatedTarget) && !this._flyCloseTimer) {
+      this._flyCloseTimer = setTimeout(() => {
+        this._flyCloseTimer = 0;
+        const panel = this.flyoutLayer(this._flyoutId);
+        if (panel?.contains(document.activeElement)) return;
+        this.setFlyout('', 'user');
+      }, MENU_CLOSE_GRACE.flyout);
+    }
+    return true;
+  }
+
   onPointerOver = (event) => {
+    if (this.railRest(event, true)) return;
     if (!this.hoverOpens(event)) return;
     const chain = new Set(this.itemChain(event.target));
     for (const key of [...this._hoverTimers.keys()]) {
@@ -1121,6 +1164,7 @@ class SfSmartMenu extends MenuElement {
   };
 
   onPointerOut = (event) => {
+    if (this.railRest(event, false)) return;
     if (!this.hoverOpens(event)) return;
     const next = event.relatedTarget instanceof Node && this.contains(event.relatedTarget) ? new Set(this.itemChain(event.relatedTarget)) : new Set();
     for (const key of [...this._hoverTimers.keys()]) {
