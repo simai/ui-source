@@ -1422,7 +1422,9 @@ class SfSmartMenu extends MenuElement {
   // only as the innermost open layer.
   syncSurface() {
     const flyoutOpen = this.flyouts && this.openIds.length > 0;
-    const panel = this.panelOpen && this.contains(document.activeElement);
+    // The phone's drawer is a layer of the stack itself (C436): the button's
+    // panel mark is not held over it.
+    const panel = this.panelOpen && this.drawnView.firstLevel !== 'drawer' && this.contains(document.activeElement);
     this.holdSurface(this.isConnected && (flyoutOpen || panel || this._escapeTaken));
   }
 

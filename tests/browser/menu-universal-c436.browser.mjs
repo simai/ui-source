@@ -122,6 +122,11 @@ const server = createServer(async (request, response) => {
 }).listen(0, '127.0.0.1');
 await new Promise((done) => server.once('listening', done));
 const base = `http://127.0.0.1:${server.address().port}`;
+// --serve: only the pages and the build, for looking at them by hand.
+if (process.argv.includes('--serve')) {
+  console.log(`serving ${base}`);
+  await new Promise(() => {});
+}
 const browser = await chromium.launch({headless: true});
 const failures = [];
 const counts = {pass: 0};
