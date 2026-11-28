@@ -99,8 +99,8 @@ const page = (search) => {
   <button slot="tools" type="button">Заявка</button>
 </sf-header-site>
 <main style="display:flex;gap:var(--sf-space-2);padding:var(--sf-space-1)">
-  <div class="side"><sf-menu id="column" label="Каталог" appearance="navigation" current="console" items='${json(SITE)}'></sf-menu></div>
-  <div class="side" data-sf-density="compact"><sf-menu id="admin" label="Админка" appearance="navigation" current="orders" items='${json(ADMIN)}'></sf-menu></div>
+  <div class="side"><sf-menu id="column" label="Каталог" appearance="navigation" collapse="none" current="console" items='${json(SITE)}'></sf-menu></div>
+  <div class="side" data-sf-density="compact"><sf-menu id="admin" label="Админка" appearance="navigation" collapse="none" current="orders" items='${json(ADMIN)}'></sf-menu></div>
 </main>
 </body></html>`;
 };

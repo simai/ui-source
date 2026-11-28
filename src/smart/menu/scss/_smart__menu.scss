@@ -440,6 +440,14 @@ $xl: map.get(bp.$breakpoint-array, xl);
 // A menu the script has drawn has no data-sf-static: these rules leave it.
 // The element prints which steps its view changes at (data-sf-menu-adapts,
 // from what it was written with), so the printed markup knows without it.
+// The phone's «Меню» stand-in is printed for the phone step only; it is not
+// [hidden] (core's [hidden] is important in sf.base, so no step could show it).
+@layer sf.components {
+  .sf-smart-menu > .sf-smart-menu-toggle[data-sf-menu-phone-toggle] {
+    display: none;
+  }
+}
+
 $static-tablet: "nav.sf-smart-menu[data-sf-static][data-sf-menu-adapts~='tablet']";
 $static-phone: "nav.sf-smart-menu[data-sf-static][data-sf-menu-adapts~='phone']";
 
@@ -451,12 +459,12 @@ $static-phone: "nav.sf-smart-menu[data-sf-static][data-sf-menu-adapts~='phone']"
       flex-direction: column;
       inline-size: fit-content;
     }
-    @include rail.rail-shape("#{$static-tablet} > ul.sf-menu:not(.sf-smart-menu-pin)");
+    @include rail.rail-shape("#{$static-tablet} > ul.sf-menu");
     @include paint.part(all);
   }
   @layer sf.paint {
     @include paint.part(paint);
-    @include rail.rail-paint("#{$static-tablet} > ul.sf-menu:not(.sf-smart-menu-pin)");
+    @include rail.rail-paint("#{$static-tablet} > ul.sf-menu");
     @include paint.part(all);
   }
 }
@@ -467,7 +475,7 @@ $static-phone: "nav.sf-smart-menu[data-sf-static][data-sf-menu-adapts~='phone']"
       display: none;
     }
 
-    #{$static-phone} > .sf-smart-menu-toggle[data-sf-menu-phone-toggle][hidden] {
+    #{$static-phone} > .sf-smart-menu-toggle[data-sf-menu-phone-toggle] {
       display: flex;
     }
   }

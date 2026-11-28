@@ -310,7 +310,7 @@ function renderItems(context, items, level) {
 // button there before the script runs. The live element never uses it.
 function renderPhoneStandIn(context) {
   if (!context.adapts.includes('phone')) return nothing;
-  return html`<button class="sf-menu-element sf-menu-element--level-1 sf-menu-element--has-submenu sf-smart-menu-toggle" type="button" hidden tabindex="-1" aria-hidden="true" data-sf-menu-phone-toggle>
+  return html`<button class="sf-menu-element sf-menu-element--level-1 sf-menu-element--has-submenu sf-smart-menu-toggle" type="button" tabindex="-1" aria-hidden="true" data-sf-menu-phone-toggle>
     <span class="sf-menu-element-wrap"><i class="sf-icon sf-menu-element-icon" aria-hidden="true">menu</i><span class="sf-menu-element-text">${context.toggleLabel}</span></span>
     ${renderTrailing('keyboard_arrow_down')}
   </button>`;
@@ -391,7 +391,7 @@ function renderFlyouts(context) {
 function renderDrawer(context) {
   return html`<div class="sf-smart-menu-drawer" data-sf-menu-drawer data-side=${context.side} ?hidden=${!context.panelOpen}>
     <div class="sf-smart-menu-drawer-scrim" data-sf-menu-scrim></div>
-    <div class="sf-smart-menu-drawer-panel" id=${`${context.id}--list`} role="dialog" aria-modal="true" aria-label=${context.label || context.toggleLabel} tabindex="-1">
+    <div class="sf-smart-menu-drawer-panel" id=${`${context.id}--list`} role="dialog" aria-modal="true" aria-label=${context.label || context.toggleLabel} tabindex="-1" ?hidden=${!context.panelOpen}>
       ${context.panelOpen ? html`<ul class=${columnClasses(context)}>${renderColumnRows(context, context.columnItems)}</ul>` : nothing}
     </div>
   </div>`;

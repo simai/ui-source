@@ -50,7 +50,7 @@ const types = {'.js': 'text/javascript; charset=utf-8', '.css': 'text/css; chars
 const esc = (value) => String(value).replace(/&/gu, '&amp;').replace(/'/gu, '&#39;');
 const attrs = (map) => Object.entries(map).filter(([, value]) => value !== undefined && value !== null && value !== '')
   .map(([name, value]) => (value === true ? name : `${name}='${esc(value)}'`)).join(' ');
-const head = (theme, dir, extra = '', script = true) => `<!doctype html><html lang="ru" dir="${dir}" class="theme-${theme}"><head><meta charset="utf-8">
+const head = (theme, dir, extra = '', script = true, links = '') => `<!doctype html><html lang="ru" dir="${dir}" class="theme-${theme}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};
 window.__shifts=0;window.__events=[];try{new PerformanceObserver((list)=>{for(const entry of list.getEntries()){if(!entry.hadRecentInput){window.__shifts+=entry.value;(window.__shiftSources=window.__shiftSources||[]).push({at:Math.round(entry.startTime),value:entry.value,nodes:(entry.sources||[]).map((one)=>(one.node?.id||one.node?.className||one.node?.nodeName||'')+' '+JSON.stringify(one.previousRect)+'>'+JSON.stringify(one.currentRect))});}}}).observe({type:'layout-shift',buffered:true});}catch(error){}
@@ -59,6 +59,7 @@ ${extra}</script>
 <link rel="stylesheet" href="/distr/core/css/core.css">
 <link rel="stylesheet" href="/distr/component/menu/css/menu.min.css">
 <link rel="stylesheet" href="/distr/smart/menu/css/menu.min.css">
+${links}
 ${script ? '<script src="/distr/core/js/core.js"></script>' : ''}
 <style>body{margin:0}.page-row{display:flex;gap:24px;padding:24px;align-items:flex-start}.page-main{flex:1;min-inline-size:0}.page-col{inline-size:256px;flex:none}</style></head>`;
 const pageOf = (q) => {
@@ -91,7 +92,11 @@ const headerPage = (q) => `${head(q.get('theme') || 'light', 'ltr')}<body class=
 const staticPage = (q) => {
   const file = join(repo, 'src/smart/menu/static/default', `${q.get('example')}.html`);
   const markup = readFileSync(file, 'utf8');
-  return `${head(q.get('theme') || 'light', 'ltr', '', q.get('script') === '1')}<body class="bg-surface"><div class="page-row"><div id="col">${markup}</div><main class="page-main" id="main"><p>Страница</p></main></div></body></html>`;
+  // The sheets its first paint needs, as the snapshot recorded them.
+  const sheets = JSON.parse(readFileSync(join(repo, 'src/smart/menu/static/sheets.json'), 'utf8'));
+  const links = [...new Set([...(sheets.sheets || []), ...(sheets.examples?.[q.get('example')] || [])])]
+    .map((path) => `<link rel="stylesheet" href="/distr/${path}">`).join('');
+  return `${head(q.get('theme') || 'light', 'ltr', '', q.get('script') === '1', links)}<body class="bg-surface"><div class="page-row"><div id="col">${markup}</div><main class="page-main" id="main"><p>Страница</p></main></div></body></html>`;
 };
 // The matrix page: menus made one by one from the page.
 const matrixPage = () => `${head('light', 'ltr')}<body class="bg-surface"><div id="host"></div></body></html>`;
