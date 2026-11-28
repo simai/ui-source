@@ -471,6 +471,13 @@ $static-phone: "nav.sf-smart-menu[data-sf-static][data-sf-menu-adapts~='phone']"
 
 @media (width < #{$md}) {
   @layer sf.components {
+    // A rail or an overlay written for a desktop is the drawer's button on a
+    // phone: the nav takes the room it is given, as the drawn drawer does.
+    #{$static-phone} {
+      display: block;
+      inline-size: auto;
+    }
+
     #{$static-phone} > :is(ul.sf-menu, .sf-smart-menu-search) {
       display: none;
     }
