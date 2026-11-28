@@ -890,11 +890,11 @@
       },
       {
         "path": "src/smart/menu/js/templates/default.js",
-        "sha256": "512c3d97acdbe4a21a2208d8b1f1c08f96e8502d64a7cf0f124680ee46dc8ed5"
+        "sha256": "0c801ab1d1a0e813a4b10e1371d346e286d53c7e4265b14c4cd7f4a950580a7d"
       },
       {
         "path": "src/smart/menu/scss/_smart__menu.scss",
-        "sha256": "fe3087c2f91d2e774faaf0f85e755fa8b2d81a44416ea3c8cf5b0fd205497248"
+        "sha256": "6e892a8e34bf291399d8a393a564094c74f54b68ca18906b404b5d97c884b3f7"
       },
       {
         "path": "src/smart/menu/rule.js",
