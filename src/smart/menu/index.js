@@ -426,10 +426,10 @@ class SfSmartMenu extends MenuElement {
   // --- The universal menu (owner decision C436, menu-c436.md) -------------
 
   // A menu a layer hosts -- a site header's bar and its panel, a drawer, a
-  // dialog -- draws its content in place: the header's drawer is the one
+  // window, any dialog -- draws its content in place: the header's drawer is the one
   // that opens on a phone, never a second one (resolved ambiguity 3).
   get hosted() {
-    return Boolean(this.parentElement?.closest?.('.sf-site-header, .sf-site-header-panel, [data-sf-drawer-panel], dialog'));
+    return Boolean(this.parentElement?.closest?.('.sf-site-header, .sf-site-header-panel, [data-sf-drawer-panel], [data-sf-modal-panel], dialog, [role="dialog"]'));
   }
 
   // The former button form (C30): collapse always, narrow under md, or a row

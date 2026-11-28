@@ -308,7 +308,7 @@ export function isEditableTarget(node) {
 }
 
 // Inside a layer that hosts navigation: there the page's menu does not react.
-const HOSTING = '[data-sf-drawer-panel], dialog, .sf-site-header-panel, [data-sf-menu-drawer]';
+const HOSTING = '[data-sf-drawer-panel], [data-sf-modal-panel], dialog, [role="dialog"], .sf-site-header-panel, [data-sf-menu-drawer]';
 
 /** The one menu of the document that reacts to the shortcut now, or null. */
 export function menuShortcutOwner(doc = globalThis.document) {
