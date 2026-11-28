@@ -305,9 +305,11 @@ function renderItems(context, items, level) {
 // at its end.
 // A selector (collapse narrow) shows the current item instead -- its icon and
 // words -- and is named by the menu and that item: «Разделы: Адрес».
-// The phone's stand-in (C436 section 10): the same button, hidden, in a
-// menu that becomes a drawer below md, so its printed markup shows the
-// button there before the script runs. The live element never uses it.
+// The phone's stand-in (C436 section 10): the same button in a menu that
+// becomes a drawer below md, printed last in the nav, out of the tab order
+// and of the accessibility tree, drawn only by the printed markup's phone
+// rule, so the printed page shows the button there before the script runs.
+// The live element never uses it.
 function renderPhoneStandIn(context) {
   if (!context.adapts.includes('phone')) return nothing;
   return html`<button class="sf-menu-element sf-menu-element--level-1 sf-menu-element--has-submenu sf-smart-menu-toggle" type="button" tabindex="-1" aria-hidden="true" data-sf-menu-phone-toggle>
@@ -435,13 +437,13 @@ export function renderMenuTemplate(context) {
            data-orientation="vertical"
            data-sf-menu-adapts=${context.adapts.join(' ') || nothing}
            data-sf-menu-owned>
-        ${renderPhoneStandIn(context)}
         <ul class=${railClasses} id=${`${context.id}--list`} data-sf-menu-rail>
           ${repeat(context.items, (item) => item.id, (item) => renderRailItem(context, item))}
         </ul>
         ${context.overlay ? renderOverlay(context) : nothing}
         ${context.railFlyouts ? renderFlyouts(context) : nothing}
         ${renderPin(context)}
+        ${renderPhoneStandIn(context)}
       </nav>
     `;
   }
@@ -463,13 +465,14 @@ export function renderMenuTemplate(context) {
          data-overflow=${context.moreItem ? 'more' : nothing}
          data-sf-menu-adapts=${context.adapts.join(' ') || nothing}
          data-sf-menu-owned>
-      ${context.collapsed ? renderPanelToggle(context) : renderPhoneStandIn(context)}
+      ${context.collapsed ? renderPanelToggle(context) : nothing}
       ${context.search ? renderSearch(context) : nothing}
       <ul class=${listClasses} id=${`${context.id}--list`} ?hidden=${(context.collapsed && !context.panelOpen) || context.searchEmpty}>
         ${context.drill && !context.flyouts ? renderColumnRows(context, context.items) : renderItems(context, context.items, 1)}${context.moreItem ? renderItem(context, context.moreItem, 1) : nothing}
       </ul>
       ${context.search && context.searchEmpty ? html`<p class="sf-smart-menu-search-empty">${context.searchEmptyWords}</p>` : nothing}
       ${context.flyouts ? nothing : renderPin(context)}
+      ${context.collapsed ? nothing : renderPhoneStandIn(context)}
     </nav>
   `;
 }
