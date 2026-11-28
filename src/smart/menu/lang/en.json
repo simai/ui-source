@@ -13,6 +13,9 @@
     "search-placeholder": "Search",
     "search-found": "Found: {n}",
     "search-empty": "Nothing found",
-    "new-tab": "opens in a new tab"
+    "new-tab": "opens in a new tab",
+    "back": "Back",
+    "pin-collapse": "Collapse menu",
+    "pin-expand": "Pin menu"
   }
 }

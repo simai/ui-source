@@ -12,6 +12,9 @@
     "search-found": "Gefunden: {n}",
     "search-empty": "Nichts gefunden",
     "new-tab": "öffnet in neuem Tab",
-    "holds-current": "enthält die aktuelle Seite"
+    "holds-current": "enthält die aktuelle Seite",
+    "back": "Zurück",
+    "pin-collapse": "Menü einklappen",
+    "pin-expand": "Menü anheften"
   }
 }

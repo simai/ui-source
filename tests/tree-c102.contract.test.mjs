@@ -296,7 +296,7 @@ test('C102 §7 item 12: a long name stays one line with a tooltip (TR-14, still 
 test('C129: the current page of a tree takes the navigation menu plate (C23) and keeps it under the pointer', async () => {
   const [sheet, menu] = await Promise.all([
     read('src/component/tree/scss/_css__tree.scss'),
-    read('src/component/menu/scss/_css__menu.scss'),
+    Promise.all([read('src/component/menu/scss/_css__menu_mixins.scss'), read('src/component/menu/scss/_css__menu.scss')]).then((parts) => parts.join('\n')),
   ]);
   // The menu's plate: the primary fill of the fill family, on-primary-container words, medium.
   assert.match(menu, /@mixin current-plate \{[^}]*--sf-primary-container-active\);[^}]*--sf-on-primary-container\);[^}]*--sf-font-weight-medium\);/u);

@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.menu",
   "kind": "component",
-  "version": "1.10.6",
+  "version": "1.10.7",
   "owner": "simai/ui-source",
   "files": [
     "src/component/menu/docs/docs.md",
@@ -17,9 +17,11 @@
     "src/component/menu/scss/_css__menu_custom.scss",
     "src/component/menu/scss/_css__menu_element.scss",
     "src/component/menu/scss/_css__menu_group.scss",
+    "src/component/menu/scss/_css__menu_mixins.scss",
+    "src/component/menu/scss/_css__menu_rail.scss",
     "src/component/menu/scss/index.scss"
   ],
-  "content_sha256": "a43dd51e795eaf53e6f93d300ef4024a02e61ee47bf2011077420684a3855241",
+  "content_sha256": "78cbba4db0ba6c015ae70fa1aa3b0b539241b805cfe5372b0baef6c906304c76",
   "dependencies": [
     {
       "id": "component.badges",

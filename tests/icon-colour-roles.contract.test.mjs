@@ -125,7 +125,7 @@ const selectorsAt = (css, index) => {
 
 // Where --sf-on-surface is still a glyph's colour at rest, and why.
 const labelColourAtRest = new Map([
-  ['component/menu/scss/_css__menu.scss', 'the current item of a header row: the mark of the current page, as the plate\'s on-colour in the navigation look'],
+  ['component/menu/scss/_css__menu_mixins.scss', 'the current item of a header row: the mark of the current page, as the plate\'s on-colour in the navigation look'],
   ['smart/wizard/scss/_smart__wizard.scss', 'a done step\'s state mark, not a neutral icon beside text'],
 ]);
 const state = /:hover|:active|\.active\b|:focus-visible|\.selected\b|aria-current|aria-pressed|--pressed|\.open\b/u;

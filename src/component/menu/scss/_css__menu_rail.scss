@@ -1,0 +1,100 @@
+// The rail's rules as mixins, apart from the class sheet's CSS: the class
+// draws them for sf-menu--rail; sf-menu's static markup at the tablet step.
+@use '../../badges/scss/anchored-geometry' as anchored;
+@use 'css__menu_mixins' as menu;
+@use '../../../core/scss/mix/mix__paint' as paint;
+
+// The rail's drawing for a list: $menu is the list's selector. The class
+// draws it for sf-menu--rail (and sf-menu--compact); sf-menu's static markup
+// draws it at the tablet step, before its script (C436 R10, section 10).
+@mixin rail-shape($menu) {
+
+  #{$menu} .sf-menu-element {
+    justify-content: center;
+    padding-inline: var(--sf-menu-element--padding-inline-end, var(--sf-space-1));
+  }
+
+  // The wrap holds the icon alone in the flow, so it is the icon's box: the
+  // counter's anchor.
+  #{$menu} .sf-menu-element-wrap {
+    position: relative;
+    flex: none;
+  }
+
+  #{$menu} .sf-menu-element-text {
+    @include anchored.visually-hidden;
+  }
+
+  #{$menu} .sf-menu-element > .sf-icon-button,
+  #{$menu} .sf-menu-item > .sf-menu {
+    display: none;
+  }
+
+  #{$menu} .sf-menu-element-wrap > .sf-badge {
+    @include anchored.badge;
+    margin-inline-start: 0;
+  }
+
+  // A count on the rail's icon is a quantity as in the column (C140 (3);
+  // RG-NV 28): grey tonal -- a badge that names no colour, or the neutral one
+  // -- and red only when it says so (sf-badge--error, sf-badge--danger: the
+  // item's status error). The anchored geometry drew every count red.
+  #{$menu} .sf-menu-element-wrap > .sf-badge:not(.sf-badge--dot):is(.sf-badge--neutral, .sf-badge--on-surface, :not(.sf-badge--primary, .sf-badge--secondary, .sf-badge--error, .sf-badge--danger, .sf-badge--success, .sf-badge--warning, .sf-badge--info)) {
+    // The count's text role on this fill is paint, the twin rule of
+    // rail-paint below: --sf-on-surface-variant: var(--sf-on-surface-container-variant).
+    --sf-badge--background-color: var(--sf-badge-background-color, var(--sf-surface-container));
+    --sf-badge--color: var(--sf-badge-color, var(--sf-on-surface));
+  }
+
+  // The rail marks the current page as the navigation column does (C23, owner
+// 2026-11-09): the row that is the current page takes the primary plate and
+// on-primary-container icon; the row whose section holds it -- the rail draws
+// no branch, so it has no plate -- takes the path's 2 px primary line on the
+// rail's start edge, as tall as the row (C30 amended, DEV answer b): the same
+// sign as a row's panel and a bordered column. The rail has no border and no
+// inset, so the line's place is the rail's own edge.
+  #{$menu} .sf-menu-element:not(:disabled):not(.disabled):not([aria-disabled='true']):is([aria-current='page'], [aria-current='true'], :has(> [aria-current='page'], > [aria-current='true'])) {
+    @include menu.current-plate;
+  }
+
+  #{$menu} .sf-menu-element:is([aria-current='page'], [aria-current='true'], :has(> [aria-current='page'], > [aria-current='true'])) .sf-menu-element-icon {
+    --sf-icon--color: var(--sf-on-primary-container);
+  }
+
+  #{$menu} {
+    --sf-menu--inset: calc(var(--sf-px) * 0);
+    --sf-menu--border-width: calc(var(--sf-px) * 0);
+    @include menu.path-line('.sf-menu-element.sf-menu-element--holds-current:not([aria-current])');
+  }
+
+  // An avatar is round unless it is the square one.
+  #{$menu} .sf-menu-element-wrap:has(> .sf-avatar:not(.sf-avatar--square)) > .sf-badge {
+    --sf-badge--anchor-radius: var(--sf-radius-circle);
+  }
+
+  #{$menu} .sf-menu-element-wrap:has(> .sf-avatar--square) > .sf-badge {
+    --sf-badge--anchor-radius: var(--sf-radius--ui);
+  }
+
+  #{$menu} .sf-menu-element-wrap > .sf-badge.sf-badge--dot {
+    @include anchored.dot;
+  }
+}
+
+@mixin rail-paint($menu) {
+  #{$menu} .sf-menu-element-text {
+    @include anchored.visually-hidden;
+  }
+  #{$menu} .sf-menu-element-wrap > .sf-badge {
+    @include anchored.badge;
+  }
+  #{$menu} .sf-menu-element-wrap > .sf-badge:not(.sf-badge--dot):is(.sf-badge--neutral, .sf-badge--on-surface, :not(.sf-badge--primary, .sf-badge--secondary, .sf-badge--error, .sf-badge--danger, .sf-badge--success, .sf-badge--warning, .sf-badge--info)) {
+    --sf-on-surface-variant: var(--sf-on-surface-container-variant);
+  }
+  #{$menu} .sf-menu-element:not(:disabled):not(.disabled):not([aria-disabled='true']):is([aria-current='page'], [aria-current='true'], :has(> [aria-current='page'], > [aria-current='true'])) {
+    @include menu.current-plate;
+  }
+  #{$menu} {
+    @include menu.path-line('.sf-menu-element.sf-menu-element--holds-current:not([aria-current])');
+  }
+}

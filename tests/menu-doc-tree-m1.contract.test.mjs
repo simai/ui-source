@@ -25,7 +25,8 @@ test('RG-M-2: the row border width is a registered length, so a unitless 0 keeps
 
 test('RG-M-1: the documentation tree marks a closed branch holding the current page by its list or by the hook', () => {
   const sheet = read('src/component/menu/scss/_css__menu.scss');
-  assert.match(sheet, /\$path-closed: "[^"]*\.sf-menu-element\.sf-menu-element--holds-current:not\(\[aria-current\]\)";/u);
+  // GB22: the path selectors live with the mixins (_css__menu_mixins.scss).
+  assert.match(read('src/component/menu/scss/_css__menu_mixins.scss'), /\$path-closed: "[^"]*\.sf-menu-element\.sf-menu-element--holds-current:not\(\[aria-current\]\)";/u);
   assert.match(sheet, /\.sf-menu\.sf-menu--documentation-tree \{\s*@include path-weight\(\$path-closed\);\s*\}/u);
   assert.match(read('src/smart/menu/js/templates/default.js'), /holds \? 'sf-menu-element--holds-current' : ''/u);
   const docs = read('src/component/menu/docs/docs.md');
@@ -38,9 +39,9 @@ test('contents: the docs say a one-heading page reserves no column', () => {
 });
 
 test('versions: component.menu 1.8.3, sf-menu 1.11.2, sf-contents 1.7.4 with their notes', () => {
-  assert.equal(json('src/component/menu/passport.json').version, '1.10.6'); // group build 9: 1.8.3 moved on by the merged branches or a GB9 patch // group build 10: 1.9.1 moved on by the merged branches or a GB10 patch // defects-d11: component.menu 1.10.1: the empty sf.components block left by C273 removed // defects-d12: component.menu 1.10.2: a row's panel's path line clears the corner by its block padding // fix/rtl-direction-icons: one RTL turn // GB18 layout: the hover docs say 8 (C42 (5)) // GB19 touch size (C428)
+  assert.equal(json('src/component/menu/passport.json').version, '1.10.7'); // group build 9: 1.8.3 moved on by the merged branches or a GB9 patch // group build 10: 1.9.1 moved on by the merged branches or a GB10 patch // defects-d11: component.menu 1.10.1: the empty sf.components block left by C273 removed // defects-d12: component.menu 1.10.2: a row's panel's path line clears the corner by its block padding // fix/rtl-direction-icons: one RTL turn // GB18 layout: the hover docs say 8 (C42 (5)) // GB19 touch size (C428) // GB22 C436: the rail mixins split out, the compiled sheet byte-identical
   // group build 9: the current numbers moved on (menu 1.13.5, contents 1.7.7); the notes stay.
-  for (const [name, version, current, noted] of [['menu', '1.11.2', '1.16.0', '1.13.5'], ['contents', '1.7.4', '1.9.0', '1.7.7']]) {
+  for (const [name, version, current, noted] of [['menu', '1.11.2', '1.17.0', '1.13.5'], ['contents', '1.7.4', '1.9.0', '1.7.7']]) {
     const component = json(`src/smart/${name}/component.json`);
     assert.equal(component.version, current);
     assert.equal(json(`src/smart/${name}/smart.manifest.json`).version, current);

@@ -92,14 +92,14 @@ const PAGE = `<!doctype html><html lang="ru" class="theme-light"><head><meta cha
 <body style="margin:0;padding:16px;display:grid;gap:24px">
   <button id="before" type="button">До</button>
   <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
-    <div style="inline-size:280px"><sf-menu id="col" label="Разделы" items='${json(TREE)}' current-from-location></sf-menu></div>
+    <div style="inline-size:280px"><sf-menu id="col" label="Разделы" adapt="none" items='${json(TREE)}' current-from-location></sf-menu></div>
     <div style="inline-size:280px"><nav aria-label="Классовое">${classList}</nav></div>
   </div>
   <header id="header" style="display:flex;gap:16px;align-items:center">
     <strong style="flex:none">Логотип</strong>
     <sf-menu id="row" orientation="horizontal" label="Шапка" items='${json(ROW)}'></sf-menu>
   </header>
-  <sf-menu id="markup">
+  <sf-menu id="markup" adapt="none">
     <nav aria-label="Из разметки">
       <ul>
         <li data-icon="home"><a href="#home">Главная</a></li>
@@ -115,7 +115,7 @@ const PAGE = `<!doctype html><html lang="ru" class="theme-light"><head><meta cha
   <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
     <div style="inline-size:240px"><sf-menu id="tree" appearance="documentation-tree" label="Документация" current="framework" items='${json(TREE)}'></sf-menu></div>
     <sf-menu id="compact" appearance="rail" label="Рельс" items='${json([{id: 'inbox', label: 'Входящие', href: '#inbox', icon: 'inbox', badge: '3'}, {id: 'tasks', label: 'Задачи', icon: 'task_alt', children: [{id: 't1', label: 'Мои', href: '#t1'}]}])}'></sf-menu>
-    <sf-menu id="prop" label="Свойство"></sf-menu>
+    <sf-menu id="prop" label="Свойство" adapt="none"></sf-menu>
   </div>
   <button id="after" type="button">После</button>
 </body></html>`;
@@ -437,7 +437,9 @@ try {
   check('navigate: a press with a modifier is the browser\'s, no event', !sent.some((one) => one.type === 'sf-menu-navigate'), {sent});
   for (const extra of browser.contexts()[0].pages().slice(1)) await extra.close();
 
-  // 390: the row becomes the button; nothing scrolls sideways. The button is
+  // 390: the row becomes the button; nothing scrolls sideways. Since sf-menu
+  // 1.17.0 (C436 R11, section 5) the button opens the drawer, a layer of the
+  // one stack from the start edge, with the same links as a column. The button is
   // a row of the phone ladder (size 1, 36): its icon box is the line's size
   // (C30 acceptance), not the icon step's 24, which stood it 40.
   await page.setViewportSize({width: 390, height: 900});
@@ -445,10 +447,10 @@ try {
   const narrow = await page.evaluate(() => {
     const host = document.getElementById('row');
     const toggle = host.querySelector('[data-sf-menu-panel-toggle]');
-    const list = host.querySelector(':scope > nav > ul');
+    const panel = toggle && document.getElementById(toggle.getAttribute('aria-controls'));
     return {scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      toggle: Boolean(toggle), expanded: toggle?.getAttribute('aria-expanded'), controls: toggle ? document.getElementById(toggle.getAttribute('aria-controls')) === list : null,
-      listHidden: list.hidden, horizontal: list.classList.contains('sf-menu--horizontal'),
+      toggle: Boolean(toggle), expanded: toggle?.getAttribute('aria-expanded'), controls: Boolean(panel?.closest('[data-sf-menu-drawer]')),
+      listHidden: Boolean(panel?.hidden), horizontal: Boolean(host.querySelector(':scope > nav > ul.sf-menu--horizontal')),
       height: toggle ? Math.round(toggle.getBoundingClientRect().height * 100) / 100 : null,
       words: toggle?.querySelector('.sf-menu-element-text')?.textContent.trim(),
       ladder: (() => {
@@ -467,15 +469,16 @@ try {
   await page.waitForTimeout(250);
   const opened = await page.evaluate(() => {
     const host = document.getElementById('row');
-    const list = host.querySelector(':scope > nav > ul');
-    return {expanded: host.querySelector('[data-sf-menu-panel-toggle]').getAttribute('aria-expanded'), shown: list.getBoundingClientRect().height > 0,
+    const list = host.querySelector('[data-sf-menu-drawer] .sf-smart-menu-drawer-panel > ul');
+    return {expanded: host.querySelector('[data-sf-menu-panel-toggle]').getAttribute('aria-expanded'), shown: Boolean(list) && list.getBoundingClientRect().height > 0,
       scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       catalog: host.querySelector('[data-sf-menu-toggle="catalog"]')?.getAttribute('aria-expanded'),
-      fixed: [...host.querySelectorAll('ul')].some((ul) => getComputedStyle(ul).position === 'fixed')};
+      fixed: [...host.querySelectorAll('ul')].some((ul) => getComputedStyle(ul).position === 'fixed'),
+      drawer: getComputedStyle(host.querySelector('[data-sf-menu-drawer]')).position === 'fixed'};
   });
   sent = await events();
   check('390: the button opens the same links as a column', opened.expanded === 'true' && opened.shown && opened.scroll <= 0 && opened.catalog === 'false'
-    && !opened.fixed && sent.length === 1 && sent[0].id === null && sent[0].open === true, {opened, sent});
+    && !opened.fixed && opened.drawer && sent.length === 1 && sent[0].id === null && sent[0].open === true, {opened, sent});
   // A group of the column opens in place, and Escape closes the panel.
   await page.click('#row [data-sf-menu-toggle="catalog"]');
   await page.waitForTimeout(200);
@@ -490,7 +493,9 @@ try {
     mark: document.documentElement.dataset.sfPopoverOpen || null,
     scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   }));
-  check('390: Escape closes the panel and gives the focus to the button', Number(markInside) >= 1 && closedPanel.expanded === 'false' && closedPanel.focus && !closedPanel.mark, {markInside, closedPanel});
+  // The drawer is a layer of the stack, not an open surface: no popover mark
+  // is held over it (C436); none is left after it closes.
+  check('390: Escape closes the panel and gives the focus to the button', closedPanel.expanded === 'false' && closedPanel.focus && !closedPanel.mark, {markInside, closedPanel});
   const columnNarrow = await page.evaluate(() => document.querySelector('#col').querySelector('nav').getBoundingClientRect().right <= document.documentElement.clientWidth);
   check('390: the column and everything else fits', columnNarrow && closedPanel.scroll <= 0, {columnNarrow, scroll: closedPanel.scroll});
   await events();

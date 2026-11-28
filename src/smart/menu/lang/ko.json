@@ -12,6 +12,9 @@
     "search-found": "찾음: {n}",
     "search-empty": "검색 결과 없음",
     "new-tab": "새 탭에서 열림",
-    "holds-current": "현재 페이지 포함"
+    "holds-current": "현재 페이지 포함",
+    "back": "뒤로",
+    "pin-collapse": "메뉴 접기",
+    "pin-expand": "메뉴 고정"
   }
 }

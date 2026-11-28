@@ -21744,6 +21744,60 @@
       ],
       "manual": "Nothing to rewrite.",
       "source": "src/smart/settings/index.js"
+    },
+    {
+      "id": "value-menu-appearance-rail-to-first-level",
+      "recorded_on": "2026-11-28",
+      "stage": "compat",
+      "kind": "value",
+      "summary": "sf-menu 1.17.0: the first level's view is its own setting (owner decision C436). appearance=\"rail\" without first-level is a dated alias of first-level=\"rail\": drawn as the rail, its branches now open as flyouts (rule R7; the old rail opened none), noted once in SF.deprecations.",
+      "items": [
+        {
+          "component": "sf-menu",
+          "attribute": "appearance",
+          "from": "rail",
+          "to": "first-level=\"rail\""
+        }
+      ],
+      "deprecated_on": "2026-11-28",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "examples": {
+        "before": "<sf-menu appearance=\"rail\" items=\"…\"></sf-menu>",
+        "after": "<sf-menu first-level=\"rail\" items=\"…\"></sf-menu>"
+      },
+      "owner": "ui-source",
+      "source": "src/smart/menu/component.json first-level; ui-control control/smart-architecture/standard/menu-c436.md; control/docs-review/decisions.md C436",
+      "manual": "Write first-level=\"rail\" where appearance=\"rail\" stood; keep appearance for the look (default, navigation, documentation-tree). Branches of the rail open as flyouts now; a page that wanted none writes branches=\"inline\" on an expanded column instead."
+    },
+    {
+      "id": "behaviour-menu-c436-adapt",
+      "recorded_on": "2026-11-28",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "sf-menu 1.17.0 (owner decision C436): a vertical menu follows the screen width with adapt=\"auto\" (the default). On a tablet (md 44rem to xl 72rem) the expanded column is drawn as the overlay rail (R10); on a phone (below md) every vertical menu is a drawer behind a «Меню» button with drill in place of flyouts (R11, R12), unless collapse=\"none\" is written (resolved ambiguity 1). A menu inside a site header, a drawer panel or a dialog keeps drawing in place (no second drawer). adapt=\"none\" keeps the written view on a tablet. A row (orientation horizontal) drops its row icons (R5).",
+      "items": [
+        {
+          "component": "sf-menu",
+          "from": "a vertical menu drawn the same at every width",
+          "to": "adapt auto: overlay on a tablet, drawer on a phone"
+        },
+        {
+          "component": "sf-menu",
+          "from": "icons in a top row",
+          "to": "a top row draws no icons (R5)"
+        }
+      ],
+      "deprecated_on": "2026-11-28",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "examples": {
+        "before": "<sf-menu items=\"…\"></sf-menu>",
+        "after": "<sf-menu adapt=\"none\" collapse=\"none\" items=\"…\"></sf-menu>"
+      },
+      "owner": "ui-source",
+      "source": "ui-control control/smart-architecture/standard/menu-c436.md R5, R10-R12 and resolved ambiguities",
+      "manual": "Nothing to rewrite for the default. A page that must keep one view at every width writes adapt=\"none\" (tablet) and collapse=\"none\" (phone); a menu in a site header, drawer panel or dialog keeps drawing in place."
     }
   ]
 }

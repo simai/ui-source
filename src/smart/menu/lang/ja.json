@@ -12,6 +12,9 @@
     "search-found": "{n} 件見つかりました",
     "search-empty": "見つかりませんでした",
     "new-tab": "新しいタブで開きます",
-    "holds-current": "現在のページを含む"
+    "holds-current": "現在のページを含む",
+    "back": "戻る",
+    "pin-collapse": "メニューを折りたたむ",
+    "pin-expand": "メニューを固定"
   }
 }

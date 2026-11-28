@@ -12,6 +12,9 @@
     "search-found": "找到：{n}",
     "search-empty": "未找到结果",
     "new-tab": "在新标签页中打开",
-    "holds-current": "包含当前页面"
+    "holds-current": "包含当前页面",
+    "back": "返回",
+    "pin-collapse": "收起菜单",
+    "pin-expand": "固定菜单"
   }
 }
