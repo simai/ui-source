@@ -53,7 +53,7 @@ const attrs = (map) => Object.entries(map).filter(([, value]) => value !== undef
 const head = (theme, dir, extra = '', script = true) => `<!doctype html><html lang="ru" dir="${dir}" class="theme-${theme}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};
-window.__shifts=0;window.__events=[];try{new PerformanceObserver((list)=>{for(const entry of list.getEntries()){if(!entry.hadRecentInput)window.__shifts+=entry.value;}}).observe({type:'layout-shift',buffered:true});}catch(error){}
+window.__shifts=0;window.__events=[];try{new PerformanceObserver((list)=>{for(const entry of list.getEntries()){if(!entry.hadRecentInput){window.__shifts+=entry.value;(window.__shiftSources=window.__shiftSources||[]).push({at:Math.round(entry.startTime),value:entry.value,nodes:(entry.sources||[]).map((one)=>(one.node?.id||one.node?.className||one.node?.nodeName||'')+' '+JSON.stringify(one.previousRect)+'>'+JSON.stringify(one.currentRect))});}}}).observe({type:'layout-shift',buffered:true});}catch(error){}
 for(const name of ['sf-menu-toggle','sf-menu-layout'])addEventListener(name,(event)=>window.__events.push({name,target:event.target.id,detail:{...event.detail,item:undefined}}),true);
 ${extra}</script>
 <link rel="stylesheet" href="/distr/core/css/core.css">
@@ -73,7 +73,7 @@ const pageOf = (q) => {
   const second = q.get('two') ? `<div class="page-col"><sf-menu id="m2" first-level="expanded" label="Второе" items='${esc(JSON.stringify(TREE))}'></sf-menu></div>` : '';
   const end = q.get('side') === 'end';
   const col = `<div class="${q.get('fl') ? '' : 'page-col'}" id="col"><sf-menu ${menu}></sf-menu></div>`;
-  return `${head(theme, dir)}<body class="bg-surface"><div class="page-row">
+  return `${head(theme, dir)}<body class="bg-surface"><button id="top" type="button">Начало</button><div class="page-row">
 ${end ? '' : col}
 <main class="page-main" id="main"><button id="before" type="button">До меню</button><p>Страница с содержимым.</p>
 <input id="field" aria-label="Поле"><textarea id="area" aria-label="Текст"></textarea><div id="editable" contenteditable="true">Правка</div>
@@ -82,8 +82,10 @@ ${end ? col : ''}${second}</div></body></html>`;
 };
 const headerPage = (q) => `${head(q.get('theme') || 'light', 'ltr')}<body class="bg-surface">
 <sf-header-site id="h" collapse="auto" label="Навигация" menu-label="Открыть навигацию" close-label="Закрыть навигацию">
-<a slot="brand" href="#home">SIMAI</a>
+<a slot="brand" href="#home" style="display:inline-flex;inline-size:220px;font-weight:600">SIMAI Framework</a>
 <sf-menu id="hm" orientation="horizontal" overflow="more" appearance="navigation" aria-label="Разделы" items='${esc(JSON.stringify(TREE))}'></sf-menu>
+<sf-button slot="tools" size="1" appearance="outline" scheme="on-surface" icon-start="search" text="Поиск" shrink="icon" aria-label="Открыть поиск"></sf-button>
+<sf-button-icon slot="tools" icon="settings" appearance="ghost" scheme="on-surface" size="1" aria-label="Открыть настройки"></sf-button-icon>
 </sf-header-site><main><p>Страница</p></main></body></html>`;
 // The printed markup of an example, alone (script withheld) or with the script.
 const staticPage = (q) => {
@@ -146,7 +148,21 @@ async function open(path, {width = 1440, height = 900, theme = 'light', touch = 
     const menus = [...document.querySelectorAll('sf-menu')];
     return menus.length && menus.every((menu) => menu.hasAttribute('data-first-level') && menu.querySelector(':scope > nav:not([data-sf-static])')) && document.fonts.status === 'loaded';
   }, null, {timeout: 20000});
-  await page.waitForTimeout(150);
+  // The page has no printed markup: the drawing after load moves the content
+  // once (the printed first paint is probe 11). Wait for the boxes to settle,
+  // then count shifts from zero.
+  await page.evaluate(() => new Promise((done) => {
+    let last = '';
+    let still = 0;
+    const tick = () => {
+      const now = JSON.stringify([...document.querySelectorAll('sf-menu, main')].map((node) => node.getBoundingClientRect()));
+      still = now === last ? still + 1 : 0;
+      last = now;
+      if (still >= 6) done(); else setTimeout(tick, 50);
+    };
+    tick();
+  }));
+  await page.evaluate(() => { window.__shifts = 0; window.__shiftSources = []; });
   return {page, context, errors, infos, close: async (label) => {
     check(errors.length === 0, `${label}: console errors`, errors.slice(0, 3));
     await context.close();
@@ -261,16 +277,9 @@ async function overlay(theme, dir) {
   await page.waitForTimeout(450);
   check(!(await state(page)).overlay, `${label}: a sweep under 300 ms opens nothing`);
   check(await mainBox(page) === box0, `${label}: content box unchanged after closing`);
-  // Keyboard.
-  await page.focus('#before');
-  await page.evaluate(() => document.getElementById('before').blur());
-  await page.locator('#before').focus();
-  if (dir === 'ltr') {
-    // In the page order the column stands before the button: Shift+Tab reaches the rail.
-    await page.keyboard.press('Shift+Tab');
-  } else {
-    await page.keyboard.press('Shift+Tab');
-  }
+  // Keyboard: Tab from the button before the column reaches the rail.
+  await page.locator('#top').focus();
+  await page.keyboard.press('Tab');
   await page.waitForTimeout(120);
   s = await state(page);
   check(s.overlay && s.active === 'overlay', `${label}: focus into the rail opens the overlay and moves focus inside`, s);
@@ -284,8 +293,8 @@ async function overlay(theme, dir) {
   check(!s.overlay, `${label}: no reopening until focus leaves the rail`, s);
   // Leave the rail and come back: it opens again; Tab out closes.
   await page.locator('#after').focus();
-  await page.locator('#before').focus();
-  await page.keyboard.press('Shift+Tab');
+  await page.locator('#top').focus();
+  await page.keyboard.press('Tab');
   await page.waitForTimeout(120);
   s = await state(page);
   check(s.overlay, `${label}: focus back in opens it again`, s);
@@ -293,7 +302,7 @@ async function overlay(theme, dir) {
   await page.waitForTimeout(120);
   s = await state(page);
   check(!s.overlay && !['overlay', 'rail'].includes(s.active), `${label}: Tab out of the menu closes it`, s);
-  check(await page.evaluate(() => window.__shifts) === 0, `${label}: CLS 0`, await page.evaluate(() => window.__shifts));
+  check(await page.evaluate(() => window.__shifts) === 0, `${label}: CLS 0`, await page.evaluate(() => window.__shiftSources));
   const ev = await events(page);
   check(ev.some((one) => one.name === 'sf-menu-toggle' && one.detail.layer === 'overlay' && one.detail.id === null && one.detail.open === true)
     && ev.some((one) => one.name === 'sf-menu-toggle' && one.detail.layer === 'overlay' && one.detail.open === false), `${label}: sf-menu-toggle layer overlay`, ev.slice(0, 3));

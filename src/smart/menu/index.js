@@ -1448,6 +1448,9 @@ class SfSmartMenu extends MenuElement {
   // gives the focus back to the button that opened it.
   onDocumentKeydown = (event) => {
     if (event.key !== 'Escape' || event.defaultPrevented || !isTopOpenSurface(this)) return;
+    // The drawer is a layer of the stack: its Escape steps back out of a
+    // drill first, then closes it (C436 section 9).
+    if (this.drawnView.firstLevel === 'drawer') return;
     // The mark stays up until the press has reached every listener: the
     // re-render after closing runs between two of them, and a drawer reading
     // only the mark would otherwise close on the press that closed the panel.
