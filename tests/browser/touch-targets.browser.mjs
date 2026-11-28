@@ -23,7 +23,8 @@
 //     positioned sibling; only the page's own bad popup (#bad-pop) is, and an
 //     sf-menu-context written inside such a row is not (it opens in the top
 //     layer);
-//   - sf-menu rows touch (GB20, DEV N1): no gap between two rows of a column,
+//   - sf-menu rows touch (GB20, DEV N1): no gap between two rows of a column
+//     (collapse="none": since C436 a phone draws a page menu as a drawer),
 //     and a tap on the line between two rows reaches a row, never nothing;
 //   - 1440 px, a fine pointer (mouse): the rows keep the ladder's heights and
 //     3 px outside a control's drawn box reaches nothing.
@@ -46,7 +47,7 @@ const page = (theme) => `<!doctype html><html lang="ru" class="theme-${theme}"><
 <div class="page-box" id="b-settings"><sf-settings id="settings" look="panel" size="1/2" label="Вид"></sf-settings></div>
 <div class="page-box" id="b-pills"><sf-tabs id="pills" type="pills" size="1/2" aria-label="Пилюли" items='[{"id":"a","label":"Первая"},{"id":"b","label":"Вторая"},{"id":"c","label":"Третья"}]'></sf-tabs></div>
 <div class="page-box" id="b-line"><sf-tabs id="line" size="1/2" aria-label="Линия" items='[{"id":"a","label":"Первая"},{"id":"b","label":"Вторая"},{"id":"c","label":"Третья"}]'></sf-tabs></div>
-<div class="page-box" id="b-menu"><sf-menu id="menu" label="Меню" items='[{"id":"m1","label":"Заказы"},{"id":"m2","label":"Клиенты"},{"id":"m3","label":"Отчёты"}]'></sf-menu></div>
+<div class="page-box" id="b-menu"><sf-menu id="menu" label="Меню" collapse="none" items='[{"id":"m1","label":"Заказы"},{"id":"m2","label":"Клиенты"},{"id":"m3","label":"Отчёты"}]'></sf-menu></div>
 <div class="page-box" id="b-list"><sf-list id="list" size="1/2" label="Строки"></sf-list></div>
 <div class="page-row" id="b-checks"><sf-checkbox id="c1" size="1/2" aria-label="Первая"></sf-checkbox><sf-checkbox id="c2" size="1/2" aria-label="Вторая"></sf-checkbox><sf-checkbox id="c3" size="1" aria-label="Третья"></sf-checkbox></div>
 <div class="page-row" id="b-switches"><sf-switch id="w1" size="1/2" aria-label="Первый"></sf-switch><sf-switch id="w2" size="1" aria-label="Второй"></sf-switch></div>
