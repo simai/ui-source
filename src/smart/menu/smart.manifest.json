@@ -882,7 +882,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/menu/index.js",
-        "sha256": "41208f7a215dc2b8a88282c6d8110829dd7ded1aaad7bb52175985f643b995bb"
+        "sha256": "61e8a5ece4b8ebce2af5644f495a98b0775e209a2ee5eb03b10462af98c64934"
       },
       {
         "path": "src/smart/menu/items.mjs",
