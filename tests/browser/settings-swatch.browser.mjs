@@ -22,6 +22,19 @@
 //   once and the popup stays open;
 // - a press on an option chooses it (the value is its id);
 // - no page errors, no 404, no sideways scroll.
+//
+// sf-settings 1.13.1 (GB22 integration; DEV msg-bac72305d4b442618943,
+// Docara reader preferences): the panel look draws option icons and setting
+// icons in the circle's slot. The panel in an sf-modal window, opened by a
+// press, with the theme choice {system: computer, light: light_mode, dark:
+// dark_mode} under a setting icon, an accent list mixing circles, an icon and
+// a row with neither, and switches with and without an icon, at 1440, 768 and
+// 390, light and dark: every icon stands in the slot (the row's line square)
+// on the label's line, a list's names start on one line with and without
+// icon or circle, the icons and circles of all lists share one column, the
+// label's icon stands in that column and keeps the label's height, the icon
+// is a step paler than its name and the chosen row's ink, and presses on an
+// option and a switch work.
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync} from 'node:fs';
 import {extname, join} from 'node:path';
@@ -67,6 +80,16 @@ const ITEMS = [
 const ROWS_ITEMS = [{id: 'accent', type: 'choice', text: 'Акцент', value: 'blue', options: OPTIONS.slice(0, 3)}];
 const island = (items) => `<script type="application/json" data-sf-settings>${JSON.stringify({items}).replace(/</gu, '\\u003c')}</script>`;
 const LOOKS = ['drill', 'rows', 'panel'];
+// The panel in a page's window (Docara reader preferences, DEV msg-bac72305).
+const ICON_ITEMS = [
+  {id: 'theme', type: 'choice', text: 'Тема', icon: 'contrast', value: 'system', options: [
+    {id: 'system', text: 'Как в системе', icon: 'computer'}, {id: 'light', text: 'Светлая', icon: 'light_mode'}, {id: 'dark', text: 'Тёмная', icon: 'dark_mode'}]},
+  {id: 'accent', type: 'choice', text: 'Акцент', value: 'blue', options: [
+    {id: 'blue', text: 'Синий', swatch: BLUE}, {id: 'own', text: 'Свой', icon: 'tune'}, {id: 'plain', text: 'Обычный'}]},
+  {id: 'size', type: 'choice', text: 'Размер текста', value: 'm', options: [{id: 's', text: 'Мелкий'}, {id: 'm', text: 'Обычный'}]},
+  {id: 'hyphens', type: 'switch', text: 'Переносы', icon: 'wrap_text', value: false},
+  {id: 'large', type: 'switch', text: 'Крупный шрифт', value: false},
+];
 
 const head = (theme) => `<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,">
 <script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};</script>
@@ -79,6 +102,14 @@ for (const look of LOOKS) {
 <p>После</p></main>
 <script>window.__changed=[];document.addEventListener('sf-settings-changed',(e)=>window.__changed.push(e.detail));</script></body></html>`);
   }
+}
+
+for (const theme of ['light', 'dark']) {
+  pages.set(`/icons-modal-${theme}`, `${head(theme)}<body><main>
+<button id="open-win" type="button" data-sf-modal-open="win">Настройки чтения</button>
+<sf-modal modal-id="win" show-header="false" show-footer="false"><div slot="content"><sf-settings id="m" look="panel" label="Настройки чтения" close-label="Закрыть">${island(ICON_ITEMS)}</sf-settings></div></sf-modal>
+<p>После</p></main>
+<script>window.__changed=[];document.addEventListener('sf-settings-changed',(e)=>window.__changed.push(e.detail));</script></body></html>`);
 }
 
 if (process.env.PROBE_SERVE_ONLY) {
@@ -138,6 +169,7 @@ const COLLECT = (look) => {
       rows[id] = {name: label.textContent.trim(), role: main.getAttribute('role'), checked: main.getAttribute('aria-checked'),
         swatch: swatch && {box: box(swatch), hidden: swatch.getAttribute('aria-hidden'), bg: getComputedStyle(swatch).backgroundColor, ring: getComputedStyle(swatch).borderTopColor, ringWidth: getComputedStyle(swatch).borderTopWidth, styleAttr: swatch.getAttribute('style') || ''},
         place: place && box(place), icon: Boolean(main.querySelector('.sf-icon')),
+        slot: main.querySelector('.sf-settings-row-icon') && {box: box(main.querySelector('.sf-settings-row-icon')), text: main.querySelector('.sf-settings-row-icon').textContent.trim()},
         label: box(label), lineHeight: parseFloat(getComputedStyle(label).lineHeight)};
     }
     const panel = document.querySelector('#s .sf-settings-panel');
@@ -202,7 +234,9 @@ function check(label, look, theme, m) {
   }
   if (look === 'panel') {
     ok(`${label}: red (icon and swatch) shows the circle, no icon`, rows.red?.swatch && !rows.red.icon, JSON.stringify(rows.red));
-    ok(`${label}: odd (an invalid swatch) draws no circle and keeps its place`, rows.odd && !rows.odd.swatch && rows.odd.place && near(rows.odd.place.w, refs.line - refs.quarter, 0.5), JSON.stringify(rows.odd));
+    // 1.13.1: an invalid swatch shows the option's icon in the circle's slot, as the drill look does.
+    ok(`${label}: odd (an invalid swatch) draws no circle and shows its icon in the circle's slot`, rows.odd && !rows.odd.swatch && rows.odd.slot?.text === 'tune' && near(rows.odd.slot.box.w, refs.line, 0.5)
+      && ['blue', 'green', 'red'].every((id) => near(rows[id]?.swatch?.box.cx, rows.odd.slot.box.cx)), JSON.stringify(rows.odd));
     const starts = Object.values(rows).map((row) => Math.round(row.label.x * 2) / 2);
     ok(`${label}: the names start on one line`, new Set(starts).size === 1, JSON.stringify(starts));
   } else {
@@ -259,6 +293,115 @@ for (const width of [1440, 768, 390]) {
       }
       await context.close();
     }
+  }
+}
+
+// ── the panel in an sf-modal window: option and setting icons (1.13.1) ──
+const ICONS = () => {
+  const panel = document.querySelector('#m .sf-settings-panel');
+  const visible = (el) => el && el.getClientRects().length > 0;
+  const box = (el) => { const r = el.getBoundingClientRect(); return {x: r.x, y: r.y, w: r.width, h: r.height, cx: r.x + r.width / 2, cy: r.y + r.height / 2}; };
+  const ref = (css) => { const el = document.createElement('span'); el.style.cssText = css; panel.append(el); const out = el; return out; };
+  const lineEl = ref('position:absolute;display:block;inline-size:var(--sf-settings-panel--line);block-size:var(--sf-text-height-1\\/2)');
+  const variant = ref('position:absolute;color:var(--sf-on-surface-variant)');
+  const onChosen = ref('position:absolute;color:var(--sf-on-primary-container)');
+  const refs = {line: box(lineEl).w, labelLine: box(lineEl).h, variant: getComputedStyle(variant).color, chosen: getComputedStyle(onChosen).color};
+  lineEl.remove(); variant.remove(); onChosen.remove();
+  const rows = {};
+  for (const main of panel.querySelectorAll('.sf-settings-row-main')) {
+    if (!visible(main)) continue;
+    const key = `${main.dataset.sfSetting}:${main.dataset.sfOption ?? ''}`;
+    const slotEl = main.querySelector('.sf-settings-row-icon');
+    const glyph = slotEl?.querySelector('.sf-icon');
+    const swatch = main.querySelector('.sf-settings-row-swatch');
+    const place = main.querySelector('.sf-settings-row-swatch-place');
+    const label = main.querySelector('.sf-settings-row-label');
+    rows[key] = {setting: main.dataset.sfSetting, checked: main.getAttribute('aria-checked'), name: label.textContent.trim(),
+      slot: slotEl && {box: box(slotEl), text: slotEl.textContent.trim(), hidden: slotEl.getAttribute('aria-hidden'), color: getComputedStyle(glyph).color, glyph: box(glyph)},
+      swatch: swatch && box(swatch), place: place && box(place), label: box(label), line: parseFloat(getComputedStyle(label).lineHeight)};
+  }
+  const labels = {};
+  for (const el of panel.querySelectorAll('.sf-settings-panel-label')) {
+    if (!visible(el)) continue;
+    const icon = el.querySelector('.sf-settings-panel-label-icon');
+    const range = document.createRange();
+    const text = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    let textBox = null;
+    if (text) { range.selectNodeContents(text); const r = range.getBoundingClientRect(); textBox = {x: r.x, w: r.width}; }
+    labels[el.textContent.trim()] = {box: box(el), icon: icon && {box: box(icon), text: icon.textContent.trim(), hidden: icon.getAttribute('aria-hidden')}, text: textBox};
+  }
+  return {rows, labels, refs, sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    open: Boolean(document.querySelector('sf-modal').openState) && visible(panel)};
+};
+
+function checkIcons(label, m) {
+  const {rows, labels, refs} = m;
+  const r = (k) => rows[k];
+  ok(`${label}: the panel stands open in the window`, m.open, JSON.stringify({open: m.open}));
+  const want = {'theme:system': 'computer', 'theme:light': 'light_mode', 'theme:dark': 'dark_mode', 'accent:own': 'tune', 'hyphens:': 'wrap_text'};
+  for (const [key, glyph] of Object.entries(want)) {
+    const row = r(key);
+    ok(`${label}: ${key} draws its icon ${glyph}, decorative`, row?.slot?.text === glyph && row.slot.hidden === 'true', JSON.stringify(row?.slot));
+    ok(`${label}: ${key}'s icon slot is the row's line square (${refs.line})`, row?.slot && near(row.slot.box.w, refs.line, 0.5) && near(row.slot.box.h, refs.line, 0.5), JSON.stringify({slot: row?.slot?.box, refs}));
+    ok(`${label}: ${key}'s icon stands on the label's line (centres)`, row?.slot && near(row.slot.box.cy, row.label.y + row.line / 2), JSON.stringify({slot: row?.slot?.box, label: row?.label, line: row?.line}));
+  }
+  ok(`${label}: the circle wins and a row with neither keeps the slot (accent)`, r('accent:blue')?.swatch && !r('accent:blue').slot && r('accent:plain')?.place && !r('accent:plain').slot, JSON.stringify({blue: r('accent:blue'), plain: r('accent:plain')}));
+  ok(`${label}: a switch without an icon among switches with one keeps the slot`, r('large:')?.place && !r('large:').slot, JSON.stringify(r('large:')));
+  ok(`${label}: a list where no row has an icon or a circle keeps no slot (size)`, r('size:s') && !r('size:s').place && !r('size:s').slot && !r('size:m').place, JSON.stringify({s: r('size:s'), m: r('size:m')}));
+  for (const list of ['theme', 'accent', 'hyphens|large']) {
+    const keys = Object.keys(rows).filter((k) => list.split('|').includes(rows[k].setting));
+    const starts = keys.map((k) => Math.round(rows[k].label.x * 2) / 2);
+    ok(`${label}: ${list}: the names start on one line with and without icon or circle`, keys.length >= 2 && new Set(starts).size === 1, JSON.stringify(keys.map((k, i) => [k, starts[i]])));
+  }
+  const column = ['theme:system', 'theme:light', 'theme:dark', 'accent:own', 'hyphens:'].map((k) => r(k)?.slot?.box.cx)
+    .concat([r('accent:blue')?.swatch?.cx, r('accent:plain')?.place?.cx, r('large:')?.place?.cx]);
+  ok(`${label}: icons, circles and kept slots of every list share one column`, column.every((x) => near(x, column[0])), JSON.stringify(column));
+  const iconNames = ['theme:system', 'accent:blue', 'hyphens:'].map((k) => Math.round(r(k)?.label.x * 2) / 2);
+  ok(`${label}: the names of every list with icons start on one line`, new Set(iconNames).size === 1, JSON.stringify(iconNames));
+  const theme = labels['contrastТема'] ?? Object.entries(labels).find(([k]) => k.endsWith('Тема'))?.[1];
+  const plain = Object.entries(labels).find(([k]) => k === 'Размер текста')?.[1];
+  ok(`${label}: the choice's setting icon (contrast) stands before its label, decorative`, theme?.icon?.text === 'contrast' && theme.icon.hidden === 'true', JSON.stringify(theme));
+  ok(`${label}: the label's icon stands in the options' icon column`, theme?.icon && near(theme.icon.box.cx, r('theme:system')?.slot?.box.cx), JSON.stringify({label: theme?.icon?.box, option: r('theme:system')?.slot?.box}));
+  ok(`${label}: the label's text starts where the option names start`, theme?.text && near(theme.text.x, r('theme:system')?.label.x), JSON.stringify({text: theme?.text, name: r('theme:system')?.label}));
+  ok(`${label}: the label keeps its height with the icon (as a label without one)`, theme && plain && near(theme.box.h, plain.box.h, 0.5), JSON.stringify({icon: theme?.box.h, plain: plain?.box.h}));
+  ok(`${label}: an unchosen row's icon is a step paler than its name (on-surface-variant)`, r('theme:light')?.slot?.color === refs.variant, JSON.stringify({got: r('theme:light')?.slot?.color, want: refs.variant}));
+  ok(`${label}: the chosen row's icon takes its ink (on-primary-container)`, r('theme:system')?.checked === 'true' && r('theme:system').slot?.color === refs.chosen, JSON.stringify({got: r('theme:system')?.slot?.color, want: refs.chosen}));
+  ok(`${label}: no sideways scroll`, !m.sideways);
+}
+
+for (const width of [1440, 768, 390]) {
+  for (const theme of ['light', 'dark']) {
+    const label = `icons-modal ${width} ${theme}`;
+    const {context, tab, errors} = await newTab({width, theme});
+    try {
+      await tab.goto(`${base}/icons-modal-${theme}`);
+      await tab.waitForFunction(() => customElements.get('sf-modal') && document.getElementById('open-win'), null, {timeout: 30000});
+      await tab.waitForLoadState('networkidle', {timeout: 15000}).catch(() => null);
+      await tab.evaluate(() => document.fonts.ready);
+      await tab.waitForTimeout(300);
+      await tab.click('#open-win');
+      await tab.waitForFunction(() => { const p = document.querySelector('#m .sf-settings-panel'); return p && p.getBoundingClientRect().width > 0 && document.querySelector('sf-modal').openState; }, null, {timeout: 20000});
+      await tab.waitForTimeout(400);
+      const m = await tab.evaluate(ICONS);
+      checkIcons(label, m);
+      if (shots && width !== 768) await tab.screenshot({path: join(shots, `icons-modal-${width}-${theme}.png`)});
+      // A real press on «Тёмная» chooses it; its icon takes the chosen ink.
+      await tab.click('#m .sf-settings-row-main[data-sf-setting="theme"][data-sf-option="dark"]');
+      await tab.waitForTimeout(300);
+      const after = await tab.evaluate(ICONS);
+      const value = await tab.evaluate(() => document.getElementById('m').values?.theme);
+      ok(`${label}: a press on «Тёмная» chooses it, its icon takes the chosen ink`, value === 'dark' && after.rows['theme:dark']?.checked === 'true' && after.rows['theme:dark'].slot?.color === after.refs.chosen
+        && after.rows['theme:system']?.slot?.color === after.refs.variant, JSON.stringify({value, dark: after.rows['theme:dark']?.slot?.color, system: after.rows['theme:system']?.slot?.color, refs: after.refs}));
+      // A real press on the switch with an icon turns it on.
+      await tab.click('#m .sf-settings-row-main[data-sf-setting="hyphens"]');
+      await tab.waitForTimeout(300);
+      const on = await tab.evaluate(() => document.getElementById('m').values?.hyphens);
+      ok(`${label}: a press on «Переносы» turns it on`, on === true, JSON.stringify(on));
+      ok(`${label}: no page errors, no 404`, !errors.length, errors.join(' | '));
+    } catch (error) {
+      ok(`${label}: the case ran to its end`, false, error.message.split('\n')[0]);
+    }
+    await context.close();
   }
 }
 

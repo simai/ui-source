@@ -363,6 +363,44 @@
   visibility: hidden;
 }
 
+/* An option's icon, and a switch's or a range's setting icon (GB22, DEV
+   msg-bac72305; the menu looks draw them, the panel drew none): in the same
+   slot as the circle -- the row's line square, the glyph the row's line
+   (the panel's --sf-icon--* sizes). A row without one among rows with an
+   icon or a circle keeps the slot (.sf-settings-row-swatch-place), so the
+   names start on one line. */
+.sf-settings-row-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--sf-settings-panel--line);
+  block-size: var(--sf-settings-panel--line);
+}
+
+/* A choice's or a fields list's name with the setting's icon: the icon in
+   the rows' slot (as wide as the row's line), its glyph the label's line,
+   so the label keeps its height and its text starts where the names under
+   it start. */
+.sf-settings-panel-label:has(> .sf-settings-panel-label-icon) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sf-settings-panel--gap);
+}
+
+.sf-settings-panel-label-icon {
+  --sf-icon--font-size: var(--sf-text-height-1\/2);
+  --sf-icon--width: var(--sf-text-height-1\/2);
+  --sf-icon--height: var(--sf-text-height-1\/2);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--sf-settings-panel--line);
+  block-size: var(--sf-text-height-1\/2);
+}
+
 /* The check (C106 (2)): one column at the inline end, shown on a checked
    field. A choice of one has none (C106 (3)): the fill alone. */
 .sf-settings-row-check {
@@ -595,6 +633,12 @@
   .sf-settings-row-handle {
     color: var(--sf-on-surface-variant);
   }
+  /* An icon is a step paler than its name (C107 (1)); the row's state
+     gives it the row's ink (sf.states). */
+  .sf-settings-row-icon,
+  .sf-settings-panel-label-icon {
+    --sf-icon--color: var(--sf-on-surface-variant);
+  }
   .sf-settings-row-swatch {
     border-color: var(--sf-outline-variant);
     background-color: var(--sf-settings-row--swatch, transparent);
@@ -640,6 +684,20 @@
 
   .sf-settings-row[data-disabled] {
     color: var(--sf-on-surface-disabled);
+  }
+
+  /* C107 (4): the icon takes the row's ink -- the words' under the pointer,
+     on-primary-container on the chosen row, the disabled ink. */
+  .sf-settings-row:not([data-disabled]):hover .sf-settings-row-icon {
+    --sf-icon--color: currentColor;
+  }
+
+  .sf-settings-row[data-checked] .sf-settings-row-icon {
+    --sf-icon--color: var(--sf-on-primary-container);
+  }
+
+  .sf-settings-row[data-disabled] .sf-settings-row-icon {
+    --sf-icon--color: var(--sf-on-surface-disabled);
   }
 
   .sf-settings-row[data-disabled] > .sf-settings-row-main {

@@ -75,7 +75,9 @@ test('the panel draws the circle by setProperty, decorative, and keeps its place
   assert.match(panel, /<span class="sf-settings-row-swatch" aria-hidden="true" \$\{ref\(paint\(row\.swatch\)\)\}><\/span>/u);
   assert.match(panel, /sf-settings-row-swatch-place" aria-hidden="true"/u);
   assert.doesNotMatch(panel, /style=\$\{/u, 'no style attribute built from text');
-  assert.match(panel, /swatch: swatches\[at\], swatches: anySwatch,/u);
+  // 1.13.1: the place is kept where any row of the list leads with a circle or an icon.
+  assert.match(panel, /swatch: swatches\[at\], icon: swatches\[at\] \? '' : iconName\(option\.icon\),/u);
+  assert.match(panel, /const leads = rows\.some\(\(row\) => row\.swatch \|\| row\.icon\);/u);
   // The icon's place of the row's line, on the outline hairline: system values only.
   assert.match(css, /\.sf-settings-row-swatch,\n\.sf-settings-row-swatch-place \{[^}]*inline-size: calc\(var\(--sf-settings-panel--line\) - var\(--sf-space-1\\\/4\)\);/u);
   assert.match(css, /\.sf-settings-row-swatch \{\n\s+border-color: var\(--sf-outline-variant\);\n\s+background-color: var\(--sf-settings-row--swatch, transparent\);/u);
@@ -87,11 +89,11 @@ test('sf-menu-context sets its circle\'s colour by setProperty too', () => {
 });
 
 test('the field is documented and no public CSS variable is added', () => {
-  assert.equal(manifest.version, '1.13.0');
+  assert.ok(['1.13.0', '1.13.1'].includes(manifest.version)); // 1.13.1: panel icons in the same slot
   assert.match(docs, /`swatch`/u);
   assert.deepEqual(Object.keys(manifest['css-variables']), ['--sf-settings-panel-width', '--sf-settings-panel-height']);
 });
 
-test('the decision line of 1.13.0 is the last', () => {
-  assert.match(manifest['x-decisions'].at(-1), /^version 1\.13\.0 \(2026-11-28, group build 22; owner remark 2026-11-28/u);
+test('the decision line of 1.13.0 stands (1.13.1 after it)', () => {
+  assert.match(manifest['x-decisions'].at(-2), /^version 1\.13\.0 \(2026-11-28, group build 22; owner remark 2026-11-28/u);
 });

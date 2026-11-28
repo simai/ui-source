@@ -21838,6 +21838,26 @@
       ],
       "manual": "Nothing to rewrite.",
       "source": "src/smart/menu-context/js/templates/default.js"
+    },
+    {
+      "recorded_on": "2026-11-29",
+      "stage": "compat",
+      "deprecated_on": "2026-11-29",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-settings-panel-icons",
+      "kind": "behaviour",
+      "summary": "sf-settings 1.13.1 (group build 22 integration; DEV msg-bac72305d4b442618943, Docara reader preferences): the panel look draws option icons in the slot of the option's colour circle, a switch's and a range's setting icon before its name, and a choice's or a fields list's setting icon before its label; a row without one among rows of its list with one keeps the slot, so the names start on one line. The menu looks drew these icons; the panel drew none.",
+      "items": [
+        {
+          "component": "sf-settings",
+          "from": "look=panel: option and setting icons not drawn",
+          "to": "look=panel: option icons in the swatch slot, setting icons before the name or label"
+        }
+      ],
+      "manual": "Nothing to rewrite.",
+      "source": "src/smart/settings/js/templates/panel.js"
     }
   ]
 }

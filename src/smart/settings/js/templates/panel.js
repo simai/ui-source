@@ -38,10 +38,31 @@ function paint(color) {
         if (element) element.style.setProperty(SWATCH_PROPERTY, color);
     };
 }
-function swatch(row) {
+// The row's lead, in one icon slot (GB22, DEV msg-bac72305): the option's
+// colour circle, else its icon (an option's icon, a switch's or a range's
+// setting icon), else, in a list where another row has one, the slot kept
+// empty, so the names start on one line with and without (C105 H2). The
+// circle wins over an icon, as in the menu looks.
+function lead(row) {
     if (row.swatch) return html`<span class="sf-settings-row-swatch" aria-hidden="true" ${ref(paint(row.swatch))}></span>`;
-    return row.swatches ? html`<span class="sf-settings-row-swatch-place" aria-hidden="true"></span>` : nothing;
+    if (row.icon) return icon(row.icon, 'sf-settings-row-icon');
+    return row.leads ? html`<span class="sf-settings-row-swatch-place" aria-hidden="true"></span>` : nothing;
 }
+
+// A setting's icon (an item's icon, as the menu looks draw it before the
+// setting's name): a string names a glyph; anything else draws none.
+const iconName = (value) => (typeof value === 'string' && value.trim() ? value.trim() : '');
+
+// Whether any row of a list leads with a circle or an icon: then every row
+// of it keeps the slot.
+const withLeads = (rows) => {
+    const leads = rows.some((row) => row.swatch || row.icon);
+    return rows.map((row) => ({...row, leads}));
+};
+
+// A label over a list (a choice's name, a fields list's): the setting's icon
+// in the rows' icon slot, so its text starts where the names under it do.
+const labelIcon = (item) => (iconName(item.icon) ? icon(iconName(item.icon), 'sf-settings-panel-label-icon') : nothing);
 
 // What a row shows after its text: the check of a checked row (a fields list,
 // C106 (2)), the switch of a switch, nothing for a choice (the fill alone).
@@ -68,7 +89,7 @@ function renderRow(row, context) {
             tabindex=${row.current ? '0' : '-1'}
             data-sf-setting=${row.setting}
             data-sf-option=${row.option ?? nothing}>
-            ${row.handle ? icon('drag_indicator', 'sf-settings-row-handle') : row.sorts ? icon('drag_indicator', 'sf-settings-row-handle-place') : nothing}${swatch(row)}
+            ${row.handle ? icon('drag_indicator', 'sf-settings-row-handle') : row.sorts ? icon('drag_indicator', 'sf-settings-row-handle-place') : nothing}${lead(row)}
             <span class="sf-settings-row-text">
                 <span class="sf-settings-row-label">${row.text}</span>
                 ${row.caption ? html`<span class="sf-settings-row-caption">${row.caption}</span>` : nothing}
@@ -147,7 +168,7 @@ function renderItems(items, context) {
     const flush = () => {
         if (!switches.length) return;
         const key = `switches:${switches[0].setting}`;
-        parts.push(listOf(key, 'group', '', switches, context));
+        parts.push(listOf(key, 'group', '', withLeads(switches), context));
         switches = [];
     };
     for (const item of items) {
@@ -164,7 +185,7 @@ function renderItems(items, context) {
         if (!holdsValue(item)) continue;
         if (item.type === 'switch') {
             switches.push({key: item.id, kind: 'switch', role: 'switch', setting: item.id, checked: itemValue(item),
-                text: item.text ?? '', caption: item.caption, disabled: Boolean(item.disabled),
+                text: item.text ?? '', caption: item.caption, disabled: Boolean(item.disabled), icon: iconName(item.icon),
                 hidden: !matches(context.query, item.text, item.caption, item.keywords)});
             continue;
         }
@@ -180,15 +201,14 @@ function renderItems(items, context) {
             const options = arranges ? choiceOptions(item) : (Array.isArray(item.options) ? item.options : [])
                 .filter((option) => option && option.id !== undefined && option.id !== null);
             const swatches = options.map((option) => optionSwatch(option.swatch));
-            const anySwatch = swatches.some(Boolean);
-            const rows = options.map((option, at) => ({key: String(option.id), kind: 'option', role: 'radio', setting: item.id, option: String(option.id),
+            const rows = withLeads(options.map((option, at) => ({key: String(option.id), kind: 'option', role: 'radio', setting: item.id, option: String(option.id),
                     checked: option.id === value, text: option.text ?? '', disabled: Boolean(item.disabled || option.disabled),
-                    swatch: swatches[at], swatches: anySwatch,
+                    swatch: swatches[at], icon: swatches[at] ? '' : iconName(option.icon),
                     pinned: arranges && Boolean(item.pinnable && option.pinned),
                     sorts: Boolean(item.sortable), pins: Boolean(item.pinnable),
                     handle: optionMoves(item, option), pin: optionPins(item, option),
-                    hidden: !hit && !matches(context.query, option.text, option.keywords)}));
-            if (item.text) parts.push(html`<div class="sf-settings-panel-label" role="presentation" ?hidden=${rows.every((row) => row.hidden)}>${item.text}</div>`);
+                    hidden: !hit && !matches(context.query, option.text, option.keywords)})));
+            if (item.text) parts.push(html`<div class="sf-settings-panel-label" role="presentation" ?hidden=${rows.every((row) => row.hidden)}>${labelIcon(item)}${item.text}</div>`);
             parts.push(listOf(`choice:${item.id}`, 'radiogroup', item.text, rows, context, {sortable: Boolean(item.sortable)}));
             continue;
         }
@@ -206,13 +226,13 @@ function renderItems(items, context) {
             // so the caption is not read out.
             const caption = phones ? html`<span class="sf-settings-panel-label-end" aria-hidden="true">${context.words.phone}</span>` : nothing;
             const label = item.text && context.layout !== 'tabs' ? item.text : '';
-            if (label || phones) parts.push(html`<div class=${['sf-settings-panel-label', phones ? 'sf-settings-panel-label--phones' : ''].filter(Boolean).join(' ')} role="presentation" ?hidden=${rows.every((row) => row.hidden)}>${label}${caption}</div>`);
+            if (label || phones) parts.push(html`<div class=${['sf-settings-panel-label', phones ? 'sf-settings-panel-label--phones' : ''].filter(Boolean).join(' ')} role="presentation" ?hidden=${rows.every((row) => row.hidden)}>${label ? labelIcon(item) : nothing}${label}${caption}</div>`);
             parts.push(listOf(`fields:${item.id}`, 'group', item.text, rows, context, {sortable: Boolean(item.sortable)}));
             continue;
         }
         if (item.type === 'range') {
             parts.push(html`<label class="sf-settings-row sf-settings-row--range" ?hidden=${!matches(context.query, item.text)}>
-                <span class="sf-settings-row-text"><span class="sf-settings-row-label">${item.text ?? ''}</span></span>
+                ${iconName(item.icon) ? icon(iconName(item.icon), 'sf-settings-row-icon') : nothing}<span class="sf-settings-row-text"><span class="sf-settings-row-label">${item.text ?? ''}</span></span>
                 <input class="sf-settings-row-range" type="range" data-sf-setting=${item.id}
                     min=${item.min ?? 0} max=${item.max ?? 100} step=${item.step ?? 1} .value=${String(itemValue(item))}
                     ?disabled=${Boolean(item.disabled)} aria-valuetext=${`${itemValue(item)}${item.unit ?? ''}`}>
