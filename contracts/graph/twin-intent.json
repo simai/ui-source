@@ -658,6 +658,22 @@
       "reason": "recorded by the group build 20 integration (merge of feat/gb20-menus 6b86ad996): Escape from the layer stack and entries[].devices are the element's behaviour; the class context menu has no entries model and its sheet is unchanged",
       "decision": "GB20 area A, 96f90152 (row menu Escape), 6ce10fc0 (device scope, study S-A)",
       "date": "2026-11-27"
+    },
+    {
+      "unit": "component.icon-buttons",
+      "version": "1.21.0",
+      "twin": "smart.button-icon",
+      "reason": "recorded at the pair GB21 cut (merge of feat/gb21-header 24974dab0): the shared name tooltip (js/_name-tooltip.js) reads a marked control's name from its content and stands beside it with data-sf-name-tip=\"inline-end\" for sf-menu's rail rows; sf-button-icon keeps its own aria-label tooltip and draws nothing that changed",
+      "decision": "GB21 area A, DEV msg-a5141634 (universal menu study, rail name tooltips)",
+      "date": "2026-11-28"
+    },
+    {
+      "unit": "smart.menu",
+      "version": "1.16.0",
+      "twin": "component.menu",
+      "reason": "recorded at the pair GB21 cut (merge of feat/gb21-header 24974dab0): appearance rail names each row by the shared name tooltip beside it (C59 timing), the element's behaviour; the class menu has no rail appearance and its sheet is unchanged",
+      "decision": "GB21 area A, DEV msg-a5141634 (universal menu study, rail name tooltips)",
+      "date": "2026-11-28"
     }
   ]
 }
