@@ -14,7 +14,9 @@
 //      in LTR, left in RTL), clear of the next row; the neighbour shows at
 //      once; the pointer leaving hides it; keyboard focus (Tab) shows it at
 //      once and Escape hides it, the focus stays; no browser title.
-//   2. touch 390: a tap shows nothing and follows the link; a long press
+//   2. touch 390 (collapse="none" keeps the rail a column on a phone since
+//      sf-menu 1.17.0, C436 resolved ambiguity 1; without it the phone draws
+//      the drawer, R11): a tap shows nothing and follows the link; a long press
 //      shows it while held, no click, and it is gone 2 s after the release.
 //   3. first paint: before any hover no .sf-tooltip is in the menu and no
 //      tooltip code was asked for; the console is clean.
@@ -54,10 +56,10 @@ window.__tipAsked = 0; addEventListener('Tooltip:ready', () => { window.__tipAsk
 <script src="/distr/core/js/core.js"></script></head><body class="bg-surface" style="margin:0">
 <div style="display:flex;gap:24px;padding:24px">
   <button id="before" type="button">До меню</button>
-  <div style="inline-size:64px"><sf-menu id="rail" appearance="rail" aria-label="Разделы" current="home" items='${JSON.stringify(items)}'></sf-menu></div>
+  <div style="inline-size:64px"><sf-menu id="rail" appearance="rail" collapse="none" aria-label="Разделы" current="home" items='${JSON.stringify(items)}'></sf-menu></div>
   <main style="flex:1"><p>Страница</p><button id="after" type="button">Дальше</button></main>
 </div>
-<div style="inline-size:64px;padding:24px"><sf-menu id="titled" appearance="rail" aria-label="Свои подсказки" items='${JSON.stringify([{id: 'own', label: 'Своё', icon: 'star', href: '#own'}])}'></sf-menu></div>
+<div style="inline-size:64px;padding:24px"><sf-menu id="titled" appearance="rail" collapse="none" aria-label="Свои подсказки" items='${JSON.stringify([{id: 'own', label: 'Своё', icon: 'star', href: '#own'}])}'></sf-menu></div>
 </body></html>`;
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://x');
