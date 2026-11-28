@@ -21,7 +21,7 @@
     "src/component/menu/scss/_css__menu_rail.scss",
     "src/component/menu/scss/index.scss"
   ],
-  "content_sha256": "43be8db2b37cc574b4f338dc306518033e940b65a656822b38a385b7d0afc3f2",
+  "content_sha256": "78cbba4db0ba6c015ae70fa1aa3b0b539241b805cfe5372b0baef6c906304c76",
   "dependencies": [
     {
       "id": "component.badges",
