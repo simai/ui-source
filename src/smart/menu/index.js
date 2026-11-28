@@ -433,7 +433,7 @@ class SfSmartMenu extends MenuElement {
   // dialog -- draws its content in place: the header's drawer is the one
   // that opens on a phone, never a second one (resolved ambiguity 3).
   get hosted() {
-    return Boolean(this.parentElement?.closest?.('.sf-site-header, .sf-site-header-panel, sf-drawer, .sf-drawer, dialog'));
+    return Boolean(this.parentElement?.closest?.('.sf-site-header, .sf-site-header-panel, [data-sf-drawer-panel], dialog'));
   }
 
   // The former button form (C30): collapse always, narrow under md, or a row

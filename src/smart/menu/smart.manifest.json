@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.menu",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "title": "Menu",
   "summary": "Site navigation built from data -- nested sections, the current page, groups that open and close -- or from a nested list of links in the markup, drawn as the class menu: a column whose branches open in place, or a row whose branches open as panels placed by SF.Position, which becomes a button opening the same links when it does not fit. The WAI-ARIA disclosure navigation pattern, not an application menu.",
   "kind": "smart",
@@ -68,7 +68,7 @@
       "appearance": {
         "type": "string",
         "default": "default",
-        "description": "The class menu's presentations: default, the C30 site menu -- drawn as navigation (rows with no frame, the current page filled in a column, the 2 px line in a header row; owner decisions C23, C30); documentation-tree, the tree with no borders and an indent per level; rail, a rail of first-level icons whose words stay in the link's name and whose branches do not open (both columns); navigation, a site header's sections -- rows with no frame and no fill at rest, a state-layer fill under the pointer and a plate on the current page -- a row or a column as orientation says. framed, the former default's framed rows (a 1 px frame on every row, no current mark), is a dated name until 2027-01-01 (owner decision C238: the default is the navigation look; the class sf-menu--framed it writes is noted in SF.deprecations, journal class-c238-menu-default-navigation). The old value compact is a dated alias of rail until 2027-01-01 (owner decision C134: compact means density only; noted in SF.deprecations, journal value-menu-appearance-compact-to-rail).",
+        "description": "The class menu's presentations: default, the C30 site menu -- drawn as navigation (rows with no frame, the current page filled in a column, the 2 px line in a header row; owner decisions C23, C30); documentation-tree, the tree with no borders and an indent per level; rail, a dated alias of first-level=\"rail\" until 2027-03-01 (owner decision C436; noted in SF.deprecations, journal value-menu-appearance-rail-to-first-level): the rail of first-level icons with name tooltips, whose branches now open as flyouts; navigation, a site header's sections -- rows with no frame and no fill at rest, a state-layer fill under the pointer and a plate on the current page -- a row or a column as orientation says. framed, the former default's framed rows (a 1 px frame on every row, no current mark), is a dated name until 2027-01-01 (owner decision C238: the default is the navigation look; the class sf-menu--framed it writes is noted in SF.deprecations, journal class-c238-menu-default-navigation). The old value compact is a dated alias of rail until 2027-01-01 (owner decision C134: compact means density only; noted in SF.deprecations, journal value-menu-appearance-compact-to-rail).",
         "enum": [
           "default",
           "documentation-tree",
@@ -76,6 +76,58 @@
           "navigation",
           "framed"
         ]
+      },
+      "first-level": {
+        "type": "string",
+        "default": "expanded",
+        "description": "How the first level is shown on a desktop (owner decision C436): expanded, names and icons in the flow; overlay, a rail of icons in the flow -- a mouse resting 300 ms on it or keyboard focus moving into it draws the expanded first level over the content, in the top layer, closing 150 ms after the mouse left; rail, icons only, the name with its count in a tooltip, level 2 in flyouts. On a tablet (md to xl) with adapt auto expanded is drawn as overlay (R10); on a phone every vertical menu is a drawer behind a «Меню» button (R11) unless collapse is none; touch makes the overlay act as the rail (R14). The element reflects what it draws in data-first-level (expanded, overlay, rail or drawer) and the rules that changed it in data-resolved.",
+        "enum": [
+          "expanded",
+          "overlay",
+          "rail"
+        ]
+      },
+      "panels": {
+        "type": "string",
+        "default": "one",
+        "description": "one: levels 1 and 2 in one panel. two is the admin's (sf-admin-menu): written on sf-menu it is drawn as one (R1).",
+        "enum": [
+          "one",
+          "two"
+        ]
+      },
+      "branches": {
+        "type": "string",
+        "default": "inline",
+        "description": "How level 2 and deeper open in one panel: inline, in place (an accordion); flyout, a side panel next to the root -- only with the rail (R7 makes a rail's branches flyouts, R8 makes flyout inline for expanded and overlay); drill, going inside the root, a «Назад» row returns. On a phone flyout becomes drill (R12). A row (orientation horizontal) ignores it (R6).",
+        "enum": [
+          "inline",
+          "flyout",
+          "drill"
+        ]
+      },
+      "side": {
+        "type": "string",
+        "default": "start",
+        "description": "The page edge a vertical menu stands at, logical (mirrored in RTL): the overlay and the flyouts open away from it and the phone's drawer slides in from it. Reflected in data-side; a row ignores it (R6).",
+        "enum": [
+          "start",
+          "end"
+        ]
+      },
+      "adapt": {
+        "type": "string",
+        "default": "auto",
+        "description": "auto: on a tablet (md to xl) expanded is drawn as overlay, so the content keeps its room (R10). none: the written view holds down to the phone. The phone rule (R11) applies in both.",
+        "enum": [
+          "auto",
+          "none"
+        ]
+      },
+      "remember": {
+        "type": "string",
+        "default": "",
+        "description": "A name to keep the person's Cmd/Ctrl+B (and pin button) state under: SF.Preferences key sf-menu/<remember>, value {v: 1, collapsed, from}; read before the first paint; a kept value whose from differs from the written first-level is dropped. Empty: the shortcut works, nothing is kept."
       },
       "current-from-location": {
         "type": "boolean",
@@ -471,6 +523,14 @@
         "description": "{outcome: applied} or {outcome: refused, reason}"
       }
     },
+    "toggleCollapsed": {
+      "summary": "The same as Cmd/Ctrl+B for this element (C436 section 6): expanded and rail swap, the overlay is pinned expanded in the flow, and back; kept under remember. Answers applied, or refused with drawer (a phone), row (a horizontal menu) or fixed (the documentation tree).",
+      "arguments": [],
+      "returns": {
+        "type": "object",
+        "description": "{outcome: applied} or {outcome: refused, reason}"
+      }
+    },
     "isOpen": {
       "summary": "Whether the branch with this id is open.",
       "arguments": [
@@ -509,7 +569,7 @@
       "canonical": true
     },
     "sf-menu-toggle": {
-      "summary": "A branch opened or closed: id and item of the branch (null for the panel of a collapsed menu's button), open, and source -- user for a press, a key, the pointer resting or leaving, or focus leaving the menu; method for open, close, toggle and close-all. Fires once for each branch that changed.",
+      "summary": "A branch opened or closed: id and item of the branch (null for the panel of a collapsed menu's button), open, and source -- user for a press, a key, the pointer resting or leaving, or focus leaving the menu; method for open, close, toggle and close-all. Fires once for each branch that changed. layer names what opened (C436): overlay and drawer with id null and item null, flyout with its root's id, panel for a row's panel or the hosted button's panel, inline for a column's branch and a drill.",
       "payload": {
         "type": "object",
         "required": [
@@ -526,13 +586,23 @@
           "source": {
             "enum": [
               "user",
-              "method"
+              "method",
+              "adapt"
             ]
           },
           "item": {
             "type": [
               "object",
               "null"
+            ]
+          },
+          "layer": {
+            "enum": [
+              "overlay",
+              "drawer",
+              "flyout",
+              "panel",
+              "inline"
             ]
           }
         },
@@ -573,6 +643,66 @@
           },
           "count": {
             "type": "number"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "sf-menu-layout": {
+      "summary": "The view the menu draws changed (owner decision C436 section 8): firstLevel, branches, panels, side, collapsed, resolved (the ids of the rules that changed the written values) and source -- user for Cmd/Ctrl+B or the pin button, adapt when the width step or the input changed it, method for toggleCollapsed(). Not fired for the first drawing.",
+      "payload": {
+        "type": "object",
+        "required": [
+          "firstLevel",
+          "branches",
+          "panels",
+          "side",
+          "collapsed",
+          "resolved",
+          "source"
+        ],
+        "properties": {
+          "firstLevel": {
+            "enum": [
+              "expanded",
+              "overlay",
+              "rail",
+              "drawer"
+            ]
+          },
+          "branches": {
+            "enum": [
+              "inline",
+              "flyout",
+              "drill",
+              "column",
+              "row"
+            ]
+          },
+          "panels": {
+            "enum": [
+              "one",
+              "two"
+            ]
+          },
+          "side": {
+            "enum": [
+              "start",
+              "end"
+            ]
+          },
+          "collapsed": {
+            "type": "boolean"
+          },
+          "resolved": {
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "user",
+              "adapt",
+              "method"
+            ]
           }
         },
         "additionalProperties": true
@@ -752,7 +882,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/menu/index.js",
-        "sha256": "6b059d51f5b150fe933cfc81aa0ba7ed6943fc28cf927665fd4012582761202b"
+        "sha256": "d6771588bbc41f43d2581af59d8548b70d98c6132438eaac3e9da6c770eec0ba"
       },
       {
         "path": "src/smart/menu/items.mjs",
@@ -760,11 +890,11 @@
       },
       {
         "path": "src/smart/menu/js/templates/default.js",
-        "sha256": "3294fc4b29aae424a865a45a1e764dff427446f994d1123c49d3e01655ffcaac"
+        "sha256": "512c3d97acdbe4a21a2208d8b1f1c08f96e8502d64a7cf0f124680ee46dc8ed5"
       },
       {
         "path": "src/smart/menu/scss/_smart__menu.scss",
-        "sha256": "c09cd782c9e9f57ab27d94bd925f3c00fa78c2f23df6c828021d2af39b67ca5c"
+        "sha256": "388e486fb173586f8617891a134b89dd281dbfea0d5012df7d0944c3d04b2695"
       },
       {
         "path": "src/smart/menu/rule.js",
@@ -772,7 +902,7 @@
       },
       {
         "path": "src/smart/menu/docs.md",
-        "sha256": "eaebe9ecfd9a462ee6b1c2b9c0eb482f760ced43b1c9d8585d3aa5d74e999392"
+        "sha256": "c48f3eb992d6ca4a945b28ad84581009b254aa4493a30394210d66ee4247d081"
       }
     ],
     "generated_runtime": []

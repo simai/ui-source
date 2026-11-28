@@ -320,6 +320,7 @@
     "src/core/js/long-press.js",
     "src/core/js/mask.js",
     "src/core/js/menu-open.js",
+    "src/core/js/menu-view.js",
     "src/core/js/motion.js",
     "src/core/js/new-tab-link.js",
     "src/core/js/notify.js",
@@ -1064,7 +1065,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "d8e6dee961779bef4c6f3492598b51a686fbbb36b6d37b6c5ac36621c63f13e4",
+  "content_sha256": "0abd7827dc10b547d400bf6457ac7938d3ca30392478e0a712b9e57ee042ed6c",
   "dependencies": [
     {
       "id": "core.styles",
