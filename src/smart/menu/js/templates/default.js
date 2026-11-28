@@ -53,17 +53,29 @@ function renderExternal(context, item) {
   return html`<i class="sf-icon sf-menu-element-external" aria-hidden="true">arrow_outward</i>${item.target === '_blank' ? html`<span class="sf-menu-element-status">${context.newTabWords}</span>` : nothing}`;
 }
 
+// The icon slot: the item's icon; in a rail a first-level item without one
+// shows its first letter, so the rail stays one width (C436 R15). A top row
+// draws no first-level icon (R5).
+function renderIcon(context, item, level) {
+  if (level === 1 && context.flyouts && context.rowIcons === false) return nothing;
+  if (item.icon) return html`<i class="sf-icon sf-menu-element-icon" aria-hidden="true">${item.icon}</i>`;
+  if (level === 1 && context.letters && context.railRow) {
+    return html`<span class="sf-menu-element-icon sf-smart-menu-letter" aria-hidden="true">${Array.from(String(item.label || '').trim())[0] || ''}</span>`;
+  }
+  return nothing;
+}
+
 // What a row holds, in the class order: an icon, the words, a status dot and a
 // counter.
-function renderWrapContent(context, item) {
-  return html`${item.icon ? html`<i class="sf-icon sf-menu-element-icon" aria-hidden="true">${item.icon}</i>` : nothing}<span class="sf-menu-element-text">${item.label}</span>${renderStatus(context, item)}${renderBadge(item)}${renderExternal(context, item)}`;
+function renderWrapContent(context, item, level = 0) {
+  return html`${renderIcon(context, item, level)}<span class="sf-menu-element-text">${item.label}</span>${renderStatus(context, item)}${renderBadge(item)}${renderExternal(context, item)}`;
 }
 
 // A link's own target: rel noopener for a new tab.
 const targetOf = (item) => item.target || nothing;
 const relOf = (item) => (item.target === '_blank' ? 'noopener' : nothing);
 
-const renderWrap = (context, item) => html`<span class="sf-menu-element-wrap">${renderWrapContent(context, item)}</span>`;
+const renderWrap = (context, item, level = 0) => html`<span class="sf-menu-element-wrap">${renderWrapContent(context, item, level)}</span>`;
 
 // The branch's disclosure glyph as the class draws it inside a button row: an
 // icon-button box hidden from assistive technology, the button being the row.
@@ -94,7 +106,7 @@ function renderRow(context, item, level, branch, open, submenuId, placeholder = 
   // words -- is the Framework's tooltip beside it on hover, keyboard focus
   // and a long press (C59 timing, as the admin set's rail, C320; group build
   // 21), through the icon buttons' shared name tooltip (data-sf-name-tip).
-  const tip = context.rail && !placeholder ? 'inline-end' : nothing;
+  const tip = context.nameTips && context.railRow && !placeholder ? (context.side === 'end' ? 'inline-start' : 'inline-end') : nothing;
 
   if (!branch) {
     // A destination is a link; an unavailable one keeps its place as a link
@@ -103,10 +115,10 @@ function renderRow(context, item, level, branch, open, submenuId, placeholder = 
     if (linked) {
       return html`<a class=${classes} href=${item.href} aria-current=${current ? 'page' : nothing}
                      target=${targetOf(item)} rel=${relOf(item)}
-                     data-sf-menu-link=${own(item.id)} data-sf-name-tip=${tip}>${renderWrap(context, item)}</a>`;
+                     data-sf-menu-link=${own(item.id)} data-sf-name-tip=${tip}>${renderWrap(context, item, level)}</a>`;
     }
-    if (item.disabled) return html`<a class=${classes} aria-disabled="true">${renderWrap(context, item)}</a>`;
-    return html`<span class=${classes} aria-current=${current ? 'page' : nothing} data-sf-name-tip=${tip}>${renderWrap(context, item)}</span>`;
+    if (item.disabled) return html`<a class=${classes} aria-disabled="true">${renderWrap(context, item, level)}</a>`;
+    return html`<span class=${classes} aria-current=${current ? 'page' : nothing} data-sf-name-tip=${tip}>${renderWrap(context, item, level)}</span>`;
   }
 
   const glyph = branchGlyph(context, level, open);
@@ -117,8 +129,8 @@ function renderRow(context, item, level, branch, open, submenuId, placeholder = 
       ${linked
         ? html`<a class="sf-menu-element-wrap" href=${item.href} aria-current=${current ? 'page' : nothing}
                   target=${targetOf(item)} rel=${relOf(item)}
-                  data-sf-menu-link=${own(item.id)}>${renderWrapContent(context, item)}</a>`
-        : html`<a class="sf-menu-element-wrap" aria-disabled="true">${renderWrapContent(context, item)}</a>`}
+                  data-sf-menu-link=${own(item.id)}>${renderWrapContent(context, item, level)}</a>`
+        : html`<a class="sf-menu-element-wrap" aria-disabled="true">${renderWrapContent(context, item, level)}</a>`}
       <button class="sf-icon-button" type="button" aria-expanded=${open ? 'true' : 'false'} aria-controls=${own(submenuId)}
               aria-label=${context.subsectionsName(item.label)} ?disabled=${item.disabled}
               data-sf-menu-toggle=${own(item.id)}><span class="sf-icon" aria-hidden="true">${glyph}</span></button>
@@ -130,7 +142,54 @@ function renderRow(context, item, level, branch, open, submenuId, placeholder = 
   const named = holds && item.id === context.moreId && context.holdsCurrentName ? context.holdsCurrentName(item.label) : nothing;
   return html`<button class=${classes} type="button" aria-expanded=${open ? 'true' : 'false'} aria-controls=${own(submenuId)}
                       aria-label=${own(named)}
-                      ?disabled=${item.disabled} data-sf-menu-toggle=${own(item.id)}>${renderWrap(context, item)}${renderTrailing(glyph)}</button>`;
+                      ?disabled=${item.disabled} data-sf-menu-toggle=${own(item.id)}>${renderWrap(context, item, level)}${renderTrailing(glyph)}</button>`;
+}
+
+// A rail root (first-level rail or overlay, C436): a link, or -- with
+// children -- a button that opens its flyout (rail) or the overlay with the
+// focus on its row (overlay). The same markup in both, so a touch that turns
+// the overlay into the rail (R14) presses the same element.
+function renderRailItem(context, item) {
+  const branch = item.children.length > 0;
+  const ctx = {...context, railRow: true};
+  if (!branch) {
+    return html`<li class="sf-menu-item" data-sf-menu-item=${item.id} data-sf-menu-level="1">${renderRow(ctx, item, 1, false, false, '')}</li>`;
+  }
+  const current = context.currentId === item.id;
+  const holds = context.holding.has(item.id);
+  const open = context.railFlyouts ? context.flyoutId === item.id : context.overlayOpen;
+  const controls = context.railFlyouts ? `${context.id}--flyout-${context.domId(item.id)}` : `${context.id}--overlay`;
+  const tip = context.nameTips ? (context.side === 'end' ? 'inline-start' : 'inline-end') : nothing;
+  const classes = joinClasses('sf-menu-element', 'sf-menu-element--level-1', 'sf-menu-element--has-submenu', open ? 'open' : '',
+    holds && !current ? 'sf-menu-element--holds-current' : '', item.disabled ? 'disabled' : '');
+  return html`<li class=${joinClasses('sf-menu-item', 'sf-menu-item--has-submenu', open ? 'open' : '')} data-sf-menu-item=${item.id} data-sf-menu-level="1">
+    <button class=${classes} type="button" aria-expanded=${open ? 'true' : 'false'} aria-controls=${controls}
+            aria-current=${current ? 'page' : nothing} ?disabled=${item.disabled}
+            data-sf-menu-rail-root=${item.id} data-sf-name-tip=${tip}>${renderWrap(ctx, item, 1)}</button>
+  </li>`;
+}
+
+// A drill root (branches="drill", C436): a button that goes inside the root.
+function renderDrillRoot(context, item) {
+  const holds = context.holding.has(item.id);
+  const classes = joinClasses('sf-menu-element', 'sf-menu-element--level-1', 'sf-menu-element--has-submenu',
+    holds ? 'sf-menu-element--holds-current' : '', item.disabled ? 'disabled' : '');
+  return html`<li class="sf-menu-item sf-menu-item--has-submenu" data-sf-menu-item=${item.id} data-sf-menu-level="1">
+    <button class=${classes} type="button" ?disabled=${item.disabled} data-sf-menu-drill=${item.id}>${renderWrap(context, item, 1)}${renderTrailing('chevron_right')}</button>
+  </li>`;
+}
+
+// Inside a drilled root: «Назад», the root's own page, then its children.
+function renderDrilled(context, root) {
+  return html`
+    <li class="sf-menu-item" data-sf-menu-back-row>
+      <button class="sf-menu-element sf-menu-element--level-1" type="button" data-sf-menu-back>
+        <span class="sf-menu-element-wrap"><i class="sf-icon sf-menu-element-icon" aria-hidden="true" data-sf-icon-mirror>arrow_back</i><span class="sf-menu-element-text">${context.backWords}</span></span>
+      </button>
+    </li>
+    ${root.href ? html`<li class="sf-menu-item" data-sf-menu-item=${root.id} data-sf-menu-level="1">${renderRow(context, {...root, children: []}, 1, false, false, '')}</li>` : nothing}
+    ${renderItems({...context, inDrill: true}, root.children, 1)}
+  `;
 }
 
 // A region's own row: a link, or the words of an item without an address, in
@@ -180,8 +239,8 @@ function renderRegion(context, item, open, submenuId) {
 }
 
 function renderItem(context, item, level) {
-  // The rail opens no branch: its rows are the first level alone.
-  const branch = item.children.length > 0 && !context.rail;
+  const branch = item.children.length > 0;
+  if (branch && level === 1 && context.drill && !context.flyouts && !context.inDrill) return renderDrillRoot(context, item);
   // A first-level item of a row that went to «Ещё»: its placeholder.
   if (level === 1 && context.hidden.has(item.id)) {
     return html`
@@ -246,6 +305,17 @@ function renderItems(context, items, level) {
 // at its end.
 // A selector (collapse narrow) shows the current item instead -- its icon and
 // words -- and is named by the menu and that item: «Разделы: Адрес».
+// The phone's stand-in (C436 section 10): the same button, hidden, in a
+// menu that becomes a drawer below md, so its printed markup shows the
+// button there before the script runs. The live element never uses it.
+function renderPhoneStandIn(context) {
+  if (!context.adapts.includes('phone')) return nothing;
+  return html`<button class="sf-menu-element sf-menu-element--level-1 sf-menu-element--has-submenu sf-smart-menu-toggle" type="button" hidden tabindex="-1" aria-hidden="true" data-sf-menu-phone-toggle>
+    <span class="sf-menu-element-wrap"><i class="sf-icon sf-menu-element-icon" aria-hidden="true">menu</i><span class="sf-menu-element-text">${context.toggleLabel}</span></span>
+    ${renderTrailing('keyboard_arrow_down')}
+  </button>`;
+}
+
 function renderPanelToggle(context) {
   const open = context.panelOpen;
   const selected = context.selector ? context.selectedItem : null;
@@ -283,15 +353,102 @@ function renderSearch(context) {
 // no kind of sf-menu C30 names draws them, and they marked no current page.
 const presentation = (appearance) => (appearance === 'default' ? 'navigation' : appearance);
 
+// The rows of a column: the items, or inside a drilled root its rows.
+function renderColumnRows(context, items) {
+  if (context.drill && context.drillItem) return renderDrilled(context, context.drillItem);
+  return renderItems(context, items, 1);
+}
+
+// The class of the column a view draws (C30 navigation look, the bordered
+// frame), without the row's classes.
+function columnClasses(context, extra = '') {
+  return joinClasses('sf-menu', `sf-menu--${presentation(context.appearance)}`, context.bordered ? 'sf-menu--bordered' : '', extra);
+}
+
+// The overlay (first-level="overlay", C436): the expanded first level drawn
+// over the content in the top layer. Its rows are drawn while it is open.
+function renderOverlay(context) {
+  return html`<div class="sf-smart-menu-layer sf-smart-menu-overlay" id=${`${context.id}--overlay`} data-sf-menu-overlay
+                   data-side=${context.side} ?hidden=${!context.overlayOpen}>
+    ${context.overlayOpen ? html`<ul class=${columnClasses(context)}>${renderColumnRows(context, context.columnItems)}</ul>` : nothing}
+  </div>`;
+}
+
+// A rail root's flyout (R7): a group named by its root, the root's own page
+// first, its children under it (deeper levels in place).
+function renderFlyouts(context) {
+  return repeat(context.items.filter((item) => item.children.length), (item) => item.id, (item) => {
+    const open = context.flyoutId === item.id;
+    return html`<ul class=${columnClasses(context, 'sf-smart-menu-layer sf-smart-menu-flyout')} id=${`${context.id}--flyout-${context.domId(item.id)}`}
+                    role="group" aria-label=${item.label} data-sf-menu-flyout=${item.id} data-side=${context.side} ?hidden=${!open}>
+      ${open ? html`${item.href ? html`<li class="sf-menu-item" data-sf-menu-item=${`${item.id}`} data-sf-menu-level="1">${renderRow(context, {...item, children: []}, 1, false, false, '')}</li>` : nothing}${renderItems(context, item.children, 1)}` : nothing}
+    </ul>`;
+  });
+}
+
+// The drawer (R11, R13): a modal layer from the menu's side edge; the first
+// level expanded, branches drill or in place. Its rows are drawn while open.
+function renderDrawer(context) {
+  return html`<div class="sf-smart-menu-drawer" data-sf-menu-drawer data-side=${context.side} ?hidden=${!context.panelOpen}>
+    <div class="sf-smart-menu-drawer-scrim" data-sf-menu-scrim></div>
+    <div class="sf-smart-menu-drawer-panel" id=${`${context.id}--list`} role="dialog" aria-modal="true" aria-label=${context.label || context.toggleLabel} tabindex="-1">
+      ${context.panelOpen ? html`<ul class=${columnClasses(context)}>${renderColumnRows(context, context.columnItems)}</ul>` : nothing}
+    </div>
+  </div>`;
+}
+
+// The pin button (C436 section 6): the same as Cmd/Ctrl+B, aria-pressed while
+// the menu stands in its other form. A row of the menu's own look.
+function renderPin(context) {
+  const pin = context.pin;
+  if (!pin) return nothing;
+  const glyph = pin.expanded ? 'left_panel_close' : 'left_panel_open';
+  return html`<ul class=${joinClasses('sf-menu', context.rail ? 'sf-menu--rail' : `sf-menu--${presentation(context.appearance)}`, 'sf-smart-menu-pin')}>
+    <li class="sf-menu-item">
+      <button class="sf-menu-element sf-menu-element--level-1" type="button" aria-pressed=${pin.pressed ? 'true' : 'false'} data-sf-menu-pin
+              data-sf-name-tip=${context.rail ? (context.side === 'end' ? 'inline-start' : 'inline-end') : nothing}>
+        <span class="sf-menu-element-wrap"><i class="sf-icon sf-menu-element-icon" aria-hidden="true" data-sf-icon-mirror>${glyph}</i><span class="sf-menu-element-text">${pin.label}</span></span>
+      </button>
+    </li>
+  </ul>`;
+}
+
 export function renderMenuTemplate(context) {
+  if (context.drawer) {
+    return html`
+      <nav class=${joinClasses('sf-smart-menu', 'sf-smart-menu--collapsed', 'sf-smart-menu--drawer', context.rootClass)}
+           style=${context.rootStyle || nothing}
+           aria-label=${context.label || nothing}
+           data-orientation="vertical"
+           data-sf-menu-owned>
+        ${renderPanelToggle(context)}
+        ${renderDrawer(context)}
+      </nav>
+    `;
+  }
+  if (context.rail) {
+    const railClasses = joinClasses('sf-menu', 'sf-menu--rail', 'sf-menu--compact', context.bordered ? 'sf-menu--bordered' : '');
+    return html`
+      <nav class=${joinClasses('sf-smart-menu', 'sf-smart-menu--rail', context.rootClass)}
+           style=${context.rootStyle || nothing}
+           aria-label=${context.label || nothing}
+           data-orientation="vertical"
+           data-sf-menu-adapts=${context.adapts.join(' ') || nothing}
+           data-sf-menu-owned>
+        ${renderPhoneStandIn(context)}
+        <ul class=${railClasses} id=${`${context.id}--list`} data-sf-menu-rail>
+          ${repeat(context.items, (item) => item.id, (item) => renderRailItem(context, item))}
+        </ul>
+        ${context.overlay ? renderOverlay(context) : nothing}
+        ${context.railFlyouts ? renderFlyouts(context) : nothing}
+        ${renderPin(context)}
+      </nav>
+    `;
+  }
   const listClasses = joinClasses(
     'sf-menu',
     context.flyouts ? 'sf-menu--horizontal' : '',
     `sf-menu--${presentation(context.appearance)}`,
-    // The rail writes its former class beside its own until 2027-01-01, so a
-    // page selector that reached sf-menu--compact still does (C134; journal
-    // class-menu-compact-to-rail).
-    context.appearance === 'rail' ? 'sf-menu--compact' : '',
     // The row's current section: a line on the header's edge (default) or,
     // with indicator fill, the C23 plate (C30).
     context.flyouts && context.indicator === 'fill' ? 'sf-menu--indicator-fill' : '',
@@ -304,13 +461,15 @@ export function renderMenuTemplate(context) {
          aria-label=${context.label || nothing}
          data-orientation=${context.flyouts ? 'horizontal' : 'vertical'}
          data-overflow=${context.moreItem ? 'more' : nothing}
+         data-sf-menu-adapts=${context.adapts.join(' ') || nothing}
          data-sf-menu-owned>
-      ${context.collapsed ? renderPanelToggle(context) : nothing}
+      ${context.collapsed ? renderPanelToggle(context) : renderPhoneStandIn(context)}
       ${context.search ? renderSearch(context) : nothing}
       <ul class=${listClasses} id=${`${context.id}--list`} ?hidden=${(context.collapsed && !context.panelOpen) || context.searchEmpty}>
-        ${renderItems(context, context.items, 1)}${context.moreItem ? renderItem(context, context.moreItem, 1) : nothing}
+        ${context.drill && !context.flyouts ? renderColumnRows(context, context.items) : renderItems(context, context.items, 1)}${context.moreItem ? renderItem(context, context.moreItem, 1) : nothing}
       </ul>
       ${context.search && context.searchEmpty ? html`<p class="sf-smart-menu-search-empty">${context.searchEmptyWords}</p>` : nothing}
+      ${context.flyouts ? nothing : renderPin(context)}
     </nav>
   `;
 }

@@ -1,3 +1,8 @@
+@use 'sass:map';
+@use '../../../core/scss/vars/sf_var__breakpoint' as bp;
+@use '../../../core/scss/mix/mix__paint' as paint;
+@use '../../../component/menu/scss/css__menu_rail' as rail;
+
 // sf-menu draws the class menu's markup, so the class sheet
 // (src/component/menu) draws it. This sheet holds only what the class has no
 // part for: the <nav> it stands in, the button a row that does not fit
@@ -224,5 +229,241 @@
     flex-direction: column;
     max-block-size: 100%;
     min-block-size: var(--sf-0);
+  }
+}
+
+// The universal menu (owner decision C436, menu-c436.md): the rail in the
+// flow, the overlay, a rail root's flyout and the phone's drawer. The layers
+// stand in the top layer of the one stack and never move the content (CLS 0,
+// section 10); their surface is the open-state layer's -- the submenu
+// variables, no new public variable (section 9). Widths come from the size
+// ladder: the rail is its rows' own width (the icon and the row's padding),
+// the overlay and a flyout the f6 step (16rem), the drawer the f8 step
+// (18rem) with a control's height of the page left beside it.
+$md: map.get(bp.$breakpoint-array, md);
+$xl: map.get(bp.$breakpoint-array, xl);
+
+@layer sf.components {
+  // The rail in the flow (first-level rail, and the overlay's rail): as wide
+  // as its rows, the pin button under them.
+  .sf-smart-menu.sf-smart-menu--rail {
+    display: flex;
+    flex-direction: column;
+    inline-size: fit-content;
+    gap: var(--sf-menu--gap, var(--sf-menu-gap, var(--sf-space-1\/3)));
+  }
+
+  // The pin button stands a gap under the rows (C436 section 6).
+  .sf-smart-menu > .sf-menu.sf-smart-menu-pin {
+    margin-block-start: var(--sf-menu--gap, var(--sf-menu-gap, var(--sf-space-1\/3)));
+  }
+
+  // R15: a first-level item without an icon shows its first letter in the
+  // icon's box, so the rail stays one width.
+  .sf-menu-element .sf-smart-menu-letter {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--sf-menu-element--line-height, var(--sf-text-height-1));
+    block-size: var(--sf-menu-element--line-height, var(--sf-text-height-1));
+    font-size: var(--sf-text-size-1);
+    line-height: var(--sf-menu-element--line-height, var(--sf-text-height-1));
+    font-weight: var(--sf-font-weight-medium);
+  }
+
+  // The layers' surface: the open-state layer's (the submenu variables), a
+  // row's plate --sf-space-1/4 in from the edge, as every dropping panel.
+  .sf-smart-menu-layer {
+    position: fixed;
+    box-sizing: border-box;
+    margin: var(--sf-0);
+    padding: var(--sf-space-1\/4);
+    border-width: var(--sf-px);
+    border-style: solid;
+    border-radius: var(--sf-menu-submenu-radius, var(--sf-radius--surface));
+    box-shadow: var(--sf-shadow-overlay);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sf-smart-menu-layer[hidden] {
+    display: none;
+  }
+
+  // The overlay: the expanded first level over the rail's own area.
+  .sf-smart-menu-overlay {
+    inline-size: var(--sf-f6);
+    max-inline-size: calc(100vi - var(--sf-space-2));
+    animation: sf-smart-menu-grow var(--sf-duration-fast, 150ms) var(--sf-ease-enter);
+  }
+
+  .sf-smart-menu-overlay > .sf-menu {
+    --sf-menu--border-width: calc(var(--sf-px) * 0);
+  }
+
+  // A rail root's flyout: a group beside its root (placed by SF.Position).
+  .sf-smart-menu > .sf-menu.sf-smart-menu-flyout {
+    display: flex;
+    inline-size: var(--sf-f6);
+    max-inline-size: calc(100vi - var(--sf-space-2));
+    gap: var(--sf-menu--gap, var(--sf-menu-gap, var(--sf-space-1\/3)));
+    --sf-menu--border-width: calc(var(--sf-px) * 0);
+    animation: sf-smart-menu-grow var(--sf-duration-fast, 150ms) var(--sf-ease-enter);
+  }
+
+  .sf-smart-menu > .sf-menu.sf-smart-menu-flyout[hidden] {
+    display: none;
+  }
+
+  // The drawer (R11, R13): a modal layer from the menu's side edge.
+  .sf-smart-menu-drawer {
+    position: fixed;
+    inset: 0;
+    margin: var(--sf-0);
+    padding: var(--sf-0);
+    border: var(--sf-0);
+    inline-size: auto;
+    block-size: auto;
+    max-inline-size: none;
+    max-block-size: none;
+    overflow: visible;
+    background: none;
+  }
+
+  .sf-smart-menu-drawer[hidden] {
+    display: none;
+  }
+
+  .sf-smart-menu-drawer-scrim {
+    position: absolute;
+    inset: 0;
+  }
+
+  .sf-smart-menu-drawer-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: min(var(--sf-f8), calc(100vi - var(--sf-ui-1--control-height)));
+    padding: var(--sf-space-1\/4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    outline: 0;
+    box-shadow: var(--sf-shadow-modal);
+    animation: sf-smart-menu-slide-start var(--sf-duration-normal, 250ms) var(--sf-ease-enter);
+  }
+
+  .sf-smart-menu-drawer[data-side='end'] > .sf-smart-menu-drawer-panel {
+    inset-inline: auto 0;
+    animation-name: sf-smart-menu-slide-end;
+  }
+
+  .sf-smart-menu-drawer-panel > .sf-menu {
+    --sf-menu--border-width: calc(var(--sf-px) * 0);
+  }
+
+  // The drawer's «Меню» button stands in the flow alone.
+  .sf-smart-menu.sf-smart-menu--drawer {
+    flex-grow: 0;
+  }
+
+  // Reduced motion: the layers appear without the grow; the timings stay
+  // (section 7). Core stops animations under <html data-sf-motion="reduce">.
+  @media (prefers-reduced-motion: reduce) {
+    .sf-smart-menu-overlay,
+    .sf-smart-menu > .sf-menu.sf-smart-menu-flyout,
+    .sf-smart-menu-drawer-panel {
+      animation: none;
+    }
+  }
+
+  :root[data-sf-motion='reduce'] :is(.sf-smart-menu-overlay, .sf-smart-menu > .sf-menu.sf-smart-menu-flyout, .sf-smart-menu-drawer-panel) {
+    animation: none;
+  }
+}
+
+@keyframes sf-smart-menu-grow {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes sf-smart-menu-slide-start {
+  from {
+    translate: -100% 0;
+  }
+}
+
+@keyframes sf-smart-menu-slide-end {
+  from {
+    translate: 100% 0;
+  }
+}
+
+@layer sf.paint {
+  .sf-smart-menu-layer,
+  .sf-smart-menu-drawer-panel {
+    border-color: var(--sf-menu-submenu-border-color, var(--sf-outline-variant));
+    background-color: var(--sf-menu-submenu-background-color, var(--sf-surface-popup));
+    color: var(--sf-on-surface-popup);
+  }
+
+  .sf-smart-menu-drawer-scrim {
+    background: var(--sf-scrim-color, var(--sf-black--alfa-64));
+  }
+
+  .sf-menu-element .sf-smart-menu-letter {
+    color: var(--sf-on-surface-variant);
+  }
+
+  .sf-menu-element:is([aria-current='page'], :has(> [aria-current='page'])) .sf-smart-menu-letter {
+    color: var(--sf-on-primary-container);
+  }
+}
+
+// First paint (section 10): the static markup prints the desktop view; the
+// tablet step (R10) and the phone step (R11) are media rules here, so the
+// printed markup takes them before the script, with the live element's box.
+// A menu the script has drawn has no data-sf-static: these rules leave it.
+// The element prints which steps its view changes at (data-sf-menu-adapts,
+// from what it was written with), so the printed markup knows without it.
+$static-tablet: "nav.sf-smart-menu[data-sf-static][data-sf-menu-adapts~='tablet']";
+$static-phone: "nav.sf-smart-menu[data-sf-static][data-sf-menu-adapts~='phone']";
+
+@media (#{$md} <= width < #{$xl}) {
+  @layer sf.components {
+    @include paint.part(shape);
+    #{$static-tablet} {
+      display: flex;
+      flex-direction: column;
+      inline-size: fit-content;
+    }
+    @include rail.rail-shape("#{$static-tablet} > ul.sf-menu:not(.sf-smart-menu-pin)");
+    @include paint.part(all);
+  }
+  @layer sf.paint {
+    @include paint.part(paint);
+    @include rail.rail-paint("#{$static-tablet} > ul.sf-menu:not(.sf-smart-menu-pin)");
+    @include paint.part(all);
+  }
+}
+
+@media (width < #{$md}) {
+  @layer sf.components {
+    #{$static-phone} > :is(ul.sf-menu, .sf-smart-menu-search) {
+      display: none;
+    }
+
+    #{$static-phone} > .sf-smart-menu-toggle[data-sf-menu-phone-toggle][hidden] {
+      display: flex;
+    }
   }
 }
