@@ -1580,7 +1580,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input-color/smart.manifest.json",
-      "manifest_sha256": "0402ae90727eadbae670d360f4134ef7ed77b8a5b4f7e02a2fd9cc820e646ed3",
+      "manifest_sha256": "0035a70a39170e5c6488ef632ed184b98ca0070c9db2008ed3d78929ae087031",
       "reuse_mode": "both",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

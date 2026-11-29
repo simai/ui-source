@@ -143,7 +143,6 @@
      its line's inset below it (C450, View round 22 R28, FK-5). */
   .sf-color--plain .sf-color-frame[data-readonly] {
     padding-inline: 0;
-    border-color: transparent;
     border-radius: 0;
   }
 

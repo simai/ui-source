@@ -509,7 +509,7 @@
       },
       {
         "path": "src/smart/input-color/js/templates/default.css",
-        "sha256": "798bdcb3c2480d32427a760dca55f65212373ee021a070212e4395a44d593798"
+        "sha256": "faea92df4414ec545752cb5f025dbfa6328ff5f48953400e174cc381d07a28a5"
       },
       {
         "path": "src/smart/helpers/inherited-value.js",

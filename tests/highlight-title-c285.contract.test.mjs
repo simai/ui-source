@@ -16,7 +16,9 @@ test('C285: data-title is read from the code, its pre or the root', () => {
 });
 
 test('C285: the file name stands in the language slot and the language is not shown', () => {
-  assert.match(chrome, /language\.textContent = title \|\| block\.dataset\.requestedLang \|\| result\.language \|\| 'text';/u);
+  // Plain text names no technical language (FK-6, 1.11.1): the slot says the
+  // block language's word for text, a title still wins.
+  assert.match(chrome, /language\.textContent = title \|\| \(plain \? pageText\(HIGHLIGHT_TEXT, 'plain', block, 'sf-highlight'\) : requested \|\| result\.language\);/u);
   // A terminal keeps its icon; the name takes the word's place, in its own
   // span so the ellipsis can cut it beside the icon (1.11.0).
   assert.match(chrome, /name\.className = 'sf-highlight__language-text';/u);

@@ -130,7 +130,8 @@ try {
     draw();
     await new Promise((done) => setTimeout(done, 600));
 
-    const previews = (holderId) => [...document.querySelectorAll(`#${holderId} sf-file-preview`)].map((node) => ({
+    // Stored files only: an upload stands in the same list (FF-4) with a state.
+    const previews = (holderId) => [...document.querySelectorAll(`#${holderId} sf-file-preview:not([state])`)].map((node) => ({
       name: node.getAttribute('file-name'),
       icon: node.getAttribute('icon'),
       href: node.getAttribute('href'),
@@ -181,7 +182,10 @@ try {
       name: node.getAttribute('file-name'),
       state: node.getAttribute('state') === 'error' ? 'error' : 'process',
       bar: node.getAttribute('value'),
-      retry: [...node.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Повторить')?.textContent?.trim() ?? null,
+      // The row's retry is an sf-button (an icon and its word) with an icon-only
+      // twin for a narrow row; the word is read from the button's text box.
+      retry: [...node.querySelectorAll('.sf-file-preview-retry .sf-button-text-container')]
+        .map((box) => box.textContent.trim()).find((text) => text === 'Повторить') ?? null,
       inList: Boolean(node.closest('.sf-file-preview-list')),
     }));
 
