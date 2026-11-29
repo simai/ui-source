@@ -182,13 +182,14 @@ test('smart menu: the class markup, the class runtime kept off it', () => {
   }
   // The universal menu (C436, sf-menu 1.17.0): the layers are the element's
   // own parts -- the overlay, a flyout, the drawer, the pin, a rail letter,
-  // the phone stand-in toggle --
+  // the phone stand-in toggle, the tablet stand-in rail (1.17.1, GB22
+  // return R1) --
   // which the class has not; its rules select only them and the printed
   // first paint (data-sf-static).
   const [stickyOnly, universal] = sticky.split('// The universal menu (owner decision C436');
   for (const selector of universal.match(/^ {2,4}[.a-z:][^{\n;]*\{/gmu)) {
     if (/^\s*(from|to) \{/u.test(selector)) continue;
-    assert.match(selector, /sf-smart-menu-(layer|overlay|flyout|drawer|pin|letter)|sf-smart-menu--(rail|drawer)|\[data-sf-static\]|data-sf-motion|data-sf-menu-phone-toggle/u, selector);
+    assert.match(selector, /sf-smart-menu-(layer|overlay|flyout|drawer|pin|letter)|sf-smart-menu--(rail|drawer)|\[data-sf-static\]|data-sf-motion|data-sf-menu-phone-toggle|data-sf-menu-tablet/u, selector);
   }
   assert.match(stickyOnly, /sf-menu\[sticky\]:not\(\[sticky='false'\]\) \{\n    position: sticky;/u);
   assert.doesNotMatch(stickyOnly, /padding|background|border-color|font-size/u);

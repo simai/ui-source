@@ -542,8 +542,8 @@ class SfSmartMenu extends MenuElement {
 
   // What the element draws at the tablet step (R10) in place of its column:
   // the rail of the view resolved for that step, its items without groups,
-  // its pin button. The template prints it display none; only the static
-  // markup's tablet rule shows it (GB22 return R1).
+  // its pin button. Drawn only for the first-paint snapshot (printStandIns);
+  // only the static markup's tablet rule shows it (GB22 return R1).
   tabletRail(all, view) {
     const tablet = this.currentView('tablet');
     if (tablet.firstLevel !== 'rail' && tablet.firstLevel !== 'overlay') return null;
@@ -2106,7 +2106,9 @@ class SfSmartMenu extends MenuElement {
       // A column that becomes the overlay rail at the tablet step (R10)
       // prints that rail for the static markup's tablet rule (section 10):
       // the rows and the pin as the element draws them at that step.
-      tablet: adapts.includes('tablet') ? this.tabletRail(all, view) : null,
+      // Printed only: the snapshot's boot asks for it (printStandIns), a live
+      // page never does, so the live element's rows are its own alone.
+      tablet: adapts.includes('tablet') && globalThis.SF_BOOT_CONFIG?.printStandIns === true ? this.tabletRail(all, view) : null,
       label: this.getAttribute('aria-label') || this.getProp('label') || this._childLabel,
       toggleLabel: this.getAttribute('toggle-label') || this.sfWord('toggle-label'),
       domId: (id) => this.domId(id),

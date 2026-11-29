@@ -882,7 +882,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/menu/index.js",
-        "sha256": "c2d31227e8da2c3329c2475ad94779b3a08fbb20e3361d5105adad24036041a5"
+        "sha256": "96df71f6dc1fd048451388a0440cfff4c77e38bec34df6bd56ec3abeebb84be7"
       },
       {
         "path": "src/smart/menu/items.mjs",
@@ -890,7 +890,7 @@
       },
       {
         "path": "src/smart/menu/js/templates/default.js",
-        "sha256": "f6c7ec292fb91b9f2723834970a5350700205e1da6c2e0dd6755dcb7025c8891"
+        "sha256": "e71f1944edf9070e22f3cb86b5f7834ae091d8abe39f79713c77ef41ede2d84b"
       },
       {
         "path": "src/smart/menu/scss/_smart__menu.scss",

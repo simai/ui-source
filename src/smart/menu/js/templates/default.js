@@ -325,11 +325,12 @@ function renderPhoneStandIn(context) {
 // becomes the overlay rail at the tablet step prints that rail -- its rows
 // and its pin button, drawn by the rail's own renderers from the view
 // resolved for that step -- after its pin, without the hooks the element's
-// code finds its rows by. It is display none (so out of sight, of the tab
-// order and of the accessibility tree) but under the printed markup's tablet
-// rule, which shows it in the column's place and hides the column: there it
-// is the menu a person reads and tabs through before the script, and it is
-// the rail the element draws at that step. The live element never shows it.
+// code finds its rows by. It is drawn only when the first-paint snapshot
+// asks for printed stand-ins (SF_BOOT_CONFIG.printStandIns), so a live page
+// never carries it; in the static markup it is display none but under the
+// tablet rule, which shows it in the column's place and hides the column:
+// there it is the menu a person reads and tabs through before the script,
+// and it is the rail the element draws at that step.
 function renderTabletStandIn(context) {
   const tablet = context.tablet;
   if (!tablet) return nothing;

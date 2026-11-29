@@ -38,7 +38,8 @@ const widths = arg('widths', '1440,1024,768,390').split(',').map(Number);
 const themesOf = (example) => (arg('themes', '') ? arg('themes', '').split(',') : example.startsWith('view-') ? ['light', 'dark'] : ['light']);
 const HOLD = Number(arg('hold', 1500));
 const AFTER = 1500;
-// --shots=<dir>: the printed and the live screenshot of every case that differs.
+// --shots=<dir>: the printed and the live screenshot of every case that differs
+// (of every case with --shots-all).
 const shots = arg('shots', '');
 if (shots) mkdirSync(shots, {recursive: true});
 
@@ -266,7 +267,7 @@ try {
         check(shifts === 0, `${label}: layout shift 0`, shifts);
         const diff = await pixelDiff(shotPrinted, shotLive);
         check(diff.differ === 0, `${label}: the printed menu and the live one are the same pixels`, diff);
-        if (shots && (diff.differ || jump)) {
+        if (shots && (diff.differ || jump || process.argv.includes('--shots-all'))) {
           writeFileSync(join(shots, `${example}-${width}-${theme}-printed.png`), shotPrinted);
           writeFileSync(join(shots, `${example}-${width}-${theme}-live.png`), shotLive);
         }

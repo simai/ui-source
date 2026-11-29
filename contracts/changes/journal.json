@@ -21868,7 +21868,7 @@
       "owner": "ui-source",
       "id": "behaviour-menu-printed-tablet-rail",
       "kind": "behaviour",
-      "summary": "sf-menu 1.17.1 (group build 22 return R1, DEV msg-ee043f65): a column that becomes the overlay rail at the tablet step (C436 R10) prints that rail beside it for the static markup (data-sf-menu-tablet: its rows and its pin button by the rail's renderers, without the rows' hooks, display none but under the printed tablet rule), and the printed tablet rule shows it in the column's place. The printed tablet rail drew the column's pin (8 px off, left_panel_close, «Свернуть меню»), the count beside the icon and no path mark on the root holding the current page until the script ran; it now draws what the live element draws in its first frame.",
+      "summary": "sf-menu 1.17.1 (group build 22 return R1, DEV msg-ee043f65): a column that becomes the overlay rail at the tablet step (C436 R10) prints that rail beside it for the static markup (data-sf-menu-tablet: its rows and its pin button by the rail's renderers, without the rows' hooks, drawn only when the snapshot's boot asks for printed stand-ins, SF_BOOT_CONFIG.printStandIns, and display none but under the printed tablet rule; a live page carries none), and the printed tablet rule shows it in the column's place. The printed tablet rail drew the column's pin (8 px off, left_panel_close, «Свернуть меню»), the count beside the icon and no path mark on the root holding the current page until the script ran; it now draws what the live element draws in its first frame.",
       "items": [
         {
           "component": "sf-menu",

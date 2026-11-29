@@ -495,6 +495,11 @@ export const BOOT_CONFIG = {
   // start waits for the browser to be idle, and the picture and its sheets
   // must not depend on when that came.
   startClosedLayerContent: false,
+  // The snapshot asks the elements for their printed stand-ins: parts only
+  // the static markup shows, at a step the live element draws otherwise
+  // (sf-menu's tablet rail, C436 section 10, GB22 return R1). A live page
+  // never sets it, so its elements carry no such part.
+  printStandIns: true,
   ...(Object.keys(config.packages).length
     ? {packages: Object.fromEntries(Object.entries(config.packages).map(([name, {base}]) => [name, {base}]))} : {}),
 };
