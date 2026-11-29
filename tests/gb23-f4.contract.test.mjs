@@ -36,7 +36,16 @@ test('C440: every .active state rule of buttons and icon buttons also reads aria
 
 test('C457 (R39): the settings pin is plain; a pinned one keeps the primary ink', () => {
   assert.match(read('src/smart/settings/js/templates/panel.js'), /class="sf-settings-row-pin" icon="push_pin" appearance="plain"\n\s+size=/u);
-  assert.match(read('src/smart/settings/scss/_smart__settings.scss'), /\.sf-settings-row\[data-pinned\] > \.sf-settings-row-pin > \.sf-icon-button \{\n\s+--sf-icon--color: var\(--sf-primary\);/u);
+  const sheet = read('src/smart/settings/scss/_smart__settings.scss');
+  const states = sheet.slice(sheet.indexOf('@layer sf.states {'));
+  assert.match(states, /\.sf-settings-row\.sf-settings-row\[data-pinned\] > \.sf-settings-row-pin\.sf-settings-row-pin > (?:\.sf-icon-button){6}:not\(:disabled, \[aria-disabled="true"\]\) \{\n\s+--sf-icon--color: var\(--sf-primary\);/u, 'in sf.states, over plain\'s state rules');
+});
+
+test('C439: a pressed outline button keeps its glyph outlined in the templates too', () => {
+  assert.match(read('src/smart/button-icon/js/templates/default.js'), /const keepsOutlinedGlyph = toggleLook \|\| ICON_BUTTON_LOOK\[appearance \|\| type\] === 'outline';[\s\S]*filled="\$\{filled \|\| \(!keepsOutlinedGlyph && /u);
+  const button = read('src/smart/button/js/templates/default.js');
+  assert.match(button, /const fillsPressedGlyph = \(appearance \|\| type\) !== 'outline';/u);
+  assert.equal((button.match(/createIcon\((?:left|right)IconName, fillsPressedGlyph && /gu) || []).length, 2);
 });
 
 test('C449: the language menu without a search is sized by its rows; the panel width only with a search', () => {

@@ -415,7 +415,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/button/smart.manifest.json",
-      "manifest_sha256": "d43e6985575b6e2691137c9609775d7e2f6602e3d1d83ecdcb62751ed14933fe",
+      "manifest_sha256": "5a27c16b7c508a3bb52be261c78db4599dceda6a3797709ea24092aee7ab9195",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -529,7 +529,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/button-icon/smart.manifest.json",
-      "manifest_sha256": "c21734f35147518e3c72c7fcaea0bc64a8778c59e69412a7a4a7ed3e48d37c0f",
+      "manifest_sha256": "1164ee059cf1a6e1fd791b1f9577c21b6a93c88f0bd2849377fbb2bd649efbf0",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

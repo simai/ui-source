@@ -24,7 +24,7 @@ test('G14: versions', () => {
 });
 
 test('G14: the Smart twins say what the sheets draw -- an outline toggle keeps its edge when pressed', () => {
-  for (const [path, version] of [['src/smart/button/component.json', '1.18.2'], ['src/smart/button-icon/component.json', '1.14.2']]) { // GB19 touch size (C428)
+  for (const [path, version] of [['src/smart/button/component.json', '1.18.3'], ['src/smart/button-icon/component.json', '1.14.3']]) { // GB23 F4 (C439 outlined glyph)
     const manifest = JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
     assert.equal(manifest.version, version, path);
     const text = JSON.stringify(manifest);

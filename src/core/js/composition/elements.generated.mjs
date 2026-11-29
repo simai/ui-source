@@ -362,7 +362,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.button",
-    "version": "1.18.2"
+    "version": "1.18.3"
   },
   "sf-button-icon": {
     "inputs": {
@@ -543,7 +543,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.button-icon",
-    "version": "1.14.2"
+    "version": "1.14.3"
   },
   "sf-checkbox": {
     "inputs": {

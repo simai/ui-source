@@ -343,7 +343,8 @@ const RUN = {
       return {scroller: sc.scrollHeight, content: Math.round(content), scrollTop: Math.round(sc.scrollTop), count: document.querySelectorAll('#panel .sf-input-count-said').length, caps: document.querySelectorAll('#panel .sf-input-caps-said').length, scrollHeight: p.scrollHeight, clientHeight: innerHeight, said: document.querySelector('#cnt .sf-input-count-said')?.textContent || '', spans: [...document.querySelectorAll('#panel .sf-input-count-said, #panel .sf-input-caps-said')].map((e) => ({cls: e.className, pos: getComputedStyle(e).position, top: Math.round(e.getBoundingClientRect().top), parent: e.offsetParent?.id || e.offsetParent?.className || ''}))};
     });
     const atRest = await measure();
-    note(conf, 'said', 'at rest: said spans do not grow the page', atRest.count === 1 && atRest.scrollHeight <= atRest.clientHeight + 1 , atRest);
+    const inside = (m) => m.count === 1 && m.scrollHeight <= m.clientHeight + 1 && m.spans.every((e) => e.top >= -2 && e.top <= m.clientHeight);
+    note(conf, 'said', 'at rest: said spans stay inside the window', inside(atRest), atRest);
     const scroller = page.locator('#scroll');
     const box = await scroller.boundingBox();
     if (touch) await page.evaluate(() => document.getElementById('scroll').scrollTo(0, 99999));
@@ -359,7 +360,7 @@ const RUN = {
     await page.keyboard.type('x');
     await settle(page, 300);
     const typed = await measure();
-    note(conf, 'said', 'typed: said spans do not grow the page', typed.count === 1 && typed.caps === 1 && typed.scrollHeight <= typed.clientHeight + 1 , typed);
+    note(conf, 'said', 'scrolled and typed: said spans stay inside the window', inside(typed), typed);
   },
 };
 
