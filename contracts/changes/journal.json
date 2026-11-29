@@ -21878,6 +21878,176 @@
       ],
       "manual": "Nothing to rewrite. Printed markup taken from 1.17.0 (no data-sf-menu-tablet) is drawn at the tablet step as before, its pin now a gap under the rows; take the static markup again from 1.17.1 to print the live rail.",
       "source": "src/smart/menu/js/templates/default.js; src/smart/menu/scss/_smart__menu.scss; src/smart/menu/index.js"
+    },
+    {
+      "recorded_on": "2026-11-30",
+      "stage": "compat",
+      "deprecated_on": "2026-11-30",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-segmented-track-system-radius-r14",
+      "kind": "behaviour",
+      "summary": "component.button-group 1.7.2 (group build 23 F4, remark R14, VL-113): the sf-segmented track takes a button's radius, the system --sf-radius--ui by default, as the buttons beside it; the plate and the segments take the track's radius less its padding, never under a2 (radius=\"square\": all square, rounded: all pills). --sf-button-group-radius now sets the track's corners.",
+      "items": [
+        {
+          "component": "sf-segmented",
+          "from": "the track's radius was the plate's radius plus the padding: 8 beside buttons of 4",
+          "to": "the track's radius is the button's (4 at the default radius); plate and segments max(a2, radius - padding)"
+        }
+      ],
+      "manual": "Nothing to rewrite. A page that set --sf-button-group-radius for the segments' corners now sets the track's; the segments follow it less the padding.",
+      "source": "src/component/button-group/scss/_css__button-group.scss"
+    },
+    {
+      "recorded_on": "2026-11-30",
+      "stage": "compat",
+      "deprecated_on": "2026-11-30",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-toggle-outline-frame-c439",
+      "kind": "behaviour",
+      "summary": "component.icon-buttons 1.22.0 and component.buttons 1.23.0 (group build 23 F4, owner decision C439, remark R16 variant D): a pressed outline toggle draws the --sf-primary-container plate and a --sf-primary frame, and its glyph keeps its outline weight (it was filled). A ghost or link toggle keeps its filled glyph; a filled button's pressed state and the toggle look (C393) are unchanged.",
+      "items": [
+        {
+          "component": "sf-button-icon",
+          "from": "outline pressed: plate, neutral --sf-outline frame, glyph filled",
+          "to": "outline pressed: plate, --sf-primary frame, glyph outlined"
+        },
+        {
+          "component": "sf-button",
+          "from": "outline pressed: plate, neutral --sf-outline frame, icons filled",
+          "to": "outline pressed: plate, --sf-primary frame, icons outlined"
+        }
+      ],
+      "manual": "Nothing to rewrite. A page that marked the icon of a pressed outline toggle sf-icon--filled for the Loader's icon subset may drop the mark.",
+      "source": "src/component/icon-buttons/scss/_css_icon_buttons_custom.scss; src/component/buttons/scss/_css__buttons_custom.scss"
+    },
+    {
+      "recorded_on": "2026-11-30",
+      "stage": "compat",
+      "deprecated_on": "2026-11-30",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-expanded-trigger-pressed-c440",
+      "kind": "behaviour",
+      "summary": "component.buttons 1.23.0 and component.icon-buttons 1.22.0 (group build 23 F4, owner decision C440, remark R17): a button whose window or menu is open (aria-expanded=\"true\" on the button) wears its appearance's pressed look -- the press step of :active and .active -- in every appearance while it is open; plain icon buttons move their ink to --sf-primary, plain text buttons keep their line under the label. aria-expanded=\"false\" is the rest look.",
+      "items": [
+        {
+          "component": "sf-button",
+          "from": "only plain showed an open menu",
+          "to": "every appearance shows aria-expanded=\"true\" as its pressed look"
+        },
+        {
+          "component": "sf-button-icon",
+          "from": "an open window's trigger looked at rest",
+          "to": "every appearance shows aria-expanded=\"true\" as its pressed look"
+        }
+      ],
+      "manual": "Nothing to rewrite. A page class or .active written only to mark a popup's trigger (View's data-sf-view-head-open) can go: aria-expanded draws it.",
+      "source": "src/component/buttons/scss/_css__buttons.scss; src/component/icon-buttons/scss/_css_icon_buttons.scss; src/component/icon-buttons/scss/_css_icon_buttons_custom.scss"
+    },
+    {
+      "recorded_on": "2026-11-30",
+      "stage": "compat",
+      "deprecated_on": "2026-11-30",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-settings-pin-plain-c457",
+      "kind": "behaviour",
+      "summary": "sf-settings 1.13.3 (group build 23 F4, remark R39, decision C457): the fields list's pin is a plain icon button; a pinned row's pin keeps the primary ink. Its ghost hover plate lay on the row's own.",
+      "items": [
+        {
+          "component": "sf-settings",
+          "from": "pin: ghost, scheme primary when pinned",
+          "to": "pin: plain, primary ink when pinned"
+        }
+      ],
+      "manual": "Nothing to rewrite.",
+      "source": "src/smart/settings/js/templates/panel.js; src/smart/settings/scss/_smart__settings.scss"
+    },
+    {
+      "recorded_on": "2026-11-30",
+      "stage": "compat",
+      "deprecated_on": "2026-11-30",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-language-menu-content-width-c449",
+      "kind": "behaviour",
+      "summary": "sf-language 1.9.0 (group build 23 F4, owner decision C449): a menu without a search is sized by its rows (C32's 160-288), not at the panel's step; the search menu keeps the panel's width. SfLanguage.menuEntry() gives width 'panel' only with the search.",
+      "items": [
+        {
+          "component": "sf-language",
+          "from": "every menu at the panel's width (352 for two languages)",
+          "to": "without a search, as wide as its rows (about 170 for two)"
+        }
+      ],
+      "manual": "Nothing to rewrite. An app menu that relied on menuEntry()'s width 'panel' for a short list gets the row width; set entry.width itself to keep the panel.",
+      "source": "src/smart/language/index.js; src/smart/language/js/templates/default.js"
+    },
+    {
+      "recorded_on": "2026-11-30",
+      "stage": "compat",
+      "deprecated_on": "2026-11-30",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-menu-open-search",
+      "kind": "behaviour",
+      "summary": "core.runtime 1.74.0 (group build 23 F4, record sections, C456): SF.menu.open takes search -- true or sf-menu-context's search object ({placeholder, empty, remote}) -- set before the shared menu opens, so its field is there on the first frame. Left out, no field, as before.",
+      "items": [
+        {
+          "component": "SF.menu.open",
+          "from": "no search; a page set .search on the shared menu after it appeared (polled)",
+          "to": "SF.menu.open({anchor, entries, search: {placeholder}})"
+        }
+      ],
+      "manual": "Nothing to rewrite. A page that polls for the shared menu to set .search can pass search instead.",
+      "source": "src/core/js/menu-open.js"
+    },
+    {
+      "recorded_on": "2026-11-30",
+      "stage": "compat",
+      "deprecated_on": "2026-11-30",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-skip-link-follows-lang",
+      "kind": "behaviour",
+      "summary": "core.runtime 1.74.0 (group build 23 F4, localization audit L10N-F1): the skip link follows the page's lang (followLanguage, Smart standard §11.1): a change of <html lang> to a language whose words are built in (ru to en) redraws «Skip to content»; it kept the Russian words, as no pack loads and nothing announces.",
+      "items": [
+        {
+          "component": "core skip link",
+          "from": "redrawn on language.onChange only",
+          "to": "redrawn on a lang change of the document too"
+        }
+      ],
+      "manual": "Nothing to rewrite.",
+      "source": "src/core/js/display-settings.js"
+    },
+    {
+      "recorded_on": "2026-11-30",
+      "stage": "compat",
+      "deprecated_on": "2026-11-30",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-input-said-spans-corner",
+      "kind": "behaviour",
+      "summary": "component.inputs 1.14.3 and sf-input 1.17.1 (group build 23 F4, record sections defect): the count and the Caps Lock lines said to a screen reader (.sf-input-count-said, .sf-input-caps-said) stand at their containing block's start corner. Left at their place in the flow, a field far down a scrolling panel with nothing positioned in between hung them below the panel's box and grew its scroll by thousands of pixels.",
+      "items": [
+        {
+          "component": "sf-input",
+          "from": "position: absolute at the static place",
+          "to": "position: absolute at inset-block-start 0, inset-inline-start 0"
+        }
+      ],
+      "manual": "Nothing to rewrite.",
+      "source": "src/component/inputs/scss/_css__inputs.scss; src/smart/input/js/templates/default.css"
     }
   ]
 }

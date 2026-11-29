@@ -1426,7 +1426,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input/smart.manifest.json",
-      "manifest_sha256": "9dc2eb7e6b6c624cb8ac3b96156a1958cca69de5fa2710523ca2cfd8ce0da9de",
+      "manifest_sha256": "019d782a33a42f89dbb9f55c82233ef62ce485c0cf342aac817d8d53ac9c0a7d",
       "reuse_mode": "both",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1951,13 +1951,13 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/language/smart.manifest.json",
-      "manifest_sha256": "1b790f0eeeb5ef1f522df79222635bec3601d9bff09ff2630e84708f4391ca3b",
+      "manifest_sha256": "34fdf8d756cbabeabfc95a3ac623bd09ae0ffc9f577579bb270d10dd426fed85",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
         "ui_smart_revision": "0000000000000000000000000000000000000000"
       },
-      "summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu at the C32 panel width, each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
+      "summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu as wide as its rows (C449), each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
       "tags": [
         "language",
         "locale",
@@ -2948,7 +2948,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/settings/smart.manifest.json",
-      "manifest_sha256": "80598b0e8c26df19dc5bdfc2266567eb9b72dac24d2d255bd18f4c5b38ded70a",
+      "manifest_sha256": "c07440e7783b2b053dd1393c587fae13f730834e9993e5f704e391110a7ea309",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

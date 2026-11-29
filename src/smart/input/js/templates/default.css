@@ -55,6 +55,13 @@
     /* Said, not shown: the polite line that announces the Caps Lock hint. */
     .sf-input-caps-said {
         position: absolute;
+        /* At its containing block's start corner (record sections defect,
+           2026-11-29): left at its place in the flow, a span far down a
+           scrolling panel with nothing positioned in between hung below the
+           panel's box and grew its scroll by thousands of pixels (4151 for a
+           1000 window). Out of sight either way; it is not focusable. */
+        inset-block-start: 0;
+        inset-inline-start: 0;
         inline-size: var(--sf-px);
         block-size: var(--sf-px);
         margin: calc(-1 * var(--sf-px));

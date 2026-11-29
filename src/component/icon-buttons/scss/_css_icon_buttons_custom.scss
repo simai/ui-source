@@ -195,7 +195,7 @@
      docs review R033): the cross of a quiet close darkens to --sf-on-surface
      on hover and press, a tonal one too (1.14.0, RG-IB-3); the quiet glyph
      takes the neutral steps below. */
-  .sf-icon-button:is(.sf-icon-button--on-surface-variant.sf-icon-button--on-surface-variant, .sf-icon-button--secondary):is(.sf-icon-button--tonal, .sf-icon-button--surface, .sf-icon-button--link, .sf-icon-button--ghost, .sf-icon-button--outline, .sf-icon-button--close):not(:disabled, [aria-disabled="true"]):not(.disabled):is(:hover, :active, .active) .sf-close-icon {
+  .sf-icon-button:is(.sf-icon-button--on-surface-variant.sf-icon-button--on-surface-variant, .sf-icon-button--secondary):is(.sf-icon-button--tonal, .sf-icon-button--surface, .sf-icon-button--link, .sf-icon-button--ghost, .sf-icon-button--outline, .sf-icon-button--close):not(:disabled, [aria-disabled="true"]):not(.disabled):is(:hover, :active, .active, [aria-expanded="true"]) .sf-close-icon {
     --sf-close-icon--background-color: var(--sf-icon-button-color, var(--sf-on-surface));
   }
 
@@ -212,7 +212,7 @@
     --sf-icon--color: var(--sf-icon-button-color, light-dark(var(--sf-on-surface-hover), var(--sf-on-surface)));
   }
 
-  .sf-icon-button:is(.sf-icon-button--on-surface, .sf-icon-button--on-surface-variant, .sf-icon-button--secondary):is(.sf-icon-button--tonal, .sf-icon-button--surface, .sf-icon-button--link, .sf-icon-button--ghost, .sf-icon-button--outline).sf-icon-button--icon:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active) {
+  .sf-icon-button:is(.sf-icon-button--on-surface, .sf-icon-button--on-surface-variant, .sf-icon-button--secondary):is(.sf-icon-button--tonal, .sf-icon-button--surface, .sf-icon-button--link, .sf-icon-button--ghost, .sf-icon-button--outline).sf-icon-button--icon:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active, [aria-expanded="true"]) {
     --sf-icon--color: var(--sf-icon-button-color, light-dark(var(--sf-on-surface-active), var(--sf-on-surface)));
   }
 
@@ -224,11 +224,11 @@
     --sf-close-icon--background-color: var(--sf-icon-button-color, var(--sf-primary-hover));
   }
 
-  .sf-icon-button:is(.sf-icon-button--outline, .sf-icon-button--link, .sf-icon-button--ghost).sf-icon-button--primary.sf-icon-button--icon:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active) {
+  .sf-icon-button:is(.sf-icon-button--outline, .sf-icon-button--link, .sf-icon-button--ghost).sf-icon-button--primary.sf-icon-button--icon:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active, [aria-expanded="true"]) {
     --sf-icon--color: var(--sf-icon-button-color, var(--sf-primary-active));
   }
 
-  .sf-icon-button:is(:is(.sf-icon-button--link, .sf-icon-button--ghost), .sf-icon-button--default, .sf-icon-button--tonal, .sf-icon-button--surface, .sf-icon-button--outline).sf-icon-button--primary.sf-icon-button--close:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active) .sf-close-icon {
+  .sf-icon-button:is(:is(.sf-icon-button--link, .sf-icon-button--ghost), .sf-icon-button--default, .sf-icon-button--tonal, .sf-icon-button--surface, .sf-icon-button--outline).sf-icon-button--primary.sf-icon-button--close:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active, [aria-expanded="true"]) .sf-close-icon {
     --sf-close-icon--background-color: var(--sf-icon-button-color, var(--sf-primary-active));
   }
 
@@ -240,11 +240,11 @@
     --sf-close-icon--background-color: var(--sf-icon-button-color, var(--sf-place--ink, var(--sf-error-hover)));
   }
 
-  .sf-icon-button:is(.sf-icon-button--outline, .sf-icon-button--link, .sf-icon-button--ghost):is(.sf-icon-button--danger, .sf-icon-button--error).sf-icon-button--icon:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active) {
+  .sf-icon-button:is(.sf-icon-button--outline, .sf-icon-button--link, .sf-icon-button--ghost):is(.sf-icon-button--danger, .sf-icon-button--error).sf-icon-button--icon:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active, [aria-expanded="true"]) {
     --sf-icon--color: var(--sf-icon-button-color, var(--sf-place--ink, var(--sf-error-active)));
   }
 
-  .sf-icon-button:is(:is(.sf-icon-button--link, .sf-icon-button--ghost), .sf-icon-button--default, .sf-icon-button--tonal, .sf-icon-button--surface, .sf-icon-button--outline):is(.sf-icon-button--danger, .sf-icon-button--error).sf-icon-button--close:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active) .sf-close-icon {
+  .sf-icon-button:is(:is(.sf-icon-button--link, .sf-icon-button--ghost), .sf-icon-button--default, .sf-icon-button--tonal, .sf-icon-button--surface, .sf-icon-button--outline):is(.sf-icon-button--danger, .sf-icon-button--error).sf-icon-button--close:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active, [aria-expanded="true"]) .sf-close-icon {
     --sf-close-icon--background-color: var(--sf-icon-button-color, var(--sf-place--ink, var(--sf-error-active)));
   }
 
@@ -259,7 +259,9 @@
    as sf-button's (component.buttons): sf-button-icon writes
    sf-icon-button--pressed, plain markup says aria-pressed="true". One look
    whatever the appearance or scheme: the primary container fill, the icon in
-   --sf-on-primary-container and filled -- two cues, not colour alone. The edge
+   --sf-on-primary-container, and a second cue: an outline toggle's frame
+   turns --sf-primary (C439), a ghost or link toggle's icon is filled -- two
+   cues, not colour alone. The edge
    keeps its width (the height holds); an outline toggle keeps its frame over
    the fill (C393, G14), a ghost or link one's edge is transparent. Hover
    and press step the container; focus keeps the fill and draws the ring;
@@ -282,6 +284,16 @@
      link toggle has no frame to keep. */
   .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button:is(.sf-icon-button--ghost, .sf-icon-button--link):is(.sf-icon-button--on-surface, .sf-icon-button--on-surface-variant, .sf-icon-button--secondary):is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled) {
     --sf-icon-button--border-color: transparent;
+  }
+
+  /* The pressed outline toggle (1.22.0, owner decision C439, R16 variant D;
+     study 2026-11-29-study-view-r22-choices): the frame turns --sf-primary
+     over the --sf-primary-container plate, and the glyph keeps its outline
+     weight -- the state reads from the plate and the frame, never from the
+     glyph changing its type. Off, it is the outline frame as before. Hover
+     and press step the container and keep the frame. */
+  .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button--outline:is(.sf-icon-button--on-surface, .sf-icon-button--on-surface-variant, .sf-icon-button--secondary):is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled) {
+    --sf-icon-button--border-color: var(--sf-primary);
   }
 
   .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button:is(.sf-icon-button--outline, .sf-icon-button--ghost, .sf-icon-button--link):is(.sf-icon-button--on-surface, .sf-icon-button--on-surface-variant, .sf-icon-button--secondary):is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled):is(:hover, :active, :focus-visible) {
@@ -326,9 +338,11 @@
   }
 }
 
-/* The second cue: the icon of a pressed toggle is filled. Outside the layers
-   because the glyph's own --sf-icon--fill is (component.icons). */
-.sf-icon-button:is(.sf-icon-button--outline, .sf-icon-button--ghost, .sf-icon-button--link):is(.sf-icon-button--on-surface, .sf-icon-button--on-surface-variant, .sf-icon-button--secondary):is(.sf-icon-button--pressed, [aria-pressed="true"]) .sf-icon,
+/* The second cue of a ghost or link toggle: the icon of a pressed one is
+   filled. Outside the layers because the glyph's own --sf-icon--fill is
+   (component.icons). An outline toggle's second cue is its --sf-primary
+   frame (C439, above): its glyph stays outlined. */
+.sf-icon-button:is(.sf-icon-button--ghost, .sf-icon-button--link):is(.sf-icon-button--on-surface, .sf-icon-button--on-surface-variant, .sf-icon-button--secondary):is(.sf-icon-button--pressed, [aria-pressed="true"]) .sf-icon,
 .sf-icon-button.sf-icon-button--default:is(.sf-icon-button--pressed, [aria-pressed="true"]) .sf-icon {
   --sf-icon--fill: 1;
 }
@@ -354,6 +368,16 @@
     cursor: default;
   }
 }
+
+/* An open popup's trigger (1.22.0, owner decision C440, remark R17): a
+   button whose window or menu is open -- aria-expanded="true" on the
+   button, written by sf-popover, a menu button or the page -- wears its
+   appearance's pressed look (the press step it draws under :active and
+   .active) for as long as the window is open, in every appearance, so the
+   window reads as the trigger's without a page class. The state rules of
+   both of this component's sheets read :is(.active, [aria-expanded="true"]) at
+   the specificity .active had; the plain look moves its ink to --sf-primary.
+   A closed menu (aria-expanded="false") is the rest look. */
 
 /* The plain look, sf-icon-button--plain (1.11.0, owner decision C201,
    2026-11-15; study icon-button-plain-study.html#q-icon-plain, variant B1;
@@ -402,7 +426,7 @@
     --sf-icon--color: var(--sf-on-surface);
   }
 
-  .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button--plain:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active, .sf-icon-button--pressed, [aria-pressed="true"]) {
+  .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button--plain:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active, [aria-expanded="true"], .sf-icon-button--pressed, [aria-pressed="true"]) {
     --sf-icon--color: var(--sf-primary);
   }
 
@@ -414,7 +438,7 @@
     --sf-close-icon--background-color: var(--sf-on-surface);
   }
 
-  .sf-icon-button.sf-icon-button--plain:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active) .sf-close-icon {
+  .sf-icon-button.sf-icon-button--plain:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active, [aria-expanded="true"]) .sf-close-icon {
     --sf-close-icon--background-color: var(--sf-primary);
   }
 
@@ -451,7 +475,7 @@
     --sf-icon--color: var(--sf-icon-button-color, light-dark(var(--sf-on-surface-hover), var(--sf-on-surface)));
   }
 
-  .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button--toggle:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active) {
+  .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button--toggle:not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active, [aria-expanded="true"]) {
     --sf-icon-button--background-color: var(--sf-surface-container-active);
     --sf-icon--color: var(--sf-icon-button-color, light-dark(var(--sf-on-surface-active), var(--sf-on-surface)));
   }
@@ -471,7 +495,7 @@
     --sf-icon-button--background-color: var(--sf-primary-container-hover);
   }
 
-  .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button--toggle:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active) {
+  .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button--toggle:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled):is(:active, .active, [aria-expanded="true"]) {
     --sf-icon-button--background-color: var(--sf-primary-container-active);
   }
 

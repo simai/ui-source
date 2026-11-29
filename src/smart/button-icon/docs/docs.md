@@ -138,9 +138,14 @@ Main attributes:
   button and, while on, the pressed look (`pressed="false"` says off);
   absent, the button is not a toggle and nothing is said. The pressed look
   (1.5.0, rule C12): the primary container fill, the icon in
-  `--sf-on-primary-container` and filled, an outline toggle keeping its edge
-  (group build 16 G14, C393: a fill and a frame; a ghost toggle has none; the
-  height does not move) -- two cues, not colour alone, in both themes. Only a toggle wears it
+  `--sf-on-primary-container`, and a second cue: an outline toggle's frame
+  turns `--sf-primary` and its glyph stays outlined (component.icon-buttons
+  1.22.0, owner decision C439); a ghost toggle's icon is filled and it has no
+  edge (the height does not move) -- two cues, not colour alone, in both
+  themes. A button whose window is open (`aria-expanded="true"`) wears its
+  appearance's pressed look while it is open (C440). Plain is for a button
+  with no plate at rest whose hover plate would touch a neighbour or its
+  container's edge (C457). Only a toggle wears it
   (component.icon-buttons 1.13.0, owner decision C211 (1)): `outline` or
   `ghost` in `on-surface` or `on-surface-variant`. The `toggle` look (1.14.0,
   C393, above) draws its own on state: the plate and a ring, the icon kept

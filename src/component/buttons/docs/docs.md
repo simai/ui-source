@@ -15,10 +15,11 @@ the Smart `sf-button` projection.
   `"false"` and keeps one label («Жирный»). Pressed, it wears the pressed look
   (1.5.0, owner decision 2026-11-07, rule C12) whatever its emphasis or
   scheme: the primary container fill (`--sf-primary-container`), the label
-  and the icons in `--sf-on-primary-container`, an outline toggle keeping its
-  edge (group build 16 G14, C393: a fill and a frame; a ghost or link toggle
-  keeps the border's width transparent, so the height of the size does not
-  move) and the icons filled (`FILL 1`): two cues, not colour alone,
+  and the icons in `--sf-on-primary-container`, and a second cue: an outline
+  toggle's frame turns `--sf-primary` and its icons keep their outline weight
+  (1.23.0, owner decision C439, R16 variant D); a ghost or link toggle keeps
+  the border's width transparent, so the height of the size does not move,
+  and its icons are filled (`FILL 1`): two cues, not colour alone,
   the same roles in both themes. Hover and press over it step the container;
   a tonal toggle (1.10.2, TB-3), whose resting plate is already the container,
   takes the container's pressed step when pressed (`--sf-primary-container-active`,
@@ -313,3 +314,19 @@ The button set's former words and the toggle (1.17.0, owner decisions C116
   (size 1: 40 x 40 on desktop; it was 56 x 40): its side padding is its block
   padding, in the sheet, so the first frame is square. It needs `aria-label`;
   without one the runtime says so once in the console.
+
+**An open window's trigger (decision C440, remark R17).** A button whose
+window or menu is open -- `aria-expanded="true"` on the button, written by
+sf-popover, a menu button or the page -- wears its appearance's pressed look
+(the press step it draws under a press) for as long as the window is open,
+in every appearance; plain keeps its line under the label. `aria-expanded="false"` is the
+rest look. No page class is needed to say which button owns the window.
+
+**When to write plain (decision C457, the owner's rule of remark R39,
+2026-11-29).** An icon or text button is `plain` when both hold: (a) it has
+no background at rest, and (b) its hover fill would touch or overlap a
+neighbour or its container's edge with no gap -- a row's «≡» handle, a
+board card's «⋯» one pixel from the card's top, sf-settings' pin over its
+row. A button with a gap of its own around it (the head's «Вид», a pager, a
+drawer's close: 6-8 px) keeps its look with a plate. Tab items are not
+buttons for this rule: they have their own underline look.

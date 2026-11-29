@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.button-group",
   "kind": "component",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "owner": "simai/ui-source",
   "files": [
     "src/component/button-group/docs/docs.md",
@@ -27,7 +27,7 @@
     "src/component/button-group/scss/_css__button-group.scss",
     "src/component/button-group/scss/index.scss"
   ],
-  "content_sha256": "756432ae3aa8b53e917e89227ad1363d234b5ff35cc3a0a635cd0f9b57b2a4d3",
+  "content_sha256": "6e01c90c6144567dc532aa7e71e30a5a8360fad1ef7e0e7f557829d883c22c0d",
   "dependencies": [
     {
       "id": "core.runtime",

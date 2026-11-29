@@ -162,15 +162,19 @@ Main attributes:
   <sf-button href="/docs/import" target="_blank" text="Инструкция" icon-end="open_in_new"></sf-button>
   ```
 - `expanded` — present, it writes `aria-expanded` on the native button
-  (`expanded="false"` says closed); absent, nothing is said
+  (`expanded="false"` says closed); absent, nothing is said. While it says
+  open, the button wears its appearance's pressed look in every appearance
+  (component.buttons 1.23.0, owner decision C440), as a menu button does
+  while its menu is open
 - `pressed` — a toggle button: present, it writes `aria-pressed` on the native
   button and, while on, the pressed look (`pressed="false"` says off);
   absent, the button is not a toggle and nothing is said. The pressed look
   (1.6.0, rule C12): the primary container fill, the label and the icons in
-  `--sf-on-primary-container`, an outline toggle keeping its edge (group build
-  16 G14, C393: a fill and a frame; a ghost toggle has none; the height does
-  not move) and
-  the icons filled -- two cues, not colour alone, in both themes. Only a
+  `--sf-on-primary-container`, and a second cue: an outline toggle's frame
+  turns `--sf-primary` and its icons keep their outline weight
+  (component.buttons 1.23.0, owner decision C439); a ghost toggle has no edge
+  (the height does not move) and its icons are filled -- two cues, not colour
+  alone, in both themes. Only a
   toggle wears it (component.buttons 1.17.0, owner decision C211 (1)):
   `appearance="outline"` or `"ghost"` with `scheme="on-surface"`. A
   `default`, `tonal` or danger button, or another scheme, keeps its own look

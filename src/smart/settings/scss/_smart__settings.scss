@@ -449,6 +449,16 @@
   opacity: 1;
 }
 
+/* The pin is a plain icon button (1.13.3, remark R39, decision C457): no
+   plate in any state, as its hover plate lay on the row's. A pinned row's
+   pin keeps the primary ink at rest, under the pointer and on a press, as
+   the primary ghost drew it; a row that is not pinned takes plain's ink
+   (on-surface-variant, on-surface under the pointer). Unlayered, over the
+   plain look's state rules. */
+.sf-settings-row[data-pinned] > .sf-settings-row-pin > .sf-icon-button {
+  --sf-icon--color: var(--sf-primary);
+}
+
 /* A field's «На телефоне» switch (study S-A (2), VL-82): a column of its own
    at the row's end, on the same plate -- the main control keeps its check,
    its pad, then the switch and the pad. A field without one (phoneSwitch:

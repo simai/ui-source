@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "id": "smart.language",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "title": "Language",
-  "summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu at the C32 panel width, each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
+  "summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu as wide as its rows (C449), each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
   "kind": "smart",
   "reuse_mode": "whole",
   "lifecycle": "experimental",
@@ -368,11 +368,11 @@
     "source_artifacts": [
       {
         "path": "src/smart/language/index.js",
-        "sha256": "bfc64958c764eef41f0e328519b6582e4afaae399955eefdf31253ed46d621b7"
+        "sha256": "5a9e99fdcb031bfee858882303b1c83ef086a0e6139a49ca02fdb6b3683e6ecf"
       },
       {
         "path": "src/smart/language/js/templates/default.js",
-        "sha256": "4d6db4d5f4bc95e8ea028b27ec9d0c45c4b8d21f7c1dba52beb8dea60d3876c7"
+        "sha256": "443583c2f71e7d28e93e224684d99d91e25054346c47cbdf8a9df8eec9a7ed25"
       },
       {
         "path": "src/smart/language/rule.js",
@@ -380,7 +380,7 @@
       },
       {
         "path": "src/smart/language/docs.md",
-        "sha256": "13dd77c81666175dd71cef26d74efd76fd7e57cec5811fb20e67f5a70c7fe670"
+        "sha256": "902ebfc6cbbdf0c159cf5d7736511744f7473ece610e96a253b09a602f7a236d"
       }
     ],
     "generated_runtime": []

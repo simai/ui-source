@@ -1083,7 +1083,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.input",
-    "version": "1.17.0"
+    "version": "1.17.1"
   },
   "sf-input-textarea": {
     "inputs": {
