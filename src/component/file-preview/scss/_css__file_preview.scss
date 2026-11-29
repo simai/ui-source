@@ -485,7 +485,7 @@
     --sf-file-preview--padding: var(--sf-file-preview-padding, var(--sf-file-preview-list--inset));
     --sf-file-preview--padding-block: var(--sf-space-0);
 
-    box-sizing: content-box;
+    box-sizing: border-box;
     inline-size: auto;
     max-inline-size: none;
     block-size: var(--sf-file-preview-list--rung);
@@ -534,10 +534,19 @@
     display: flex;
     align-items: center;
     gap: var(--sf-file-preview-list--inset);
-    box-sizing: content-box;
+    box-sizing: border-box;
     min-inline-size: 0;
     block-size: var(--sf-file-preview-list--rung);
     padding-inline: var(--sf-file-preview-list--inset);
+  }
+
+  /* A row under a divider is the rung and the divider: its border box, as
+     the base sheet and many a page's own reset draw every box, so the rows
+     keep their rung on a page with an unlayered «* { box-sizing }» too. */
+  .sf-file-preview-list > * + sf-file-preview > .sf-file-preview,
+  .sf-file-preview-list > * + .sf-file-preview,
+  .sf-file-preview-list > * + .sf-file-preview-list-add {
+    block-size: calc(var(--sf-file-preview-list--rung) + var(--sf-px));
   }
 
   /* The «+» glyph's centre over the tile's: the button's start padding is
@@ -575,8 +584,8 @@
   .sf-file-preview-list > .sf-file-preview-list-message {
     display: flex;
     align-items: center;
-    box-sizing: content-box;
-    min-block-size: var(--sf-file-preview-list--rung);
+    box-sizing: border-box;
+    min-block-size: calc(var(--sf-file-preview-list--rung) + var(--sf-px));
     padding-inline: var(--sf-file-preview-list--inset);
     font-family: var(--sf-text--family);
     font-size: var(--sf-text-size-1\/2);
