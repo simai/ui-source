@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 250,
-    "translated": 250,
+    "words": 279,
+    "translated": 279,
     "share": 100
   },
   "words": {
@@ -274,9 +274,38 @@
       "operatorLessOrEqualWord": "höchstens",
       "rangeFromWord": "von",
       "rangeToWord": "bis",
-      "filterTextPlaceholder": "Text",
+      "filterTextPlaceholder": "Ein Wort oder ein Teil davon",
       "filterRemoveCondition": "Bedingung entfernen",
-      "template-email-input": "E-Mail-Feld"
+      "template-email-input": "E-Mail-Feld",
+      "operatorNotContainsWord": "enthält nicht",
+      "operatorNotEqualWord": "ungleich",
+      "operatorNotLessWord": "mindestens",
+      "operatorNotMoreWord": "höchstens",
+      "operatorDomainWord": "Domain",
+      "operatorContainsDigitsWord": "enthält die Ziffern",
+      "operatorKindIn": "Dateiart",
+      "operatorHasFile": "hat eine Datei",
+      "operatorNoFile": "keine Datei",
+      "operatorRowsFromTo": "Zeilen von – bis",
+      "operatorRowsEqual": "genau Zeilen",
+      "operatorHasRows": "hat Zeilen",
+      "operatorNoRows": "keine Zeilen",
+      "filterSecretNote": "Nicht nach dem Wert durchsucht: nur, ob er festgelegt ist.",
+      "filterNotSearchable": "Nicht als Ganzes durchsucht: suchen Sie nach seinen Teilen.",
+      "filterValue": "Wert",
+      "filterManyPlaceholder": "Durch Leerzeichen oder Kommas getrennt",
+      "filterManyHint": "Sie können eine Spalte aus einer Tabelle einfügen.",
+      "filterCodePlaceholder": "Teil des Codes",
+      "filterIdentifierPlaceholder": "Eine Nummer oder ihr Anfang",
+      "filterPhonePlaceholder": "Eine Nummer oder ihre Ziffern",
+      "filterEmailPlaceholder": "Eine Adresse oder ein Teil davon",
+      "filterUrlPlaceholder": "Eine Adresse oder ein Teil davon",
+      "filterDomainPlaceholder": "example.com",
+      "filterMe": "Ich",
+      "filterOr": "oder",
+      "dateByDayZone": "Tagesgenau verglichen, nach der Zeit: {zone}",
+      "colourUnnamed": "Farbe {n}",
+      "fileKind_table": "Tabellen"
     }
   }
 }

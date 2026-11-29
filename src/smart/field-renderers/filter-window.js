@@ -52,20 +52,36 @@ const OPERATOR_WORDS = {
   // C293's «Пусто» / «Не пусто»). operatorIn («В списке») stays in the packs
   // for a host that names it.
   in: 'operatorAnyOf', all: 'operatorAllOf', not_in: 'operatorNoneOf', empty: 'operatorEmpty', not_empty: 'operatorFilled',
+  // The vocabulary's other words (FB-F5): one spelling, snake_case.
+  neq: 'operatorNotEqualWord', not_contains: 'operatorNotContainsWord', starts_with: 'operatorStartsWith', domain: 'operatorDomainWord',
+  kind_in: 'operatorKindIn',
 };
 
-// The window's condition words of a string and a number (C310): содержит,
-// начинается с; от – до, равно, больше, меньше -- one lower-case line with
-// любой из and не задано. The former capitalised words stay for a table's
-// operator field (OPERATOR_WORDS).
+// The window's condition words per search type (C310; C444, draft
+// view-filtering §2): содержит, не содержит, равно, начинается с, домен;
+// от – до, равно, не равно, больше, не меньше, меньше, не больше; a phone's
+// «содержит цифры»; a file's «вид файла», «есть файл», «нет файла»; rows'
+// «строк от – до», «строк ровно», «есть строки», «нет строк» -- one
+// lower-case line with любой из and не задано. The former capitalised words
+// stay for a table's operator field (OPERATOR_WORDS). string and number are
+// the former kind names, read as text and number.
+const TEXT_WORDS = {contains: 'operatorContainsWord', not_contains: 'operatorNotContainsWord', eq: 'operatorEqualWord',
+  starts_with: 'operatorStartsWithWord', startsWith: 'operatorStartsWithWord', domain: 'operatorDomainWord'};
+const NUMBER_WORDS = {between: 'operatorFromTo', eq: 'operatorEqualWord', neq: 'operatorNotEqualWord', gt: 'operatorMoreWord',
+  gte: 'operatorNotLessWord', lt: 'operatorLessWord', lte: 'operatorNotMoreWord'};
 const CONDITION_WORDS = {
-  string: {contains: 'operatorContainsWord', startsWith: 'operatorStartsWithWord'},
-  number: {between: 'operatorFromTo', eq: 'operatorEqualWord', gt: 'operatorMoreWord', gte: 'operatorMoreOrEqualWord', lt: 'operatorLessWord', lte: 'operatorLessOrEqualWord'},
+  string: TEXT_WORDS, text: TEXT_WORDS, code: TEXT_WORDS, email: TEXT_WORDS, url: TEXT_WORDS,
+  identifier: {...TEXT_WORDS, in: 'operatorAnyOf'},
+  phone: {...TEXT_WORDS, contains: 'operatorContainsDigitsWord'},
+  number: NUMBER_WORDS, money: NUMBER_WORDS,
+  rows: {between: 'operatorRowsFromTo', eq: 'operatorRowsEqual', not_empty: 'operatorHasRows', empty: 'operatorNoRows'},
+  file: {kind_in: 'operatorKindIn', not_empty: 'operatorHasFile', empty: 'operatorNoFile'},
+  secret: {not_empty: 'passwordSet', empty: 'passwordUnset'},
 };
 
 const word = (key, node) => pageText(SET_TEXT, key, node ?? null, SET_NAME);
 
-/** The words of an operator in the page's language; kind (string, number) picks the window's condition words. An operator nobody has a word for is shown as it is stored. */
+/** The words of an operator in the page's language; kind (a search type, or the former string, number) picks the window's condition words. An operator nobody has a word for is shown as it is stored. */
 export function filterOperatorLabel(operator, node = null, kind = '') {
   const key = CONDITION_WORDS[kind]?.[operator] ?? OPERATOR_WORDS[operator];
   return key ? word(key, node) : String(operator ?? '');
@@ -213,6 +229,9 @@ export function filterWindowOpen({anchor, field = {}, value = {}, placement = 'b
 
     const host = {
       size: FILTER_WINDOW_STEP,
+      // The node the window's words and number formats are read from (its
+      // language): the anchor (L10N-F2).
+      node: anchor,
       // The single-field window (C308 FO-5): the rows' checks stand at the end.
       filterWindow: true,
       // In a phone's sheet the band reaches the sheet's edges (C313 (1)).
@@ -226,7 +245,8 @@ export function filterWindowOpen({anchor, field = {}, value = {}, placement = 'b
       getFilterOperatorLabel: (operator) => filterOperatorLabel(operator, anchor, kind),
       getVisibleFilterOptions: (one) => (Array.isArray(one?.filter?.options) ? one.filter.options : []),
       getFilterOptionsProvider: (one) => one?.filter?.provider ?? null,
-      // A single choice applies on a press, as a menu item (C312 (2)).
+      // A single choice of a host's own control applies on a press, as a menu
+      // item (C312 (2)); the boolean has checks and «Применить» (C444 (2)).
       applyTempFilterValue: (key, patch) => {
         temp = {...temp, ...patch};
         finish('apply');

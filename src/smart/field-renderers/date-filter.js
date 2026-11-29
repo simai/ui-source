@@ -12,13 +12,17 @@
 //   one date    eq, lt, gt, gte, lte          value: "yyyy-mm-dd"
 //               between                       value: ["yyyy-mm-dd", "yyyy-mm-dd"], both days in
 //               period                        value: a period's name (DATE_PERIODS)
-//               last-days, next-days          value: a whole number of days, today counted
+//               last_days, next_days          value: a whole number of days, today counted
 //   a period    overlaps, within, starts, ends   value: a period's name or two days
 //               contains                      value: "yyyy-mm-dd"
-//   both        empty, not-empty              value: true
+//   both        empty, not_empty              value: true
 //   a time      eq, lt, gt                    value: "hh:mm" (catalogue step 4)
 //               between                       value: ["hh:mm", "hh:mm"], both ends in
-//               empty, not-empty              value: true
+//               empty, not_empty              value: true
+//
+// The operators are spelled in snake_case (search-types.js, FB-F5, group
+// build 23); last-days, next-days and not-empty are read as aliases until
+// 2027-01-01 and never written.
 //
 // The request carries the context the server resolves the periods in,
 // {timeZone, weekStart} (weekStart 0 Sunday .. 6 Saturday, as Date#getDay
@@ -37,6 +41,7 @@ import {noteDeprecated} from '../../core/js/deprecations.js';
 import {localeWeekStart} from '../input-date/js/locale-calendar.js';
 import LANG_WORDS from './lang/index.mjs';
 import {TIME_FILTER_OPERATORS} from './registry.js';
+import {filterOperatorOf} from './search-types.js';
 
 const SET_NAME = 'sf-field-renderers';
 
@@ -70,15 +75,15 @@ function singleConditions(future) {
         condition('gte', 'day', 'date'),
         condition('lte', 'day', 'date'),
         ...DATE_PERIODS.map((name) => condition('period', 'none', 'period', name)),
-        condition('last-days', 'count', 'period'),
+        condition('last_days', 'count', 'period'),
         ...(future ? [
             condition('period', 'none', 'period', 'tomorrow'),
             condition('period', 'none', 'period', 'next-week'),
-            condition('next-days', 'count', 'period'),
+            condition('next_days', 'count', 'period'),
             condition('period', 'none', 'period', 'next-month'),
         ] : []),
         condition('empty', 'none', 'filled'),
-        condition('not-empty', 'none', 'filled'),
+        condition('not_empty', 'none', 'filled'),
     ];
 }
 
@@ -87,14 +92,14 @@ function periodFieldConditions() {
         ...PERIOD_FIELD_OPERATORS.map((operator) => condition(operator, 'when', 'range')),
         condition('contains', 'day', 'range'),
         condition('empty', 'none', 'filled'),
-        condition('not-empty', 'none', 'filled'),
+        condition('not_empty', 'none', 'filled'),
     ];
 }
 
 // A time of day (catalogue step 4; it was searched as text): one time, two
 // (both ends in), earlier, later, empty, not empty. A time has no zone and no
 // week: the request's context does not change it.
-const TIME_NEEDS = {eq: 'time', between: 'times', lt: 'time', gt: 'time', empty: 'none', 'not-empty': 'none'};
+const TIME_NEEDS = {eq: 'time', between: 'times', lt: 'time', gt: 'time', empty: 'none', not_empty: 'none'};
 
 function timeConditions() {
     return TIME_FILTER_OPERATORS.map((operator) => condition(operator, TIME_NEEDS[operator],
@@ -125,11 +130,11 @@ export function dateFilterConditions(field = {}) {
     if (!Array.isArray(asked) || !asked.length) return all;
     const names = new Set();
     for (const operator of asked) {
-        const name = String(operator);
+        const name = LEGACY_DATE_OPERATORS[String(operator)] ? String(operator) : filterOperatorOf(operator);
         if (LEGACY_DATE_OPERATORS[name]) {
             names.add('period');
-            names.add('last-days');
-            names.add('next-days');
+            names.add('last_days');
+            names.add('next_days');
         } else names.add(name);
     }
     const kept = all.filter((one) => names.has(one.operator));
@@ -173,10 +178,15 @@ function isCount(value) {
 
 // The old operators as the new periods, noted once per page in
 // SF.deprecations until LEGACY_DATE_OPERATORS_UNTIL.
+// A former operator spelling (not-empty, last-days) is read in the
+// vocabulary's (FB-F5).
 export function normalizeFilterEntry(entry) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry;
     const period = LEGACY_DATE_OPERATORS[entry.operator];
-    if (!period) return entry;
+    if (!period) {
+        const operator = entry.operator === undefined ? undefined : filterOperatorOf(entry.operator);
+        return operator === entry.operator ? entry : {...entry, operator};
+    }
     noteDeprecated({component: SET_NAME, kind: 'value', attribute: 'filter operator', from: entry.operator,
         to: `period ${period}`, since: '2026-11-17', remove_after: LEGACY_DATE_OPERATORS_UNTIL});
     return {...entry, operator: 'period', value: period};
@@ -197,16 +207,16 @@ function isBlank(value) {
 // values are.
 export function isEmptyFilterEntry(entry) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return isBlank(entry);
-    const one = LEGACY_DATE_OPERATORS[entry.operator] ? normalizeFilterEntry(entry) : entry;
+    const one = normalizeFilterEntry(entry);
     const {operator, value} = one;
     switch (operator) {
         case 'empty':
-        case 'not-empty':
+        case 'not_empty':
             return false;
         case 'period':
             return !isPeriodName(value);
-        case 'last-days':
-        case 'next-days':
+        case 'last_days':
+        case 'next_days':
             return !isCount(value);
         case 'overlaps':
         case 'within':
@@ -315,7 +325,7 @@ export function resolveDatePeriod(name, {today, weekStart = 1} = {}) {
 
 // ---- Words ----
 
-const camel = (text) => String(text).replace(/-([a-z0-9])/gu, (_, letter) => letter.toUpperCase());
+const camel = (text) => String(text).replace(/[-_]([a-z0-9])/gu, (_, letter) => letter.toUpperCase());
 
 function word(node, key, vars, count) {
     return pageWord(LANG_WORDS, key, node, {component: SET_NAME, vars, count});
@@ -399,7 +409,7 @@ function timePhrase(node, {operator, value}) {
         case 'lt':
         case 'gt': return word(node, `dateChip_${operator}`, {date: timeText(node, value)});
         case 'empty':
-        case 'not-empty': return word(node, `dateChip_${camel(operator)}`);
+        case 'not_empty': return word(node, `dateChip_${camel(operator)}`);
         default: return '';
     }
 }
@@ -408,7 +418,7 @@ function timePhrase(node, {operator, value}) {
 // месяце», «не позже 17 ноября», «идёт на этой неделе», «пусто» (DF-4); for
 // a time «10:00–18:00», «раньше 10:30».
 export function dateConditionPhrase(field, entry, node = null, {timeZone} = {}) {
-    if (dateFilterKind(field) === 'time') return timePhrase(node, entry || {});
+    if (dateFilterKind(field) === 'time') return timePhrase(node, normalizeFilterEntry(entry || {}) || {});
     const one = normalizeFilterEntry(entry || {});
     const zone = timeZone || filterRequestContext(node).timeZone;
     const {operator, value} = one || {};
@@ -421,10 +431,10 @@ export function dateConditionPhrase(field, entry, node = null, {timeZone} = {}) 
         case 'gte':
         case 'lte': return word(node, `dateChip_${operator}`, {date: dayText(node, dayOf(value), zone)});
         case 'period': return isPeriodName(value) ? periodPhrase(node, value) : '…';
-        case 'last-days':
-        case 'next-days': return word(node, `dateChip_${camel(operator)}`, undefined, isCount(value) ? Number(value) : 0);
+        case 'last_days':
+        case 'next_days': return word(node, `dateChip_${camel(operator)}`, undefined, isCount(value) ? Number(value) : 0);
         case 'empty':
-        case 'not-empty': return word(node, `dateChip_${camel(operator)}`);
+        case 'not_empty': return word(node, `dateChip_${camel(operator)}`);
         case 'overlaps':
         case 'starts':
         case 'ends': return word(node, `dateChip_${operator}`, {when: when()});

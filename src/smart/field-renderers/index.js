@@ -16,12 +16,14 @@ import {addDecimal, compareDecimal, currencyCodes, currencyDisplayOf, currencyOf
 import {formatPhone, phoneE164, phoneSearchText, splitPhone} from "./phone.js";
 import {CONDITION_OPS, conditionFields, evaluateCondition, fieldConditions, fieldEditable} from "./conditions.js";
 import {FILTER_WINDOW_STEP, filterOperatorLabel, filterWindowOpen} from "./filter-window.js";
-import {filterActive, filterCondition, filterConditions, filterConditionTone, filterCount, filterKindOf, filterSummary, filterValueless, filterWidth} from "./filter-conditions.js";
+import {FILE_KINDS, filterActive, filterBooleanValues, filterCondition, filterConditions, filterConditionTone, filterCount, filterEntryOf, filterOffered,
+    filterOperatorOf, filterSearchTypeOf, filterSummary, filterTypeOf, filterValueless, filterWidth, normalizeFilterOperator} from "./filter-conditions.js";
+import {SEARCH_TYPES} from "./search-types.js";
 // The set's words and the property types' names live in its language files
 // (localization study LC-5), as a Smart component keeps them.
 import LANG_WORDS from './lang/index.mjs';
 import {DATE_FUTURE_PERIODS, DATE_PERIODS, LEGACY_DATE_OPERATORS, buildFilterRequest, dateConditionLabel, dateConditionOf,
-    dateConditionValue, dateFilterChipText, dateFilterConditions, dateFilterKind, dateGroupLabel, filterRequestContext,
+    dateConditionPhrase, dateConditionValue, dateFilterChipText, dateFilterConditions, dateFilterKind, dateGroupLabel, filterRequestContext,
     isEmptyFilterEntry, normalizeFilterEntry, resolveDatePeriod} from './date-filter.js';
 
 // The Framework's field renderers, addressed by a property type and a template
@@ -193,18 +195,19 @@ function renderRangeFilterControl(field, host) {
 // of another shape drops the old value.
 // The list is the registry's (number, money and percent `conditions`).
 export {NUMBER_FILTER_OPERATORS};
-const NUMBER_NO_VALUE_OPERATORS = new Set(['empty', 'not-empty']);
+const NUMBER_NO_VALUE_OPERATORS = new Set(['empty', 'not_empty', 'not-empty']);
 const operatorShape = (operator) => (NUMBER_NO_VALUE_OPERATORS.has(operator) ? 'none' : operator === 'between' ? 'two' : 'one');
 
 function numberOperatorLabel(host, operator) {
-    return NUMBER_FILTER_OPERATORS.includes(operator) ? setText(host, `numberOperator_${operator}`) : host.getFilterOperatorLabel(operator);
+    // The word keys keep the former spelling (numberOperator_not-empty).
+    return NUMBER_FILTER_OPERATORS.includes(operator) ? setText(host, `numberOperator_${operator === 'not_empty' ? 'not-empty' : operator}`) : host.getFilterOperatorLabel(operator);
 }
 
 function renderNumberFilterControl(field, host, look = {}) {
     const control = host.getFilterControlValue(field.key) || {};
     const locale = pageLocale(host ?? null);
     const operators = field.filter?.operators || NUMBER_FILTER_OPERATORS;
-    const selectedOperator = control.operator || field.filter?.defaultOperator || operators[0];
+    const selectedOperator = filterOperatorOf(control.operator || field.filter?.defaultOperator || operators[0]);
     const shape = operatorShape(selectedOperator);
     const rawValue = control.value;
     const rangeValue = Array.isArray(rawValue) ? rawValue : [rawValue ?? '', ''];
@@ -561,7 +564,10 @@ function choiceOption(field, option = {}) {
     const avatar = typeof option.avatar === 'string' ? {image: option.avatar} : option.avatar;
     const image = avatar?.image || avatar?.src || option.imageUrl || '';
     const initials = avatar?.text || option.avatarText || '';
-    if (image || initials || look === 'avatar-checkbox') item.avatar = {image, text: initials || label};
+    // A person's row has a picture by default (R51): the initials' circle
+    // when the host gives no picture, as the table cell draws it.
+    const person = filterTypeOf(field) === 'user' && look !== 'none';
+    if (image || initials || look === 'avatar-checkbox' || person) item.avatar = {image, text: initials || label};
     if (option.icon) item.icon = String(option.icon);
     const color = option.color ?? option.scheme ?? '';
     if (color) item.color = String(color);
@@ -1800,11 +1806,12 @@ function renderPasswordView(field, value, host) {
 }
 
 // A password is filtered by whether it is set: «Задан» is the condition
-// not-empty, «Не задан» empty, each with the value true, as the number
+// not_empty, «Не задан» empty, each with the value true, as the number
 // filter writes the two (C294).
 function renderPasswordFilterControl(field, host) {
     const control = host.getFilterControlValue(field.key) || {};
-    const chosen = control.operator === 'empty' ? 'unset' : control.operator === 'not-empty' ? 'set' : '';
+    const operator = filterOperatorOf(control.operator);
+    const chosen = operator === 'empty' ? 'unset' : operator === 'not_empty' ? 'set' : '';
     return html`
         <sf-dropdown
                 size=${filterSize(host)}
@@ -1820,7 +1827,7 @@ function renderPasswordFilterControl(field, host) {
                     if (event.target !== event.currentTarget) return;
                     const next = event.detail?.values?.[0] || event.detail?.value;
                     if (!next) return;
-                    host.patchTempFilterValue(field.key, {operator: next === 'set' ? 'not-empty' : 'empty', value: true});
+                    host.patchTempFilterValue(field.key, {operator: next === 'set' ? 'not_empty' : 'empty', value: true});
                 }}
         ></sf-dropdown>
     `;
@@ -4109,103 +4116,333 @@ function renderConditionControl(field, host, conditions, selected) {
             }}></sf-dropdown>`;
 }
 
-function currencySign(field, host) {
-    const code = typeof field.currency === 'string' ? field.currency : field.currency?.code;
+// The currency sign as the page writes it (C294), in the page's language,
+// English last (L10N-F2; localization standard §8): the window's node.
+function currencySign(code, host) {
     if (!code) return '';
     try {
-        return new Intl.NumberFormat(pageLocale(host ?? null) || 'ru-RU', {style: 'currency', currency: code})
+        return new Intl.NumberFormat(pageLocale(host?.node ?? null) || 'en', {style: 'currency', currency: code})
             .formatToParts(0).find((part) => part.type === 'currency')?.value || code;
     } catch {
         return code;
     }
 }
 
-// The value row (C313 (4)): where the search would stand, at its height, on
-// the window background with no frame -- one field, or two read as words,
-// «от … до …». The row's line turns primary while a field in it has the focus,
-// as the search's does.
-const VALUE_ROW_STYLE = 'min-block-size: calc(var(--sf-ui-1--control-height) + 2 * var(--sf-space-1\\/4)); padding: var(--sf-space-1\\/4) calc(var(--sf-space-1\\/4) + var(--sf-space-1\\/2)); box-sizing: border-box; color: var(--sf-on-surface-variant)';
-function valueRow(content) {
-    return html`<div class="sf-filter-window-value flex items-cross-center gap-1/3" style=${VALUE_ROW_STYLE}>${content}</div>`;
+// The value area (owner decision C444 (1), amending C313 (4); draft
+// view-filtering §4.1, §4.2): under the band, at the window's inset (16,
+// 12 compact, as the footer and the rows' text, C397), only what the
+// condition needs -- one bordered field, two side by side «От» «До», a day,
+// a range, a number of days -- with the system's gap between the fields.
+// Every value field is a bordered control of the size ladder (40, 32
+// compact, 36 on a phone); none is plain or filled.
+const WINDOW_INSET = 'calc(var(--sf-space-1\\/4) + var(--sf-space-1\\/2))';
+function valueArea(content) {
+    return html`<div class="sf-filter-window-value flex flex-col gap-1/2 min-w-0" style=${`padding: ${WINDOW_INSET}`}>${content}</div>`;
 }
 
-function renderStringWindow(field, host, value, operator) {
-    return valueRow(html`<sf-input size=${windowStep()} appearance="plain" root-class="flex-1 min-w-0" aria-label=${`${field.label || field.key}: ${host.getFilterOperatorLabel(operator)}`}
-            placeholder=${setText(host, 'filterTextPlaceholder')}
-            value=${typeof value.value === 'string' ? value.value : ''} name="sf_filter_${field.key || 'text'}"
-            @change=${(event) => host.patchTempFilterValue(field.key, {operator, value: event.target?.value || ''})}></sf-input>`);
+// A line of words in the window (a secret not searched by its value, a
+// compound searched by its parts, the time zone of a date and time): at the
+// value area's inset, in the quiet ink.
+function windowNote(text) {
+    return html`<p class="sf-filter-window-note sf-text-1 text-on-surface-variant m-0" style=${`padding: ${WINDOW_INSET}`}>${text}</p>`;
 }
 
-// A number or an amount (C294: an amount is compared inside its currency,
-// whose sign the fields carry): «от … до …», or one field.
-function renderNumberWindow(field, host, value, operator) {
-    const sign = currencySign(field, host);
-    const named = (text) => (sign ? `${text}, ${sign}` : text);
+// One bordered field of the window. A field under the band has no label
+// (the band names it, §4.2) unless it carries a unit (§4.3, «Значение, %»);
+// its placeholder says what to type, never a unit.
+function windowInput(field, {label = '', aria = '', placeholder = '', value = '', inputmode = '', name = '', invalid = false, change}) {
+    return html`<sf-input size=${windowStep()} appearance="bordered" root-class="flex-1 min-w-0"
+            label=${label || nothing} aria-label=${label ? nothing : (aria || nothing)} placeholder=${placeholder || nothing}
+            inputmode=${inputmode || nothing} value=${value ?? ''} ?invalid=${invalid}
+            name=${`sf_filter_${field.key || 'value'}${name}`} @change=${change}></sf-input>`;
+}
+
+// What to type in a text-family field (§2): a word, a part of a code, a
+// number, the digits of a phone, an address, a domain.
+const TEXT_PLACEHOLDERS = Object.freeze({text: 'filterTextPlaceholder', code: 'filterCodePlaceholder',
+    identifier: 'filterIdentifierPlaceholder', phone: 'filterPhonePlaceholder', email: 'filterEmailPlaceholder',
+    url: 'filterUrlPlaceholder'});
+
+// The text family (§2): text, code, identifier, phone, email, url. One
+// bordered field with the type's keyboard; a phone is sent as E.164 or its
+// digits (FO-3); an identifier's «любой из» takes a pasted list, split at
+// spaces, commas, semicolons and line ends.
+function renderTextWindow(field, host, value, operator, search) {
     const label = field.label || field.key;
+    const type = SEARCH_TYPES[search];
+    const aria = `${label}: ${host.getFilterOperatorLabel(operator)}`;
+    if (operator === 'in') {
+        const values = Array.isArray(value.values) ? value.values : [];
+        return valueArea(html`${windowInput(field, {aria, placeholder: setText(host, 'filterManyPlaceholder'), inputmode: type.inputmode,
+            value: values.join(', '),
+            change: (event) => {
+                const text = String((event.currentTarget ?? event.target)?.value ?? '');
+                host.patchTempFilterValue(field.key, {operator, value: undefined, values: text.split(/[\s,;]+/u).filter(Boolean)});
+            }})}
+            <span class="sf-filter-window-hint sf-text-1/2 text-on-surface-variant">${setText(host, 'filterManyHint')}</span>`);
+    }
+    const shown = search === 'phone' ? phoneFilterShown(value.value) : (typeof value.value === 'string' ? value.value : '');
+    return valueArea(windowInput(field, {aria, inputmode: type.inputmode, value: shown,
+        placeholder: setText(host, operator === 'domain' ? 'filterDomainPlaceholder' : TEXT_PLACEHOLDERS[search]),
+        change: (event) => {
+            const input = event.currentTarget ?? event.target;
+            let text = String(input?.value ?? '');
+            if (search === 'phone') {
+                text = phoneSearchText(text);
+                const again = phoneFilterShown(text);
+                if (input && input.value !== again) input.value = again;
+            }
+            host.patchTempFilterValue(field.key, {operator, value: text.trim(), values: undefined});
+        }}));
+}
+
+// The unit a number's labels carry (§4.3): a money field its currency's sign,
+// a number its `unit`, a percent «%»; rows none (they are counted).
+function searchUnit(field, host, search, currency) {
+    if (search === 'money') return currencySign(currency, host);
+    if (search === 'rows') return '';
+    const unit = fieldUnit(field);
+    if (unit) return unit;
+    return filterTypeOf(field) === 'percent' ? '%' : '';
+}
+
+// A number, an amount, a count of rows (§2 number, money, rows; C294): «от
+// … до …» as two bordered fields «От, ₽» «До, ₽» side by side, or one; the
+// unit in the labels, never in a placeholder or inside the field (C444 (1)).
+// A money field with several currencies asks «Валюта» first and compares
+// inside it (C294); a fixed currency is the field's. What is typed is read
+// as a person means it («1 234,50», «1,234.50») and sent as a decimal string.
+function renderNumberWindow(field, host, value, operator, search) {
+    const locale = pageLocale(host?.node ?? null);
+    const fixed = search === 'money' ? fixedCurrency(field) : null;
+    const currencies = search === 'money' && !fixed ? fieldCurrencies(field) : null;
+    const listed = Array.isArray(field.currencies) || typeof field.currencies === 'string';
+    const currency = fixed || (currencies && currencies.includes(value.currency) ? value.currency
+        : currencies && currencies.includes(field.defaultCurrency) ? field.defaultCurrency
+            : currencies && listed ? currencies[0] : '');
+    const unit = searchUnit(field, host, search, currency);
+    const named = (text) => (unit ? `${text}, ${unit}` : text);
+    const label = field.label || field.key;
+    const inputmode = SEARCH_TYPES[search].inputmode;
+    const withCurrency = (patch) => (currencies ? {...patch, currency: currency || undefined} : patch);
+    const read = (event) => {
+        const input = event.currentTarget ?? event.target;
+        const answer = readTypedDecimal(String(input?.value ?? ''), {locale, currency: currency || null});
+        if (input) {
+            input.toggleAttribute('invalid', !answer.ok);
+            if (answer.ok) input.removeAttribute('error-message');
+            else input.setAttribute('error-message', setText(host, 'notNumber'));
+        }
+        return answer.ok ? (answer.value ?? '') : null;
+    };
+    const shown = (one) => (one === '' || one === null || one === undefined ? '' : restingDecimal(one, locale, 0) || String(one));
+    const choice = currencies ? html`<sf-dropdown class="sf-filter-window-currency" size=${windowStep()} appearance="bordered" mode="select"
+            label=${setText(host, 'currency')} placeholder=${setText(host, 'currency')} search=${currencies.length > 12 ? 'true' : 'false'}
+            .options=${currencies.map((code) => ({type: 'text', value: code, text: `${code} ${currencySign(code, host)}`.trim(), selected: code === currency}))}
+            @change=${(event) => {
+                if (event.target !== event.currentTarget) return;
+                const code = event.detail?.values?.[0] || event.detail?.value;
+                if (code && code !== currency) host.patchTempFilterValue(field.key, {operator, currency: code});
+            }}></sf-dropdown>` : nothing;
     if (operator !== 'between') {
         const one = Array.isArray(value.value) ? value.value[0] : value.value;
-        return valueRow(html`<sf-input size=${windowStep()} appearance="plain" root-class="flex-1 min-w-0" inputmode="decimal"
-                aria-label=${named(`${label}: ${host.getFilterOperatorLabel(operator)}`)} placeholder=${sign || nothing}
-                value=${one ?? ''} name="sf_filter_${field.key || 'number'}"
-                @change=${(event) => host.patchTempFilterValue(field.key, {operator, value: event.target?.value || ''})}></sf-input>`);
+        return valueArea(html`${choice}${windowInput(field, {label: unit ? named(setText(host, 'filterValue')) : '',
+            aria: `${label}: ${host.getFilterOperatorLabel(operator)}`, inputmode, value: shown(one),
+            change: (event) => {
+                const next = read(event);
+                if (next !== null) host.patchTempFilterValue(field.key, withCurrency({operator, value: next, values: undefined}));
+            }})}`);
     }
     const range = Array.isArray(value.value) ? value.value : [value.value ?? '', ''];
     const patch = (index, next) => {
         const both = [range[0] ?? '', range[1] ?? ''];
         both[index] = next || '';
-        host.patchTempFilterValue(field.key, {operator, value: both});
+        host.patchTempFilterValue(field.key, withCurrency({operator, value: both, values: undefined}));
     };
-    const from = setText(host, 'rangeFromWord');
-    const to = setText(host, 'rangeToWord');
-    return valueRow(html`<span class="sf-filter-window-word" aria-hidden="true">${from}</span>
-        <sf-input size=${windowStep()} appearance="plain" root-class="flex-1 min-w-0" inputmode="decimal" placeholder=${sign || nothing}
-                  aria-label=${named(`${label}: ${from}`)} value=${range[0] ?? ''} name="sf_filter_${field.key || 'number'}" @change=${(event) => patch(0, event.target?.value)}></sf-input>
-        <span class="sf-filter-window-word" aria-hidden="true">${to}</span>
-        <sf-input size=${windowStep()} appearance="plain" root-class="flex-1 min-w-0" inputmode="decimal" placeholder=${sign || nothing}
-                  aria-label=${named(`${label}: ${to}`)} value=${range[1] ?? ''} name="sf_filter_${field.key || 'number'}_second" @change=${(event) => patch(1, event.target?.value)}></sf-input>`);
+    const from = setText(host, 'rangeFrom');
+    const to = setText(host, 'rangeTo');
+    return valueArea(html`${choice}<div class="sf-filter-window-pair flex gap-1/2 items-cross-start min-w-0">
+            ${windowInput(field, {label: named(from), inputmode, value: shown(range[0]), change: (event) => {
+                const next = read(event);
+                if (next !== null) patch(0, next);
+            }})}
+            ${windowInput(field, {label: named(to), inputmode, value: shown(range[1]), name: '_second', change: (event) => {
+                const next = read(event);
+                if (next !== null) patch(1, next);
+            }})}
+        </div>`);
 }
 
-// A boolean (C310, C312 (2), C313 (5)): Да / Нет / Не задано, one choice, no
-// condition band and no search; a press applies, as a menu item does, with
-// no footer. While a condition is set, «Снять условие» is the last row.
+// The time zone a date and time is compared in (§4.5, VL-135): no zone id in
+// the window; when the request's zone is not the person's own, it is said
+// once in words, in the page's language («по времени: Турция»).
+function zoneWords(host) {
+    const asked = dateFilterContext(host).timeZone;
+    let own = '';
+    try {
+        own = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    } catch {
+        own = '';
+    }
+    if (!asked || asked === own) return '';
+    let zone = '';
+    try {
+        zone = new Intl.DateTimeFormat(pageLocale(host?.node ?? null), {timeZone: asked, timeZoneName: 'longGeneric'})
+            .formatToParts(new Date()).find((part) => part.type === 'timeZoneName')?.value || '';
+    } catch {
+        zone = '';
+    }
+    return zone ? setWord(host, 'dateByDayZone', {zone}) : '';
+}
+
+// A date, a date and time, a time (§2; C293 kept): the conditions of the
+// date filter in the band -- the window's common top (VL-134, VL-136), not
+// the former «Условие» dropdown with its label at the window's edge -- and
+// under it only what the condition needs, in bordered fields at the value
+// area's inset. Choosing a condition writes its own starting value (DF-2).
+function renderDateWindow(field, host, value, search) {
+    const node = host?.node ?? host;
+    const list = dateFilterConditions(field);
+    const asked = value.operator ? dateConditionOf(field, value) : null;
+    const current = asked ?? defaultDateCondition(field, list);
+    const held = asked ? normalizeFilterEntry(value).value : value.value;
+    const patch = (next) => host.patchTempFilterValue(field.key, next);
+    const caption = JSON.stringify(`${setText(host, 'filterCondition')}: `);
+    const band = html`<sf-dropdown class="sf-filter-window-condition" size=${windowStep()} appearance="band" mode="select"
+            search=${list.length >= 10 ? 'true' : 'false'} list-width="trigger" aria-label=${setText(host, 'filterCondition')}
+            data-tone="neutral" style=${`--sf-dropdown-band-caption: ${caption}`}
+            .options=${list.map((item) => ({value: item.key, text: dateConditionLabel(node, item), label: dateConditionLabel(node, item)}))}
+            value=${current.key}
+            @change=${(event) => {
+                if (event.target !== event.currentTarget) return;
+                const key = event.detail?.values?.[0] || event.detail?.value || current.key;
+                const next = list.find((item) => item.key === key);
+                if (!next || (asked && next.key === current.key)) return;
+                patch({operator: next.operator, value: dateConditionValue(next, {value: held})});
+            }}></sf-dropdown>`;
+    const zone = search === 'datetime' ? zoneWords(host) : '';
+    const area = current.need === 'none' ? nothing : valueArea(renderDateConditionValue(field, host, current, held, patch));
+    return html`${band}${area}${zone ? windowNote(zone) : nothing}`;
+}
+
+// A boolean (owner decision C444 (2), amending C312 (2); draft §4.6, VL-137):
+// rows «Да», «Нет», «Не задано» (or the field's own words) with checks at the
+// end, several at once («нет или не задано»), and the footer's «Применить»;
+// no band and no search. The value is {operator: 'in', values: [true, false,
+// null]}.
 function renderBooleanWindow(field, host, value) {
     const words = {
-        yes: field.trueText ?? field.labels?.true ?? setText(host, 'yes'),
-        no: field.falseText ?? field.labels?.false ?? setText(host, 'no'),
+        yes: field.trueText ?? field.labels?.true ?? field.templateParams?.trueText ?? setText(host, 'yes'),
+        no: field.falseText ?? field.labels?.false ?? field.templateParams?.falseText ?? setText(host, 'no'),
     };
-    const operator = filterCondition(field, value);
-    const one = Array.isArray(value.values) ? value.values[0] : value.value;
-    const chosen = operator === 'empty' ? 'empty' : one === true || String(one) === 'true' ? 'true' : one === false || String(one) === 'false' ? 'false' : '';
-    const items = [{value: 'true', label: words.yes}, {value: 'false', label: words.no}, {value: 'empty', label: setText(host, 'filterNotSet')}];
-    if (chosen) items.push({value: 'reset', label: setText(host, 'filterRemoveCondition')});
-    return html`<sf-input-choice appearance="list" flow="column" panel aria-label=${field.label || field.key || nothing}
-            control-position="end"
+    const held = filterBooleanValues(value).map((one) => (one === null ? 'null' : String(one)));
+    const items = [{value: 'true', label: words.yes}, {value: 'false', label: words.no}, {value: 'null', label: setText(host, 'filterNotSet')}];
+    return html`<sf-input-choice class="sf-filter-window-checks" appearance="list" flow="column" multiple panel
+            aria-label=${field.label || field.key || nothing} control-position="end"
             .items=${items}
-            .value=${chosen}
+            .value=${held}
             @change=${(event) => {
-                const next = event.detail?.value ?? event.detail?.values?.[0] ?? '';
-                const patch = next === 'empty'
-                    ? {operator: 'empty', value: undefined, values: undefined}
-                    : {operator: 'eq', value: next === 'true', values: undefined};
-                if (next === 'reset') host.resetFilter?.();
-                else if (typeof host.applyTempFilterValue === 'function') host.applyTempFilterValue(field.key, patch);
-                else host.patchTempFilterValue(field.key, patch);
+                const next = Array.isArray(event.detail?.values) ? event.detail.values : [];
+                const values = next.map((one) => (one === 'null' ? null : one === 'true'));
+                host.patchTempFilterValue(field.key, values.length
+                    ? {operator: 'in', values, value: undefined}
+                    : {operator: undefined, values: undefined, value: undefined});
             }}></sf-input-choice>`;
 }
 
-/** A filter field's window content (C310, C313): the condition band, then what it needs. */
+// A secret (owner decision C444 (3); draft §4.7, VL-146): never searched by
+// its value. Offered only when the host turns presence on (filter.presence:
+// true): then two rows «Задан», «Не задан» with checks; without it the
+// window says that it is not searched (a host should not offer the field,
+// filterOffered).
+function renderSecretWindow(field, host, value) {
+    const note = windowNote(setText(host, 'filterSecretNote'));
+    if (field.filter?.presence !== true) return note;
+    const operator = value.operator ? filterOperatorOf(value.operator) : '';
+    const held = filterValueless(operator) ? [operator] : [];
+    const items = [{value: 'not_empty', label: setText(host, 'passwordSet')}, {value: 'empty', label: setText(host, 'passwordUnset')}];
+    return html`${note}<sf-input-choice class="sf-filter-window-checks" appearance="list" flow="column" multiple panel
+            aria-label=${field.label || field.key || nothing} control-position="end"
+            .items=${items}
+            .value=${held}
+            @change=${(event) => {
+                const next = Array.isArray(event.detail?.values) ? event.detail.values : [];
+                host.patchTempFilterValue(field.key, {operator: next.length === 1 ? next[0] : undefined, value: undefined, values: undefined});
+            }}></sf-input-choice>`;
+}
+
+// A colour palette's names (C450, draft §4.4, VL-138): a row shows the
+// swatch and the colour's name, never its code. A palette without names is
+// the host's error, said once on the console; its rows then read «Цвет 1…N».
+const UNNAMED_PALETTES = new WeakSet();
+function colourOptions(field, host) {
+    const given = Array.isArray(field.filter?.options) ? field.filter.options
+        : (Array.isArray(field.swatches) ? field.swatches : Array.isArray(field.templateParams?.swatches) ? field.templateParams.swatches : []);
+    const code = (text) => /^#?[0-9a-f]{3,8}$/iu.test(String(text ?? '').trim());
+    let unnamed = false;
+    const options = given.map((one) => (typeof one === 'string' ? {value: one} : one)).filter((one) => one && (one.value ?? one.color))
+        .map((one, at) => {
+            const value = String(one.value ?? one.color);
+            const name = one.label ?? one.title ?? one.name;
+            const named = name && !code(name) && name !== value;
+            if (!named) unnamed = true;
+            return {...one, value, label: named ? String(name) : setWord(host, 'colourUnnamed', {n: at + 1}), color: one.color ?? value};
+        });
+    if (unnamed && given.length && !UNNAMED_PALETTES.has(given)) {
+        UNNAMED_PALETTES.add(given);
+        console.error(`sf-field-renderers: the palette of «${field.key ?? field.label ?? ''}» has colours without names; a filter row shows a colour's name, not its code (view-filtering §4.4, C450).`);
+    }
+    return options;
+}
+
+// A file is searched by its kind (§2 file, VL-139): image, document, table,
+// archive, other, or the host's own kinds (filter.kinds); never by its
+// name, so a host's options of file names are not drawn.
+function fileKindOptions(field, host) {
+    const kinds = Array.isArray(field.filter?.kinds) && field.filter.kinds.length ? field.filter.kinds : FILE_KINDS;
+    return kinds.map((one) => (typeof one === 'string' ? {value: one, label: setText(host, `fileKind_${one}`)} : one));
+}
+
+// The person's own row (§2 reference, R43): a user field's list puts «Я»
+// first (@me; the host resolves it) unless filter.me is false or the host
+// already gives it.
+const ME = '@me';
+function referenceOptions(field, host) {
+    const options = Array.isArray(field.filter?.options) ? field.filter.options : [];
+    if (filterTypeOf(field) !== 'user' || field.filter?.me === false || options.some((one) => String(one?.value ?? one?.id) === ME)) return null;
+    const own = typeof field.filter?.me === 'object' && field.filter.me ? field.filter.me : {};
+    return [{value: ME, label: own.label ?? setText(host, 'filterMe'), ...(own.avatar ? {avatar: own.avatar} : {})}, ...options];
+}
+
+// The list a list search type draws (§2): the kinds of a file, the named
+// swatches of a colour, «Я» first for a person.
+function listField(field, host, search) {
+    const filter = field.filter || {};
+    if (search === 'file') return {...field, filter: {...filter, options: fileKindOptions(field, host), provider: null, defaultOperator: 'kind_in'}};
+    if (search === 'colour') return {...field, filter: {...filter, options: colourOptions(field, host), optionRenderer: filter.optionRenderer ?? 'swatch'}};
+    if (search === 'reference') {
+        const options = referenceOptions(field, host);
+        if (options) return {...field, filter: {...filter, options}};
+    }
+    return field;
+}
+
+/** A filter field's window content (C310, C313, C444): the condition band, then only what the condition needs, per search type. */
 export function renderFilterWindowField(field = {}, host) {
-    const kind = filterKindOf(field);
-    if (kind === 'own') return renderFilterField(field, host);
-    const value = host.getFilterControlValue(field.key) || {};
-    if (kind === 'boolean') return windowFields(host, renderBooleanWindow(field, host, value));
+    const search = filterSearchTypeOf(field);
+    const control = SEARCH_TYPES[search].control;
+    const value = normalizeFilterOperator(host.getFilterControlValue(field.key) || {}) || {};
+    if (search === 'none') return windowFields(host, windowNote(setText(host, 'filterNotSearchable')));
+    if (search === 'secret') return windowFields(host, renderSecretWindow(field, host, value));
+    if (search === 'boolean') return windowFields(host, renderBooleanWindow(field, host, value));
+    if (control === 'date') return windowFields(host, renderDateWindow(field, host, value, search));
     const conditions = filterConditions(field);
     const operator = filterCondition(field, value);
-    const control = filterValueless(operator) ? nothing
-        : kind === 'string' ? renderStringWindow(field, host, value, operator)
-            : kind === 'number' ? renderNumberWindow(field, host, value, operator)
-                : renderChoiceFilterControl(field, host);
-    return windowFields(host, html`${renderConditionControl(field, host, conditions, operator)}${control}`);
+    const content = filterValueless(operator) ? nothing
+        : control === 'input' ? renderTextWindow(field, host, value, operator, search)
+            : control === 'number' ? renderNumberWindow(field, host, value, operator, search)
+                : renderChoiceFilterControl(listField(field, host, search), host);
+    return windowFields(host, html`${renderConditionControl(field, host, conditions, operator)}${content}`);
 }
 
 // The window's parts reach its edges (C313): the band, the search's and the
@@ -4220,34 +4457,57 @@ function windowFields(host, content) {
     return html`<div class="sf-filter-window-fields flex flex-col" style=${style}>${content}</div>`;
 }
 
-/** A filter field's window opened from any control (FO-5, filter-window.js): settles {action: 'apply' | 'reset', value} or null. */
+/** A filter field's window opened from any control (FO-5, filter-window.js): settles {action: 'apply' | 'reset', value} or null; the value in the shape of its operator (§3). */
 export function openFilterWindow(options = {}) {
     const field = options.field || {};
+    const search = filterSearchTypeOf(field);
     return filterWindowOpen({
         width: filterWidth(field),
-        kind: filterKindOf(field),
         ...options,
+        value: normalizeFilterOperator(options.value || {}) || {},
+        // The words of the conditions are the search type's (filter-window.js).
+        kind: search,
         renderControl: renderFilterWindowField,
-        // A boolean applies on a press and has no footer (C312 (2)).
-        footer: filterKindOf(field) !== 'boolean',
+        // Every window has «Применить» and «Сбросить» (C444 (2): the boolean
+        // too), except one that searches nothing.
+        footer: !(search === 'none' || (search === 'secret' && field.filter?.presence !== true)),
         // «Применить (N)»: the chosen values of a list condition only (C310).
-        count: (value) => (filterKindOf(field) === 'own' ? (Array.isArray(value?.values) ? value.values.length : 0) : filterCount(field, value)),
-    });
+        count: (value) => filterCount(field, value),
+    }).then((answer) => (answer?.action === 'apply' ? {...answer, value: filterEntryOf(field, answer.value)} : answer));
 }
 
 /**
  * What a filter field button shows after applying (C300, C310), for the
  * list head that draws it: {active, count, words} -- the colour while
- * active, the number only for a list condition, the words for its tooltip.
+ * active, the number only for a list condition, the words for its tooltip
+ * (draft §4.9): «любой из Новый, Ждёт оплаты», «нет или не задано», «от
+ * 10 000 до 50 000 ₽», «на этой неделе».
  */
 export function filterFieldSummary(field = {}, value = {}, node = null) {
-    const options = Array.isArray(field.filter?.options) ? field.filter.options : [];
-    const names = new Map(options.map((option) => [String(option.value ?? option.id ?? option.key ?? option.label), option.label || option.title || String(option.value ?? '')]));
+    const search = filterSearchTypeOf(field);
+    const words = (key) => pageText(SET_TEXT, key, node, SET_NAME);
+    if (SEARCH_TYPES[search].control === 'date') {
+        const active = filterActive(field, value);
+        return {active, count: 0, words: active ? dateConditionPhrase(field, value, node) : ''};
+    }
+    const listed = search === 'file' ? fileKindOptions(field, {node, getFieldText: words})
+        : search === 'colour' ? colourOptions(field, {node, getFieldText: words})
+            : [...(referenceOptions(field, {node, getFieldText: words}) ?? (Array.isArray(field.filter?.options) ? field.filter.options : []))];
+    const names = new Map(listed.map((option) => [String(option.value ?? option.id ?? option.key ?? option.label), option.label || option.title || String(option.value ?? '')]));
+    const locale = pageLocale(node);
+    const numeric = SEARCH_TYPES[search].control === 'number';
+    const currency = search === 'money' ? (value?.currency || fixedCurrency(field)) : '';
     return filterSummary(field, value, {
-        label: (operator) => filterOperatorLabel(operator, node, filterKindOf(field)),
+        label: (operator) => filterOperatorLabel(operator, node, search),
         name: (one) => names.get(one) ?? one,
-        yes: field.trueText ?? pageText(SET_TEXT, 'yes', node, SET_NAME),
-        no: field.falseText ?? pageText(SET_TEXT, 'no', node, SET_NAME),
+        format: (one) => (numeric ? formatDecimal(one, locale) || one : one),
+        yes: field.trueText ?? words('yes'),
+        no: field.falseText ?? words('no'),
+        notSet: words('filterNotSet'),
+        or: words('filterOr'),
+        from: words('rangeFromWord'),
+        to: words('rangeToWord'),
+        unit: numeric ? searchUnit(field, {node}, search, currency) : '',
     });
 }
 export {filterOperatorLabel, filterActive, filterConditions, filterConditionTone, filterCount, filterWidth};
@@ -4333,7 +4593,14 @@ if (typeof window !== 'undefined') {
         // field, value, size, placement}) settles {action, value} or null.
         // summary(field, value) {active, count, words} is what the filter
         // field button shows (C300, C310); conditions(field) what a window offers.
-        filterWindow: {open: openFilterWindow, operatorLabel: filterOperatorLabel, summary: filterFieldSummary, conditions: filterConditions, count: filterCount, tone: filterConditionTone},
+        // Group build 23 (C444, draft view-filtering §2, §3): searchType(field)
+        // the field's search type, searchTypes the registry of them,
+        // offered(field) whether a list offers the field at all (a secret
+        // only with filter.presence, a compound never), entry(field, value)
+        // a value in its operator's shape, operator(name) a former spelling
+        // in the vocabulary's.
+        filterWindow: {open: openFilterWindow, operatorLabel: filterOperatorLabel, summary: filterFieldSummary, conditions: filterConditions, count: filterCount, tone: filterConditionTone,
+            searchType: filterSearchTypeOf, searchTypes: SEARCH_TYPES, offered: filterOffered, entry: filterEntryOf, operator: filterOperatorOf},
         // The universal properties, each with the modes the set draws for it
         // and its templates, the default first (C302).
         registry: PROPERTY_TYPES.map((entry) => ({...entry, modes: propertyModes(entry.type)})),

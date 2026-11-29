@@ -71,7 +71,7 @@ test('C313 (1), C314: the window\'s condition is a band with a menu the band\'s 
   assert.match(source, /margin-inline: calc\(-1 \* var\(--sf-drawer--inset-start\)\) calc\(-1 \* var\(--sf-drawer--inset-end\)\)/u);
 });
 
-test('C313 (4), FF-12: the value row is a frameless field at the band\'s text edge; two values read as words', () => {
+test('C313 (4), FF-12, amended by C444 (1): sf-input keeps plain, but the window\'s value fields are bordered; two values read as words', () => {
   const manifest = json('src/smart/input/component.json');
   assert.ok(manifest.settings.appearance.values.includes('plain'));
   assert.match(read('src/smart/input/js/templates/default.js'), /sf-input--plain/u);
@@ -80,8 +80,11 @@ test('C313 (4), FF-12: the value row is a frameless field at the band\'s text ed
   assert.match(block, /border-inline-width: 0;\n\s+border-block-start-width: 0;\n\s+border-radius: 0;/u);
   assert.match(block, /border-block-end-color: var\(--sf-primary\);/u);
   assert.doesNotMatch(block, /box-shadow: inset/u);
+  // C444 (1) (owner 2026-11-29): the filter window's value fields always have a frame.
   const source = read('src/smart/field-renderers/index.js');
-  assert.match(source, /appearance="plain"/u);
+  const window = source.slice(source.indexOf('// The value area (owner decision C444 (1)'), source.indexOf('export function openFilterWindow'));
+  assert.doesNotMatch(window, /appearance="(plain|filled)"/u);
+  assert.match(window, /<sf-input size=\$\{windowStep\(\)\} appearance="bordered"/u);
   for (const [lang, from, to] of [['ru', 'от', 'до'], ['en', 'from', 'to']]) {
     const words = json(`src/smart/field-renderers/lang/${lang}.json`).runtime;
     assert.deepEqual([words.rangeFromWord, words.rangeToWord], [from, to]);
@@ -103,10 +106,10 @@ test('C313 (3), C312 (1): the choice list as a panel -- the search header, the l
   assert.match(read('src/smart/field-renderers/index.js'), /\?panel=\$\{host\.filterWindow === true\}/u);
 });
 
-test('C313 (5), C312 (2): a boolean has no band and no footer; a press applies; «Снять условие» while a condition is set', () => {
+test('C313 (5), amended by C444 (2): a boolean has no band; checks, several, and the footer\'s «Применить»', () => {
   const source = read('src/smart/field-renderers/index.js');
-  assert.match(source, /footer: filterKindOf\(field\) !== 'boolean'/u);
-  assert.match(source, /filterRemoveCondition/u);
+  assert.match(source, /footer: !\(search === 'none' \|\| \(search === 'secret' && field\.filter\?\.presence !== true\)\),/u);
+  assert.match(source, /<sf-input-choice class="sf-filter-window-checks" appearance="list" flow="column" multiple panel/u);
   const shell = read('src/smart/field-renderers/filter-window.js');
   assert.match(shell, /footer: withFooter = true/u);
   // The footer's buttons on the window's one step (popup head round 3, PH-7), as the rows; a step below was a second step in one window.

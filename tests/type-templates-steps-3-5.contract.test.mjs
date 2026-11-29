@@ -88,11 +88,11 @@ test('step 4: the registry lists each condition-first filter; the date list is C
     for (const one of entry(type).conditions.future) assert.ok(future.includes(one), `${type}: ${one} for a deadline`);
   }
   assert.deepEqual([...DATE_FILTER_OPERATORS], operators({propertyType: 'date'}));
-  assert.deepEqual([...DATE_FUTURE_OPERATORS], ['next-days']);
+  assert.deepEqual([...DATE_FUTURE_OPERATORS], ['next_days']);
   assert.deepEqual([...entry('time').conditions.operators], [...TIME_FILTER_OPERATORS]);
-  assert.deepEqual([...TIME_FILTER_OPERATORS], ['eq', 'between', 'lt', 'gt', 'empty', 'not-empty']);
+  assert.deepEqual([...TIME_FILTER_OPERATORS], ['eq', 'between', 'lt', 'gt', 'empty', 'not_empty']);
   for (const type of ['number', 'money', 'percent']) assert.deepEqual([...entry(type).conditions.operators], [...NUMBER_FILTER_OPERATORS], type);
-  assert.deepEqual([...entry('password').conditions.operators], ['not-empty', 'empty']);
+  assert.deepEqual([...entry('password').conditions.operators], ['not_empty', 'empty']);
   // The table's number list is the registry's.
   assert.match(source, /export \{NUMBER_FILTER_OPERATORS\};/u);
   for (const one of PROPERTY_TYPES.filter((item) => item.conditions)) assert.ok(one.conditions.operators.includes(one.conditions.default), one.type);
@@ -107,7 +107,7 @@ test('step 4: a time of day is filtered by its conditions, not as text', () => {
   const list = dateFilterConditions({propertyType: 'time'});
   assert.deepEqual(list.map((one) => [one.operator, one.need, one.group]), [
     ['eq', 'time', 'time'], ['between', 'times', 'time'], ['lt', 'time', 'time'], ['gt', 'time', 'time'],
-    ['empty', 'none', 'filled'], ['not-empty', 'none', 'filled']]);
+    ['empty', 'none', 'filled'], ['not_empty', 'none', 'filled']]);
   // A condition writes its own starting value: a time stays a time, two stay two.
   const at = (key) => list.find((one) => one.key === key);
   assert.equal(dateConditionValue(at('lt'), {value: '10:30'}), '10:30');
@@ -121,7 +121,7 @@ test('step 4: a time of day is filtered by its conditions, not as text', () => {
   const field = {key: 'starts', label: 'Starts', propertyType: 'time'};
   assert.equal(dateFilterChipText(field, {operator: 'lt', value: '10:30'}), 'Starts: before 10:30 AM');
   assert.equal(dateFilterChipText(field, {operator: 'between', value: ['09:00', '18:00']}), 'Starts: 9:00 AM–6:00 PM');
-  assert.equal(dateFilterChipText(field, {operator: 'not-empty', value: true}), 'Starts: not empty');
+  assert.equal(dateFilterChipText(field, {operator: 'not_empty', value: true}), 'Starts: not empty');
   for (const key of ['dateGroup_time', 'timeCondition_eq', 'timeValue']) for (const code of ['en', 'ru']) assert.equal(typeof words(code)[key], 'string', `${key} in ${code}`);
 });
 

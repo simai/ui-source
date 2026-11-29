@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "module.smart-field-renderers",
   "kind": "module",
-  "version": "1.30.3",
+  "version": "1.31.0",
   "owner": "simai/ui-source",
   "summary": "The field renderers the table and the record view share (src/smart/field-renderers); not a component itself.",
   "includes": [
@@ -33,10 +33,11 @@
     "src/smart/field-renderers/mask.js",
     "src/smart/field-renderers/phone.js",
     "src/smart/field-renderers/registry.js",
+    "src/smart/field-renderers/search-types.js",
     "src/smart/field-renderers/templates.js",
     "src/smart/field-renderers/text-types.js"
   ],
-  "content_sha256": "412a4861c710ba30398b10f213321255b51466f5dca7e1fabf18595e144aa19d",
+  "content_sha256": "6218db37df1a7dca5542f79e7f3e9e6684c1461a58c56385ccae464805afb0be",
   "dependencies": [
     {
       "id": "core.runtime",
