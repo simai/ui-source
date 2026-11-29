@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.highlight",
   "kind": "component",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "owner": "simai/ui-source",
   "files": [
     "src/component/highlight/docs/docs.md",
@@ -28,7 +28,7 @@
     "src/component/highlight/scss/_theme.scss",
     "src/component/highlight/scss/index.scss"
   ],
-  "content_sha256": "cd513dc4f4d015c10cf9e192b5d35aa239e053a2e1473f72f94fe1ed06e60896",
+  "content_sha256": "42eeeb1f872cdf03021ca010ef340a0d37a18e02d767283cad87d9ad6d41b04b",
   "dependencies": [
     {
       "id": "component.clipboard",
