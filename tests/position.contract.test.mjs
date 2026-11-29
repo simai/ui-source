@@ -32,12 +32,14 @@ test('Core publishes the helper and components reuse it or their bundled copy', 
   assert.match(position, /if \(!globalThis\.SF\.Position\) globalThis\.SF\.Position = Position;/);
   // Components prefer Core's helper and fall back to their bundled copy, so an
   // isolated bundle (no core.js) still positions its panels.
-  for (const file of ['src/component/dropdown/portal.js', 'src/smart/input-date/index.js']) {
+  // sf-input-date anchors through core float-anchor (GB23, C452), which does the same.
+  for (const [file, path] of [['src/component/dropdown/portal.js', '../../core/js/position.js'], ['src/core/js/float-anchor.js', './position.js']]) {
     const source = await readFile(new URL(`../${file}`, import.meta.url), 'utf8');
-    assert.match(source, /import BundledPosition from '\.\.\/\.\.\/core\/js\/position\.js';/, file);
+    assert.ok(source.includes(`import BundledPosition from '${path}';`), file);
     assert.match(source, /globalThis\.SF\?\.Position \|\| BundledPosition/, file);
     assert.doesNotMatch(source, /@floating-ui/, file);
   }
+  assert.match(await readFile(new URL('../src/smart/input-date/index.js', import.meta.url), 'utf8'), /import \{anchorFloating\} from '\.\.\/\.\.\/core\/js\/float-anchor\.js';/u);
 });
 
 test('stylesheet max-width is read before inline writes and stays the width cap', async () => {
