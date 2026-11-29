@@ -23,6 +23,32 @@ runtime refuses it), so it is the `appearance` axis, as sf-confirm's.
   (under the picture, C94).
 - `compact` — the holder alone, for a table cell.
 
+### A list of files (owner choice A round 2, decision C455)
+
+Rows put in a `.sf-file-preview-list` (component.file-preview 1.5.0) are the files
+of one field in one frame, as the field renderers draw a file field:
+
+- every row is the size 3 rung (56, 52 on a phone), split by a divider;
+- the holder and a picture are the size 1 button's square (40 / 36) with the
+  button's glyph, the size of «Скачать» and «×» beside them;
+- the inset is the rung less the button, halved (8): before, above and below
+  the holder, after the last button, from the holder to the name and from the
+  name to the buttons;
+- the name keeps one line, cut in the middle with its extension, the whole name
+  in its title and for a screen reader (C455); a failure's reason too;
+- the rows are the list's width, so the actions of every row stand in one column;
+- an optional last row `.sf-file-preview-list-add` holds the adding button and a
+  `.sf-file-preview-list-hint` (`data-drag` hides it where nothing can be dragged);
+  `.sf-file-preview-list-message` says what is wrong with the field;
+- a file held over the list (`data-sf-files-over`, core files-drop) lights its frame.
+
+```html
+<div class="sf-file-preview-list">
+  <sf-file-preview file-name="Счёт №2003.pdf" file-size="184320" href="/files/invoice"></sf-file-preview>
+  <sf-file-preview file-name="Накладная.xlsx" file-size="40960" href="/files/waybill"></sf-file-preview>
+</div>
+```
+
 ## Attributes
 
 - `file-name` — breaks only between words (spaces, and after `_ - – — / +`;
