@@ -1251,81 +1251,6 @@ class SfTabs extends TabsElement {
     else container.setAttribute('data-sf-tabs-own', '');
   }
 
-  // ─── a scrolling row (overflow="scroll") ─────────────────────────────────
-  // The row is the tabs' own scroll box: a selection made anywhere -- a press,
-  // a key, «Ещё», the page -- brings the selected tab whole into the row's
-  // view, so a tab half under the row's edge is not left there after a press
-  // (r22 record sections, owner R47 / R48). Only the row scrolls, never the
-  // page around it. The row's scroll-padding is kept clear (the edge fade's
-  // width when the fade is on).
-  scrollRow() {
-    if (this.overflow !== 'scroll' || this.look === 'vertical') return null;
-    const list = this.tabList;
-    return list && list.getAttribute('aria-orientation') !== 'vertical' ? list : null;
-  }
-
-  keepSelectedInView() {
-    const list = this.scrollRow();
-    if (!list || list.scrollWidth <= list.clientWidth + 1) return;
-    const target = this.tabTargets[this.activeIndex];
-    if (!target || !target.getClientRects().length) return;
-    const style = getComputedStyle(list);
-    const rtl = style.direction === 'rtl';
-    const padStart = parseFloat(style.scrollPaddingInlineStart) || 0;
-    const padEnd = parseFloat(style.scrollPaddingInlineEnd) || 0;
-    const row = list.getBoundingClientRect();
-    const box = target.getBoundingClientRect();
-    const left = row.left + (rtl ? padEnd : padStart);
-    const right = row.right - (rtl ? padStart : padEnd);
-    let delta = 0;
-    // A tab wider than the room stands at the row's start.
-    if (box.width > right - left) delta = rtl ? box.right - right : box.left - left;
-    else if (box.left < left) delta = box.left - left;
-    else if (box.right > right) delta = box.right - right;
-    if (Math.abs(delta) < 0.5) return;
-    const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    list.scrollBy({left: delta, behavior: still ? 'auto' : 'smooth'});
-  }
-
-  // The edges past which tabs are hidden (data-sf-tabs-edge: start, end or
-  // both), for the edge fade, which is off by default (.sf-tabs--edge-fade on
-  // the element or its tabs; a new look waiting for the owner's, C292).
-  edgeFade() {
-    return this.classList.contains('sf-tabs--edge-fade')
-      || Boolean(this.querySelector(':scope > .sf-tabs.sf-tabs--edge-fade'));
-  }
-
-  markRowEdges() {
-    const list = this.tabList;
-    if (!list) return;
-    const row = this.scrollRow();
-    let edge = '';
-    if (row && this.edgeFade() && row.scrollWidth > row.clientWidth + 1) {
-      const offset = Math.abs(row.scrollLeft);
-      const start = offset > 0.5;
-      const end = offset + row.clientWidth < row.scrollWidth - 0.5;
-      edge = start && end ? 'both' : start ? 'start' : end ? 'end' : '';
-    }
-    if (edge) {
-      if (list.getAttribute('data-sf-tabs-edge') !== edge) list.setAttribute('data-sf-tabs-edge', edge);
-    } else if (list.hasAttribute('data-sf-tabs-edge')) list.removeAttribute('data-sf-tabs-edge');
-  }
-
-  watchRowScroll(list) {
-    if (this._scrollWatched === list) return;
-    this._scrollWatched?.removeEventListener('scroll', this._onRowScroll);
-    this._scrollWatched = list || null;
-    if (!list) return;
-    this._onRowScroll ??= () => {
-      if (this._edgeFrame) return;
-      this._edgeFrame = requestAnimationFrame(() => {
-        this._edgeFrame = 0;
-        this.markRowEdges();
-      });
-    };
-    list.addEventListener('scroll', this._onRowScroll, {passive: true});
-  }
-
   // The row is narrow when the sheet says so: below the h1 step of the row's
   // own width (component.tabs, @container sf-tabs-row), not the screen's.
   narrowPlace() {
@@ -1630,6 +1555,82 @@ class SfTabs extends TabsElement {
     const choice = await menuOpen({anchor, entries, label: this.text('more'), size: this.menuSize()});
     if (choice?.id != null && this.isConnected) this.activate(Number(choice.id), null, { person: true });
   }
+
+  // ─── a scrolling row (overflow="scroll") ─────────────────────────────────
+  // The row is the tabs' own scroll box: a selection made anywhere -- a press,
+  // a key, «Ещё», the page -- brings the selected tab whole into the row's
+  // view, so a tab half under the row's edge is not left there after a press
+  // (r22 record sections, owner R47 / R48). Only the row scrolls, never the
+  // page around it. The row's scroll-padding is kept clear (the edge fade's
+  // width when the fade is on).
+  scrollRow() {
+    if (this.overflow !== 'scroll' || this.look === 'vertical') return null;
+    const list = this.tabList;
+    return list && list.getAttribute('aria-orientation') !== 'vertical' ? list : null;
+  }
+
+  keepSelectedInView() {
+    const list = this.scrollRow();
+    if (!list || list.scrollWidth <= list.clientWidth + 1) return;
+    const target = this.tabTargets[this.activeIndex];
+    if (!target || !target.getClientRects().length) return;
+    const style = getComputedStyle(list);
+    const rtl = style.direction === 'rtl';
+    const padStart = parseFloat(style.scrollPaddingInlineStart) || 0;
+    const padEnd = parseFloat(style.scrollPaddingInlineEnd) || 0;
+    const row = list.getBoundingClientRect();
+    const box = target.getBoundingClientRect();
+    const left = row.left + (rtl ? padEnd : padStart);
+    const right = row.right - (rtl ? padStart : padEnd);
+    let delta = 0;
+    // A tab wider than the room stands at the row's start.
+    if (box.width > right - left) delta = rtl ? box.right - right : box.left - left;
+    else if (box.left < left) delta = box.left - left;
+    else if (box.right > right) delta = box.right - right;
+    if (Math.abs(delta) < 0.5) return;
+    const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    list.scrollBy({left: delta, behavior: still ? 'auto' : 'smooth'});
+  }
+
+  // The edges past which tabs are hidden (data-sf-tabs-edge: start, end or
+  // both), for the edge fade, which is off by default (.sf-tabs--edge-fade on
+  // the element or its tabs; a new look waiting for the owner's, C292).
+  edgeFade() {
+    return this.classList.contains('sf-tabs--edge-fade')
+      || Boolean(this.querySelector(':scope > .sf-tabs.sf-tabs--edge-fade'));
+  }
+
+  markRowEdges() {
+    const list = this.tabList;
+    if (!list) return;
+    const row = this.scrollRow();
+    let edge = '';
+    if (row && this.edgeFade() && row.scrollWidth > row.clientWidth + 1) {
+      const offset = Math.abs(row.scrollLeft);
+      const start = offset > 0.5;
+      const end = offset + row.clientWidth < row.scrollWidth - 0.5;
+      edge = start && end ? 'both' : start ? 'start' : end ? 'end' : '';
+    }
+    if (edge) {
+      if (list.getAttribute('data-sf-tabs-edge') !== edge) list.setAttribute('data-sf-tabs-edge', edge);
+    } else if (list.hasAttribute('data-sf-tabs-edge')) list.removeAttribute('data-sf-tabs-edge');
+  }
+
+  watchRowScroll(list) {
+    if (this._scrollWatched === list) return;
+    this._scrollWatched?.removeEventListener('scroll', this._onRowScroll);
+    this._scrollWatched = list || null;
+    if (!list) return;
+    this._onRowScroll ??= () => {
+      if (this._edgeFrame) return;
+      this._edgeFrame = requestAnimationFrame(() => {
+        this._edgeFrame = 0;
+        this.markRowEdges();
+      });
+    };
+    list.addEventListener('scroll', this._onRowScroll, {passive: true});
+  }
+
 
   // The standard menu «Ещё» and the settings open (core/js/overflow-row.js).
   standardMenu(field, select) {

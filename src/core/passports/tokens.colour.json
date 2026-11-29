@@ -34,7 +34,7 @@
     "src/core/scss/vars/_sf_var__color.scss",
     "src/core/scss/vars/_sf_var__hue.scss"
   ],
-  "content_sha256": "6259497280b03043a50c2224ffa9385f5bbb65ae7f3f012e18f19976541c920a",
+  "content_sha256": "4bbc94326130d9175817614ee8ac0e6ea023b0bf004e68cd8dc98b75b8814fe8",
   "dependencies": [
     {
       "id": "core.styles",

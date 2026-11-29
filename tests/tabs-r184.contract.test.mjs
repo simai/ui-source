@@ -77,6 +77,7 @@ test('T12: sf-tabs-change is sent after the tabs and panels show the new selecti
     hasAttribute: () => false,
     setAttribute(name, value) { steps.push(`write ${name}=${value}`); host.activeIndex = Number(value); },
     showSelection() { steps.push(`show ${host.activeIndex}`); },
+    keepSelectedInView() {},
     sfEmit(verb, detail) { steps.push(`emit ${verb} ${detail.current}`); },
     whenPanelDrawn: (index, callback) => callback(),
     writeAddress: (item) => steps.push(`address ${item.key}`),
