@@ -442,29 +442,48 @@ $xl: map.get(bp.$breakpoint-array, xl);
 // from what it was written with), so the printed markup knows without it.
 // The phone's «Меню» stand-in is printed for the phone step only; it is not
 // [hidden] (core's [hidden] is important in sf.base, so no step could show it).
+// A column that becomes the overlay rail at the tablet step (R10) prints that
+// rail beside it -- its rows and its pin button as the element draws them
+// there (data-sf-menu-tablet) -- and the tablet rule shows it in the column's
+// place: the same markup, so the same drawing (GB22 return R1).
 @layer sf.components {
-  .sf-smart-menu > .sf-smart-menu-toggle[data-sf-menu-phone-toggle] {
+  .sf-smart-menu > .sf-smart-menu-toggle[data-sf-menu-phone-toggle],
+  .sf-smart-menu > [data-sf-menu-tablet] {
     display: none;
   }
 }
 
 $static-tablet: "nav.sf-smart-menu[data-sf-static][data-sf-menu-adapts~='tablet']";
+// Printed markup of 1.17.0 has no tablet stand-in: its column is still drawn
+// as a rail by the rail's rules, as 1.17.0 drew it.
+$static-tablet-before: "nav.sf-smart-menu[data-sf-static][data-sf-menu-adapts~='tablet']:not(:has(> [data-sf-menu-tablet]))";
 $static-phone: "nav.sf-smart-menu[data-sf-static][data-sf-menu-adapts~='phone']";
 
 @media (#{$md} <= width < #{$xl}) {
   @layer sf.components {
-    @include paint.part(shape);
+    // The nav as the rail's (.sf-smart-menu--rail above).
     #{$static-tablet} {
       display: flex;
       flex-direction: column;
       inline-size: fit-content;
+      gap: var(--sf-menu--gap, var(--sf-menu-gap, var(--sf-space-1\/3)));
     }
-    @include rail.rail-shape("#{$static-tablet} > ul.sf-menu");
+
+    #{$static-tablet}:has(> [data-sf-menu-tablet]) > :is(ul.sf-menu, .sf-smart-menu-search):not([data-sf-menu-tablet]) {
+      display: none;
+    }
+
+    #{$static-tablet} > ul.sf-menu[data-sf-menu-tablet] {
+      display: flex;
+    }
+
+    @include paint.part(shape);
+    @include rail.rail-shape("#{$static-tablet-before} > ul.sf-menu");
     @include paint.part(all);
   }
   @layer sf.paint {
     @include paint.part(paint);
-    @include rail.rail-paint("#{$static-tablet} > ul.sf-menu");
+    @include rail.rail-paint("#{$static-tablet-before} > ul.sf-menu");
     @include paint.part(all);
   }
 }

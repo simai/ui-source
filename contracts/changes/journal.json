@@ -21858,6 +21858,26 @@
       ],
       "manual": "Nothing to rewrite.",
       "source": "src/smart/settings/js/templates/panel.js"
+    },
+    {
+      "recorded_on": "2026-11-29",
+      "stage": "compat",
+      "deprecated_on": "2026-11-29",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-menu-printed-tablet-rail",
+      "kind": "behaviour",
+      "summary": "sf-menu 1.17.1 (group build 22 return R1, DEV msg-ee043f65): a column that becomes the overlay rail at the tablet step (C436 R10) prints that rail beside it for the static markup (data-sf-menu-tablet: its rows and its pin button by the rail's renderers, without the rows' hooks, display none but under the printed tablet rule), and the printed tablet rule shows it in the column's place. The printed tablet rail drew the column's pin (8 px off, left_panel_close, «Свернуть меню»), the count beside the icon and no path mark on the root holding the current page until the script ran; it now draws what the live element draws in its first frame.",
+      "items": [
+        {
+          "component": "sf-menu",
+          "from": "the printed column drawn as a rail by media rules at the tablet step",
+          "to": "the printed overlay rail of the tablet step (data-sf-menu-tablet), shown there in the column's place"
+        }
+      ],
+      "manual": "Nothing to rewrite. Printed markup taken from 1.17.0 (no data-sf-menu-tablet) is drawn at the tablet step as before, its pin now a gap under the rows; take the static markup again from 1.17.1 to print the live rail.",
+      "source": "src/smart/menu/js/templates/default.js; src/smart/menu/scss/_smart__menu.scss; src/smart/menu/index.js"
     }
   ]
 }

@@ -152,8 +152,11 @@ function renderRow(context, item, level, branch, open, submenuId, placeholder = 
 function renderRailItem(context, item) {
   const branch = item.children.length > 0;
   const ctx = {...context, railRow: true};
+  // The tablet stand-in (renderTabletStandIn) draws the same rows without
+  // the hooks the element's code finds its own rows by.
+  const own = (value) => (context.standIn ? nothing : value);
   if (!branch) {
-    return html`<li class="sf-menu-item" data-sf-menu-item=${item.id} data-sf-menu-level="1">${renderRow(ctx, item, 1, false, false, '')}</li>`;
+    return html`<li class="sf-menu-item" data-sf-menu-item=${own(item.id)} data-sf-menu-level="1">${renderRow(ctx, item, 1, false, false, '', Boolean(context.standIn))}</li>`;
   }
   const current = context.currentId === item.id;
   const holds = context.holding.has(item.id);
@@ -162,10 +165,10 @@ function renderRailItem(context, item) {
   const tip = context.nameTips ? (context.side === 'end' ? 'inline-start' : 'inline-end') : nothing;
   const classes = joinClasses('sf-menu-element', 'sf-menu-element--level-1', 'sf-menu-element--has-submenu', open ? 'open' : '',
     holds && !current ? 'sf-menu-element--holds-current' : '', item.disabled ? 'disabled' : '');
-  return html`<li class=${joinClasses('sf-menu-item', 'sf-menu-item--has-submenu', open ? 'open' : '')} data-sf-menu-item=${item.id} data-sf-menu-level="1">
-    <button class=${classes} type="button" aria-expanded=${open ? 'true' : 'false'} aria-controls=${controls}
+  return html`<li class=${joinClasses('sf-menu-item', 'sf-menu-item--has-submenu', open ? 'open' : '')} data-sf-menu-item=${own(item.id)} data-sf-menu-level="1">
+    <button class=${classes} type="button" aria-expanded=${open ? 'true' : 'false'} aria-controls=${own(controls)}
             aria-current=${current ? 'page' : nothing} ?disabled=${item.disabled}
-            data-sf-menu-rail-root=${item.id} data-sf-name-tip=${tip}>${renderWrap(ctx, item, 1)}</button>
+            data-sf-menu-rail-root=${own(item.id)} data-sf-name-tip=${own(tip)}>${renderWrap(ctx, item, 1)}</button>
   </li>`;
 }
 
@@ -318,6 +321,28 @@ function renderPhoneStandIn(context) {
   </button>`;
 }
 
+// The tablet's stand-in (C436 section 10, GB22 return R1): a column that
+// becomes the overlay rail at the tablet step prints that rail -- its rows
+// and its pin button, drawn by the rail's own renderers from the view
+// resolved for that step -- after its pin, without the hooks the element's
+// code finds its rows by. It is display none (so out of sight, of the tab
+// order and of the accessibility tree) but under the printed markup's tablet
+// rule, which shows it in the column's place and hides the column: there it
+// is the menu a person reads and tabs through before the script, and it is
+// the rail the element draws at that step. The live element never shows it.
+function renderTabletStandIn(context) {
+  const tablet = context.tablet;
+  if (!tablet) return nothing;
+  const ctx = {
+    ...context, standIn: true, rail: true, flyouts: false, railFlyouts: false, overlayOpen: false, flyoutId: '',
+    nameTips: false, letters: tablet.letters, rowIcons: tablet.rowIcons, pin: tablet.pin, side: tablet.side,
+  };
+  const classes = joinClasses('sf-menu', 'sf-menu--rail', 'sf-menu--compact', tablet.bordered ? 'sf-menu--bordered' : '');
+  return html`<ul class=${classes} data-sf-menu-tablet>
+    ${repeat(tablet.items, (item) => item.id, (item) => renderRailItem(ctx, item))}
+  </ul>${renderPin(ctx)}`;
+}
+
 function renderPanelToggle(context) {
   const open = context.panelOpen;
   const selected = context.selector ? context.selectedItem : null;
@@ -405,10 +430,12 @@ function renderPin(context) {
   const pin = context.pin;
   if (!pin) return nothing;
   const glyph = pin.expanded ? 'left_panel_close' : 'left_panel_open';
-  return html`<ul class=${joinClasses('sf-menu', context.rail ? 'sf-menu--rail' : `sf-menu--${presentation(context.appearance)}`, 'sf-smart-menu-pin')}>
+  const standIn = Boolean(context.standIn);
+  return html`<ul class=${joinClasses('sf-menu', context.rail ? 'sf-menu--rail' : `sf-menu--${presentation(context.appearance)}`, 'sf-smart-menu-pin')}
+                  data-sf-menu-tablet=${standIn ? '' : nothing}>
     <li class="sf-menu-item">
-      <button class="sf-menu-element sf-menu-element--level-1" type="button" aria-pressed=${pin.pressed ? 'true' : 'false'} data-sf-menu-pin
-              data-sf-name-tip=${context.rail ? (context.side === 'end' ? 'inline-start' : 'inline-end') : nothing}>
+      <button class="sf-menu-element sf-menu-element--level-1" type="button" aria-pressed=${pin.pressed ? 'true' : 'false'} ?data-sf-menu-pin=${!standIn}
+              data-sf-name-tip=${context.rail && !standIn ? (context.side === 'end' ? 'inline-start' : 'inline-end') : nothing}>
         <span class="sf-menu-element-wrap"><i class="sf-icon sf-menu-element-icon" aria-hidden="true" data-sf-icon-mirror>${glyph}</i><span class="sf-menu-element-text">${pin.label}</span></span>
       </button>
     </li>
@@ -472,6 +499,7 @@ export function renderMenuTemplate(context) {
       </ul>
       ${context.search && context.searchEmpty ? html`<p class="sf-smart-menu-search-empty">${context.searchEmptyWords}</p>` : nothing}
       ${context.flyouts ? nothing : renderPin(context)}
+      ${context.flyouts || context.collapsed ? nothing : renderTabletStandIn(context)}
       ${context.collapsed ? nothing : renderPhoneStandIn(context)}
     </nav>
   `;

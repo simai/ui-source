@@ -49,6 +49,7 @@ import {
 // 21). One listener set per page, whatever bundles carry the file.
 import '../../component/icon-buttons/js/_name-tooltip.js';
 import {renderMenuTemplate} from './js/templates/default';
+import {preloadControlIcons} from '../helpers/cycle.js';
 import {
   HOVER_CLOSE_DELAY,
   HOVER_OPEN_DELAY,
@@ -479,12 +480,12 @@ class SfSmartMenu extends MenuElement {
     return this._pinned;
   }
 
-  // The view the menu draws now (section 4).
-  currentView() {
+  // The view the menu draws now (section 4), or at another step.
+  currentView(step = this._step) {
     const written = this.writtenView();
     const tops = withoutGroups(this.menuItems);
     return resolveMenuView(written, {
-      step: this._step,
+      step,
       touch: this._touch,
       hosted: this.hosted,
       collapsed: this.pinnedState(written.firstLevel),
@@ -530,6 +531,30 @@ class SfSmartMenu extends MenuElement {
     if (written.firstLevel === 'expanded' && this.adapt === 'auto' && this.appearance !== 'documentation-tree' && !view.collapsed && this._step !== 'tablet') steps.push('tablet');
     if (this.collapse !== 'none') steps.push('phone');
     return steps;
+  }
+
+  // The glyphs this menu may draw later than its first drawing.
+  laterGlyphs() {
+    const glyphs = ['arrow_back'];
+    if (this.pinShown) glyphs.push('left_panel_close', 'left_panel_open');
+    return glyphs.map((icon) => ({icon}));
+  }
+
+  // What the element draws at the tablet step (R10) in place of its column:
+  // the rail of the view resolved for that step, its items without groups,
+  // its pin button. The template prints it display none; only the static
+  // markup's tablet rule shows it (GB22 return R1).
+  tabletRail(all, view) {
+    const tablet = this.currentView('tablet');
+    if (tablet.firstLevel !== 'rail' && tablet.firstLevel !== 'overlay') return null;
+    return {
+      items: withoutGroups(all),
+      letters: tablet.letters,
+      rowIcons: tablet.icons,
+      pin: this.pinShown ? {pressed: tablet.collapsed, expanded: false, label: this.sfWord('pin-expand')} : null,
+      bordered: this.bordered,
+      side: tablet.side ?? view.side,
+    };
   }
 
   railList() {
@@ -2005,6 +2030,13 @@ class SfSmartMenu extends MenuElement {
     const tree = this.treeItems;
     const moreActive = this.moreActive;
     const selector = this.collapse === 'narrow' && this.collapsed;
+    const adapts = this.adaptSteps(view);
+    // The glyphs a later state draws -- the drill's «Назад», the pin
+    // button's other form -- are asked of the icon subset with the first
+    // drawing, among the page's first icons, so the font holds them when
+    // that state is drawn: asked when the row appeared, the glyph came a
+    // third of a second after it (GB22 acceptance note N3).
+    preloadControlIcons(this, this.laterGlyphs());
     return this.createTemplateContext({
       ...props,
       component: this,
@@ -2070,7 +2102,11 @@ class SfSmartMenu extends MenuElement {
         label: this.sfWord(view.firstLevel === 'expanded' ? 'pin-collapse' : 'pin-expand'),
       } : null,
       side: view.side,
-      adapts: this.adaptSteps(view),
+      adapts,
+      // A column that becomes the overlay rail at the tablet step (R10)
+      // prints that rail for the static markup's tablet rule (section 10):
+      // the rows and the pin as the element draws them at that step.
+      tablet: adapts.includes('tablet') ? this.tabletRail(all, view) : null,
       label: this.getAttribute('aria-label') || this.getProp('label') || this._childLabel,
       toggleLabel: this.getAttribute('toggle-label') || this.sfWord('toggle-label'),
       domId: (id) => this.domId(id),

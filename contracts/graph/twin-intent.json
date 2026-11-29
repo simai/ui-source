@@ -674,6 +674,14 @@
       "reason": "recorded at the pair GB21 cut (merge of feat/gb21-header 24974dab0): appearance rail names each row by the shared name tooltip beside it (C59 timing), the element's behaviour; the class menu has no rail appearance and its sheet is unchanged",
       "decision": "GB21 area A, DEV msg-a5141634 (universal menu study, rail name tooltips)",
       "date": "2026-11-28"
+    },
+    {
+      "unit": "smart.menu-context",
+      "version": "1.28.1",
+      "twin": "component.context-menu",
+      "reason": "recorded by the group build 22 return (merge of feat/gb22-settings-swatch 1f6cf7f92): a swatch's colour reaches CSS by style.setProperty on its circle instead of text in a style attribute, the element's own template; nothing is drawn differently and the class context menu has no swatch, its sheet is unchanged",
+      "decision": "GB22 swatch (owner remark 2026-11-28), DEV msg-ee043f65 N2",
+      "date": "2026-11-29"
     }
   ]
 }
