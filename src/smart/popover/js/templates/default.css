@@ -60,6 +60,14 @@
      (the FO component study, ui-control
      control/research/2026-11-18-framework-parts-fo). An important
      declaration in a layer outranks every normal one, layered or not. */
+  /* A header bar (owner decision C447, core .sf-bar) as the surface's first
+     block stands on the surface's edges, over the ring room: its line runs
+     the whole surface. */
+  sf-popover > [slot='content'] > .sf-bar:first-child {
+    margin-block-start: calc(-1 * var(--sf-focus-room));
+    margin-inline: calc(-1 * var(--sf-focus-room));
+  }
+
   sf-popover:not([open]) > [slot='content'] {
     display: none !important;
   }

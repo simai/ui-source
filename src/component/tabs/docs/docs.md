@@ -74,6 +74,25 @@ vertical look (`.sf-tabs--vertical`, the menu column) takes the same three
 steps on its resting tabs since component.tabs 1.5.8 (VR5-12: a press drew the
 hover's 4 %).
 
+Tabs in a container's header bar (owner decision C447, component.tabs
+1.6.0): the core part `.sf-bar` owns the one line across the container, its
+height (the tallest control plus `--sf-bar-gap` above and below) and its
+insets. Tabs inside it draw no line of their own, fill its height and lay
+their selected line on the bar's line, so the label stands in the bar's
+middle; «Ещё» and the gear stand in the middle as the bar's end buttons do.
+Put the tabs in the bar (`<div class="sf-bar"><sf-tabs …>` and the end
+buttons), or, in class markup, make the top container the bar
+(`.sf-tabs > .sf-tabs-top-container.sf-bar`, its end buttons inside it, as a
+docs example block does). The line look only; a header's tabs switch the
+container's content and have no panels of their own.
+
+`appearance="plain"` is a button's look and does not apply to tab items
+(remark R39, 2026-11-29): tabs stand edge to edge by design and have their
+own look -- the line under the selected letters, the quiet ink of the others,
+no fill on hover. The plain rule (no background at rest, and a hover fill that
+would touch a neighbour or its container's edge) is for icon and text buttons
+beside them, not for the tabs.
+
 Tabs controls use `--sf-radius--ui`; pills remain explicitly rounded. Borders
 use `--sf-tabs--border-width` with `--sf-px` fallback, including the double-width
 underline and its alignment offset. Underline tabs (owner decision C99) stand

@@ -1263,3 +1263,143 @@
     }
   }
 }
+
+// Tabs in a container's header bar (owner decision C447, 2026-11-29; core
+// .sf-bar). The bar owns the one line across the container, its height and
+// its insets; the tabs inside draw no line of their own, fill the bar's
+// height through its gaps and lay their selected line on the bar's line, so
+// the label stands in the bar's middle (the tab: a control of its size plus
+// one gap above and below). Two forms:
+// - the tabs in the bar, as a header switcher: <div class="sf-bar"><sf-tabs>
+//   ... and the end buttons; or with one wrapper (a window's header content);
+// - class markup whose top container is the bar (a docs example block):
+//   .sf-tabs > .sf-tabs-top-container.sf-bar, its end buttons inside it.
+// The line look only: a plate or the vertical column is not a header.
+// Fallbacks for a core before the bar: its gap and line.
+$bar-tabs-in: ".sf-bar > sf-tabs > .sf-tabs, .sf-bar > .sf-tabs, .sf-bar > * > sf-tabs > .sf-tabs";
+$bar-tabs-own: ".sf-tabs:has(> .sf-tabs-top-container.sf-bar)";
+$bar-gap: "var(--sf-bar--gap, var(--sf-space-1\\/3))";
+$bar-line: "var(--sf-bar--line, var(--sf-px))";
+
+@layer sf.components {
+  // The tabs reach the bar's top and its line: one gap up, one gap and the
+  // line down. The sf-tabs element draws no box (display: contents), so its
+  // .sf-tabs is the bar's flex item.
+  :is(#{$bar-tabs-in}):not(.sf-tabs--pills, .sf-tabs--vertical) {
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-inline-size: 0;
+    margin-block: calc(#{$bar-gap} * -1) calc((#{$bar-gap} + #{$bar-line}) * -1);
+  }
+
+  :is(#{$bar-tabs-in}):not(.sf-tabs--pills, .sf-tabs--vertical) > .sf-tabs-top-container {
+    --sf-tabs-top-container--border-width: 0;
+    --sf-tabs-top-container--padding-top: 0;
+    --sf-tabs-top-container--padding-bottom: 0;
+    --sf-tabs-top-container--padding-inline-start: 0;
+    --sf-tabs-top-container--padding-inline-end: 0;
+  }
+
+  :is(#{$bar-tabs-in}):not(.sf-tabs--pills, .sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top {
+    --sf-tabs-top--margin: 0;
+  }
+
+  // «Ещё» and the gear stand in the bar's middle as its end buttons do: the
+  // row is the tab's height, a line taller than the bar's middle, so they
+  // are lifted by half the line.
+  :is(#{$bar-tabs-in}):not(.sf-tabs--pills, .sf-tabs--vertical) > .sf-tabs-top-container--tools {
+    align-items: center;
+  }
+
+  :is(#{$bar-tabs-in}):not(.sf-tabs--pills, .sf-tabs--vertical) > .sf-tabs-top-container--tools > .sf-tabs-top {
+    align-self: stretch;
+  }
+
+  :is(#{$bar-tabs-in}):not(.sf-tabs--pills, .sf-tabs--vertical) > .sf-tabs-top-container--tools > :is(.sf-tabs-more, .sf-tabs-settings) > button {
+    margin-block-end: #{$bar-line};
+  }
+
+  // The top container is the bar: its padding and line are the bar's, the
+  // tab row reaches the bar's top and line through the gaps, and the end
+  // buttons inside stand in the middle.
+  .sf-tabs > .sf-tabs-top-container.sf-bar {
+    --sf-tabs-top-container--padding-top: #{$bar-gap};
+    --sf-tabs-top-container--padding-bottom: #{$bar-gap};
+    --sf-tabs-top-container--padding-inline-start: var(--sf-bar--inset, var(--sf-space-1));
+    --sf-tabs-top-container--padding-inline-end: #{$bar-gap};
+    --sf-tabs-top-container--border-width: 0 0 #{$bar-line} 0;
+    display: flex;
+    align-items: center;
+    gap: #{$bar-gap};
+  }
+
+  .sf-tabs > .sf-tabs-top-container.sf-bar > .sf-tabs-top {
+    --sf-tabs-top--margin: calc(#{$bar-gap} * -1) 0 calc((#{$bar-gap} + #{$bar-line}) * -1) 0;
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-inline-size: 0;
+  }
+
+  .sf-tabs > .sf-tabs-top-container.sf-bar > :is(.sf-tabs-more, .sf-tabs-settings) > button {
+    margin-block-end: 0;
+  }
+}
+
+@layer sf.overrides {
+  // The tab is a control of its size plus one gap above and below; its
+  // bottom padding also covers the line, so its selected line lies on it.
+  :is(#{$bar-tabs-in}, #{$bar-tabs-own}):not(.sf-tabs--pills, .sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top .sf-button {
+    --sf-tabs--bar-pad: calc(var(--sf-ui-1--space-y-tightness-default) + #{$bar-gap});
+    --sf-button--padding-top: var(--sf-tabs--bar-pad);
+    --sf-button--padding-bottom: calc(var(--sf-tabs--bar-pad) + #{$bar-line});
+  }
+
+  :is(#{$bar-tabs-in}, #{$bar-tabs-own}):not(.sf-tabs--pills, .sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top .sf-icon-button {
+    --sf-tabs--bar-pad: calc(var(--sf-ui-1--space-y-tightness-default) + #{$bar-gap});
+    --sf-icon-button--padding-top: var(--sf-tabs--bar-pad);
+    --sf-icon-button--padding-bottom: calc(var(--sf-tabs--bar-pad) + #{$bar-line});
+  }
+
+  :is(#{$bar-tabs-in}, #{$bar-tabs-own}).sf-tabs--size-1-2:not(.sf-tabs--pills, .sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top :is(.sf-button, .sf-icon-button) {
+    --sf-tabs--bar-pad: calc(var(--sf-ui-1\/2--space-y-tightness-default) + #{$bar-gap});
+  }
+
+  :is(#{$bar-tabs-in}, #{$bar-tabs-own}).sf-tabs--size-2:not(.sf-tabs--pills, .sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top :is(.sf-button, .sf-icon-button) {
+    --sf-tabs--bar-pad: calc(var(--sf-ui-2--space-y-tightness-default) + #{$bar-gap});
+  }
+}
+
+// The edge fade of a scrolling row (sf-tabs overflow="scroll"): a new look,
+// built off by default and waiting for the owner's look (C292, D11e). The
+// class .sf-tabs--edge-fade on the tabs (or on the sf-tabs element) fades
+// the edge past which tabs are hidden; sf-tabs marks which edges those are
+// (data-sf-tabs-edge: start, end or both) as the row scrolls.
+@layer sf.components {
+  // A tab brought into view by sf-tabs stops clear of the fade.
+  :is(.sf-tabs.sf-tabs--edge-fade, .sf-tabs--edge-fade > .sf-tabs) > .sf-tabs-top-container > .sf-tabs-top {
+    scroll-padding-inline: var(--sf-space-2);
+  }
+
+  :is(.sf-tabs.sf-tabs--edge-fade, .sf-tabs--edge-fade > .sf-tabs) > .sf-tabs-top-container > .sf-tabs-top[data-sf-tabs-edge] {
+    --sf-tabs--fade: var(--sf-space-2);
+    --sf-tabs--fade-start: var(--sf-tabs--fade);
+    --sf-tabs--fade-end: var(--sf-tabs--fade);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--sf-tabs--fade-left), #000 calc(100% - var(--sf-tabs--fade-right)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--sf-tabs--fade-left), #000 calc(100% - var(--sf-tabs--fade-right)), transparent);
+    --sf-tabs--fade-left: var(--sf-tabs--fade-start);
+    --sf-tabs--fade-right: var(--sf-tabs--fade-end);
+  }
+
+  :is(.sf-tabs.sf-tabs--edge-fade, .sf-tabs--edge-fade > .sf-tabs) > .sf-tabs-top-container > .sf-tabs-top[data-sf-tabs-edge="start"] {
+    --sf-tabs--fade-end: calc(var(--sf-px) * 0);
+  }
+
+  :is(.sf-tabs.sf-tabs--edge-fade, .sf-tabs--edge-fade > .sf-tabs) > .sf-tabs-top-container > .sf-tabs-top[data-sf-tabs-edge="end"] {
+    --sf-tabs--fade-start: calc(var(--sf-px) * 0);
+  }
+
+  :is(.sf-tabs.sf-tabs--edge-fade, .sf-tabs--edge-fade > .sf-tabs) > .sf-tabs-top-container > .sf-tabs-top[data-sf-tabs-edge]:dir(rtl) {
+    --sf-tabs--fade-left: var(--sf-tabs--fade-end);
+    --sf-tabs--fade-right: var(--sf-tabs--fade-start);
+  }
+}
