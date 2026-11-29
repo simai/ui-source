@@ -235,6 +235,9 @@ const RUN = {
       await page.keyboard.press('Escape');
       await settle(page, 300);
       await away(page, touch);
+      // A finger that pressed the trigger leaves it hovered until it lands elsewhere: tap the empty corner.
+      if (touch) await page.touchscreen.tap(2, page.viewportSize().height - 2);
+      if (touch) await settle(page, 400);
       await page.evaluate(() => document.activeElement?.blur?.());
       await settle(page, 100);
       const closed = await paint(row, 'trig');
@@ -273,7 +276,11 @@ const RUN = {
       const menu = document.querySelector(`#${id} sf-menu-context`);
       const surface = menu?.querySelector('.sf-context-menu');
       const box = surface?.getBoundingClientRect();
-      return {open: Boolean(menu?.isOpen), width: box ? Math.round(box.width * 100) / 100 : 0, panel: Math.round(parseFloat(getComputedStyle(document.getElementById('panel-w')).inlineSize) * 100) / 100, vw: innerWidth};
+      // The menu's own clamps (C32: --sf-popup-menu-min/max-width, 160-288 at 1440, smaller steps on narrower screens).
+      const clamps = [surface, surface?.querySelector('.sf-context-menu-content')].filter(Boolean).map((e) => getComputedStyle(e));
+      const min = Math.max(0, ...clamps.map((c) => parseFloat(c.minInlineSize) || 0));
+      const max = Math.min(...clamps.map((c) => parseFloat(c.maxInlineSize) || Infinity));
+      return {open: Boolean(menu?.isOpen), width: box ? Math.round(box.width * 100) / 100 : 0, min: Math.round(min * 100) / 100, max: Math.round(max * 100) / 100, rem: parseFloat(getComputedStyle(document.documentElement).fontSize), panel: Math.round(parseFloat(getComputedStyle(document.getElementById('panel-w')).inlineSize) * 100) / 100, vw: innerWidth};
     }, id);
     for (const id of ['two', 'many']) {
       await press(page, touch, page.locator(`#${id} button`).first());
@@ -283,7 +290,7 @@ const RUN = {
       await settle(page, 400);
       const b = await measure(id);
       const sheet = id === 'many' && conf.startsWith('390');
-      if (id === 'two') note(conf, 'c449', 'two languages: as wide as the rows (160-288), not the panel', a.open && a.width >= 160 && a.width <= 288 && a.width < a.panel - 1 && a.width === b.width, {a, b});
+      if (id === 'two') note(conf, 'c449', 'two languages: as wide as the rows, inside the menu clamps (C32: 160-288 at 1440), not the panel', a.open && a.min > 0 && a.max < a.panel && a.width >= a.min - 0.5 && a.width <= a.max + 0.5 && a.width < a.panel - 1 && a.width === b.width, {a, b});
       else note(conf, 'c449', 'search menu: the panel width (a sheet on a phone)', a.open && (sheet || Math.abs(a.width - a.panel) < 1.5) && a.width === b.width, {a, b, sheet});
       await page.keyboard.press('Escape');
       await settle(page, 300);
