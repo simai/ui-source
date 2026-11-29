@@ -1,6 +1,6 @@
 import SfBaseElement from '../../core/js/smart-base';
 import {elementFromManifest} from '../../core/js/element-manifest';
-import BundledPosition from '../../core/js/position.js';
+import {anchorFloating} from '../../core/js/float-anchor.js';
 import {holdOpenSurfaceMark} from '../../core/js/open-surface-mark';
 import {pageLocale} from '../../core/js/page-language.js';
 import {breakpointMedia} from '../../core/js/breakpoints.js';
@@ -64,9 +64,6 @@ const LookupElement = elementFromManifest(manifest, {
   aliases,
 });
 
-// Core publishes the helper; a bundle loaded without core.js positions with
-// its own copy (as sf-dropdown's portal does).
-const position = () => globalThis.SF?.Position || BundledPosition;
 
 // How long a search runs before the field says so (owner decision C130 (8):
 // a spinner after 1 s, sf-spinner's own delay, C138). A faster answer replaces
@@ -522,7 +519,7 @@ class SfLookup extends ShownRequired(FormField(LookupElement)) {
         this._anchorPanel = null;
       } else if (!this._anchor || this._anchorPanel !== panel) {
         this._anchor?.stop();
-        this._anchor = position().anchor(frame, panel, {side: 'block-end', align: 'start', matchWidth: 'min', fitHeight: true, autoUpdate: true});
+        this._anchor = anchorFloating(frame, panel, {side: 'block-end', align: 'start', matchWidth: 'min', fitHeight: true, autoUpdate: true});
         this._anchorPanel = panel;
       } else {
         this._anchor.update();

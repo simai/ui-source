@@ -2,6 +2,7 @@ import SfBaseElement from "../../core/js/smart-base";
 import { densityOf, followDensity, sizeOf, sizeStep } from "../../core/js/density.js";
 import { elementFromManifest } from "../../core/js/element-manifest";
 import BundledPosition from "../../core/js/position.js";
+import {anchorFloating} from "../../core/js/float-anchor.js";
 import { renderContextMenuTemplate } from "./js/templates/default";
 import { holdOpenSurfaceMark } from "../../core/js/open-surface-mark";
 import { tagSelector } from "../../core/js/tag-aliases.js";
@@ -1548,7 +1549,7 @@ class SfContextMenu extends ContextMenuElement {
         return;
       }
       surface.removeAttribute("data-sf-sheet");
-      owned.position = position().anchor(anchor, surface, {
+      owned.position = anchorFloating(anchor, surface, {
         side, align, alignmentOffset, flip: true, shift: true, fitHeight: true, matchWidth: width === "trigger",
         ...(offset === undefined || offset === null || offset === "" ? (point ? {offset: 0} : {}) : {offset}),
         // The trigger may change its width while the menu is open (a field

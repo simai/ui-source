@@ -5,6 +5,7 @@ import countriesData from '../data/countries.json';
 import { bindFormReset } from '../../form-reset-helper';
 import { maskService } from '../../mask-service';
 import BundledPosition from '../../../core/js/position.js';
+import {anchorFloating} from '../../../core/js/float-anchor.js';
 import { ladderSize } from '../../field-size';
 import { localeText, pageLanguage, pageLocale, pageText } from '../../../core/js/page-language';
 import { holdOpenSurfaceMark } from '../../../core/js/open-surface-mark';
@@ -660,7 +661,7 @@ function bindCountryViewport(root) {
       // datepicker's popup does; anchored to the root it hung under the hint
       // (RG-CC-6).
       const field = root.querySelector('.sf-country-code-field') || root;
-      anchor = positioning().anchor(field, list, {
+      anchor = anchorFloating(field, list, {
         side: 'block-end', align: 'start', matchWidth: 'min', fitHeight: false,
         onPosition: () => {
           const box = root.getBoundingClientRect();

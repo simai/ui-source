@@ -21,15 +21,13 @@
 // class-clipboard-to-data-sf-copy, attribute-clipboard-sources-to-data-sf-copy).
 import { ComponentObserver } from '../../../core/js/ComponentObserver';
 import registerComponent from '../../register-helper';
-import BundledPosition from '../../../core/js/position.js';
+import {anchorFloating} from '../../../core/js/float-anchor.js';
 import { partId } from '../../../core/js/instance-path.js';
 import { isTag, tagSelector } from '../../../core/js/tag-aliases.js';
 import { noteDeprecated } from '../../../core/js/deprecations.js';
 import { copyText } from '../../../core/js/clipboard.js';
 import { createCopyFeedback, readCopyText, copyWord, DURATION } from '../../../core/js/copy-feedback.js';
 
-// Prefer the placement helper Core published; an isolated bundle uses its own copy.
-const positioning = () => globalThis.SF?.Position || BundledPosition;
 
 const ROUTE_SELECTOR = '[data-sf-copy], [data-sf-copy-target]';
 const LEGACY_SELECTOR = '.sf-clipboard, .btn-clipboard';
@@ -290,7 +288,7 @@ function showResult(button, controller, message) {
   controller.result.querySelector('.sf-tooltip-text').textContent = message;
   controller.result.hidden = false;
   controller.placed?.stop?.();
-  controller.placed = positioning().anchor(button, controller.result, { side: 'block-start', align: 'center', fitHeight: false });
+  controller.placed = anchorFloating(button, controller.result, { side: 'block-start', align: 'center', fitHeight: false });
 }
 
 function hideResult(controller) {

@@ -15,7 +15,7 @@ import {elementFromManifest} from '../../core/js/element-manifest';
 // SF.copyText; decision C48, 2026-11-11), shared with the attribute route
 // data-sf-copy of the clipboard component: one phase, timer and set of words.
 import {createCopyFeedback, readCopyText} from '../../core/js/copy-feedback.js';
-import BundledPosition from '../../core/js/position.js';
+import {anchorFloating} from '../../core/js/float-anchor.js';
 import {instancePath, partId} from '../../core/js/instance-path.js';
 import {tagSelector} from '../../core/js/tag-aliases.js';
 import {preloadControlIcons} from '../helpers/cycle';
@@ -33,8 +33,6 @@ import './scss/index.scss';
 // markup of the inputs component.
 const IN_FIELD = '.sf-input-field';
 
-// Prefer the placement helper Core published; an isolated bundle uses its own copy.
-const positioning = () => globalThis.SF?.Position || BundledPosition;
 
 const CopyButtonElement = elementFromManifest(manifest, {
   base: SfBaseElement,
@@ -147,7 +145,7 @@ class SfCopyButton extends CopyButtonElement {
     }
     if (this._result?.box === result) return;
     this.stopResult();
-    const placed = positioning().anchor(control, result, {side: 'block-start', align: 'center', fitHeight: false});
+    const placed = anchorFloating(control, result, {side: 'block-start', align: 'center', fitHeight: false});
     this._result = {box: result, placed};
   }
 

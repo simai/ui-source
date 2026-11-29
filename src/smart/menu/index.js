@@ -23,6 +23,7 @@ import {BREAKPOINTS, breakpointMedia} from '../../core/js/breakpoints.js';
 import {layoutRowRoom, layoutWidth} from '../../core/js/overflow-row.js';
 import {noteDeprecated} from '../../core/js/deprecations.js';
 import {liftToTopLayer} from '../../core/js/position.js';
+import {anchorFloating} from '../../core/js/float-anchor.js';
 import {closeLayer, focusablesIn, openLayer, returnLayerFocus} from '../../core/js/layer-stack.js';
 import {
   MENU_ADAPT,
@@ -696,7 +697,7 @@ class SfSmartMenu extends MenuElement {
           const row = this.railList()?.querySelector(`[data-sf-menu-item="${CSS.escape(id)}"]`);
           if (!row) continue;
           const end = view.side === 'end';
-          const anchor = positioning().anchor(row, panel, {
+          const anchor = anchorFloating(row, panel, {
             side: end ? 'inline-start' : 'inline-end',
             align: 'start',
             offset: 'var(--sf-space-1\\/4)',
@@ -1732,7 +1733,7 @@ class SfSmartMenu extends MenuElement {
           // A region is as wide as the header the row stands in -- else the
           // row's own nav -- and opens under it.
           const header = this.closest('.sf-site-header, header') || this.querySelector(':scope > nav') || row;
-          anchor = positioning().anchor(header, submenu, {side: 'block-end', align: 'start', offset: 0, matchWidth: true, fitHeight: true, onPosition: () => this.syncScroll(submenu, true)});
+          anchor = anchorFloating(header, submenu, {side: 'block-end', align: 'start', offset: 0, matchWidth: true, fitHeight: true, onPosition: () => this.syncScroll(submenu, true)});
         } else if (row.dataset.sfMenuLevel === '1') {
           // min-inline-size: 100% would resolve against the viewport once fixed.
           submenu.style.minWidth = `${row.getBoundingClientRect().width}px`;
@@ -1740,7 +1741,7 @@ class SfSmartMenu extends MenuElement {
           // sf-header-site says how far its edge is below the row
           // (--sf-site-header--edge), so the current section's line on that
           // edge stays in sight while the panel is open (C30, R060).
-          anchor = positioning().anchor(row, submenu, {side: 'block-end', align: 'start', offset: 'calc(var(--sf-site-header--edge, calc(var(--sf-px) * 0)) + var(--sf-space-1\\/4))', fitHeight: true,
+          anchor = anchorFloating(row, submenu, {side: 'block-end', align: 'start', offset: 'calc(var(--sf-site-header--edge, calc(var(--sf-px) * 0)) + var(--sf-space-1\\/4))', fitHeight: true,
             onPosition: () => this.syncScroll(submenu, true)});
         } else {
           // A side panel stands beside the panel its row is in, not over it:
@@ -1771,7 +1772,7 @@ class SfSmartMenu extends MenuElement {
             side = after >= needed || after >= before ? 'inline-end' : 'inline-start';
           }
           submenu.dataset.sfSide = side;
-          anchor = positioning().anchor(row, submenu, {
+          anchor = anchorFloating(row, submenu, {
             side, align: 'start', fitHeight: true,
             offset: Math.max(outer.right - box.right, box.left - outer.left) + gap,
             alignmentOffset: -((parseFloat(own.paddingTop) || 0) + (parseFloat(own.borderTopWidth) || 0)),

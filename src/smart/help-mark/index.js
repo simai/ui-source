@@ -12,7 +12,7 @@
 // dated aliases (aliases.json).
 import SfBaseElement from '../../core/js/smart-base';
 import {elementFromManifest} from '../../core/js/element-manifest';
-import BundledPosition from '../../core/js/position.js';
+import {anchorFloating} from '../../core/js/float-anchor.js';
 import {holdOpenSurfaceMark, isTopOpenSurface} from '../../core/js/open-surface-mark';
 import {FOCUSABLE} from '../../core/js/layer-stack';
 import {renderHelpMarkTemplate} from './js/templates/default';
@@ -25,7 +25,6 @@ import {files as languageFiles} from './lang/index.mjs';
 // docs (localization study LC-2).
 import './scss/index.scss';
 
-const position = () => globalThis.SF?.Position || BundledPosition;
 const PLACEMENTS = {auto: 'block-end', bottom: 'block-end', top: 'block-start', start: 'inline-start', end: 'inline-end'};
 let sequence = 0;
 
@@ -98,7 +97,7 @@ class SfHelpMark extends HelpMarkElement {
       panel.setAttribute('popover', 'manual');
       if (!panel.matches(':popover-open')) panel.showPopover();
     }
-    this._position = position().anchor(button, panel, {side: PLACEMENTS[this.placement], align: 'center', flip: true, shift: true});
+    this._position = anchorFloating(button, panel, {side: PLACEMENTS[this.placement], align: 'center', flip: true, shift: true, fitHeight: true});
     // A press outside closes it, heard through the layer stack's one listener
     // while it is the top layer (§19.3).
     holdOpenSurfaceMark(this, true, {onOutsidePress: () => this.runClose({restoreFocus: false})});

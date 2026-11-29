@@ -1,5 +1,6 @@
 // One placement/lifecycle contract for native and body-projected panels.
 import BundledPosition from '../../core/js/position.js';
+import {anchorFloating} from '../../core/js/float-anchor.js';
 import {PanelScrollbar} from '../panel-scrollbar.js';
 
 // Prefer the helper Core published; a bundle loaded without core.js (for
@@ -127,7 +128,7 @@ export function positionDropdownPortal(root, list) {
   // below the field by default, flipped above when the panel does not fit and
   // there is more room, shifted inside the viewport and height-limited by it.
   if (!state.anchor) {
-    state.anchor = position().anchor(field, list, {
+    state.anchor = anchorFloating(field, list, {
       side: 'block-end',
       align: 'start',
       // A list at a field is at least the field (decision C32): it grows with

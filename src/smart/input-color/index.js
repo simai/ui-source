@@ -2,6 +2,7 @@ import SfBaseElement from '../../core/js/smart-base';
 import {elementFromManifest} from '../../core/js/element-manifest';
 import {holdOpenSurfaceMark, isTopOpenSurface} from '../../core/js/open-surface-mark';
 import BundledPosition from '../../core/js/position.js';
+import {anchorFloating} from '../../core/js/float-anchor.js';
 import {InheritedValueField} from '../helpers/inherited-value';
 import {FormField, ShownValidity} from '../helpers/form-field';
 import {renderColorTemplate} from './js/templates/default';
@@ -693,7 +694,7 @@ class SfColor extends ShownValidity(FormField(ColorElement)) {
             return;
         }
         panel.removeAttribute("data-sf-sheet");
-        const placed = position().anchor(anchor, panel, {side: "block-end", align: "start", fitHeight: true, autoUpdate: true});
+        const placed = anchorFloating(anchor, panel, {side: "block-end", align: "start", fitHeight: true, autoUpdate: true});
         this._placed = {panel, stop: () => placed.stop(), update: () => placed.update()};
     }
 

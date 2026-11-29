@@ -1,5 +1,6 @@
 import { instancePath, partId } from '../../../core/js/instance-path.js';
 import BundledPosition from '../../../core/js/position.js';
+import {anchorFloating} from '../../../core/js/float-anchor.js';
 
 // Prefer the helper Core published; an isolated bundle uses its own copy.
 const positioning = () => globalThis.SF?.Position || BundledPosition;
@@ -231,7 +232,7 @@ function positionHorizontalSubmenu(root) {
       offset: Math.max(outer.right - box.right, box.left - outer.left) + gap,
       alignmentOffset: -((parseFloat(own.paddingTop) || 0) + (parseFloat(own.borderTopWidth) || 0))};
   }
-  const anchor = positioning().anchor(root, submenu, options);
+  const anchor = anchorFloating(root, submenu, options);
   submenuAnchors.set(submenu, {anchor, saved});
 }
 
