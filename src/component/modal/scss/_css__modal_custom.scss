@@ -149,10 +149,13 @@
   min-inline-size: 0;
 }
 
-.sf-modal:not(.sf-modal--size-question, [data-sf-modal-position='bottom']) > [data-sf-modal-panel] > [data-sf-modal-surface]:not([data-sf-modal-own-padding]) > .sf-modal-header.sf-bar {
+.sf-modal:not(.sf-modal--size-question) > [data-sf-modal-panel] > [data-sf-modal-surface]:not([data-sf-modal-own-padding]) > .sf-modal-header.sf-bar {
   --sf-bar--inset: var(--sf-bar-inset, var(--sf-modal--frame-inline));
-  margin-block-start: calc(-1 * var(--sf-modal--frame-block));
   margin-inline: calc(-1 * var(--sf-modal--frame-inline));
+}
+
+.sf-modal:not(.sf-modal--size-question, [data-sf-modal-position='bottom']) > [data-sf-modal-panel] > [data-sf-modal-surface]:not([data-sf-modal-own-padding]) > .sf-modal-header.sf-bar {
+  margin-block-start: calc(-1 * var(--sf-modal--frame-block));
 }
 
 /* The title of every window stands on the h4 step of the heading ladder

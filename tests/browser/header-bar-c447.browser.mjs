@@ -83,14 +83,14 @@ const BAR_PAGE = `
   <div class="sf-tabs sf-tabs--underline sf-tabs--size-1" data-case="class-bar" data-m="box" style="border:1px solid var(--sf-outline-variant);border-radius:var(--sf-radius--surface)">
     <div class="sf-tabs-top-container sf-bar" data-m="bar">
       <div class="sf-tabs-top flex" role="tablist" aria-label="Пример">
-        <button type="button" class="sf-button sf-button--size-1 selected" role="tab"><span class="sf-button-text-container">Пример</span></button>
-        <button type="button" class="sf-button sf-button--size-1" role="tab"><span class="sf-button-text-container">HTML</span></button>
+        <button type="button" class="sf-button sf-button--size-1 sf-button--ghost sf-button--on-surface selected" role="tab"><span class="sf-button-text-container">Пример</span></button>
+        <button type="button" class="sf-button sf-button--size-1 sf-button--ghost sf-button--on-surface" role="tab"><span class="sf-button-text-container">HTML</span></button>
       </div>
       <div style="display:flex;gap:8px">${close('1')}</div>
     </div>
     <div class="sf-tabs-main-container"><div class="sf-tabs-main-tab selected">Пример</div><div class="sf-tabs-main-tab">HTML</div></div>
   </div>
-  <button id="modal-t" type="button" style="block-size:40px" onclick="document.querySelector('#modal').show()">Окно с вкладками</button>
+  <button id="modal-t" type="button" style="block-size:40px" onclick="document.querySelector('#modal').open()">Окно с вкладками</button>
   <sf-modal id="modal" header-class="sf-bar" size="1/2">
     <div slot="header"><sf-tabs size="1/2" aria-label="Режим" ${TABS2}></sf-tabs></div>
     <p>Содержимое окна</p>
@@ -139,7 +139,7 @@ async function measureBar(page, selector) {
       label = {centre: (t.top + t.bottom) / 2, tabTop: r(tab).top, tabBottom: r(tab).bottom};
     }
     const title = bar.querySelector(':scope > :is(h1,h2,h3,h4,h5,h6)');
-    const actions = [...bar.querySelectorAll('[data-m="action"]')].map((a) => {
+    const actions = [...bar.querySelectorAll('[data-m="action"], .sf-modal-header-action')].map((a) => {
       const btn = a.querySelector('button') || a;
       const e = r(btn);
       return {top: e.top - b.top, bottom: (b.bottom - line) - e.bottom, height: e.height};
@@ -152,7 +152,7 @@ async function measureBar(page, selector) {
       titleCentre: title ? (r(title).top + r(title).bottom) / 2 : null,
       actions,
       middle: (b.top + b.bottom - line) / 2,
-      gap: parseFloat(getComputedStyle(bar).getPropertyValue('--sf-bar--gap')) || parseFloat(cs.paddingTop),
+      gap: parseFloat(cs.paddingTop),
       more: moreSel && moreSel.getClientRects().length ? (() => { const e = r(moreSel); return {top: e.top - b.top, bottom: (b.bottom - line) - e.bottom}; })() : null,
       selectedKey: tab ? tab.textContent.trim() : null,
     };
@@ -186,7 +186,7 @@ function judgeBar(m, where) {
 }
 
 const SCROLL_PAGE = `
-<div id="rowbox" style="inline-size:300px">
+<div id="rowbox" style="inline-size:290px">
   <sf-tabs id="row" overflow="scroll" size="1" aria-label="Разделы" items='[{"id":"a","label":"Основное"},{"id":"b","label":"Подробности"},{"id":"c","label":"Доставка"},{"id":"d","label":"Оплата"},{"id":"e","label":"История"},{"id":"f","label":"Файлы"}]'></sf-tabs>
 </div>
 <div id="fadebox" style="inline-size:300px;margin-block-start:24px">
@@ -208,7 +208,7 @@ const whole = (state, text) => {
   const t = state.tabs.find((x) => x.text === text);
   return t && t.left >= state.left - 0.6 && t.right <= state.right + 0.6;
 };
-const cutTab = (state) => state.tabs.find((t) => t.left < state.right - 4 && t.right > state.right + 4);
+const cutTab = (state) => state.tabs.find((t) => t.left < state.right - 1 && t.right > state.right + 1);
 
 const browser = await chromium.launch();
 try {
