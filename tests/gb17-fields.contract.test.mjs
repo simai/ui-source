@@ -100,10 +100,10 @@ test('F5: sf-list-timeline takes time-zone for its times, day runs and midnight'
 test('F1-F5 versions: above every origin branch at the time of writing', () => {
   const version = (path) => json(path).version;
   assert.equal(version('src/smart/form/component.json'), '1.16.0'); // GB17 F1b, then FS-6/FS-9 // group build 18: moved on by the merged branches or a GB15 assembly item
-  assert.equal(version('src/smart/input-choice/component.json'), '1.12.1'); // GB20 integration I1
+  assert.equal(version('src/smart/input-choice/component.json'), '1.12.2'); // GB23 F1: R51 panel avatar // GB20 integration I1
   assert.equal(version('src/smart/dropdown/component.json'), '1.25.3'); // GB17: joined with VL-43 and DSA-2
   assert.equal(version('src/smart/segmented/component.json'), '1.8.4'); // GB18 FL-1: one measure for the fold
   assert.equal(version('src/smart/list-timeline/component.json'), '1.6.0');
   assert.equal(version('src/core/passports/module.smart-helpers.json'), '1.21.2'); // GB19 touch size (C428)
-  assert.equal(version('src/core/passports/module.smart-field-renderers.json'), '1.30.3') // GB19 B: include view owns no lit DOM // GB18 L6; // FS-9 merged
+  assert.equal(version('src/core/passports/module.smart-field-renderers.json'), '1.31.0') // GB23 F1: search types (C444) // GB19 B: include view owns no lit DOM // GB18 L6; // FS-9 merged
 });

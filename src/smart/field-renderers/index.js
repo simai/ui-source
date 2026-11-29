@@ -516,8 +516,11 @@ function renderTimeConditionValue(field, host, current, value, patch) {
                 }}
         ></sf-input-date>`;
     if (!two) return control(0, setText(host, 'timeValue'));
+    // In the filter window the pair is the value area's row (view-filtering
+    // §4.2, C444): the fields stand at the area's gap, as «От» «До» of a number.
+    const row = host.filterWindow === true ? 'sf-filter-window-pair flex gap-1/2 items-cross-start' : 'sf-filter-operator-inputs flex gap-1/3 items-cross-start';
     return html`
-        <div class="sf-filter-operator-inputs flex gap-1/3 items-cross-start">
+        <div class=${row}>
             ${control(0, setText(host, 'rangeFrom'))}
             ${control(1, setText(host, 'rangeTo'))}
         </div>`;

@@ -24,7 +24,7 @@ test('I1: a choice panel keeps its scrollbar room and its head ends in the check
   assert.match(scroll, /scrollbar-gutter:\s*stable;/u);
   assert.match(sheet, /\.sf-choice--list\[data-panel\]\[data-sf-choice-track\] \.sf-choice-search \{\s*padding-inline-end:\s*max\(var\(--sf-choice--panel-inset\), var\(--sf-scroll-bg-width\)\);/u);
   assert.match(sheet, /:has\(> sf-dropdown > \.sf-dropdown--band, > \.sf-dropdown--band\):has\(\.sf-choice--list\[data-panel\]\[data-sf-choice-track\]\) > :is\(sf-dropdown, \.sf-dropdown--band\) \{\s*--sf-dropdown-band-end:/u);
-  assert.equal(JSON.parse(read('src/smart/input-choice/component.json')).version, '1.12.1');
+  assert.equal(JSON.parse(read('src/smart/input-choice/component.json')).version, '1.12.2'); // GB23 F1: R51 panel avatar
 });
 
 test('I3: printed items of the other layout are hidden by the page layout word, the signal\'s own width (DEV answer 3)', () => {
