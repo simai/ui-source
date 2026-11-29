@@ -297,6 +297,10 @@ export function anchorFloating(reference, floating, options = {}) {
   let anchorName = '';
   let lastScroll = -Infinity;
   let written_ = '';
+  // The panel's natural width and what it was measured for: the anchor's
+  // width and inline place, the window, and the panel's own size changes.
+  let natural = NaN;
+  let measuredFor = '';
 
   const writeArrow = (box, panel) => {
     if (!settings.arrow) return;
@@ -340,6 +344,7 @@ export function anchorFloating(reference, floating, options = {}) {
     else anchorBox.removeAttribute(ANCHOR_ATTRIBUTE);
     anchorName = '';
     written_ = '';
+    natural = NaN;
   };
 
   // The script: SF.Position.anchor(), which writes data-sf-side itself; the
@@ -451,11 +456,20 @@ export function anchorFloating(reference, floating, options = {}) {
 
   // Measured, then written: the panel's natural width says whether it keeps
   // its alignment or shifts (or, beside its anchor, which side has the room).
-  // Both in one task: no frame shows the measuring.
+  // Both in one task: no frame shows the measuring. The width is measured
+  // again only when what it depends on changed -- not because the page
+  // scrolled: a rewrite of an anchored panel while the compositor scrolls
+  // draws it a scroll step off its anchor in Chrome (GB23 lag gate: the
+  // end of each wheel step re-wrote it, and every popup was 20 px off).
   const placeCss = () => {
     const box = anchorBox.getBoundingClientRect();
-    writeCss(box, NaN, true);
-    writeCss(box, floating.getBoundingClientRect().width);
+    const key = [box.left, box.right, box.height].map(Math.round).concat([document.documentElement.clientWidth, document.documentElement.clientHeight]).join(' ');
+    if (!Number.isFinite(natural) || key !== measuredFor) {
+      writeCss(box, NaN, true);
+      natural = floating.getBoundingClientRect().width;
+      measuredFor = key;
+    }
+    writeCss(box, natural);
   };
 
   // Where the browser put it: the side, the arrow, and whether it stayed in
@@ -582,7 +596,15 @@ export function anchorFloating(reference, floating, options = {}) {
   view.addEventListener('scroll', onScroll, {capture: true, passive: true});
   view.addEventListener('scrollend', onScrollEnd, {capture: true, passive: true});
   view.addEventListener('resize', onResize, {passive: true});
+  // A size change of the panel (its content) or of its anchor asks for a new
+  // measure; the panel's size after a placement that changed nothing is the
+  // one written, so it does not ask again.
+  let sized = '';
   const sizes = typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(() => {
+    const now = [floating.offsetWidth, floating.offsetHeight, anchorBox.offsetWidth, anchorBox.offsetHeight].join(' ');
+    if (now === sized) return;
+    sized = now;
+    natural = NaN;
     if (controller.engine === 'css') soon();
   }) : null;
   sizes?.observe(floating);

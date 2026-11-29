@@ -322,7 +322,7 @@ try {
       openAfter: Boolean(after.found && after.shown), errors: errors.length,
     };
     results[kind] = result;
-    console.log(JSON.stringify({kind, load: LOAD, ...result}));
+    console.log(JSON.stringify({kind, load: LOAD, ...result, ...(REPORT ? {series: measured} : {})}));
     if (shots) await page.screenshot({path: join(shots, `lag-${kind}.png`)});
     if (!REPORT) {
       if (result.framesOff || result.maxPx) note({kind, case: '0 frames and 0 px off its anchor while scrolling', result});
