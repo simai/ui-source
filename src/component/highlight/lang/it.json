@@ -5,6 +5,7 @@
     "wrap": "A capo automatico",
     "added": "aggiunto",
     "removed": "rimosso",
-    "terminal": "Terminale"
+    "terminal": "Terminale",
+    "plain": "Testo"
   }
 }

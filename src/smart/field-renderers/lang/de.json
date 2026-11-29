@@ -261,6 +261,16 @@
     "rangeToWord": "bis",
     "filterTextPlaceholder": "Text",
     "filterRemoveCondition": "Bedingung entfernen",
-    "template-email-input": "E-Mail-Feld"
+    "template-email-input": "E-Mail-Feld",
+    "fileAdd": "Datei hinzufügen",
+    "fileChoose": "Datei auswählen",
+    "filesChoose": "Dateien auswählen",
+    "fileReplace": "Ersetzen…",
+    "fileDragOne": "oder hierher ziehen",
+    "fileDragMany": "oder hierher ziehen",
+    "fileRefused": "Datei nicht hinzugefügt",
+    "fileRefusedType": "„{name}“: dieses Format wird hier nicht angenommen",
+    "fileRefusedEmpty": "„{name}“: die Datei ist leer",
+    "fileRefusedSize": "„{name}“: größer als {max}"
   }
 }

@@ -257,6 +257,16 @@
     "rangeToWord": "まで",
     "filterTextPlaceholder": "テキスト",
     "filterRemoveCondition": "条件を削除",
-    "template-email-input": "メール入力欄"
+    "template-email-input": "メール入力欄",
+    "fileAdd": "ファイルを追加",
+    "fileChoose": "ファイルを選択",
+    "filesChoose": "ファイルを選択",
+    "fileReplace": "置き換え…",
+    "fileDragOne": "またはここにドラッグ",
+    "fileDragMany": "またはここにドラッグ",
+    "fileRefused": "ファイルは追加されませんでした",
+    "fileRefusedType": "「{name}」: この形式はここでは使えません",
+    "fileRefusedEmpty": "「{name}」: ファイルが空です",
+    "fileRefusedSize": "「{name}」: {max} を超えています"
   }
 }

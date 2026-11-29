@@ -5,6 +5,7 @@
     "wrap": "Wrap lines",
     "added": "added",
     "removed": "removed",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "plain": "Text"
   }
 }

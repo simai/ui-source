@@ -265,6 +265,16 @@
     "rangeToWord": "à",
     "filterTextPlaceholder": "Texte",
     "filterRemoveCondition": "Retirer la condition",
-    "template-email-input": "Champ d’e-mail"
+    "template-email-input": "Champ d’e-mail",
+    "fileAdd": "Ajouter un fichier",
+    "fileChoose": "Choisir un fichier",
+    "filesChoose": "Choisir des fichiers",
+    "fileReplace": "Remplacer…",
+    "fileDragOne": "ou faites-le glisser ici",
+    "fileDragMany": "ou faites-les glisser ici",
+    "fileRefused": "Fichier non ajouté",
+    "fileRefusedType": "« {name} » : ce format n’est pas accepté ici",
+    "fileRefusedEmpty": "« {name} » : le fichier est vide",
+    "fileRefusedSize": "« {name} » : plus de {max}"
   }
 }

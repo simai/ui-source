@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 250,
-    "translated": 250,
+    "words": 260,
+    "translated": 260,
     "share": 100
   },
   "words": {
@@ -272,7 +272,17 @@
       "rangeToWord": "까지",
       "filterTextPlaceholder": "텍스트",
       "filterRemoveCondition": "조건 제거",
-      "template-email-input": "이메일 입력란"
+      "template-email-input": "이메일 입력란",
+      "fileAdd": "파일 추가",
+      "fileChoose": "파일 선택",
+      "filesChoose": "파일 선택",
+      "fileReplace": "바꾸기…",
+      "fileDragOne": "또는 여기로 끌어 놓기",
+      "fileDragMany": "또는 여기로 끌어 놓기",
+      "fileRefused": "파일이 추가되지 않음",
+      "fileRefusedType": "“{name}”: 이 형식은 여기서 사용할 수 없습니다",
+      "fileRefusedEmpty": "“{name}”: 파일이 비어 있습니다",
+      "fileRefusedSize": "“{name}”: {max}보다 큽니다"
     }
   }
 }

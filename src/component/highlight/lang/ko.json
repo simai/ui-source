@@ -5,6 +5,7 @@
     "wrap": "줄 바꿈",
     "added": "추가됨",
     "removed": "삭제됨",
-    "terminal": "터미널"
+    "terminal": "터미널",
+    "plain": "텍스트"
   }
 }

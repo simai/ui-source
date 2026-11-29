@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 250,
-    "translated": 250,
+    "words": 260,
+    "translated": 260,
     "share": 100
   },
   "words": {
@@ -280,7 +280,17 @@
       "rangeToWord": "até",
       "filterTextPlaceholder": "Texto",
       "filterRemoveCondition": "Remover condição",
-      "template-email-input": "Campo de e-mail"
+      "template-email-input": "Campo de e-mail",
+      "fileAdd": "Adicionar arquivo",
+      "fileChoose": "Escolher arquivo",
+      "filesChoose": "Escolher arquivos",
+      "fileReplace": "Substituir…",
+      "fileDragOne": "ou arraste-o para cá",
+      "fileDragMany": "ou arraste-os para cá",
+      "fileRefused": "Arquivo não adicionado",
+      "fileRefusedType": "“{name}”: este formato não é aceito aqui",
+      "fileRefusedEmpty": "“{name}”: o arquivo está vazio",
+      "fileRefusedSize": "“{name}”: maior que {max}"
     }
   }
 }

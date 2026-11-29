@@ -5,6 +5,7 @@
     "wrap": "Ajustar líneas",
     "added": "añadido",
     "removed": "eliminado",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "plain": "Texto"
   }
 }

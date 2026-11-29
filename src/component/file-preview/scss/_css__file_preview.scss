@@ -23,6 +23,11 @@
     border-start-end-radius: var(--sf-file-preview--radius);
     border-end-start-radius: var(--sf-file-preview--radius);
     border-end-end-radius: var(--sf-file-preview--radius);
+    /* The screen reader's span (.sf-file-preview-said, position absolute)
+       stays inside its row: a record panel with nothing positioned scrolled
+       4151 px for a 1000 px window, the spans hanging below it (record
+       sections defect, View round 22). */
+    position: relative;
   }
 
   .sf-file-preview--surface {
@@ -436,6 +441,151 @@
   .sf-file-preview.sf-file-preview--tile > .sf-file-preview-question {
     grid-column: 1 / -1;
   }
+
+  /* ── list (owner choice A and its round 2, 2026-11-29; C455): the files of
+     one field in one frame, one row each, split by a divider. Every row is
+     the size 3 rung (56 on a desktop, 52 on a phone): the name and «type ·
+     size» are 44 / 36 high, more than the size 1 button, so the button's own
+     height cannot be the row. The tile and a picture are the size 1 button's
+     square (40 / 36) with the button's glyph (text height 1: 24 / 20), the
+     size of «Скачать» and «×» beside them. The inset is the rung less the
+     button, halved -- (56 - 40) / 2 = (52 - 36) / 2 = 8 -- before, above and
+     below the tile and after the last button, and the same room from the
+     tile to the text and from the text to the buttons (the chip's rule).
+     The name keeps one line, cut in the middle with its extension (C455),
+     and so does a failure's reason, its whole text in the title: every row
+     of a list is one rung. The rows are as wide as the list, so the actions
+     of every row stand in one column, and the list is as wide as its field
+     (FF-2: it was as wide as its content inside a value cell's flex row).
+     The list's last row may add (.sf-file-preview-list-add): its «+» over
+     the tile column, the drag words on one line, gone where they do not fit
+     or where nothing can be dragged. A file held over the list lights the
+     frame (data-sf-files-over, core files-drop). ── */
+  .sf-file-preview-list {
+    --sf-file-preview-list--rung: var(--sf-ui-3--control-height);
+    --sf-file-preview-list--tile: var(--sf-ui-1--control-height);
+    --sf-file-preview-list--inset: calc((var(--sf-file-preview-list--rung) - var(--sf-file-preview-list--tile)) / 2);
+
+    container-type: inline-size;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    border-width: var(--sf-px);
+    border-style: solid;
+    border-radius: var(--sf-radius--ui);
+  }
+
+  .sf-file-preview-list > sf-file-preview > .sf-file-preview,
+  .sf-file-preview-list > .sf-file-preview {
+    --sf-file-preview--gap: var(--sf-file-preview-gap, var(--sf-file-preview-list--inset));
+    --sf-file-preview--padding: var(--sf-file-preview-padding, var(--sf-file-preview-list--inset));
+    --sf-file-preview--padding-block: var(--sf-space-0);
+
+    box-sizing: content-box;
+    inline-size: auto;
+    max-inline-size: none;
+    block-size: var(--sf-file-preview-list--rung);
+  }
+
+  /* The divider stands above every row but the first; the row keeps its rung
+     under it. */
+  .sf-file-preview-list > * + sf-file-preview > .sf-file-preview,
+  .sf-file-preview-list > * + .sf-file-preview,
+  .sf-file-preview-list > * + .sf-file-preview-list-add,
+  .sf-file-preview-list > * + .sf-file-preview-list-message {
+    border-block-start-width: var(--sf-px);
+    border-block-start-style: solid;
+  }
+
+  .sf-file-preview-list .sf-file-preview .sf-file-preview-holder {
+    --sf-file-preview-holder--size: var(--sf-file-preview-holder-size, var(--sf-file-preview-list--tile));
+  }
+
+  .sf-file-preview-list .sf-file-preview .sf-file-preview-holder > .sf-icon {
+    --sf-icon--font-size: var(--sf-text-height-1);
+    --sf-icon--height: var(--sf-text-height-1);
+    --sf-icon--width: var(--sf-text-height-1);
+  }
+
+  .sf-file-preview-list .sf-file-preview .sf-file-preview-main {
+    align-items: stretch;
+  }
+
+  .sf-file-preview-list .sf-file-preview .sf-file-preview-name {
+    display: block;
+    white-space: nowrap;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+  }
+
+  .sf-file-preview-list .sf-file-preview :is(.sf-file-preview-size, .sf-file-preview-error) {
+    display: block;
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .sf-file-preview-list > .sf-file-preview-list-add {
+    display: flex;
+    align-items: center;
+    gap: var(--sf-file-preview-list--inset);
+    box-sizing: content-box;
+    min-inline-size: 0;
+    block-size: var(--sf-file-preview-list--rung);
+    padding-inline: var(--sf-file-preview-list--inset);
+  }
+
+  /* The «+» glyph's centre over the tile's: the button's start padding is
+     taken back by what the tile is wider than the glyph. */
+  .sf-file-preview-list > .sf-file-preview-list-add > sf-button > button,
+  .sf-file-preview-list > .sf-file-preview-list-add > button {
+    flex: none;
+    margin-inline-start: calc((var(--sf-file-preview-list--tile) - var(--sf-text-height-1)) / 2 - var(--sf-ui-1--space-x));
+  }
+
+  .sf-file-preview-list .sf-file-preview-list-hint {
+    min-inline-size: 0;
+    overflow: hidden;
+    font-family: var(--sf-text--family);
+    font-size: var(--sf-text-size-1\/2);
+    line-height: var(--sf-text-height-1\/2);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  @container (max-width: #{mq.container-step(g5)}) {
+    .sf-file-preview-list .sf-file-preview-list-hint {
+      display: none;
+    }
+  }
+
+  @media (pointer: coarse) and (not (any-pointer: fine)) {
+    .sf-file-preview-list .sf-file-preview-list-hint[data-drag] {
+      display: none;
+    }
+  }
+
+  /* What is wrong with the field now (a host's or a form's sentence): the
+     list's last line, one rung, in the error colour. */
+  .sf-file-preview-list > .sf-file-preview-list-message {
+    display: flex;
+    align-items: center;
+    box-sizing: content-box;
+    min-block-size: var(--sf-file-preview-list--rung);
+    padding-inline: var(--sf-file-preview-list--inset);
+    font-family: var(--sf-text--family);
+    font-size: var(--sf-text-size-1\/2);
+    line-height: var(--sf-text-height-1\/2);
+  }
+
+  .sf-file-preview-list > .sf-file-preview-list-input {
+    display: none;
+  }
 }
 
 // Paint (C273): the fill, edge and place colour of these parts stand in
@@ -472,6 +622,22 @@
   .sf-file-preview .sf-file-preview-error {
     color: var(--sf-error);
   }
+  .sf-file-preview-list {
+    border-color: var(--sf-outline-variant);
+    background-color: var(--sf-surface-card);
+  }
+  .sf-file-preview-list > * + sf-file-preview > .sf-file-preview,
+  .sf-file-preview-list > * + .sf-file-preview,
+  .sf-file-preview-list > * + .sf-file-preview-list-add,
+  .sf-file-preview-list > * + .sf-file-preview-list-message {
+    border-block-start-color: var(--sf-outline-variant);
+  }
+  .sf-file-preview-list .sf-file-preview-list-hint {
+    color: var(--sf-on-surface-variant);
+  }
+  .sf-file-preview-list > .sf-file-preview-list-message {
+    color: var(--sf-error);
+  }
 }
 
 /* A row that cannot be used draws its words and type glyph in the disabled
@@ -481,6 +647,19 @@
    second time. It was the whole row at 60 % opacity: the name read 4.53:1,
    as a working one, and the buttons 1.86:1. */
 @layer sf.states {
+  /* A file held over the list: the whole frame is the target, in the look
+     of sf-file-upload's area while a file is held over it (the dashed edge
+     in the primary outline, the primary select fill). */
+  .sf-file-preview-list[data-sf-files-over] {
+    border-style: dashed;
+    border-color: var(--sf-primary-outline);
+    background-color: var(--sf-primary-state-select);
+  }
+
+  .sf-file-preview-list[data-invalid] {
+    border-color: var(--sf-error);
+  }
+
   .sf-file-preview:is(.disabled, [aria-disabled='true']) .sf-file-preview-name {
     --sf-file-preview-name--color: var(--sf-on-surface-disabled);
   }

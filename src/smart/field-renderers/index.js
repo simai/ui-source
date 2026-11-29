@@ -1,5 +1,6 @@
 import {html, noChange, nothing} from "lit";
 import {Directive, PartType, directive} from "lit/directive.js";
+import {AsyncDirective} from "lit/async-directive.js";
 import {unsafeHTML} from "lit/directives/unsafe-html.js";
 import {optionBadgeLook} from "../helpers/option-badge.js";
 import {pageLocale, pageText, pageWord} from "../../core/js/page-language";
@@ -12,7 +13,10 @@ import {composeDateTime, composeTime, normalizeTime, splitDateTime as readDateTi
 import {maskPattern, maskState} from "./mask.js";
 import {cleanHtml, htmlText} from "./html.js";
 import {noteDeprecated} from "../../core/js/deprecations.js";
-import {addDecimal, compareDecimal, currencyCodes, currencyDisplayOf, currencyOf, formatDecimal, formatMoney, formatPercent, fractionDigits, isRtlLocale, moneyParts, moneyTotals, readDecimal, readTypedDecimal, restingDecimal} from "./decimal.js";
+import {filesDrop} from "../../core/js/files-drop.js";
+import {fileRejection, positiveLimit} from "../../component/file-upload/js/intake.mjs";
+import {formatFileSize} from "../../core/js/composition/file-size.mjs";
+import {addDecimal, compareDecimal, currencyCodes, currencyDisplayOf, currencyOf, editableDecimal, formatDecimal, formatMoney, formatPercent, fractionDigits, isRtlLocale, moneyParts, moneyTotals, readDecimal, readTypedDecimal, restingDecimal} from "./decimal.js";
 import {formatPhone, phoneE164, phoneSearchText, splitPhone} from "./phone.js";
 import {CONDITION_OPS, conditionFields, evaluateCondition, fieldConditions, fieldEditable} from "./conditions.js";
 import {FILTER_WINDOW_STEP, filterOperatorLabel, filterWindowOpen} from "./filter-window.js";
@@ -914,16 +918,22 @@ function renderColorCell(field, value) {
 // only the first follows the theme when the theme moves. The view and the cell
 // draw the field read-only (sf-input-color 1.17.0): the value in the text's ink;
 // disabled drew it in the disabled ink, as a field nobody may use.
+// A colour read (owner decision C450): the swatch and the colour's name when
+// it is one of the set's palette -- a palette word, or a swatch the field
+// names (`#1565c0|Фирменный синий`, its code in the tooltip) -- else the
+// swatch and the code. Never a bare code: the swatch is always drawn.
 function renderColorView(field, value) {
     const hex = scalarValue(value);
     const inherited = field.inheritedValue ?? '';
     if (!hex && !inherited) return nothing;
+    const swatches = templateParam(field, 'swatches');
     return html`
         <sf-input-color
                 size="1"
                 appearance="plain"
                 value=${hex ? String(hex) : nothing}
                 inherited-value=${inherited ? String(inherited) : nothing}
+                swatches=${swatches ? String(swatches) : nothing}
                 aria-label=${field.label || field.key || ''}
                 readonly
         ></sf-input-color>
@@ -1882,6 +1892,11 @@ class IncludeBlock extends Directive {
         pre.className = 'sf-field-include';
         if (language) pre.dataset.language = language;
         const code = box.ownerDocument.createElement('code');
+        // The language is said where sf-highlight reads it, the code's
+        // language-<id> class (FK-6, View round 22): on the pre alone it read
+        // nothing and named the block «plaintext». Plain text names none, and
+        // the highlighter says «Текст» for it.
+        if (language) code.className = `language-${language.toLowerCase().replace(/[^a-z0-9+#_-]/gu, '')}`;
         code.textContent = text;
         pre.append(code);
         box.replaceChildren(pre);
@@ -2180,14 +2195,33 @@ function fieldUnit(field) {
     return typeof field?.unit === 'string' ? field.unit.trim() : '';
 }
 
+// A number is edited in the page's language (FK-8, View round 22): «2,5» on a
+// Russian page, as a percent and money are edited; it read «2.5». At rest the
+// value is the canonical decimal with the locale's point and no groups (a
+// number may be a year or a code); while it is typed, as typed.
+function numberShown(host, key, value) {
+    if (value === null || value === undefined || value === '') return '';
+    const canonical = typeof value === 'number' ? (Number.isFinite(value) ? String(value) : '') : String(value);
+    const read = readDecimal(canonical);
+    if (!read.ok || read.value === null) return canonical;
+    const draft = draftOf(host, key);
+    if (typeof draft === 'string') {
+        const typed = readDecimal(draft);
+        if (typed.ok && typed.value === read.value) return draft;
+    }
+    return editableDecimal(read.value, pageLocale(host ?? null));
+}
+
 function renderNumberEdit(field, value, host) {
     if (isStepperField(field)) return renderStepperEdit(field, value, host);
     const {decimals} = resolveField(field);
     value = scalarValue(value);
     const asString = isDecimalStringField(field, value);
+    const key = `${String(field.key ?? '')}#number`;
     const write = (event, left) => {
         const input = event.currentTarget ?? event.target;
         const text = String(input?.value ?? '');
+        keepDraft(host, key, left ? undefined : text);
         const read = readDecimal(text);
         let message = null;
         if (!read.ok) message = setText(host, 'notNumber');
@@ -2224,7 +2258,7 @@ function renderNumberEdit(field, value, host) {
                 width=${EDIT_WIDTH || nothing}
                 appearance="bordered"
                 name=${fieldName(field)}
-                value=${value ?? ''}
+                value=${numberShown(host, key, value)}
                 inputmode=${decimals === 0 ? 'numeric' : 'decimal'}
                 root-class=${EDIT_ALIGN_END ? 'text-end num-tabular' : nothing}
                 text-end=${fieldUnit(field) || nothing}
@@ -3449,6 +3483,73 @@ function renderImageEdit(field, value, host) {
     `;
 }
 
+// The list takes files dropped on it (core files-drop): a file held over the
+// list lights its frame (data-sf-files-over), a drop hands the files to the
+// field's own intake. The handler is the latest render's, so a drop reads the
+// field as it is now; the drop is stopped when the list leaves the page.
+class FilesDropDirective extends AsyncDirective {
+    constructor(partInfo) {
+        super(partInfo);
+        if (partInfo.type !== PartType.ELEMENT) throw new Error('filesDropZone belongs on an element');
+    }
+
+    render() {
+        return noChange;
+    }
+
+    update(part, [onFiles, disabled]) {
+        this.onFiles = onFiles;
+        this.disabled = disabled;
+        if (this.element !== part.element) {
+            this.drop?.stop();
+            this.element = part.element;
+            this.drop = filesDrop(part.element, {
+                mark: true,
+                disabled: () => Boolean(this.disabled),
+                onFiles: (files) => this.onFiles?.(files),
+            });
+        }
+        return noChange;
+    }
+
+    disconnected() {
+        this.drop?.stop();
+        this.drop = null;
+        this.element = null;
+    }
+
+    reconnected() {}
+}
+
+const filesDropZone = directive(FilesDropDirective);
+
+// The upload's states in the host's items (sf-file-upload's item shape,
+// which the hosts already keep): 'process' while it goes, 'error' after a
+// failure; anything else is a file on its way to being stored.
+function uploadState(item) {
+    const state = String(item?.state ?? '').toLowerCase();
+    if (state === 'error') return 'error';
+    return 'uploading';
+}
+
+// A file field edited (owner choice A round 2, 2026-11-29; FF-1..FF-4, FK-10,
+// C455). One framed list holds everything the field has:
+//   - the stored files, one row each, «Скачать» and «×» in one column;
+//   - the files on their way (the host's uploads) and the failed ones with
+//     «Повторить», in the same list (FF-4: they were a second list inside
+//     sf-file-upload under its zone);
+//   - the last row adds: «Добавить файл» for a field of several files,
+//     «Выбрать файл» while a single one is empty, «Заменить…» once it holds
+//     its file (FF-3, C81: the zone under a single file that has one is gone),
+//     and the drag words beside it where a file can be dragged.
+// A file dropped anywhere on the list is taken (the frame lights while it is
+// held over it). Rows are on the size 3 rung with dividers, so files stand
+// 0 apart and never touch (FF-1: they were 0 apart with no divider).
+//
+// A file the field does not take (accept, an empty file, max-size) is not
+// handed to the host: the notice says why. A host without startFieldUpload
+// and getFieldUploads cannot transfer: the field shows what it holds and
+// takes files out, and has no adding row.
 function renderFileEdit(field, value, host) {
     if (isSingleImageField(field, value)) return renderImageEdit(field, value, host);
     const files = storedFiles(value);
@@ -3456,6 +3557,8 @@ function renderFileEdit(field, value, host) {
     const canUpload = Boolean(host.startFieldUpload && host.getFieldUploads);
     const uploads = canUpload ? host.getFieldUploads(field) : null;
     const items = Array.isArray(uploads) ? uploads : [];
+    const readonly = field.readonly === true;
+    const adding = canUpload && !readonly;
 
     // «×» takes a file out of the field at once, and the notice gives it back
     // with «Вернуть» (decisions C25, C149 (8)): the field's value before the
@@ -3473,13 +3576,54 @@ function renderFileEdit(field, value, host) {
             action: {label: setText(host, 'undo'), onSelect: () => host.setFieldValue(field, before)},
         });
     };
-    const readonly = field.readonly === true;
+
+    // The field's intake: what the person chose or dropped. A single field
+    // takes one file and replaces what it held -- nothing is stored until the
+    // record is saved, so the old file is only out of the value being edited.
+    const take = (list) => {
+        const chosen = Array.from(list ?? []).filter((file) => file && typeof file === 'object');
+        if (!chosen.length || !adding) return;
+        const accept = String(field.accept ?? '');
+        const maxSize = positiveLimit(field.maxSize);
+        const taken = [];
+        for (const file of chosen) {
+            const reason = fileRejection(file, {accept, maxSize});
+            if (!reason) {
+                taken.push(file);
+                continue;
+            }
+            const name = String(file.name ?? '');
+            const words = reason === 'type' ? setWord(host, 'fileRefusedType', {name})
+                : reason === 'size' ? setWord(host, 'fileRefusedSize', {name, max: formatFileSize(maxSize)})
+                    : setWord(host, 'fileRefusedEmpty', {name});
+            globalThis.SF?.notify?.({status: 'error', title: setText(host, 'fileRefused'), text: words, source: 'sf-file-preview'});
+        }
+        const picked = multiple ? taken : taken.slice(0, 1);
+        if (!picked.length) return;
+        if (!multiple && files.length) host.setFieldValue(field, null);
+        host.startFieldUpload(field, picked.map((file) => ({
+            name: String(file.name ?? ''), fileSize: Number(file.size ?? 0) || 0, size: Number(file.size ?? 0) || 0,
+            mime: String(file.type ?? ''), state: 'process', progress: 0, file,
+        })));
+    };
+
+    const pick = (event) => {
+        const input = event.currentTarget?.closest?.('.sf-file-preview-list')?.querySelector?.('.sf-file-preview-list-input');
+        if (!input) return;
+        input.value = '';
+        input.click();
+    };
+
+    const label = field.label || field.key || '';
+    const addWords = field.uploadText || setText(host, multiple ? (files.length || items.length ? 'fileAdd' : 'filesChoose')
+        : files.length ? 'fileReplace' : 'fileChoose');
+    const dragWords = field.uploadHint || setText(host, multiple ? 'fileDragMany' : 'fileDragOne');
+    const hint = [dragWords, field.uploadSupportingText].filter(Boolean).join(' · ');
+    const replacing = !multiple && files.length > 0;
 
     // download-action and remove-action both read true when the attribute is
     // absent, so a file with no href has to say false rather than drop it.
-    return html`
-        <div class="sf-field-file flex flex-col">
-            ${files.map((file, index) => html`
+    const stored = files.map((file, index) => html`
                 <sf-file-preview
                         file-name=${String(file.label ?? file.name ?? 'File')}
                         file-size=${String(file.size ?? '')}
@@ -3491,34 +3635,53 @@ function renderFileEdit(field, value, host) {
                         remove-label=${`${setText(host, 'removeFile')} ${file.label ?? file.name ?? ''}`.trim()}
                         @sf-file-preview-detach=${() => drop(index)}
                 ></sf-file-preview>
-            `)}
+            `);
+    const going = items.map((item, index) => {
+        const state = uploadState(item);
+        const name = String(item?.name ?? item?.file?.name ?? 'File');
+        const progress = Number(item?.progress);
+        return html`
+                <sf-file-preview
+                        file-name=${name}
+                        file-size=${String(item?.fileSize ?? item?.size ?? item?.file?.size ?? '')}
+                        mime-type=${String(item?.mime ?? item?.file?.type ?? '')}
+                        state=${state}
+                        value=${state === 'uploading' && Number.isFinite(progress) ? String(Math.round(progress)) : nothing}
+                        error-text=${state === 'error' ? String(item?.errorMessage ?? '') || nothing : nothing}
+                        download-action="false"
+                        remove-action="false"
+                        @sf-file-preview-retry=${() => host.retryFieldUpload?.(field, index)}
+                ></sf-file-preview>
+            `;
+    });
 
-            ${canUpload
+    if (!stored.length && !going.length && !adding) return nothing;
+
+    return html`
+        <div class="sf-field-file sf-file-preview-list"
+             role="group"
+             aria-label=${label || nothing}
+             ?data-invalid=${Boolean(EDIT_ERROR)}
+             ${adding ? filesDropZone(take, readonly) : nothing}>
+            ${stored}
+            ${going}
+            ${adding
                     ? html`
-                        <sf-file-upload
-                                size=${EDIT_SIZE}
-                                name=${fieldName(field)}
-                                accept=${String(field.accept ?? '')}
-                                formats=${String(field.formats ?? '')}
-                                link-text=${field.uploadText || nothing}
-                                text=${field.uploadHint || nothing}
-                                supporting-text=${field.uploadSupportingText || nothing}
-                                ?multiple=${multiple}
-                                ?disabled=${field.readonly === true}
-                                aria-label=${field.label || field.key || ''}
-                                ?invalid=${Boolean(EDIT_ERROR)}
-                                error-message=${EDIT_ERROR || nothing}
-                                .items=${items}
-                                @sf-file-upload:select=${(event) => {
-                                    const picked = event.detail?.files;
-                                    const list = Array.isArray(picked) ? picked : [];
-                                    if (list.length) host.startFieldUpload(field, list);
-                                }}
-                                @sf-file-upload:retry=${(event) => {
-                                    host.retryFieldUpload?.(field, Number(event.detail?.index ?? -1));
-                                }}
-                        ></sf-file-upload>
-                    `
+                        <div class="sf-file-preview-list-add">
+                            <sf-button size="1" appearance="ghost" scheme="primary"
+                                       icon-start=${replacing ? 'upload' : 'add'}
+                                       text=${addWords}
+                                       aria-label=${label ? `${addWords} ${label}`.trim() : nothing}
+                                       @click=${pick}></sf-button>
+                            ${hint ? html`<span class="sf-file-preview-list-hint" data-drag title=${hint}>${hint}</span>` : nothing}
+                        </div>`
+                    : nothing}
+            ${EDIT_ERROR ? html`<div class="sf-file-preview-list-message" role="alert">${EDIT_ERROR}</div>` : nothing}
+            ${adding
+                    ? html`<input type="file" class="sf-file-preview-list-input" tabindex="-1" aria-hidden="true"
+                                  accept=${field.accept ? String(field.accept) : nothing}
+                                  ?multiple=${multiple}
+                                  @change=${(event) => take(event.currentTarget?.files)}>`
                     : nothing}
         </div>
     `;
@@ -3944,6 +4107,12 @@ function renderLookupView(field, value) {
 // The one place the view template is not a smaller edit control: a stored file
 // is shown with its own preview, which carries the download the view wants and
 // not the remove an edit does.
+// A file field read (owner choice A round 2, 2026-11-29): the field's files in
+// one framed list, a row each on the size 3 rung, the actions of every row in
+// one column (FK-10, FF-2: the list is the field's width, it was its content's
+// inside the value cell's flex row), the name on one line cut in the middle
+// (C455). The list look is sf-file-preview's (.sf-file-preview-list); the
+// card template keeps its pictures side by side.
 function renderFileView(field, value) {
     const files = storedFiles(value);
     if (!files.length) return nothing;
@@ -3955,10 +4124,7 @@ function renderFileView(field, value) {
     // for every stored file whose name does not end in a familiar three letters.
     const asImage = isImageField(field);
     const card = templateOf(field) === 'image_card';
-
-    return html`
-        <span class="sf-field-view flex ${card ? 'flex-row' : 'flex-col'} gap-1/3">
-            ${files.map((file) => html`
+    const rows = files.map((file) => html`
                 <sf-file-preview
                         file-name=${String(file.label ?? file.name ?? 'File')}
                         file-size=${String(file.size ?? '')}
@@ -3970,9 +4136,10 @@ function renderFileView(field, value) {
                         download-action=${file.href ? 'true' : 'false'}
                         remove-action="false"
                 ></sf-file-preview>
-            `)}
-        </span>
-    `;
+            `);
+
+    if (card) return html`<span class="sf-field-view flex flex-row gap-1/3">${rows}</span>`;
+    return html`<div class="sf-field-view sf-file-preview-list">${rows}</div>`;
 }
 
 const VIEW_RENDERERS = {

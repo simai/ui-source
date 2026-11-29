@@ -9,8 +9,8 @@
   "status": "reviewed",
   "review": "The language the Framework's words are written in (C177); a language file since C282.",
   "coverage": {
-    "words": 250,
-    "translated": 250,
+    "words": 260,
+    "translated": 260,
     "share": 100
   },
   "words": {
@@ -284,7 +284,17 @@
       "rangeToWord": "до",
       "filterTextPlaceholder": "Текст",
       "filterRemoveCondition": "Снять условие",
-      "template-email-input": "Поле адреса почты"
+      "template-email-input": "Поле адреса почты",
+      "fileAdd": "Добавить файл",
+      "fileChoose": "Выбрать файл",
+      "filesChoose": "Выбрать файлы",
+      "fileReplace": "Заменить…",
+      "fileDragOne": "или перетащите его сюда",
+      "fileDragMany": "или перетащите их сюда",
+      "fileRefused": "Файл не добавлен",
+      "fileRefusedType": "«{name}»: этот формат сюда не подходит",
+      "fileRefusedEmpty": "«{name}»: файл пустой",
+      "fileRefusedSize": "«{name}»: больше {max}"
     }
   }
 }

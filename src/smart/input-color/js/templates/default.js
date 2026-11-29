@@ -55,12 +55,15 @@ export function renderColorTemplate(context) {
     });
     const messageIsError = Boolean(field.invalid && context.errorMessage);
 
-    // What the field says. A chosen palette colour is its word, an own colour
+    // What the field says. A chosen palette colour is its word, a product's
+    // named swatch its name with the code in its tooltip (C450), an own colour
     // its code; while the inherited colour applies the field shows it in the
     // same place, with the shared «наследуется» marker at the end (CO-07: the
     // marker stood 16 px after where the code starts).
     const text = painted
-        ? (isPaletteName(painted) ? html`<span class="sf-color-name">${shown}</span>` : html`<code>${painted}</code>`)
+        ? (context.paintedNamed
+            ? html`<span class="sf-color-name" title=${isPaletteName(painted) ? nothing : painted}>${shown}</span>`
+            : html`<code>${painted}</code>`)
         : html`<span class="sf-color-empty">${context.hasInheritedValue ? '' : context.inheritedText}</span>`;
 
     return html`

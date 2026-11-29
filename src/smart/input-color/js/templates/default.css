@@ -136,6 +136,17 @@
     cursor: default;
   }
 
+  /* Read-only and plain: a value to read, the look of sf-input's plain
+     (C313 (4)) -- no frame, no radius, the swatch at the value's own edge.
+     A record's colour read with a frame round it stood like a control, and
+     on a phone the frame touched its label where every other value stood
+     its line's inset below it (C450, View round 22 R28, FK-5). */
+  .sf-color--plain .sf-color-frame[data-readonly] {
+    padding-inline: 0;
+    border-color: transparent;
+    border-radius: 0;
+  }
+
   /* The trigger is the swatch and the value: the button a keyboard reaches.
      The frame takes every press, so the chevron and the room around the text
      open the window too. */
@@ -646,6 +657,9 @@
     }
     .sf-color-frame[data-readonly] {
         border-color: var(--sf-outline-variant);
+    }
+    .sf-color--plain .sf-color-frame[data-readonly] {
+        border-color: transparent;
     }
     .sf-color-trigger {
         border: 0;

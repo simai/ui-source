@@ -169,10 +169,27 @@ class SfColor extends ShownValidity(FormField(ColorElement)) {
         return this.colourName(this.inheritedValue);
     }
 
-    /** What a value reads as: the palette colour's word in the element's language, or the code. */
+    /** What a value reads as: the palette colour's word in the element's language, the name the product gave it among its swatches, or the code. */
     colourName(value) {
         if (!value) return "";
-        return isPaletteName(value) ? this.sfWord(`hue-${value}`) : value;
+        if (isPaletteName(value)) return this.sfWord(`hue-${value}`);
+        return this.swatchName(value) || value;
+    }
+
+    // The name a product gave a colour of its own among the swatches
+    // (`#1565c0|Фирменный синий`), or '': a colour of the set's palette reads as
+    // its name, one outside it as its code (owner decision C450, View round 22
+    // R28: a record read «#1565c0» for the product's blue).
+    swatchName(value) {
+        const wanted = this._accept(normalise(value));
+        if (!wanted) return "";
+        for (const piece of String(this.getAttribute("swatches") || "").split(",")) {
+            if (!piece.includes("|")) continue;
+            const [color, ...rest] = piece.trim().split("|");
+            const name = rest.join("|").trim();
+            if (name && this._accept(normalise(color)) === wanted) return name;
+        }
+        return "";
     }
 
     // The inherited-value seam: the colour is the value, the field's trigger
@@ -963,6 +980,7 @@ class SfColor extends ShownValidity(FormField(ColorElement)) {
             value: this.value,
             painted: this.effectiveValue,
             paintedName: this.colourName(this.effectiveValue),
+            paintedNamed: Boolean(this.effectiveValue) && this.colourName(this.effectiveValue) !== this.effectiveValue,
             isSet: this.isSet,
             inheritedValue: this.inheritedValue,
             inheritedText: this.inheritedText,

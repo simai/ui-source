@@ -5,6 +5,7 @@
     "wrap": "自动换行",
     "added": "已添加",
     "removed": "已删除",
-    "terminal": "终端"
+    "terminal": "终端",
+    "plain": "文本"
   }
 }
