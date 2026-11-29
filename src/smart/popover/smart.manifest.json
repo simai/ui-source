@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.popover",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "title": "Popover",
   "summary": "A surface anchored to a control the consumer supplies, with its own open state, dismissal and returned focus. Built as a general part because the Framework had the surface and not the behaviour: two composites wrote it by hand within a week, the second copying the first.",
   "kind": "smart",
@@ -368,7 +368,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/popover/index.js",
-        "sha256": "04bbcef2f080e96bd8a2a1c802bd413581dd0aba37acb96ee8551d99a92d64f4"
+        "sha256": "4af3394389c71b61f8b8ce885fa8343f9efda1a3a75dfacf3fee5b21262fb454"
       },
       {
         "path": "src/smart/popover/rule.js",

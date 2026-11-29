@@ -21,22 +21,33 @@ test('the overlay shadow as a filter is the overlay shadow: one geometry, two fo
   assert.match(mix, /@function sf-drop-shadow\(\$place\)[\s\S]*drop-shadow\(#\{\$x\} #\{\$y\} #\{\$blur\} var\(--sf-shadow-#\{\$colour\}-color\)\)/u);
 });
 
-test('the floating-surface engine: CSS anchor positioning in the top layer, SF.Position elsewhere, internal', () => {
+test('the floating-surface engine: CSS anchor positioning in the top layer, SF.Position as the fallback, internal', () => {
   const source = read('src/core/js/float-anchor.js');
   assert.match(source, /export function supportsCssAnchoring\(\)/u);
   assert.match(source, /export function floatEngine\(reference, floating, options = \{\}\)/u);
   assert.match(source, /getAttribute\(ENGINE_ATTRIBUTE\) === 'script'\) return 'script';/u);
-  assert.match(source, /if \(options\.fitHeight \|\| options\.matchWidth \|\| options\.alignmentOffset\) return 'script';/u);
+  // fitHeight and matchWidth are CSS too (max-height: stretch, anchor-size()),
+  // where the browser has those (C452): the script is the fallback only.
+  assert.match(source, /if \(options\.fitHeight && !stretchKeyword\(\)\) return 'script';/u);
+  assert.match(source, /if \(options\.matchWidth && !supportsAnchorSize\(\)\) return 'script';/u);
   assert.match(source, /!inTopLayer\(floating\)\) return 'script';/u);
   // No CSS area keeps it inside the window, or the browser slid it back over
   // its own trigger (390, start/end, S1 acceptance D2): SF.Position shifts it.
   assert.match(source, /releaseAnchorName\(\);\s*startScript\(\);/u);
   assert.match(source, /const covers = Math\.min\(panel\.right, box\.right\) - Math\.max\(panel\.left, box\.left\) > 0\.5\s*&& Math\.min\(panel\.bottom, box\.bottom\) - Math\.max\(panel\.top, box\.top\) > 0\.5;/u);
-  assert.match(source, /if \(\(out \|\| covers\) && visible\) \{/u);
+  assert.match(source, /bad: \(out \|\| covers\) && visible/u);
+  // R42 (C452): nothing is read while the page scrolls, a bad read of a placed
+  // panel is confirmed on the next frame, and the fallback gives the panel back
+  // to CSS at rest.
+  assert.match(source, /if \(scrolling\(\) && !first\) return;/u);
+  assert.match(source, /const again = readCss\(\);\s*if \(again\.bad\) toScript\(\);/u);
+  assert.match(source, /const retryCss = \(\) => \{/u);
+  assert.match(source, /'scrollend'/u);
   // Behaviour from source, both engines: tests/browser/float-anchor-nested.browser.mjs.
   assert.match(source, /script = Position\.anchor\(reference, floating, \{/u);
-  // Flip tactics carry the gap (a margin) and the window padding (insets) to the other side.
-  assert.match(source, /'flip-inline, flip-block, flip-block flip-inline'/u);
+  // The tries are planned at rest (Chrome evaluates at most five) and carry the
+  // gap (a margin) and the window padding (insets) to the other side.
+  assert.match(source, /style\.setProperty\('position-try-fallbacks', names\.length \? names\.join\(', '\) : 'none'\);/u);
   assert.match(source, /floating\.dataset\.sfSide = controller\.side;/u);
   assert.match(source, /'--sf-position-arrow-x'/u);
   // Anchor names are shared across bundles, not counted per bundle copy.
@@ -48,7 +59,7 @@ test('the floating-surface engine: CSS anchor positioning in the top layer, SF.P
   assert.match(source, /Symbol\.for\('sf\.float-anchor\.sheets'\)/u);
   assert.match(source, /adoptedStyleSheets/u);
   assert.doesNotMatch(source, /reference\.style\.setProperty\('anchor-name'/u);
-  assert.match(source, /observe\(reference, \{attributes: true, attributeFilter: \[ANCHOR_ATTRIBUTE\]\}\)/u);
+  assert.match(source, /observe\(anchorBox, \{attributes: true, attributeFilter: \[ANCHOR_ATTRIBUTE\]\}\)/u);
   // Internal: not published, not in the public JS API contract, position.js untouched.
   assert.doesNotMatch(source, /globalThis\.SF\.[A-Z]\w* =/u);
   const api = read('src/core/contracts/public-js-api.json');

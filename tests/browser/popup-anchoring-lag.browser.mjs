@@ -150,7 +150,7 @@ const KINDS = {
     panel: '#menu > .sf-context-menu',
   },
   menu: {
-    html: `<sf-menu id="flyout" label="Разделы" orientation="horizontal"
+    html: `<sf-menu id="flyout" label="Разделы" orientation="horizontal" open-on="click"
       items='[{"id":"about","label":"О компании","href":"#about"},{"id":"catalog","label":"Каталог","children":[{"id":"solutions","label":"Решения","href":"#solutions"},{"id":"products","label":"Продукты","href":"#products"}]}]'></sf-menu>`,
     tags: ['sf-menu'],
     ready: '#flyout [data-sf-menu-item="catalog"]',

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input-lookup",
-  "version": "1.19.0",
+  "version": "1.19.1",
   "title": "Lookup",
   "summary": "A form field that picks people or objects from a search the host answers: type, see rows with a picture, a name and a caption, choose one or several. Chosen items are removable chips; the list says when it waits for more letters, searches, finds nothing, is unavailable or failed, with a retry.",
   "kind": "smart",
@@ -482,7 +482,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-lookup/index.js",
-        "sha256": "d101ecd2a0801135c856aae2f2fc18d39a72b7067ef2bc618ca31de2ff5c4226"
+        "sha256": "26bf7b756f9eac3a01f5bda3c043467857627f50876cefae5619806526df1c9c"
       },
       {
         "path": "src/smart/input-lookup/js/templates/default.js",

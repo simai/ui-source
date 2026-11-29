@@ -109,7 +109,7 @@ test('the browser colour dialog is gone; the window is the Framework\'s own (C83
     assert.match(template, /role="slider"/u);
     // C209: the format menu is gone; the code is always hex.
     assert.doesNotMatch(template, /role="menuitemradio"/u);
-    assert.match(element, /position\(\)\.anchor\(anchor, panel/u, 'anchored by core\'s positioning');
+    assert.match(element, /anchorFloating\(anchor, panel/u, 'anchored by core\'s positioning');
     assert.match(element, /data-sf-sheet/u, 'a sheet on a phone');
     assert.match(element, /holdOpenSurfaceMark\(this, true/u, 'a layer of the document stack');
     assert.match(element, /EyeDropper/u);

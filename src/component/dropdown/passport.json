@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.dropdown",
   "kind": "component",
-  "version": "1.18.4",
+  "version": "1.18.5",
   "owner": "simai/ui-source",
   "files": [
     "src/component/dropdown/docs/docs.md",
@@ -19,7 +19,7 @@
     "src/component/dropdown/scss/_css__list.scss",
     "src/component/dropdown/scss/index.scss"
   ],
-  "content_sha256": "12505698f511f9111705b344e93be00733d923b628013ad4c81cb6158bc932b4",
+  "content_sha256": "d32b4cce5de2b5a3ac48874b48ac12942d7d1ccff825d74f8a167a8cc6e95442",
   "dependencies": [
     {
       "id": "component.context-menu",
