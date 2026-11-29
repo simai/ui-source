@@ -157,7 +157,10 @@ test('button group offers a segmented appearance with the same semantics', async
   // padding, so the corners stay concentric.
   assert.match(styles, /border-radius: var\(--sf-button-group--radius\);/);
   assert.match(styles, /--sf-button-group--plate-radius: var\(--sf-button-group-radius, var\(--sf-button-radius, var\(--sf-radius--ui\)\)\)/);
-  assert.match(styles, /--sf-button-group--radius: calc\(var\(--sf-button-group--plate-radius\) \+ var\(--sf-button-group--padding\)\)/);
+  // VL-113 (R14, GB23 F4): the track has a button's radius; the plate and
+  // the segments are concentric inside it, never under a2.
+  assert.match(styles, /--sf-button-group--radius: var\(--sf-button-group--plate-radius\);/);
+  assert.match(styles, /--sf-button-group--plate-inner-radius: max\(var\(--sf-a2\), calc\(var\(--sf-button-group--plate-radius\) - var\(--sf-button-group--padding\)\)\);/);
   for (const [radius, value] of [['default', 'var(--sf-radius--ui)'], ['square', 'calc(var(--sf-px) * 0)'], ['rounded', 'var(--sf-radius-rounded)']]) {
     assert.ok(styles.includes(`.sf-button-group--segmented.sf-button-group--radius-${radius} {\n    --sf-button-group--plate-radius: ${value};`), radius);
   }

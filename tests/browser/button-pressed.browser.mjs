@@ -10,10 +10,10 @@
 //   - pressed -- sf-button / sf-button-icon pressed, or plain markup's
 //     aria-pressed="true" -- it wears --sf-primary-container (the border
 //     keeps its width), the label and the icon in
-//     --sf-on-primary-container, the icon filled (FILL 1): two cues; an
-//     outline toggle keeps its edge (group build 16 G14, C393: a fill and a
-//     frame, so a pressed segment leaves no gap in its group's outline), a
-//     link toggle has none;
+//     --sf-on-primary-container, and a second cue: an outline toggle's frame
+//     turns --sf-primary and its icon stays outlined (C439, GB23 F4; it keeps
+//     its edge, so a pressed segment leaves no gap in its group's outline), a
+//     link toggle has no edge and its icon is filled (FILL 1);
 //   - the height of a size does not move between off and on (C01);
 //   - the ink on the fill (composited over the page) is at least 4.5:1;
 //   - hover over a pressed toggle steps the container (-hover);
@@ -73,6 +73,7 @@ ${SIZES.map((size) => `<div class="row" data-size="${size}">
 <span id="pc-hover" style="color: var(--sf-primary-container-hover)">x</span>
 <span id="on-pc" style="color: var(--sf-on-primary-container)">x</span>
 <span id="outline" style="color: var(--sf-outline)">x</span>
+<span id="primary" style="color: var(--sf-primary)">x</span>
 <span id="primary-active" style="color: var(--sf-primary-active)">x</span>
 <span id="on-surface-active" style="color: var(--sf-on-surface-active)">x</span>
 <span id="error-active" style="color: var(--sf-error-active)">x</span>`;
@@ -163,7 +164,7 @@ const MEASURE = () => {
     };
   }
   const color = (id) => getComputedStyle(document.getElementById(id)).color;
-  return {cells, page, pc: color('pc'), pcHover: color('pc-hover'), onPc: color('on-pc'), outline: color('outline'),
+  return {cells, page, pc: color('pc'), pcHover: color('pc-hover'), onPc: color('on-pc'), outline: color('outline'), primary: color('primary'),
     pressedFill: {primary: color('primary-active'), 'on-surface': color('on-surface-active'), danger: color('error-active')}};
 };
 
@@ -243,17 +244,20 @@ try {
       await tab.close();
     }
 
-    const {cells, pc, pcHover, onPc, outline, hover, flip, pressedFill} = report[theme];
+    const {cells, pc, pcHover, onPc, outline, primary, hover, flip, pressedFill} = report[theme];
     const fail = (message) => failures.push(`${theme}: ${message}`);
     const pressedLook = (key, {label = true, frame = true} = {}) => {
       const cell = cells[key];
       if (!cell) return fail(`${key} not drawn`);
       if (cell.fill !== pc) fail(`${key} fill ${cell.fill}, --sf-primary-container ${pc}`);
-      if (frame && cell.borderColor !== outline) fail(`${key} edge ${cell.borderColor}, the outline's edge ${outline} expected (G14, C393)`);
+      // C439 (GB23 F4): a pressed outline toggle's frame is --sf-primary and
+      // its glyph stays outlined; a ghost or link toggle's glyph is filled.
+      if (frame && cell.borderColor !== primary) fail(`${key} edge ${cell.borderColor}, --sf-primary ${primary} expected (C439)`);
       if (!frame && cell.borderColor !== 'rgba(0, 0, 0, 0)') fail(`${key} edge ${cell.borderColor}, transparent expected`);
       if (label && cell.label !== onPc) fail(`${key} label ${cell.label}, --sf-on-primary-container ${onPc}`);
       if (cell.icon !== null && cell.icon !== onPc) fail(`${key} icon ${cell.icon}, --sf-on-primary-container ${onPc}`);
-      if (cell.icon !== null && !cell.iconFill) fail(`${key} icon not filled`);
+      if (cell.icon !== null && frame && cell.iconFill) fail(`${key} icon filled, outlined expected (C439)`);
+      if (cell.icon !== null && !frame && !cell.iconFill) fail(`${key} icon not filled`);
       if (label && cell.labelContrast < 4.5) fail(`${key} label contrast ${cell.labelContrast}:1 under 4.5:1`);
       if (cell.iconContrast !== null && cell.iconContrast < 4.5) fail(`${key} icon contrast ${cell.iconContrast}:1 under 4.5:1`);
     };
@@ -301,14 +305,14 @@ try {
     pressedLook('extra link-on', {frame: false});
     pressedLook('extra plain-on');
     const disabled = cells['extra disabled-on'];
-    if (!disabled || disabled.fill === pc || !disabled.iconFill) fail(`disabled pressed: fill ${disabled?.fill}, icon filled ${disabled?.iconFill}`);
-    if (flip.true.fill !== pc || flip.true.ariaPressed !== 'true' || !flip.true.iconFill) fail(`pressed = true: ${JSON.stringify(flip.true)}`);
+    if (!disabled || disabled.fill === pc || disabled.iconFill) fail(`disabled pressed: fill ${disabled?.fill}, icon filled ${disabled?.iconFill} (an outline toggle's glyph stays outlined, C439)`);
+    if (flip.true.fill !== pc || flip.true.ariaPressed !== 'true' || flip.true.iconFill) fail(`pressed = true: ${JSON.stringify(flip.true)}`);
     if (flip.false.fill === pc || flip.false.ariaPressed !== 'false' || flip.false.iconFill) fail(`pressed = false: ${JSON.stringify(flip.false)}`);
 
     const [b, i, u] = ['b', 'i', 'u'].map((key) => cells[`group ${key}`]);
     if (!b || !i || !u) fail('the B / I / U group is not drawn');
     else {
-      if (b.fill !== pc || !b.iconFill || b.ariaPressed !== 'true' || b.borderColor !== outline) fail(`group: B ${JSON.stringify(b)}`);
+      if (b.fill !== pc || b.iconFill || b.ariaPressed !== 'true' || b.borderColor !== primary) fail(`group: B ${JSON.stringify(b)}`);
       for (const [name, cell] of [['I', i], ['U', u]]) {
         if (cell.fill === pc || cell.iconFill || cell.ariaPressed !== 'false') fail(`group: ${name} ${JSON.stringify(cell)}`);
       }
