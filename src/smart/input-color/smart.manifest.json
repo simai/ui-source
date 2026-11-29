@@ -497,7 +497,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-color/index.js",
-        "sha256": "14a204016e0b52120105d7a5eae9a0f22945c94723c16f6f34c4942cc18b6dc9"
+        "sha256": "16ad1e77aef3baded473f15a38aa03a6db12450771e86159563afa6144f4a1e1"
       },
       {
         "path": "src/smart/input-color/rule.js",
@@ -505,11 +505,11 @@
       },
       {
         "path": "src/smart/input-color/js/templates/default.js",
-        "sha256": "666e453318d89e015ee82e6e23e67f95e7d9c8b6b89ee649dbd97d430e5bc369"
+        "sha256": "05f7f3ee2e112a938d98fd6f6b23ba41af2733fa7fbe1f9699d7908f113d157d"
       },
       {
         "path": "src/smart/input-color/js/templates/default.css",
-        "sha256": "4b4ca656f885f5b5e054eb0fd8a84c54c21db9687455b90e9b773928ab36e852"
+        "sha256": "798bdcb3c2480d32427a760dca55f65212373ee021a070212e4395a44d593798"
       },
       {
         "path": "src/smart/helpers/inherited-value.js",

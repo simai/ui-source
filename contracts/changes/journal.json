@@ -21878,6 +21878,46 @@
       ],
       "manual": "Nothing to rewrite. Printed markup taken from 1.17.0 (no data-sf-menu-tablet) is drawn at the tablet step as before, its pin now a gap under the rows; take the static markup again from 1.17.1 to print the live rail.",
       "source": "src/smart/menu/js/templates/default.js; src/smart/menu/scss/_smart__menu.scss; src/smart/menu/index.js"
+    },
+    {
+      "recorded_on": "2026-11-30",
+      "stage": "compat",
+      "deprecated_on": "2026-11-30",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-file-fields-list-gb23-f2",
+      "kind": "behaviour",
+      "summary": "Field renderers 1.31.0 (group build 23 block F2, View round 22 owner batch: owner choice A round 2 for file fields, decisions C450 and C455, FF-1..FF-4, FK-1, FK-5, FK-6, FK-8, FK-10): a file field is one framed list (component.file-preview 1.5.0 .sf-file-preview-list) in reading and editing, a row each on the size 3 rung, the tile the size 1 button's square, the actions in one column, uploads and failures in the same list, the last row adds or replaces; a colour reads as its swatch and the product's name for it when it is a named swatch; code says its language where sf-highlight reads it, and plain text is «Текст»; a number is edited with the page's decimal mark.",
+      "items": [
+        {
+          "component": "module.smart-field-renderers",
+          "from": "file edit: previews 0 apart over an sf-file-upload zone (also under a single file that has one), uploads in the zone's own list; file view: previews as wide as their names",
+          "to": "one .sf-file-preview-list as wide as the field: stored, uploading and failed files as rows, the adding row («Добавить файл», «Выбрать файл», «Заменить…») with the drag words, a file dropped on the list taken; sf-file-upload is no longer drawn in a file field"
+        },
+        {
+          "component": "sf-file-preview",
+          "from": "a row's name on two lines",
+          "to": "a row of a list keeps one line, cut in the middle with its extension (C455); a lone row keeps two (C149 (2))"
+        },
+        {
+          "component": "sf-input-color",
+          "from": "read-only plain: a framed value; a named swatch read as its code",
+          "to": "read-only plain: no frame, the swatch at the value's edge; a named swatch reads as its name, the code in the tooltip (C450)"
+        },
+        {
+          "component": "sf-input-image",
+          "from": "0 px wide in a flex row that sizes by content",
+          "to": "the width it is given (inline-size: 100%)"
+        },
+        {
+          "component": "component.highlight",
+          "from": "a block without a language named «plaintext»",
+          "to": "named with the page language's word for text («Текст»)"
+        }
+      ],
+      "manual": "Nothing to rewrite. A page that styled .sf-field-file's sf-file-upload in a record's file field styles .sf-file-preview-list now; a host keeps getFieldUploads, startFieldUpload and retryFieldUpload as before.",
+      "source": "src/smart/field-renderers/index.js; src/component/file-preview/scss/_css__file_preview.scss; src/smart/file-preview/index.js; src/smart/input-color/js/templates/default.css; src/smart/input-image/scss/_smart__image_field.scss; src/component/highlight/js/index.js"
     }
   ]
 }

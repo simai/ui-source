@@ -779,7 +779,7 @@
       },
       {
         "path": "src/smart/input-image/scss/_smart__image_field.scss",
-        "sha256": "493f3c00ddfb6fc378def2088346dba925436e9ec2a1597b23c9c4a913685947"
+        "sha256": "7fbc9566975a891b5fc8a74e6fba7c834429d091bc720a093ccdfe58538c2b8e"
       },
       {
         "path": "src/smart/input-image/rule.js",
