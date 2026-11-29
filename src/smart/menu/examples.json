@@ -320,6 +320,10 @@
         "values": {
           "current": "address"
         }
+      },
+      "first-paint": {
+        "max-bytes": 12288,
+        "why": "a column that becomes the overlay rail at the tablet step prints that rail beside it (C436 section 10, GB22 return R1): the printed tablet rail is the live one, so the column's rows are printed twice, the rail's shown only by the tablet rule"
       }
     },
     {
@@ -523,6 +527,10 @@
         "values": {
           "current": "desks"
         }
+      },
+      "first-paint": {
+        "max-bytes": 12288,
+        "why": "a column that becomes the overlay rail at the tablet step prints that rail beside it (C436 section 10, GB22 return R1): the printed tablet rail is the live one, so the column's rows are printed twice, the rail's shown only by the tablet rule"
       }
     },
     {
@@ -710,6 +718,10 @@
         "values": {
           "current": "password"
         }
+      },
+      "first-paint": {
+        "max-bytes": 12288,
+        "why": "a column that becomes the overlay rail at the tablet step prints that rail beside it (C436 section 10, GB22 return R1): the printed tablet rail is the live one, so the column's rows are printed twice, the rail's shown only by the tablet rule"
       }
     },
     {

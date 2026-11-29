@@ -100,19 +100,19 @@
   // inner edge, where the path's line stands, as in any box that scrolls. Its
   // first row is not at a corner (the head is above it); its last is, inside
   // the frame's pixel.
-  .sf-smart-menu.sf-smart-menu--search:has(> ul.sf-menu.sf-menu--bordered) {
+  .sf-smart-menu.sf-smart-menu--search:has(> ul.sf-menu.sf-menu--bordered:not([data-sf-menu-tablet])) {
     box-sizing: border-box;
     border-width: var(--sf-px);
     border-style: solid;
     border-radius: var(--sf-radius--surface);
   }
 
-  .sf-smart-menu.sf-smart-menu--search:has(> ul.sf-menu.sf-menu--bordered) > .sf-smart-menu-search {
+  .sf-smart-menu.sf-smart-menu--search:has(> ul.sf-menu.sf-menu--bordered:not([data-sf-menu-tablet])) > .sf-smart-menu-search {
     border-block-end: var(--sf-0);
     border-block-end-color: revert-layer;
   }
 
-  .sf-smart-menu.sf-smart-menu--search > ul.sf-menu.sf-menu--navigation.sf-menu--bordered:not(.sf-menu--horizontal):not(.sf-menu-item > .sf-menu) {
+  .sf-smart-menu.sf-smart-menu--search > ul.sf-menu.sf-menu--navigation.sf-menu--bordered:not(.sf-menu--horizontal):not(.sf-menu-item > .sf-menu):not([data-sf-menu-tablet]) {
     --sf-menu--border-width: calc(var(--sf-px) * 0);
     // The column sits inside the search panel's border: its corner is the
     // panel's less the border line (role --sf-line--border, RT-10).
@@ -121,7 +121,7 @@
     border-radius: var(--sf-0);
   }
 
-  .sf-smart-menu.sf-smart-menu--search > ul.sf-menu {
+  .sf-smart-menu.sf-smart-menu--search > ul.sf-menu:not([data-sf-menu-tablet]) {
     flex: 1 1 auto;
     min-block-size: var(--sf-0);
     margin: var(--sf-0);
@@ -146,10 +146,10 @@
   .sf-smart-menu-search {
     border-block-end-color: var(--sf-outline-variant);
   }
-  .sf-smart-menu.sf-smart-menu--search:has(> ul.sf-menu.sf-menu--bordered) {
+  .sf-smart-menu.sf-smart-menu--search:has(> ul.sf-menu.sf-menu--bordered:not([data-sf-menu-tablet])) {
     border-color: var(--sf-outline-variant);
   }
-  .sf-smart-menu.sf-smart-menu--search:has(> ul.sf-menu.sf-menu--bordered) > .sf-smart-menu-search {
+  .sf-smart-menu.sf-smart-menu--search:has(> ul.sf-menu.sf-menu--bordered:not([data-sf-menu-tablet])) > .sf-smart-menu-search {
     border-block-end: var(--sf-0);
   }
   .sf-smart-menu-search-empty {
@@ -475,6 +475,17 @@ $static-phone: "nav.sf-smart-menu[data-sf-static][data-sf-menu-adapts~='phone']"
 
     #{$static-tablet} > ul.sf-menu[data-sf-menu-tablet] {
       display: flex;
+    }
+
+    // A column with search printed its panel's frame on the nav: the rail
+    // the element draws there has neither (the search panel is the column's).
+    #{$static-tablet}.sf-smart-menu--search:has(> [data-sf-menu-tablet]) {
+      flex: 0 1 auto;
+    }
+
+    #{$static-tablet}.sf-smart-menu--search:has(> [data-sf-menu-tablet]):has(> ul.sf-menu.sf-menu--bordered:not([data-sf-menu-tablet])) {
+      border-width: var(--sf-0);
+      border-radius: var(--sf-0);
     }
 
     @include paint.part(shape);

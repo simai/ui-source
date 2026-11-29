@@ -894,7 +894,7 @@
       },
       {
         "path": "src/smart/menu/scss/_smart__menu.scss",
-        "sha256": "056ec0a04e89edc61f79b235757018bbdc21f646b65369cdc6f0c41be76c22fb"
+        "sha256": "595f6fdde022e959ad9dd0b0a2f9928c52d51cf1eabfe36855d9295a90c335bc"
       },
       {
         "path": "src/smart/menu/rule.js",
