@@ -36,7 +36,7 @@
     "src/smart/field-renderers/templates.js",
     "src/smart/field-renderers/text-types.js"
   ],
-  "content_sha256": "76853adcaa8565a2adcf3b7f0eff5084f224c75d169467d9de2488914c2ec370",
+  "content_sha256": "9feef02305477e299d353b5a481542efdc72c57c409a9e141bb633fb390bc264",
   "dependencies": [
     {
       "id": "component.file-upload",
