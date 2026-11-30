@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.bulk-actions",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "title": "Group actions",
   "summary": "The group actions bar of a list while items are selected: «Выбрано N» and ×, up to three labelled actions and «⋯», «Выбрать все N» after the page is selected, the question before a dangerous action, Undo in the notice of a reversible one, a short run, a fast action's result in place of the count and a long one's in a notice, failures written to «Уведомления». One bar for sf-view, sf-view-table, sf-gallery, sf-pagination and any list.",
   "kind": "smart",
@@ -81,7 +81,7 @@
       "all-selected": {
         "type": "boolean",
         "default": false,
-        "description": "All items under the filter are selected: the count says «Выбраны все 240», the offer turns to «Только эта страница (12)» and an action goes with scope all. The bar sets it on «Выбрать все N» and takes it off on «Только эта страница», on clear and when count stops being page-count"
+        "description": "All items under the filter are selected: the count says «Выбраны все 240», the offer turns to «Только эта страница (12)» (in the row «Снять выбор», which clears all, C441) and an action goes with scope all. The bar sets it on «Выбрать все N» and takes it off on «Только эта страница», on clear and when count stops being page-count"
       },
       "count-text": {
         "type": "string",
@@ -91,12 +91,13 @@
       "place": {
         "type": "string",
         "default": "dock",
-        "description": "Where the bar stands (C295 (1)): dock over the list's bottom edge at its width, sticking to the bottom of the scroll; top in the toolbar's place, in the primary container; float a plate at the middle of the window's bottom edge; inline a plain row in the flow. The host places the element: after its list for dock and inline, before it for top",
+        "description": "Where the bar stands (C295 (1)): dock over the list's bottom edge at its width, sticking to the bottom of the scroll; top in the toolbar's place, in the primary container; float a plate at the middle of the window's bottom edge; inline a plain row in the flow; row the list's own row under its views row (C441, C453): as tall as that row, tinted, × first, the actions right after the count, the offer never folded, holding the top of the scroll under the host's stuck head, the result in a notice. The host places the element: after its list for dock and inline, before it for top, in its head under the views row (or right before the list) for row",
         "enum": [
           "dock",
           "top",
           "float",
-          "inline"
+          "inline",
+          "row"
         ]
       },
       "size": {
@@ -431,15 +432,15 @@
     "source_artifacts": [
       {
         "path": "src/smart/bulk-actions/index.js",
-        "sha256": "cbce53b18f1d177161d80eb0deb5bb7093cc6cfbe0e10f131f4a83160bd245fb"
+        "sha256": "55907deb8256d955042988a95af4071294ea3cb459a719437273d3929461873c"
       },
       {
         "path": "src/smart/bulk-actions/js/templates/default.js",
-        "sha256": "36cf18f93223579fc58966f046abe02a11e087c11f31eb28959b9a291a838736"
+        "sha256": "3131191ed86db2fcad7eb120117f889b302710a77c3993bef88b16a14eb25734"
       },
       {
         "path": "src/smart/bulk-actions/scss/_smart__bulk-actions.scss",
-        "sha256": "02870f92a8c0e9467f3aa00e8002922ec49a06b2aeaed48c46d1ccb8a84620b3"
+        "sha256": "deab81d3a9b26745b2273920b59b7a024c69547aab3c47d821d3452ea92b265a"
       },
       {
         "path": "src/smart/bulk-actions/rule.js",
@@ -447,7 +448,7 @@
       },
       {
         "path": "src/smart/bulk-actions/docs.md",
-        "sha256": "160c7e8447110abb7db9fe7f6f7b7170e007b65a57a14f73a11422ed249ec5de"
+        "sha256": "3fcb67c048d2c43abbef98deffc855f78d444fc5cc6f80064f4b381cc0adb1ba"
       }
     ],
     "generated_runtime": []

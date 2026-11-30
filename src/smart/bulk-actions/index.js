@@ -25,6 +25,11 @@
 // sf-notification record). The focus is never moved into the bar; Esc in the
 // list or the bar clears the selection.
 //
+// place="row" (owner decisions C441, C453, 2026-11-29) is the list's own row
+// under its views row: × first, the count and «Выбрать все N» that never
+// fold, the actions by the count and folded from the end by the bar's width,
+// «Снять выбор» after all, the result in a notice so the marks stay.
+//
 // The host list owns the selection, what «all under the filter» means, doing
 // an action, undoing it and which items failed: the bar only says and asks.
 //
@@ -47,7 +52,7 @@ import {files as languageFiles} from './lang/index.mjs';
 export {actionsThatFit, foldActions, isDestructiveAction, isLongAction, normalizeAction, orderActions, resultRoute, splitActions};
 
 const SIZES = ['1/2', '1', '2'];
-const PLACES = ['dock', 'top', 'float', 'inline'];
+const PLACES = ['dock', 'top', 'float', 'inline', 'row'];
 // A run longer than this many items is a job: the host's sf-progress-run (C34).
 const SHORT_RUN = LONG_OVER;
 // How long a fast action's result stays in the bar before it goes back (C387).
@@ -56,6 +61,8 @@ const DONE_FOR = 4000;
 const NAMED_FAILURES = 3;
 // The live region speaks after the selection settles (Carbon, Shopify).
 const SAY_AFTER = 300;
+// How long the row keeps its slide-in class: past --sf-duration-fast.
+const ENTER_FOR = 400;
 // The «⋯» row of the folded offer (C309 (1)): an id no action of a host takes.
 const OFFER_ENTRY = 'sf-bulk-actions-offer';
 
@@ -102,6 +109,12 @@ class SfBulkActions extends BulkActionsElement {
     this._widths = new Map();
     this._fitSig = '';
     this._onKey = (event) => this.onDocumentKey(event);
+    // The row comes in by a short slide when it is shown after being hidden
+    // (C453), never on the first drawing (a printed row is already there):
+    // _shownBefore is null until the first drawing, _enterUntil the end of
+    // the slide (the class stays through redraws until then).
+    this._shownBefore = null;
+    this._enterUntil = 0;
   }
 
   connectedCallback() {
@@ -162,6 +175,12 @@ class SfBulkActions extends BulkActionsElement {
   get place() {
     const value = this.getAttribute('place');
     return PLACES.includes(value) ? value : 'dock';
+  }
+
+  // The list's own row (owner decisions C441, C453): its order, its fold and
+  // its result differ from the other places.
+  get isRow() {
+    return this.place === 'row';
   }
 
   get selectedCount() {
@@ -332,7 +351,15 @@ class SfBulkActions extends BulkActionsElement {
     // observer fits it then.
     if (getComputedStyle(root).display !== 'flex') return;
     this.measureActions(root);
-    if (!this._compact) {
+    // The row (C441, owner 2026-11-29): «Выбрать все N» and the count never
+    // fold, at any width; only the actions go into «⋯», by the bar's width.
+    if (this.isRow) {
+      if (this._offerFold !== null) {
+        this._offerFold = null;
+        this.requestComponentUpdate('offer-fold');
+        return;
+      }
+    } else if (!this._compact) {
       if (this._offerFold !== null) {
         this._offerFold = null;
         this.requestComponentUpdate('offer-fold');
@@ -356,8 +383,14 @@ class SfBulkActions extends BulkActionsElement {
     this.fitActions(root, width);
   }
 
+  // A phone's action is an icon button, except in the row, whose actions keep
+  // their words and fold by width at every width (C441).
+  get iconActions() {
+    return this._compact && !this.isRow;
+  }
+
   widthKey(action) {
-    return `${action.id}|${action.text}|${this.size}|${this._compact ? 'icon' : 'text'}`;
+    return `${action.id}|${action.text}|${this.size}|${this.iconActions ? 'icon' : 'text'}`;
   }
 
   // The width of each action button drawn now, kept for when it is in «⋯».
@@ -421,7 +454,7 @@ class SfBulkActions extends BulkActionsElement {
   }
 
   get offerFolded() {
-    return this._compact && this._offerFold !== null;
+    return this._compact && !this.isRow && this._offerFold !== null;
   }
 
   get actionList() {
@@ -557,6 +590,15 @@ class SfBulkActions extends BulkActionsElement {
   // A line in place of the count for DONE_FOR, then back (C387): a fast
   // action's «Удалено: 5», or a long one's start in the background.
   showDone(text, kind = 'done') {
+    // The row keeps the count and the marks (C441): what was done is said in
+    // a notice (SF.notify), never in place of «Выбрано N».
+    if (this.isRow) {
+      this.endDone({update: false});
+      const notify = globalThis.SF?.notify;
+      if (typeof notify === 'function') notify({status: kind === 'background' ? 'info' : 'success', title: text, source: 'sf-bulk-actions'});
+      else this.say(text);
+      return;
+    }
     clearTimeout(this._doneTimer);
     this._done = {text, kind};
     this.say(text);
@@ -763,7 +805,7 @@ class SfBulkActions extends BulkActionsElement {
 
   // Up to three labelled actions (one icon button on a phone), by priority.
   baseSplit() {
-    return this._compact
+    return this.iconActions
       ? splitActions(this.actionList, VISIBLE_COMPACT, {iconOnly: true})
       : splitActions(this.actionList, VISIBLE);
   }
@@ -775,7 +817,7 @@ class SfBulkActions extends BulkActionsElement {
 
   // A new set of actions, another size or the phone's row is measured anew.
   resetFit() {
-    const sig = [this.size, this._compact ? 'icon' : 'text',
+    const sig = [this.size, this.iconActions ? 'icon' : 'text',
       ...this.actionList.map((item, index) => normalizeAction(item, index)).filter(Boolean).map((action) => `${action.id}:${action.text}`)].join('|');
     if (sig === this._fitSig) return;
     this._fitSig = sig;
@@ -791,6 +833,9 @@ class SfBulkActions extends BulkActionsElement {
     const count = this.selectedCount;
     const total = this.total;
     const pageCount = this.pageCount;
+    // The row (owner 2026-11-29): after «Выбрать все N» it offers «Снять
+    // выбор», which clears all; the other places go back to the page.
+    if (this.allSelected && total > 0 && this.isRow) return {kind: 'clear', text: this.sfWord('clear-text')};
     if (this.allSelected && total > 0) return {kind: 'page', text: this.word('select-page-text', pageCount || count)};
     if (total && pageCount && count === pageCount && total > pageCount) return {kind: 'all', text: this.word('select-all-text', total)};
     return null;
@@ -824,6 +869,10 @@ class SfBulkActions extends BulkActionsElement {
     // are still selected (an action that keeps them, «В архив»).
     const done = this._done && !this._run && !this._result ? {...this._done, actions: count > 0} : null;
     const shown = count > 0 || Boolean(this._run) || Boolean(this._result) || Boolean(done);
+    const now = Date.now();
+    if (this.isRow && shown && this._shownBefore === false) this._enterUntil = now + ENTER_FOR;
+    if (!shown) this._enterUntil = 0;
+    this._shownBefore = shown;
     this.sfHostState('data-state', this.runState);
     this.sfHostState('data-place', this.place);
     return this.createTemplateContext({
@@ -832,6 +881,9 @@ class SfBulkActions extends BulkActionsElement {
       size: this.size,
       place: this.place,
       compact: this._compact,
+      iconActions: this.iconActions,
+      row: this.isRow,
+      entering: this.isRow && now < this._enterUntil,
       shown,
       label: this.label || this.sfWord('label-text'),
       countText,

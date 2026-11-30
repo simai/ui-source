@@ -76,12 +76,12 @@ test('up to three labelled actions, the rest in «⋯», the dangerous one alway
 
 test('the manifest: a new component of family bulk with the contract of C295', () => {
   assert.equal(manifest.tag, 'sf-bulk-actions');
-  assert.equal(manifest.version, '1.3.2'); // GB19 area C: the menus load through press (DEV answer 5); msg-afb6bff8: one «⋯» on a phone (1.3.0: LV3-26/27, LV4-23)
+  assert.equal(manifest.version, '1.4.0'); // GB23 F5: place row (C441, C453); GB19 area C: the menus load through press (DEV answer 5); msg-afb6bff8: one «⋯» on a phone (1.3.0: LV3-26/27, LV4-23)
   assert.equal(manifest.family, 'bulk');
   for (const name of ['count', 'page-count', 'total', 'all-selected', 'count-text', 'place', 'size', 'label', 'actions']) {
     assert.ok(manifest.settings[name], name);
   }
-  assert.deepEqual(manifest.settings.place.values, ['dock', 'top', 'float', 'inline']);
+  assert.deepEqual(manifest.settings.place.values, ['dock', 'top', 'float', 'inline', 'row']);
   assert.equal(manifest.settings.place.default, 'dock');
   assert.deepEqual(Object.keys(manifest.settings.actions.of),
     ['id', 'text', 'icon', 'status', 'confirm', 'undo', 'long', 'done-text', 'min', 'max', 'reason', 'priority', 'disabled']);
@@ -189,7 +189,7 @@ test('the live region makes its own words when it speaks (GB16 G3, view round 10
 test('the static phone row leaves the offer out, as the code folds it (GB16 G6, H7 first paint)', () => {
   const sheet = read('src/smart/bulk-actions/scss/_smart__bulk-actions.scss');
   const phone = sheet.slice(sheet.indexOf('@container sf-bulk-actions (width <'), sheet.indexOf('.sf-bulk-actions__lead,'));
-  assert.match(phone, /\.sf-bulk-actions\[data-sf-static\] \.sf-bulk-actions__offer > button \{\n    display: none;\n  \}/u);
+  assert.match(phone, /\.sf-bulk-actions\[data-sf-static\]:not\(\.sf-bulk-actions--row\) \.sf-bulk-actions__offer > button \{\n    display: none;\n  \}/u, 'the row (C441) keeps its offer at every width');
 });
 
 test('LV3-27, LV4-23: the actions fold by width into «⋯», the dangerous ones stay last', () => {
@@ -229,4 +229,27 @@ test('msg-afb6bff8: a phone bar shows exactly one «⋯» -- an action without a
   assert.equal((template.match(/icon="more_horiz"/gu) ?? []).length, 1, 'one «⋯» button in the template');
   assert.match(sheet, /\.sf-bulk-actions__action > button:not\(:has\(\.sf-icon\)\)/u, 'the static phone row hides a bare action');
   assert.match(sheet, /\.sf-bulk-actions__action:has\(> button \.sf-icon\) ~ \.sf-bulk-actions__action > button/u, 'and shows the first with an icon');
+});
+
+test('C441, C453: the row -- × first, the count and the offer that never fold, a line, the actions by the count, «Снять выбор» after all, the result in a notice', () => {
+  const row = template.slice(template.indexOf('function renderRow('), template.indexOf('export function renderBulkActionsTemplate('));
+  assert.ok(row.length > 0, 'the row has its own markup');
+  const at = (part) => row.indexOf(part);
+  assert.ok(at('${clearButton(context)}') < at('${lead}'), '× first');
+  assert.ok(at('${lead}') < at('sf-bulk-actions__line'), 'the count and the offer before the line');
+  assert.ok(at('sf-bulk-actions__line') < at('context.visible.map'), 'the actions right after the line');
+  assert.ok(at('context.visible.map') < at('moreButton(context)'), '«⋯» after the actions');
+  assert.doesNotMatch(row, /offerFolded/u, 'the offer never folds in the row');
+  assert.match(template, /else if \(kind === 'clear'\) component\.clear\(\);/u, '«Снять выбор» clears all');
+  assert.match(element, /if \(this\.allSelected && total > 0 && this\.isRow\) return \{kind: 'clear', text: this\.sfWord\('clear-text'\)\};/u);
+  assert.match(element, /get iconActions\(\) \{\n\s*return this\._compact && !this\.isRow;/u, 'no icon-only phone row: the fold is by width');
+  assert.match(element, /if \(this\.isRow\) \{\n\s*this\.endDone\(\{update: false\}\);\n\s*const notify = globalThis\.SF\?\.notify;/u, 'the result goes in a notice, the count stays');
+  // The views row's sum: the rung's control height, space-1/3 above and below, the edge; the parts keep the groups role (C173 (9)).
+  assert.doesNotMatch(sheet.slice(sheet.indexOf('.sf-bulk-actions--row {')), /--sf-bulk-actions--gap:/u, 'the row keeps the groups role of every place');
+  assert.match(sheet, /position: sticky;\n\s*inset-block-start: var\(--sf-bulk-actions-sticky-top, 0\);/u);
+  assert.match(sheet, /\.sf-bulk-actions--row \.sf-bulk-actions__end \{[\s\S]*?margin-inline-start: 0;/u, 'no auto margin between the count and the actions');
+  assert.match(sheet, /\.sf-bulk-actions--row\.sf-bulk-actions--enter:not\(\[hidden\]\) \{\n\s*animation: sf-bulk-actions-enter var\(--sf-duration-fast\) var\(--sf-ease-enter\);/u, 'the slide only when the code shows a hidden row');
+  assert.match(element, /if \(this\.isRow && shown && this\._shownBefore === false\) this\._enterUntil = now \+ ENTER_FOR;/u, 'never on the first drawing');
+  assert.ok(manifest['css-variables']['--sf-bulk-actions-sticky-top']);
+  assert.ok(Object.keys(manifest['css-variables']).length <= 10);
 });

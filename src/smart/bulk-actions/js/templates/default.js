@@ -17,15 +17,18 @@ import {keyed} from 'lit/directives/keyed.js';
 // buttons in Tab order, 8 apart (C184: roving is for icon rows), the focus is
 // never moved into it.
 //
+// place="row" (C441, C453) has its own order: × first, the count and the
+// offer, a line, the actions right after it and «⋯» (renderRow below).
+//
 // A Smart button draws its look once, so a button whose look changes (a
 // phone's icon button, a danger) is a new button: keyed by what it shows.
 
 function actionButton(context, action) {
-  const {component, size, compact} = context;
+  const {component, size, iconActions} = context;
   const press = (event) => component.pressAction(action.id, event);
   const unavailable = action.unavailable ? 'true' : nothing;
   const description = action.reason || nothing;
-  if (compact) {
+  if (iconActions) {
     // A phone's action is an icon button: one without an icon never stands in
     // the row (splitActions iconOnly puts it in «⋯» with its label). Drawn
     // without one it would take a fallback glyph -- «⋯» before 1.2.1 -- and the
@@ -54,7 +57,15 @@ function offer(context) {
   if (!context.offer) return nothing;
   return keyed(context.offer.kind, html`<sf-button class="sf-bulk-actions__offer" data-sf-bulk-offer=${context.offer.kind} size=${size}
     appearance="ghost" scheme="primary" text=${context.offer.text}
-    @click=${() => (context.offer.kind === 'all' ? component.selectAll() : component.selectPage())}></sf-button>`);
+    @click=${() => pressOffer(component, context.offer.kind)}></sf-button>`);
+}
+
+// «Выбрать все N» takes all under the filter; «Только эта страница (N)» goes
+// back to the page; the row's «Снять выбор» after all clears them (C441).
+function pressOffer(component, kind) {
+  if (kind === 'all') component.selectAll();
+  else if (kind === 'clear') component.clear();
+  else component.selectPage();
 }
 
 function run(context) {
@@ -91,6 +102,45 @@ function done(context) {
   </div>`;
 }
 
+function clearButton(context) {
+  const {words, component, size} = context;
+  return html`<sf-button-icon class="sf-bulk-actions__clear" data-sf-bulk-action="clear" size=${size} appearance="ghost"
+          scheme="on-surface" icon="close" aria-label=${words.clear} title=${words.clearHint}
+          @click=${() => component.clear()}></sf-button-icon>`;
+}
+
+// The list's own row (owner decisions C441, C453): × first, then «Выбрано N»
+// and «Выбрать все N» (or, after it, «Выбраны все N» and «Снять выбор»), a
+// line, the actions right after it and «⋯» with «Удалить» last. Nothing is
+// pushed to the far end: the actions stand by the count. The count and the
+// offer never fold; the actions go into «⋯» from the end by the bar's width.
+//
+//   × Выбрано 10 · Выбрать все 48 | [Отметить оплаченными] [Выгрузить] ⋯
+function renderRow(context, classes) {
+  const busy = Boolean(context.run || context.result);
+  let lead;
+  if (busy) lead = context.run ? run(context) : result(context);
+  else {
+    lead = html`<div class="sf-bulk-actions__lead">
+            <span class="sf-bulk-actions__count">${context.countText}</span>
+            ${offer(context)}
+          </div>`;
+  }
+  return html`<div class=${classes} role="region" aria-label=${context.label} ?hidden=${!context.shown}
+      aria-busy=${context.run ? 'true' : nothing} data-sf-bulk-actions>
+      ${context.start}
+      ${clearButton(context)}
+      ${lead}
+      <div class="sf-bulk-actions__end">
+        ${busy ? nothing : html`<span class="sf-bulk-actions__line" aria-hidden="true"></span><div class="sf-bulk-actions__actions">
+          ${context.visible.map((action) => actionButton(context, action))}
+          ${context.rest.length ? moreButton(context) : nothing}
+        </div>`}
+        ${context.end}
+      </div>
+    </div><span class="sf-bulk-actions__status sr-only" role="status" aria-live="polite">${context.announcement}</span>`;
+}
+
 export function renderBulkActionsTemplate(context) {
   const {words, component, size} = context;
   const busy = Boolean(context.run || context.result);
@@ -104,8 +154,10 @@ export function renderBulkActionsTemplate(context) {
     `sf-bulk-actions--size-${size}`,
     context.compact ? 'sf-bulk-actions--compact' : '',
     held ? 'sf-bulk-actions--held' : '',
+    context.entering ? 'sf-bulk-actions--enter' : '',
     context.rootClass,
   ].filter(Boolean).join(' ');
+  if (context.row) return renderRow(context, classes);
   const quiet = busy || Boolean(context.done && !context.done.actions);
   let lead;
   if (busy) lead = context.run ? run(context) : result(context);

@@ -18,7 +18,8 @@
    place: dock (default) stands over the list's bottom edge at the card's
    width and sticks to the bottom of the scroll; top is the toolbar's place
    in the primary container; float a plate at the middle of the window's
-   bottom edge; inline a plain row in the flow.
+   bottom edge; inline a plain row in the flow; row the list's own row
+   under its views row (C441, C453), tinted, holding the top.
 
    The public variables are read with the system value as their fallback and
    never set here:
@@ -28,7 +29,8 @@
      --sf-bulk-actions-gap            between the groups
      --sf-bulk-actions-padding-block  above and below the row
      --sf-bulk-actions-padding-inline at the start and the end (one or two values)
-     --sf-bulk-actions-radius         the bar's corners */
+     --sf-bulk-actions-radius         the bar's corners
+     --sf-bulk-actions-sticky-top     where the row holds while the page scrolls */
 .sf-bulk-actions {
   --sf-bulk-actions--gap: var(--sf-bulk-actions-gap, var(--sf-gap--groups));
   --sf-bulk-actions--group-gap: var(--sf-gap--actions);
@@ -76,20 +78,22 @@
 /* The first paint (C55): the static markup is the wide row; where the code
    will draw the phone's row (the bar narrower than sm, C181: a container
    step) it shows the same row before the code comes -- the first action as
-   its icon, «⋯» and × -- so the bar is already its drawn height. */
+   its icon, «⋯» and × -- so the bar is already its drawn height. The row
+   (C441) keeps its words and its offer at every width: the code folds its
+   actions by width, and until then they are clipped at the end. */
 @container sf-bulk-actions (width < #{mq.container-step(g6)}) {
   // sf-button's host is display: contents (its inline style), so the
   // inner button is what is hidden.
   // The code's phone row shows the first action that has an icon (an action
   // without one goes into «⋯», 1.2.1): the static row does the same, so it
   // never shows an empty button beside «⋯» (msg-afb6bff8).
-  .sf-bulk-actions[data-sf-static] .sf-bulk-actions__action > button:not(:has(.sf-icon)),
-  .sf-bulk-actions[data-sf-static] .sf-bulk-actions__action:has(> button .sf-icon) ~ .sf-bulk-actions__action > button,
-  .sf-bulk-actions[data-sf-static] .sf-bulk-actions__action .sf-button-text-container {
+  .sf-bulk-actions[data-sf-static]:not(.sf-bulk-actions--row) .sf-bulk-actions__action > button:not(:has(.sf-icon)),
+  .sf-bulk-actions[data-sf-static]:not(.sf-bulk-actions--row) .sf-bulk-actions__action:has(> button .sf-icon) ~ .sf-bulk-actions__action > button,
+  .sf-bulk-actions[data-sf-static]:not(.sf-bulk-actions--row) .sf-bulk-actions__action .sf-button-text-container {
     display: none;
   }
 
-  .sf-bulk-actions[data-sf-static] .sf-bulk-actions__action > button {
+  .sf-bulk-actions[data-sf-static]:not(.sf-bulk-actions--row) .sf-bulk-actions__action > button {
     flex-shrink: 0;
     justify-content: center;
     padding-inline: var(--sf-space-1\/4);
@@ -101,7 +105,7 @@
   // so the bar is one line before the code as after it (it was two, 74 px,
   // then 38 when the code folded the offer). Where the code finds room it
   // puts the offer back in the same line, and nothing moves.
-  .sf-bulk-actions[data-sf-static] .sf-bulk-actions__offer > button {
+  .sf-bulk-actions[data-sf-static]:not(.sf-bulk-actions--row) .sf-bulk-actions__offer > button {
     display: none;
   }
 }
@@ -229,6 +233,68 @@
 .sf-bulk-actions--compact.sf-bulk-actions--dock {
   border-radius: var(--sf-bulk-actions-radius, var(--sf-radius--ui));
 }
+
+/* The row (owner decisions C441, C453; prototype view-bulk-actions-study
+   variant B, view-polygon-r22 ?bulk=insert). The list's own row under its
+   views row, as tall as it: the rung's control height, space-1/3 above and
+   below and the 1 px edge, the sum the views row of sf-view's head takes.
+   × first, so the start is space-1/3 and the end space-1 (a phone space-1/3
+   at both ends); the parts are the bar's groups, --sf-gap--groups apart as
+   in every place (C173 (9): a role, not a step), inside a group
+   --sf-gap--actions. Nothing is pushed to the far end:
+   the actions follow the count after a line. It holds the top while the page
+   scrolls (--sf-bulk-actions-sticky-top: the host's stuck head above it; in
+   a sticky head it goes with the head) and comes in by a short slide. */
+.sf-bulk-actions--row {
+  --sf-bulk-actions--padding-inline: var(--sf-bulk-actions-padding-inline, var(--sf-space-1\/3) var(--sf-space-1));
+  position: sticky;
+  inset-block-start: var(--sf-bulk-actions-sticky-top, 0);
+  z-index: var(--sf-layer--sticky);
+}
+
+.sf-bulk-actions--row.sf-bulk-actions--compact {
+  --sf-bulk-actions--padding-inline: var(--sf-bulk-actions-padding-inline, var(--sf-space-1\/3));
+}
+
+.sf-bulk-actions--row .sf-bulk-actions__lead {
+  flex: none;
+}
+
+.sf-bulk-actions--row .sf-bulk-actions__end {
+  flex: 0 1 auto;
+  gap: var(--sf-bulk-actions--gap);
+  margin-inline-start: 0;
+}
+
+.sf-bulk-actions--row > .sf-bulk-actions__clear > button {
+  flex-shrink: 0;
+}
+
+.sf-bulk-actions__line {
+  flex: none;
+  align-self: stretch;
+  inline-size: var(--sf-px);
+  margin-block: var(--sf-space-1\/4);
+}
+
+// Only when the code shows a hidden row (sf-bulk-actions--enter): a printed
+// row and a row drawn anew over it do not move.
+@media (prefers-reduced-motion: no-preference) {
+  .sf-bulk-actions--row.sf-bulk-actions--enter:not([hidden]) {
+    animation: sf-bulk-actions-enter var(--sf-duration-fast) var(--sf-ease-enter);
+  }
+}
+
+:root[data-sf-motion='reduce'] .sf-bulk-actions--row {
+  animation: none;
+}
+}
+
+@keyframes sf-bulk-actions-enter {
+  from {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--sf-space-1\/2));
+  }
 }
 
 // Paint (C273): the fill, edge, text and shadow of the bar stand in sf.paint,
@@ -251,6 +317,17 @@
   .sf-bulk-actions--float {
     background-color: var(--sf-bulk-actions-background, var(--sf-surface-popup));
     box-shadow: var(--sf-shadow-overlay);
+  }
+  // The row is tinted over the card (prototype variant B): the primary
+  // container laid over the card's surface, the edge clear, so a translucent
+  // tint never shows the rows under it.
+  .sf-bulk-actions--row {
+    border-color: transparent;
+    background-color: var(--sf-surface-card);
+    background-image: linear-gradient(var(--sf-bulk-actions-background, var(--sf-primary-container)), var(--sf-bulk-actions-background, var(--sf-primary-container)));
+  }
+  .sf-bulk-actions__line {
+    background-color: var(--sf-outline-variant);
   }
   .sf-bulk-actions__warning {
     color: var(--sf-warning);
