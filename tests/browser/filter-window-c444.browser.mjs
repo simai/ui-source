@@ -160,6 +160,8 @@ for (const width of WIDTHS) {
     for (let load = 1; load <= LOADS; load += 1) {
       const at = `${width} ${theme} #${load}`;
       const phone = width < 600;
+      // The size ladder takes its touch step below 60rem (core _sf_css__size.scss): 768 has the phone's heights in a popover.
+      const touch = width < 960;
       const context = await browser.newContext({viewport: {width, height: phone ? 800 : 900}, colorScheme: theme, locale: 'ru-RU', reducedMotion: 'reduce', hasTouch: phone});
       const tab = await context.newPage();
       const errors = watchConsole(tab);
@@ -212,7 +214,7 @@ for (const width of WIDTHS) {
         const banded = !['boolean', 'secret', 'none'].includes(one.search);
         ok(`${label}: FC-2 ${banded ? 'a band' : 'no band'}`, banded ? Boolean(first.band) : !first.band, first.band);
         if (banded && first.band) {
-          ok(`${label}: FC-4 band ${first.band.height} = the search row (${phone ? 44 : 48})`, first.band.height === (phone ? 44 : 48), first.band);
+          ok(`${label}: FC-4 band ${first.band.height} = the search row (${touch ? 44 : 48})`, first.band.height === (touch ? 44 : 48), first.band);
           await press(await tab.evaluate(surfaceSpot, '.sf-filter-window-condition .sf-dropdown-field'));
           await tab.waitForFunction(() => [...document.querySelectorAll('[role="listbox"] [role="option"]')].some((node) => node.getBoundingClientRect().height > 0), null, {timeout: 5000}).catch(() => {});
           await tab.waitForTimeout(200);
@@ -229,7 +231,7 @@ for (const width of WIDTHS) {
         record[one.key].now = now;
         // FC-3, FC-4, FC-5, FC-6, FC-13 on the value fields.
         if (now.fields.length) {
-          const height = phone ? 36 : 40;
+          const height = touch ? 36 : 40;
           ok(`${label}: FC-3 every value field framed, ≥ 3:1`, now.fields.every((f) => f.border >= 1 && f.contrast >= 3), now.fields);
           ok(`${label}: FC-4 value fields ${height} px`, now.fields.every((f) => f.height === height), now.fields.map((f) => f.height));
           ok(`${label}: FC-5 no unit or sign as a placeholder`, now.fields.every((f) => !/[₽$€%]|^(шт|кг)$/u.test(f.placeholder)), now.fields.map((f) => f.placeholder));
