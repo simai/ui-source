@@ -239,13 +239,13 @@
    views row, as tall as it: the rung's control height, space-1/3 above and
    below and the 1 px edge, the sum the views row of sf-view's head takes.
    × first, so the start is space-1/3 and the end space-1 (a phone space-1/3
-   at both ends); the parts stand space-1/2 apart (the head's row gap, C453),
-   inside a group 8 (--sf-gap--actions). Nothing is pushed to the far end:
+   at both ends); the parts are the bar's groups, --sf-gap--groups apart as
+   in every place (C173 (9): a role, not a step), inside a group
+   --sf-gap--actions. Nothing is pushed to the far end:
    the actions follow the count after a line. It holds the top while the page
    scrolls (--sf-bulk-actions-sticky-top: the host's stuck head above it; in
    a sticky head it goes with the head) and comes in by a short slide. */
 .sf-bulk-actions--row {
-  --sf-bulk-actions--gap: var(--sf-bulk-actions-gap, var(--sf-space-1\/2));
   --sf-bulk-actions--padding-inline: var(--sf-bulk-actions-padding-inline, var(--sf-space-1\/3) var(--sf-space-1));
   position: sticky;
   inset-block-start: var(--sf-bulk-actions-sticky-top, 0);

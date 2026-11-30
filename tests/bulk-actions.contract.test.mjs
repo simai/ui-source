@@ -244,8 +244,8 @@ test('C441, C453: the row -- × first, the count and the offer that never fold, 
   assert.match(element, /if \(this\.allSelected && total > 0 && this\.isRow\) return \{kind: 'clear', text: this\.sfWord\('clear-text'\)\};/u);
   assert.match(element, /get iconActions\(\) \{\n\s*return this\._compact && !this\.isRow;/u, 'no icon-only phone row: the fold is by width');
   assert.match(element, /if \(this\.isRow\) \{\n\s*this\.endDone\(\{update: false\}\);\n\s*const notify = globalThis\.SF\?\.notify;/u, 'the result goes in a notice, the count stays');
-  // The views row's sum: the rung's control height, space-1/3 above and below, the edge; the head's row gap.
-  assert.match(sheet, /\.sf-bulk-actions--row \{\n\s*--sf-bulk-actions--gap: var\(--sf-bulk-actions-gap, var\(--sf-space-1\\\/2\)\);/u);
+  // The views row's sum: the rung's control height, space-1/3 above and below, the edge; the parts keep the groups role (C173 (9)).
+  assert.doesNotMatch(sheet.slice(sheet.indexOf('.sf-bulk-actions--row {')), /--sf-bulk-actions--gap:/u, 'the row keeps the groups role of every place');
   assert.match(sheet, /position: sticky;\n\s*inset-block-start: var\(--sf-bulk-actions-sticky-top, 0\);/u);
   assert.match(sheet, /\.sf-bulk-actions--row \.sf-bulk-actions__end \{[\s\S]*?margin-inline-start: 0;/u, 'no auto margin between the count and the actions');
   assert.match(sheet, /\.sf-bulk-actions--row\.sf-bulk-actions--enter:not\(\[hidden\]\) \{\n\s*animation: sf-bulk-actions-enter var\(--sf-duration-fast\) var\(--sf-ease-enter\);/u, 'the slide only when the code shows a hidden row');

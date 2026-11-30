@@ -440,7 +440,7 @@
       },
       {
         "path": "src/smart/bulk-actions/scss/_smart__bulk-actions.scss",
-        "sha256": "b9422885bedd3f5dedb6a72da85c3df4ef0bba827cfe9febf08358e440d30646"
+        "sha256": "deab81d3a9b26745b2273920b59b7a024c69547aab3c47d821d3452ea92b265a"
       },
       {
         "path": "src/smart/bulk-actions/rule.js",
@@ -448,7 +448,7 @@
       },
       {
         "path": "src/smart/bulk-actions/docs.md",
-        "sha256": "a2e377035dbae9b4829faddd6dba0783f726229efac9cc338e14670844a373b1"
+        "sha256": "3fcb67c048d2c43abbef98deffc855f78d444fc5cc6f80064f4b381cc0adb1ba"
       }
     ],
     "generated_runtime": []
