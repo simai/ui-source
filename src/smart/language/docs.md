@@ -38,8 +38,11 @@ browser names them alike; the browser
 - a menu row shows, beside the name, the language's name in the page's
   language, as it is written in running text: «Deutsch … немецкий» on a
   Russian page, «Deutsch … German» on an English one; nothing when the two
-  are the same word («Русский» on a Russian page). The menu is the panel
-  width of decision C32, 20rem (18rem compact), so that name is not cut;
+  are the same word («Русский» on a Russian page). A menu without a search
+  is as wide as its rows (decision C449: C32's 160-288, measured as it
+  opens and kept while it is open), so two languages make a menu of about
+  170 px; the search menu is the panel width of decision C32, 20rem (18rem
+  compact), which its field needs;
 - the search finds a language by the start of a word of its own name, its
   English name, its name in the page's language or its code, in any case and
   without accents: «нем», «German» and «de» all find Deutsch; «ру» finds
@@ -249,8 +252,9 @@ menu.addEventListener('sf-menu-context-select', (event) => {
 ```
 
 `menuEntry({languages, items, value, page, label, missing, home, href,
-searchFrom})` takes the element's settings; the submenu opens at the C32
-panel width (`entry.width`, sf-menu-context 1.17.0).
+searchFrom})` takes the element's settings; the submenu is as wide as its
+rows, and with a search (from `searchFrom` languages) it opens at the C32
+panel width (`entry.width: 'panel'`, sf-menu-context 1.17.0; decision C449).
 
 ## In the site header
 

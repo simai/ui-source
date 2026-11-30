@@ -22,9 +22,11 @@ import {html, nothing} from 'lit';
 // - field (mode="field", C142 (8)): sf-dropdown as a form field, its label
 //   above it, its rows the languages' names, its search from searchFrom.
 //
-// Every menu is decision C32's panel width (width="panel": 20rem, 18rem
-// compact; C142 (3)): a row holds the name and, beside it, the name in the
-// page's language, longer in Russian («французский»). From searchFrom
+// A menu without a search is sized by its rows (1.9.0, owner decision
+// C449, refining C142 (3)): C32's content width, 160-288, measured as it
+// opens and kept while it is open; for two languages about 170 where the
+// panel's step drew 352. A search menu keeps the panel's width (width=
+// "panel": 20rem, 18rem compact), which its field needs. From searchFrom
 // languages on a phone it opens as sf-menu-context's sheet (C142 (5)).
 //
 // The parts' events stay inside the element (stopPropagation): the page hears
@@ -132,7 +134,7 @@ function renderMenu(context) {
     <sf-menu-context
       popup
       size=${context.menuSize}
-      width="panel"
+      width=${context.menuWidth}
       aria-label=${context.label}
       .entries=${context.entries}
       @sf-menu-context-select=${(event) => context.component.onMenuSelect(event)}

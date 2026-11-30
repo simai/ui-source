@@ -118,8 +118,8 @@ Home и End, `change`, `select()` и `clear()`. Это не вкладки — �
   скрытым доступным именем; без `icon` флаг не действует.
 - В узком контейнере дорожка прокручивается внутри себя и не расширяет страницу.
 - Публичные переменные: `--sf-button-group-background-color` (дорожка),
-  `--sf-button-group-padding`, `--sf-button-group-radius` (углы сегмента и
-  плашки, дорожка — плюс отступ; атрибут `radius` важнее), `--sf-button-group-color` (сегмент),
+  `--sf-button-group-padding`, `--sf-button-group-radius` (углы дорожки,
+  как у кнопки; сегмент и плашка — минус отступ, не меньше a2; атрибут `radius` важнее), `--sf-button-group-color` (сегмент),
   `--sf-button-group-plate-background-color`, `--sf-button-group-plate-color`,
   `--sf-button-group-count-color`.
 

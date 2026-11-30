@@ -89,11 +89,11 @@ test('sf-menu-context sets its circle\'s colour by setProperty too', () => {
 });
 
 test('the field is documented and no public CSS variable is added', () => {
-  assert.ok(['1.13.0', '1.13.1', '1.13.2'].includes(manifest.version)); // 1.13.1: panel icons in the same slot; 1.13.2: GB23 C452
+  assert.ok(['1.13.0', '1.13.1', '1.13.2', '1.13.3'].includes(manifest.version)); // 1.13.1: panel icons in the same slot; 1.13.2: GB23 C452; 1.13.3: GB23 F4 plain pin
   assert.match(docs, /`swatch`/u);
   assert.deepEqual(Object.keys(manifest['css-variables']), ['--sf-settings-panel-width', '--sf-settings-panel-height']);
 });
 
-test('the decision line of 1.13.0 stands (1.13.1 and 1.13.2 after it)', () => {
-  assert.match(manifest['x-decisions'].at(-3), /^version 1\.13\.0 \(2026-11-28, group build 22; owner remark 2026-11-28/u);
+test('the decision line of 1.13.0 stands (later lines after it)', () => {
+  assert.ok(manifest['x-decisions'].some((line) => /^version 1\.13\.0 \(2026-11-28, group build 22; owner remark 2026-11-28/u.test(line)));
 });

@@ -13,7 +13,7 @@
 // size and of the theme switch beside it (rung 1/2), the trigger an sf-button
 // of the rung's control height with the translate glyph, the current code and
 // expand_more, one width whatever language is chosen, its menu the C32
-// panel with each name's name in the page's language beside it, the menu's rows 32 px at 1/2 and 40 px at 1, every size of the
+// panel with a search and sized by its rows without one (C449), with each name's name in the page's language beside it, the menu's rows 32 px at 1/2 and 40 px at 1, every size of the
 // ladder for the switch. The trigger's glyph is the on-surface-icon role (C107). The
 // menu rows carry lang; the search finds
 // Deutsch by «нем», «German» and «de». No sideways scroll, no page errors.
@@ -199,6 +199,7 @@ for (const theme of ['light', 'dark']) {
             count: rows.length, heights: [...new Set(rows.map((row) => Math.round(r(row).height * 10) / 10))],
             de: de && {label: de.querySelector('.sf-context-menu-item-label')?.textContent.trim(), value: de.querySelector('.sf-context-menu-item-value')?.textContent.trim()},
             langs: rows.every((row) => row.lang), checked: rows.filter((row) => row.getAttribute('aria-checked') === 'true').map((row) => row.lang),
+            clamps: surface ? ((cs) => ({min: parseFloat(cs.minInlineSize) || 0, max: parseFloat(cs.maxInlineSize) || 0}))(getComputedStyle(surface)) : null,
             step: surface ? ((at) => { const x = document.createElement('div'); x.style.cssText = 'position:absolute;visibility:hidden;inline-size:var(--sf-measure-44)'; at.append(x); const w = x.getBoundingClientRect().width; x.remove(); return Math.round(w * 10) / 10; })(surface.parentElement) : 0,
             panel: surface && r(surface), search: Boolean(field), focusOnField: document.activeElement === field, sheet: Boolean(surface?.hasAttribute('data-sf-sheet')),
             overflow: document.documentElement.scrollWidth > innerWidth,
@@ -209,7 +210,11 @@ for (const theme of ['light', 'dark']) {
         if (CASES[name].languages.split(' ').includes('de')) ok(`${label}: a row is the native name with its name in the page's language beside it (C142 (3))`, m.de?.label === 'Deutsch' && m.de?.value === 'немецкий', JSON.stringify(m.de));
         const sheet = name === 'twelve' && width < 600;
         if (sheet) ok(`${label}: from eight languages on a phone the menu is the sheet at the bottom, the screen's width (C142 (5))`, m.sheet && m.panel && near(m.panel.width, width, 1) && near(m.panel.bottom, 760, 1), JSON.stringify(m.panel));
-        else ok(`${label}: the menu is the C32 panel, the 44-character step (C142 (3), C396)`, m.panel && near(m.panel.width, m.step, 1), JSON.stringify({panel: m.panel, step: m.step}));
+        else if (LOOKS[name] === 'search') ok(`${label}: the menu with search is the C32 panel, the 44-character step (C142 (3), C396, C449)`, m.panel && near(m.panel.width, m.step, 1), JSON.stringify({panel: m.panel, step: m.step}));
+        // C449 (group build 23 F4): without a search the menu is an ordinary
+        // menu sized by its rows, inside the menu's C32 clamps -- narrower
+        // than the panel's step.
+        else ok(`${label}: the menu without search is sized by its rows, inside the menu clamps, under the panel step (C449, C32)`, m.panel && m.clamps && m.panel.width >= m.clamps.min - 1 && m.panel.width <= m.clamps.max + 1 && m.panel.width < m.step - 1, JSON.stringify({panel: m.panel, step: m.step, clamps: m.clamps}));
         // The menu's own rung (sf-menu-context size 1/2): a row is a control
         // of the rung (owner C05, R029) -- 32 px wide, less on a phone where
         // the ladder is tighter.

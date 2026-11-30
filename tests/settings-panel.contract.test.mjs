@@ -150,7 +150,8 @@ test('the menu\'s panel head chooses a tab on sf-tabs-change and only stops the 
 
 test('ST-2, C166: the pin is sf-button-icon that names itself; RT-1: the footer buttons a button group apart', () => {
   const panel = read('src/smart/settings/js/templates/panel.js');
-  assert.match(panel, /<sf-button-icon class="sf-settings-row-pin" icon="push_pin" appearance="ghost"/u);
+  // GB23 F4 (R39, C458): the pin is plain; a pinned one keeps the primary ink (the sheet).
+  assert.match(panel, /<sf-button-icon class="sf-settings-row-pin" icon="push_pin" appearance="plain"/u);
   assert.doesNotMatch(panel, /<button type="button" class="sf-settings-row-pin"/u);
   assert.match(panel, /title=\$\{row\.pinned \? words\.unpin : words\.pin\}/u);
   assert.match(panel, /tabindex="-1"/u);
@@ -173,7 +174,7 @@ test('C166 follow-up, C144: the footer labels stay on one line; the buttons grow
   assert.doesNotMatch(share, /flex: 1 1 0;/u);
   assert.match(css, /\.sf-settings-panel-footer \.sf-button-text-container \{\s*white-space: nowrap;\s*\}/u);
   const component = JSON.parse(read('src/smart/settings/component.json'));
-  assert.equal(component.version, '1.13.2'); // GB23 C452: on float-anchor // GB22 integration: panel icons // GB22: option swatches // GB21 return R1/R2: one close in a side sheet, own frame never the trigger // GB21 area B (C438): close in a page's window, reset-label, panel width/height, remembered format // GB19 touch size (C428): rows 44 on a coarse pointer // GB19 device scope: devices, device, phoneSwitch (S-A) // group build 16: VR11-4 head step, G10 drop line; // FF-5, FF-6: 1.9.0 above 1.8.0 // C106 order // group build 10: 1.7.2 moved on by the merged branches or a GB10 patch // group build 14: 1.9.0 moved on by the merged branches or the C278 language patch // group build 15: moved on by the merged branches or a GB15 assembly item
+  assert.equal(component.version, '1.13.3'); // GB23 F4: plain pin (C458) // GB22 integration: panel icons // GB22: option swatches // GB21 return R1/R2: one close in a side sheet, own frame never the trigger // GB21 area B (C438): close in a page's window, reset-label, panel width/height, remembered format // GB19 touch size (C428): rows 44 on a coarse pointer // GB19 device scope: devices, device, phoneSwitch (S-A) // group build 16: VR11-4 head step, G10 drop line; // FF-5, FF-6: 1.9.0 above 1.8.0 // C106 order // group build 10: 1.7.2 moved on by the merged branches or a GB10 patch // group build 14: 1.9.0 moved on by the merged branches or the C278 language patch // group build 15: moved on by the merged branches or a GB15 assembly item
 });
 
 // The SIMAI Framework order of the sf-view-table move (C106; ui-control

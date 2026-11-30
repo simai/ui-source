@@ -19,8 +19,9 @@ decorative and uses `aria-hidden="true"`.
   at a heading, copy in a code block, the plain copy component. No plate in
   any state (hover, press, focus, a pressed toggle); only the glyph's ink
   moves: `--sf-on-surface-variant` at rest, `--sf-on-surface` under the
-  pointer, `--sf-primary` on a press and while a toggle is on (its glyph
-  filled). The focus ring is every button's, the hit area the icon button's
+  pointer, `--sf-primary` on a press, while a toggle is on (its glyph
+  filled) and while its window is open (`aria-expanded="true"`, C440).
+  When to write it: decision C458, below. The focus ring is every button's, the hit area the icon button's
   of the same size. It is neutral whatever the scheme or the status classes
   say: a destructive or coloured action stays a ghost or an outline. Panels
   and toolbars keep the looks with a plate; the ghost look
@@ -190,10 +191,12 @@ filled. The toggle look (`sf-icon-button--toggle`, 1.20.0, C393, above) is a
 toggle too and draws its own on state: the plate and a ring, the icon kept
 outline.
 Pressed, it wears the pressed look (1.3.0, owner decision 2026-11-07, rule
-C12): the primary container fill, the icon in `--sf-on-primary-container` and
-filled (`FILL 1`) -- two cues, not colour alone -- an outline toggle keeping
-its edge (group build 16 G14, C393: a fill and a frame; a ghost toggle keeps
-the border's width transparent, so the height does not move). Hover and press step the container. Focus draws the ring; disabled
+C12): the primary container fill, the icon in `--sf-on-primary-container`, and
+a second cue -- two cues, not colour alone. An outline toggle's frame turns
+`--sf-primary` and its glyph keeps its outline weight (1.22.0, owner decision
+C439, R16 variant D: the glyph never changes its type); a ghost toggle's icon
+is filled (`FILL 1`) and its border's width stays transparent, so the height
+does not move. Hover and press step the container. Focus draws the ring; disabled
 wears the disabled look. A `tonal` or `surface` icon button, or an outline or
 ghost in another scheme, keeps its own look under `aria-pressed`, and the
 runtime says once per button in the console that it is no toggle (the tonal
@@ -207,6 +210,22 @@ mark the icon of a pressed toggle `sf-icon--filled` as well: the subset holds
 the filled glyph only for an icon marked filled.
 `--sf-icon-button-pressed-background-color` and
 `--sf-icon-button-pressed-color` recolour the resting pressed look.
+
+**An open window's trigger (decision C440, remark R17).** A button whose
+window or menu is open -- `aria-expanded="true"` on the button, written by
+sf-popover, a menu button or the page -- wears its appearance's pressed look
+(the press step it draws under a press) for as long as the window is open,
+in every appearance; plain moves its ink. `aria-expanded="false"` is the
+rest look. No page class is needed to say which button owns the window.
+
+**When to write plain (decision C458, the owner's rule of remark R39,
+2026-11-29).** An icon or text button is `plain` when both hold: (a) it has
+no background at rest, and (b) its hover fill would touch or overlap a
+neighbour or its container's edge with no gap -- a row's «≡» handle, a
+board card's «⋯» one pixel from the card's top, sf-settings' pin over its
+row. A button with a gap of its own around it (the head's «Вид», a pager, a
+drawer's close: 6-8 px) keeps its look with a plate. Tab items are not
+buttons for this rule: they have their own underline look.
 
 Pointer activation does not show a focus ring. Keyboard navigation uses
 `:focus-visible`, including forced-colours fallback. Constructor-created

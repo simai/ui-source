@@ -24,7 +24,7 @@
 // The state is on the shared global: every bundle carries its own copy of
 // this module.
 import {noteDeprecated} from './deprecations.js';
-import {language, pageWord} from './page-language.js';
+import {followLanguage, language, pageWord} from './page-language.js';
 import {reducedMotion} from './motion.js';
 
 export const STORAGE_KEY = 'sf-display-settings';
@@ -320,6 +320,13 @@ export function installSkipLink(doc = globalThis.document) {
   };
   draw();
   language.onChange?.(() => {
+    if (link.isConnected) draw();
+  });
+  // And it follows the page's lang (core.runtime 1.74.0, L10N-F1; Smart
+  // standard §11.1): a change of <html lang> to a language whose words are
+  // built in (ru to en) loads no pack and announces nothing, so the link
+  // kept «Перейти к содержимому» on an English page.
+  followLanguage(link, () => {
     if (link.isConnected) draw();
   });
   doc.body.prepend(link);

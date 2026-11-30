@@ -1207,7 +1207,7 @@
         {
           "name": "--sf-button-group-radius",
           "role": "radius",
-          "summary": "The corner radius of a segment and the plate under the selected one, a button-sized control; the track takes it plus the padding, so the corners stay concentric. The radius attribute, when set, wins.",
+          "summary": "The corner radius of the track, a button's (VL-113, R14: the system radius by default, as the buttons beside it); a segment and the plate under the selected one take it less the padding, never under a2, so the corners stay concentric. The radius attribute, when set, wins.",
           "default": "var(--sf-button-radius, var(--sf-radius--ui))",
           "since": "2026-10-19",
           "varies_with": [

@@ -104,9 +104,12 @@ function renderRow(row, context) {
     // line: the panel's size, height low (1/2: 20 in 28; 1: 24 in 32). One Tab stop with the
     // rows: the arrow inward reaches it (tabindex -1 on its button). Its
     // data-* go down to the native button with the host's other attributes.
+    // It is plain (1.13.3, the plain rule of remark R39, decision C458): it
+    // has no plate at rest and its hover plate touched the row's own; a
+    // pinned row's pin is in --sf-primary (the sheet, on data-pinned).
     const pin = row.pin
-        ? html`<sf-button-icon class="sf-settings-row-pin" icon="push_pin" appearance="ghost"
-                scheme=${row.pinned ? 'primary' : 'on-surface-variant'} size=${size === '1' ? '1' : '1/2'} height="low"
+        ? html`<sf-button-icon class="sf-settings-row-pin" icon="push_pin" appearance="plain"
+                size=${size === '1' ? '1' : '1/2'} height="low"
                 tabindex="-1"
                 aria-label=${`${row.pinned ? words.unpin : words.pin}: ${row.text}`}
                 title=${row.pinned ? words.unpin : words.pin}

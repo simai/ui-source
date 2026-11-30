@@ -178,7 +178,7 @@
     },
     {
       "id": "p5-menu",
-      "title": "five languages are the same button «RU ▾» (translate glyph) named «Язык: Русский» and a menu of radio rows: the name in itself, its name in the page's language beside it (C142 (3)), the C32 panel width, each row in its language",
+      "title": "five languages are the same button «RU ▾» (translate glyph) named «Язык: Русский» and a menu of radio rows: the name in itself, its name in the page's language beside it (C142 (3)), a menu sized by its rows inside the C32 menu clamps, narrower than the panel (C449), each row in its language",
       "covers": "look menu, accessibility trigger name, icon translate",
       "steps": [
         {
@@ -187,7 +187,7 @@
         {
           "user": "click:#five sf-button button",
           "wait": 600,
-          "check": "(() => { const rows = [...document.querySelectorAll('#five sf-menu-context [role=\"menuitemradio\"]')]; const de = rows.find((row) => row.lang === 'de'); return rows.length === 5 && Math.abs(document.querySelector('#five sf-menu-context .sf-context-menu').getBoundingClientRect().width - ((at) => { const x = document.createElement('div'); x.style.cssText = 'position:absolute;visibility:hidden;inline-size:var(--sf-measure-44)'; at.append(x); const w = x.getBoundingClientRect().width; x.remove(); return w; })(document.querySelector('#five sf-menu-context .sf-context-menu').parentElement)) < 1 && de.querySelector('.sf-context-menu-item-label').textContent.trim() === 'Deutsch' && de.querySelector('.sf-context-menu-item-value').textContent.trim() === 'немецкий' && rows[0].getAttribute('aria-checked') === 'true' && !rows[0].querySelector('.sf-context-menu-item-value') && rows[1].querySelector('.sf-context-menu-item-value').textContent.trim() === 'английский' && document.querySelector('#five sf-button button').getAttribute('aria-expanded') === 'true'; })()"
+          "check": "(() => { const rows = [...document.querySelectorAll('#five sf-menu-context [role=\"menuitemradio\"]')]; const de = rows.find((row) => row.lang === 'de'); return rows.length === 5 && ((menu) => { const w = menu.getBoundingClientRect().width; const cs = getComputedStyle(menu); return w >= parseFloat(cs.minInlineSize) - 1 && w <= parseFloat(cs.maxInlineSize) + 1 && w < ((at) => { const x = document.createElement('div'); x.style.cssText = 'position:absolute;visibility:hidden;inline-size:var(--sf-measure-44)'; at.append(x); const v = x.getBoundingClientRect().width; x.remove(); return v; })(menu.parentElement) - 1; })(document.querySelector('#five sf-menu-context .sf-context-menu')) && de.querySelector('.sf-context-menu-item-label').textContent.trim() === 'Deutsch' && de.querySelector('.sf-context-menu-item-value').textContent.trim() === 'немецкий' && rows[0].getAttribute('aria-checked') === 'true' && !rows[0].querySelector('.sf-context-menu-item-value') && rows[1].querySelector('.sf-context-menu-item-value').textContent.trim() === 'английский' && document.querySelector('#five sf-button button').getAttribute('aria-expanded') === 'true'; })()"
         },
         {
           "user": "click:#five sf-menu-context [role=\"menuitemradio\"][lang=\"de\"]",
@@ -458,14 +458,14 @@
     },
     {
       "id": "p16-app-row",
-      "title": "SfLanguage.menuEntry: the app menu's «Язык» row, the current name its value, a submenu of the language rows at the panel width (C142 (7))",
+      "title": "SfLanguage.menuEntry: the app menu's «Язык» row, the current name its value, a submenu of the language rows sized by its rows, the panel width only with a search (C142 (7), C449)",
       "covers": "menuEntry",
       "steps": [
         {
           "script": "(() => { const L = customElements.get('sf-language'); const entry = L.menuEntry({languages: 'ru en de', value: 'ru', page: 'ru'}); document.querySelector('#app').entries = [entry]; return JSON.stringify([entry.text, entry.value, entry.icon, entry.width, entry.submenu.map((row) => row.id + ':' + (row.value || '')).join(' '), L.codeOf('language:de')]); })()",
           "check": "true",
           "expect": {
-            "returns": "[\"Язык\",\"Русский\",\"translate\",\"panel\",\"language:ru: language:en:английский language:de:немецкий\",\"de\"]"
+            "returns": "[\"Язык\",\"Русский\",\"translate\",null,\"language:ru: language:en:английский language:de:немецкий\",\"de\"]"
           }
         }
       ]

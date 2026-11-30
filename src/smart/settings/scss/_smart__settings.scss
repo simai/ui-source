@@ -666,6 +666,16 @@
 }
 
 @layer sf.states {
+  /* The pin is a plain icon button (1.13.3, remark R39, decision C458): no
+     plate in any state, as its hover plate lay on the row's. A pinned row's
+     pin keeps the primary ink at rest, under the pointer and on a press, as
+     the primary ghost drew it; a row that is not pinned takes plain's ink
+     (on-surface-variant, on-surface under the pointer). The classes repeat to
+     stand over plain's own state rules (component.icon-buttons, sf.states). */
+  .sf-settings-row.sf-settings-row[data-pinned] > .sf-settings-row-pin.sf-settings-row-pin > .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button:not(:disabled, [aria-disabled="true"]) {
+    --sf-icon--color: var(--sf-primary);
+  }
+
   /* C05 and DP-3: a row the pointer is over is the hover plate; a chosen one
      (a checked field, the chosen option) the theme's light fill, and its
      hover the fill's own. */

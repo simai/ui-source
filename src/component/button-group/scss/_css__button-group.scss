@@ -291,6 +291,34 @@
       transition-duration: 0s;
     }
   }
+
+  /* A pressed outline toggle in a group (owner decision C439, group build 23
+     F4): its frame is --sf-primary, as it is alone. The group owns the
+     perimeter in --sf-outline (above), so the pressed item takes its own edges
+     back, and the join before it -- drawn by the item before -- takes the same
+     colour, so the frame is whole. Geometry is unchanged. sf-segmented draws no
+     pressed items (its choice is the plate) and is not touched. */
+  .sf-button-group > sf-button[segment]:is([appearance], [type])[scheme] > .sf-button--outline[class*='segment-']:is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled),
+  .sf-button-group > .sf-button--outline[class*='segment-']:is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled),
+  .sf-button-group > :is(sf-button-icon, sf-icon-button)[segment] > .sf-icon-button--outline[class*='segment-']:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled),
+  .sf-button-group > .sf-icon-button--outline[class*='segment-']:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled) {
+    border-block-color: var(--sf-primary);
+    border-inline-color: var(--sf-primary);
+  }
+
+  .sf-button-group:not(:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked])) > sf-button[segment]:is([appearance], [type])[scheme]:has(+ sf-button[segment]:is([appearance], [type])[scheme] > .sf-button--outline:is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)) > .sf-button[class*='segment-'],
+  .sf-button-group:not(:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked])) > .sf-button[class*='segment-']:has(+ .sf-button--outline:is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)),
+  .sf-button-group:not(:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked])) > :is(sf-button-icon, sf-icon-button)[segment]:has(+ :is(sf-button-icon, sf-icon-button)[segment] > .sf-icon-button--outline:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)) > .sf-icon-button[class*='segment-'],
+  .sf-button-group:not(:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked])) > .sf-icon-button[class*='segment-']:has(+ .sf-icon-button--outline:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)) {
+    border-inline-end-color: var(--sf-primary);
+  }
+
+  .sf-button-group:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked]) > sf-button[segment]:is([appearance], [type])[scheme]:has(+ sf-button[segment]:is([appearance], [type])[scheme] > .sf-button--outline:is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)) > .sf-button[class*='segment-'],
+  .sf-button-group:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked]) > .sf-button[class*='segment-']:has(+ .sf-button--outline:is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)),
+  .sf-button-group:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked]) > :is(sf-button-icon, sf-icon-button)[segment]:has(+ :is(sf-button-icon, sf-icon-button)[segment] > .sf-icon-button--outline:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)) > .sf-icon-button[class*='segment-'],
+  .sf-button-group:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked]) > .sf-icon-button[class*='segment-']:has(+ .sf-icon-button--outline:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)) {
+    border-block-end-color: var(--sf-primary);
+  }
 }
 
 /* The segmented appearance (simai/ui-source#4): one sunken track on a
@@ -304,11 +332,12 @@
    default block padding minus its compact one; at 1/3, which has no smaller
    compact step, it is a2. A segment takes the button's block padding minus the
    track's, so whatever spacing the group asks for, the track stays as tall as
-   a button of it. The track pads by the gap between segments, and the plate's
-   radius is the track's minus that padding, so the corners are concentric. The plate is a
-   button-sized segment, so it takes the button's radius for the value
-   (radius="default|square|rounded" as sf-button reads it) and the track is
-   that radius plus the padding: rounded makes both pills.
+   a button of it. The track pads by the gap between segments. The track
+   takes the button's radius for the value (radius="default|square|rounded"
+   as sf-button reads it; VL-113, R14: the system radius, as the buttons
+   beside it), and the plate and the segments take the track's radius less
+   that padding, never under a2, so the corners are concentric: rounded makes
+   both pills, square makes both square.
 
    In a narrow container the track scrolls inside itself; it never widens the
    page. full-width shares the width equally instead. (A joined group stacks
@@ -316,17 +345,21 @@
 
    Public variables (core/contracts/public-variables.v1.json), read here and
    never set by the Framework: --sf-button-group-background-color (the track),
-   --sf-button-group-padding, --sf-button-group-radius (the plate's corners),
+   --sf-button-group-padding, --sf-button-group-radius (the track's corners; the plate's follow),
    --sf-button-group-color (a segment's ink),
    --sf-button-group-plate-background-color, --sf-button-group-plate-color and
    --sf-button-group-count-color. */
 @layer sf.components {
   .sf-button-group.sf-button-group--segmented {
     --sf-button-group--padding: var(--sf-button-group-padding, calc(var(--sf-ui-1--space-y-tightness-default) - var(--sf-ui-1--space-y-tightness-low)));
-    /* The plate is a button-sized segment and takes a button's radius; the
-       track is that radius plus its padding, so the corners are concentric. */
+    /* The track takes a button's radius, the system one (VL-113, R14: the
+       track beside buttons of the same size drew 8 where they draw 4, as it
+       was the plate's radius plus the padding). The plate and the segments
+       inside it are concentric with it: the track's radius less the padding,
+       never under a2, so a small radius still reads as rounded inside. */
     --sf-button-group--plate-radius: var(--sf-button-group-radius, var(--sf-button-radius, var(--sf-radius--ui)));
-    --sf-button-group--radius: calc(var(--sf-button-group--plate-radius) + var(--sf-button-group--padding));
+    --sf-button-group--radius: var(--sf-button-group--plate-radius);
+    --sf-button-group--plate-inner-radius: max(var(--sf-a2), calc(var(--sf-button-group--plate-radius) - var(--sf-button-group--padding)));
     --sf-button-group--count-gap: var(--sf-ui-1--text-space-x);
     --sf-button-group--text-size: var(--sf-text-size-1);
     --sf-button-group--text-height: var(--sf-text-height-1);
@@ -384,6 +417,7 @@
      padding; the plate takes a zero length instead. */
   .sf-button-group--segmented.sf-button-group--radius-square {
     --sf-button-group--plate-radius: calc(var(--sf-px) * 0);
+    --sf-button-group--plate-inner-radius: calc(var(--sf-px) * 0);
   }
 
   .sf-button-group--segmented.sf-button-group--radius-rounded {
@@ -463,7 +497,7 @@
     padding-inline-end: var(--sf-button-group--segment-padding-inline-end);
     justify-content: center;
     border-width: 0;
-    border-radius: var(--sf-button-group--plate-radius);
+    border-radius: var(--sf-button-group--plate-inner-radius);
     color: var(--sf-button-group-color, var(--sf-on-surface-variant));
   }
 
@@ -620,7 +654,7 @@
     inline-size: var(--sf-button-group--plate-inline-size, 0);
     block-size: var(--sf-button-group--plate-block-size, 0);
     transform: translate(var(--sf-button-group--plate-x, 0), var(--sf-button-group--plate-y, 0));
-    border-radius: var(--sf-button-group--plate-radius);
+    border-radius: var(--sf-button-group--plate-inner-radius);
     background-color: var(--sf-button-group--plate-fill);
     box-shadow: var(--sf-button-group--plate-shadow, none);
     pointer-events: none;

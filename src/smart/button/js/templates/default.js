@@ -30,18 +30,21 @@ export function renderButtonTemplate(context) {
     const leftIconName = context.cycleView?.icon || (context.iconStart ?? (iconLeft || (icon && !isIconEnd ? icon : '')));
     const rightIconName = context.menuArrow || (context.iconEnd ?? (iconRight || (icon && isIconEnd ? icon : '')));
     const component = context.component;
+    // A pressed outline toggle keeps its glyph outlined (owner decision C439):
+    // its second cue is the --sf-primary frame, not a filled glyph.
+    const fillsPressedGlyph = (appearance || type) !== 'outline';
     const leftIconContent =
         component?.hasSlotContent?.('icon-start')
             ? component.getSlotContent('icon-start')
             : component?.hasSlotContent?.('icon-left')
             ? component.getSlotContent('icon-left')
-            : component.createIcon(leftIconName, context.pressed === true || Boolean(context.cycleView?.pressedLook));
+            : component.createIcon(leftIconName, fillsPressedGlyph && (context.pressed === true || Boolean(context.cycleView?.pressedLook)));
     const rightIconContent =
         component?.hasSlotContent?.('icon-end')
             ? component.getSlotContent('icon-end')
             : component?.hasSlotContent?.('icon-right')
             ? component.getSlotContent('icon-right')
-            : component.createIcon(rightIconName, context.pressed === true);
+            : component.createIcon(rightIconName, fillsPressedGlyph && context.pressed === true);
     // A toggle whose label changes (text-pressed, 1.6.0): «В избранное» at rest,
     // «В избранном» while on. The label then says the state, so aria-pressed
     // is not written as well (docs review R028, rule C12): a screen reader

@@ -341,8 +341,9 @@
    Not pressed, the button keeps its own look. Pressed -- sf-button writes
    sf-button--pressed, plain markup says aria-pressed="true" -- it wears one
    look whatever its appearance or scheme: the primary container fill, the
-   label and the icons in --sf-on-primary-container, and the icons filled
-   (below, outside the layers). Two cues, the fill and the filled glyph, so the
+   label and the icons in --sf-on-primary-container, and a second cue: an
+   outline toggle's frame turns --sf-primary (C439), a ghost or link
+   toggle's icons are filled (below, outside the layers). Two cues, so the
    state is not told by colour alone; the same roles in both themes. The edge
    keeps its width -- the padding has given it back, so the size's one height
    holds (C01). An outline toggle keeps its frame's colour over the fill (C393:
@@ -374,6 +375,16 @@
      link toggle has no frame to keep. */
   .sf-button.sf-button.sf-button.sf-button:is(.sf-button--ghost, .sf-button--link):is(.sf-button--on-surface, .sf-button--secondary):is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled) {
     --sf-button--border-color: transparent;
+  }
+
+  /* The pressed outline toggle (1.23.0, owner decision C439, R16 variant D,
+     as the icon button's, component.icon-buttons): the frame turns
+     --sf-primary over the --sf-primary-container plate, and the icons keep
+     their outline weight -- the state reads from the plate and the frame,
+     never from a glyph changing its type. Hover and press step the
+     container and keep the frame. */
+  .sf-button.sf-button.sf-button.sf-button.sf-button--outline:is(.sf-button--on-surface, .sf-button--secondary):is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled) {
+    --sf-button--border-color: var(--sf-primary);
   }
 
   .sf-button.sf-button.sf-button.sf-button:is(.sf-button--outline, .sf-button--ghost, .sf-button--link):is(.sf-button--on-surface, .sf-button--secondary):is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled):hover {
@@ -435,10 +446,12 @@
   }
 }
 
-/* The second cue: the icons of a pressed toggle are filled. Outside the
-   layers because the glyph's own --sf-icon--fill is (component.icons); a
-   page's --sf-icon-fill still wins, as everywhere. */
-.sf-button:is(.sf-button--outline, .sf-button--ghost, .sf-button--link):is(.sf-button--on-surface, .sf-button--secondary):is(.sf-button--pressed, [aria-pressed="true"]) .sf-icon,
+/* The second cue of a ghost or link toggle: the icons of a pressed one are
+   filled. Outside the layers because the glyph's own --sf-icon--fill is
+   (component.icons); a page's --sf-icon-fill still wins, as everywhere. An
+   outline toggle's second cue is its --sf-primary frame (C439, above): its
+   icons stay outlined. */
+.sf-button:is(.sf-button--ghost, .sf-button--link):is(.sf-button--on-surface, .sf-button--secondary):is(.sf-button--pressed, [aria-pressed="true"]) .sf-icon,
 .sf-button.sf-button--default:is(.sf-button--pressed, [aria-pressed="true"]) .sf-icon {
   --sf-icon--fill: 1;
 }
@@ -471,6 +484,17 @@
     --sf-button--padding-inline-end: var(--sf-button-padding-inline, var(--sf-button--padding-bottom));
   }
 }
+
+/* An open popup's trigger (1.23.0, owner decision C440, remark R17): a
+   button whose window or menu is open -- aria-expanded="true" on the inner
+   button, written by sf-button's menu, sf-popover or the page (sf-button
+   moves a host's aria-expanded down) -- wears its appearance's pressed look
+   (the press step it draws under :active and .active) for as long as the
+   window is open, in every appearance, so the window reads as the
+   trigger's without a page class. The state rules read
+   :is(.active, [aria-expanded="true"]) at the specificity .active had; the
+   plain look keeps its open look (the line under the label). A closed menu
+   (aria-expanded="false") is the rest look. */
 
 /* The plain look, sf-button--plain (1.22.0; DEV order msg-cfe379b5 item 2,
    owner-approved sign-in screen 2026-11-19, C381; the name of the icon

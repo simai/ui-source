@@ -40,7 +40,7 @@ test('the icon is a step paler than its name and takes the row\'s ink (C107)', (
 
 test('documented; the version and its decision line (1.13.2 after it, GB23 C452)', () => {
   assert.match(docs, /В виде `panel` значки рисуются там же, где в меню/u);
-  assert.equal(manifest.version, '1.13.2');
-  assert.match(manifest['x-decisions'].at(-2), /^version 1\.13\.1 \(2026-11-29, group build 22 integration; DEV msg-bac72305d4b442618943/u);
+  assert.equal(manifest.version, '1.13.3'); // GB23 F4: the pin is plain (C458); GB23 C452 is 1.13.2
+  assert.ok(manifest['x-decisions'].some((line) => /^version 1\.13\.1 \(2026-11-29, group build 22 integration; DEV msg-bac72305d4b442618943/u.test(line)));
   assert.deepEqual(Object.keys(manifest['css-variables']), ['--sf-settings-panel-width', '--sf-settings-panel-height']);
 });

@@ -491,6 +491,11 @@ class SfLanguage extends FormField(LanguageElement) {
       size,
       // The menu has two rungs: rows of 32 px up to 1/2, of 40 px from 1.
       menuSize: size === '1/3' || size === '1/2' ? '1/2' : '1',
+      // The menu's width (1.9.0, owner decision C449, refining C142 (3) and
+      // C32): without a search it is an ordinary menu sized by its rows
+      // (C32's 160-288, no step), measured as it opens and kept while it is
+      // open; the panel's step only for the search look, whose field needs it.
+      menuWidth: look === 'search' ? 'panel' : 'content',
       codes: this.labelsShown === 'code',
       disabled: Boolean(this.disabled || this.sfFormDisabled),
       list,
@@ -586,10 +591,13 @@ SfLanguage.menuEntry = function menuEntry({languages = '', items = [], value = '
     icon: 'translate',
     value: current?.label,
     submenu: languageRows(list, current, {page: pageCode, missing: words.missing, prefix: 'language:'}),
-    // The rows' second names need the panel's width (C32, C142 (3)).
-    width: 'panel',
   };
-  if (list.length >= (Number(searchFrom) || 8)) entry.search = {placeholder: words.search, empty: words.empty};
+  // Sized by its rows without a search (C449, refining C142 (3)); the
+  // panel's width only with the search, whose field needs it.
+  if (list.length >= (Number(searchFrom) || 8)) {
+    entry.search = {placeholder: words.search, empty: words.empty};
+    entry.width = 'panel';
+  }
   return entry;
 };
 

@@ -91,6 +91,9 @@ export function renderIconButtonTemplate(context) {
     // The toggle look keeps the glyph's outline weight in both states (owner
     // decision C393): its state is the plate and the ring.
     const toggleLook = ICON_BUTTON_LOOK[appearance || type] === 'toggle';
+    // A pressed outline toggle keeps its glyph outlined too (owner decision
+    // C439): its second cue is the --sf-primary frame, not a filled glyph.
+    const keepsOutlinedGlyph = toggleLook || ICON_BUTTON_LOOK[appearance || type] === 'outline';
 
     // Loading shows the spinner in place of the icon, at the icon's size
     // (simai/ui-source#10); the button keeps its name and says aria-busy.
@@ -102,7 +105,7 @@ export function renderIconButtonTemplate(context) {
                 ? html`
                             <sf-button-close root-class="pointer-events-none" size="${size || '1'}"></sf-button-close>`
                 : html`
-                            <sf-icon filled="${filled || (!toggleLook && (context.pressed === true || Boolean(context.cycleView?.pressedLook)))}" root-class="pointer-events-none" icon="${context.cycleView?.icon || icon}" weight="400" aria-hidden="true"></sf-icon>`;
+                            <sf-icon filled="${filled || (!keepsOutlinedGlyph && (context.pressed === true || Boolean(context.cycleView?.pressedLook)))}" root-class="pointer-events-none" icon="${context.cycleView?.icon || icon}" weight="400" aria-hidden="true"></sf-icon>`;
 
     // href (1.9.0, decision C51): a link with the icon button's look, as
     // sf-button's -- the quiet «Скачать <name>» of a table row. Disabled or

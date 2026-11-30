@@ -30,6 +30,12 @@
 //   right-to-left page 'end' is the left edge), and a menu that does not fit
 //   still flips to the other side and is shifted inside the window. At a
 //   point, 'end' puts the menu's end corner at the point.
+// - search: a search field over the rows (core.runtime 1.74.0; record
+//   sections «Найти поле», owner decision C456): true, or sf-menu-context's
+//   search object ({placeholder, empty, remote}); the menu narrows the rows
+//   itself, or tells the page the query (remote). Set before the menu opens,
+//   so the field is there on the first frame -- a page no longer waits for
+//   the menu and then sets .search on it. Left out, no field.
 //
 // The menu is fetched by the Loader the first time (SF.Loader.ensure), one on
 // the page -- on the body, or in the open modal dialog the anchor is in, since
@@ -115,6 +121,7 @@ function installMenuOpen() {
 
   return async function open(options = {}) {
     const {anchor = null, x, y, entries = [], label = '', size = '', returnTo = null} = options || {};
+    const search = options?.search === true ? {} : (options?.search && typeof options.search === 'object' ? options.search : null);
     // Logical, so a right-to-left page mirrors it; anything else is start.
     const align = ALIGNS.has(options?.align) ? options.align : 'start';
     const atPoint = !(anchor instanceof Element);
@@ -146,7 +153,7 @@ function installMenuOpen() {
     // In the density of the control or the row it opens from (C22, C79), not
     // of the body it stands on.
     followDensity(menu, atPoint ? returnTo : anchor);
-    menu.search = null;
+    menu.search = search;
     menu.entries = Array.isArray(entries) ? entries : [];
     return new Promise((resolve) => {
       pending = {resolve, anchor, returnTo: returnTo instanceof Element ? returnTo : null};
