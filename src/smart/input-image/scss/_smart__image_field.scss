@@ -33,6 +33,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--sf-space-1\/4);
+  /* A box that queries its own width has none of its content's (inline-size
+     containment): in a flex row that sizes its items by their content -- a
+     record's value cell -- it got 0 px, a 16 px frame with «200×150» one
+     character per line (FK-1, View round 22, R38). It takes the width it is
+     given. */
+  inline-size: 100%;
   min-inline-size: 0;
   --sf-image-field--border-color: var(--sf-image-field-border-color, var(--sf-outline));
   --sf-image-field--background-color: var(--sf-image-field-background-color, var(--sf-transparent));

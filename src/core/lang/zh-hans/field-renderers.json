@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 279,
-    "translated": 279,
+    "words": 289,
+    "translated": 289,
     "share": 100
   },
   "words": {
@@ -273,6 +273,16 @@
       "filterTextPlaceholder": "词语或其一部分",
       "filterRemoveCondition": "移除条件",
       "template-email-input": "邮箱输入框",
+      "fileAdd": "添加文件",
+      "fileChoose": "选择文件",
+      "filesChoose": "选择文件",
+      "fileReplace": "替换…",
+      "fileDragOne": "或拖到这里",
+      "fileDragMany": "或拖到这里",
+      "fileRefused": "未添加文件",
+      "fileRefusedType": "“{name}”：此处不接受该格式",
+      "fileRefusedEmpty": "“{name}”：文件为空",
+      "fileRefusedSize": "“{name}”：超过 {max}",
       "operatorNotContainsWord": "不包含",
       "operatorNotEqualWord": "不等于",
       "operatorNotLessWord": "不少于",

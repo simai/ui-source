@@ -42,7 +42,12 @@ test('FO-1: the field renderers hand options.error to the yes/no and file contro
   const set = read('src/smart/field-renderers/index.js');
   assert.match(set, /export const OWN_ERROR_CONTROLS = Object\.freeze\(\['sf-input-date', 'sf-input-image', 'sf-switch', 'sf-checkbox', 'sf-segmented', 'sf-file-upload'\]\);/);
   const edits = set.slice(set.indexOf('function renderBooleanEdit'), set.indexOf('// The control a field is edited with'));
-  for (const tag of ['sf-switch', 'sf-checkbox', 'sf-segmented', 'sf-file-upload', 'sf-input-image']) {
+  // A file field is no longer an upload area (A round 2, GB23 F2): its one
+  // list carries the error edge and says the error in its own last row.
+  const files = set.slice(set.indexOf('function renderFileEdit'), set.indexOf('function renderFileEdit') + 12000);
+  assert.match(files, /\?data-invalid=\$\{Boolean\(EDIT_ERROR\)\}/u);
+  assert.match(files, /EDIT_ERROR \? html`<div class="sf-file-preview-list-message" role="alert">\$\{EDIT_ERROR\}<\/div>` : nothing/u);
+  for (const tag of ['sf-switch', 'sf-checkbox', 'sf-segmented', 'sf-input-image']) {
     const blocks = edits.split(`<${tag}`).slice(1).map((rest) => rest.slice(0, rest.indexOf(`</${tag}>`)));
     assert.ok(blocks.some((block) => /\?invalid=\$\{Boolean\(EDIT_ERROR\)\}\s+error-message=\$\{EDIT_ERROR \|\| nothing\}/u.test(block)), tag);
   }
@@ -100,5 +105,5 @@ test('FO-6: sf-form declares a ru.inn field\'s holder', () => {
   // FL-7: a phone field's starting country is declared too.
   assert.deepEqual(manifest.settings.fields.schema.items.properties.defaultCountry, {type: 'string', pattern: '^[A-Za-z]{2}$'});
   assert.match(manifest.settings.fields.summary, /holder \(a ru\.inn field: any, organization -- 10 digits -- or person -- 12\)/);
-  assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.31.0') // GB23 F1: search types (C444) // GB19 B: include view owns no lit DOM // GB18 L6; // FS-9 (feat/form-defects-fs, merged in GB17); // gb17-fields F4: option badges take the hue class (C411) // group build 16 returns GB16-3: the phone sheet fills; // group build 16 G8: the filter window's one step, PH-3 band radius; // C396 WM-4: the template parameter width, above 1.26.1 on origin // cards-fw: 1.25.0 // group build 13: 1.25.0 moved on by the merged branches or a GB11 merge
+  assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.32.0') // GB19 B: include view owns no lit DOM // GB18 L6; // FS-9 (feat/form-defects-fs, merged in GB17); // gb17-fields F4: option badges take the hue class (C411) // group build 16 returns GB16-3: the phone sheet fills; // group build 16 G8: the filter window's one step, PH-3 band radius; // C396 WM-4: the template parameter width, above 1.26.1 on origin // cards-fw: 1.25.0 // group build 13: 1.25.0 moved on by the merged branches or a GB11 merge // GB23 F2 (1.32.0, above F1 1.31.0): file list, colour names, include language, number locale
 });

@@ -55,5 +55,5 @@ test('field renderers 1.30.3: a viewed scale takes the value text, the cell keep
   assert.equal((source.match(/<sf-progress-scale size=\$\{scaleSize\(\)\}/gu) || []).length, 2);
   assert.doesNotMatch(source, /<sf-progress-scale size="1"/u);
   assert.match(source, /type: 'progress-scale', props: \{line: CELL_LINE/u);
-  assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.31.0'); // GB23 F1: search types (C444)
+  assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.32.0'); // GB23 F2 (1.32.0, above F1 1.31.0): file list, colour names, include language, number locale
 });

@@ -13,10 +13,12 @@
 //      dropping the attribute would have offered a download of nothing;
 //   3. removing a stored file writes the remaining list through the host, and
 //      a single-valued field writes null rather than an empty array;
-//   4. the upload zone appears only when the host can actually transfer, and a
+//   4. the adding row (owner choice A round 2: the list's last row, its own
+//      file input) appears only when the host can actually transfer, and a
 //      host that cannot still edits what is already stored;
 //   5. choosing files hands the host items that carry the real File, and the
-//      host's own list -- the only writer of `items` -- renders with progress.
+//      host's own list -- the only writer of `items` -- renders with progress
+//      in the field's one list (FF-4: it was sf-file-upload's second list).
 import {resolve, join} from 'node:path';
 import {existsSync} from 'node:fs';
 import {chromium} from 'playwright';
@@ -128,7 +130,8 @@ try {
     draw();
     await new Promise((done) => setTimeout(done, 600));
 
-    const previews = (holderId) => [...document.querySelectorAll(`#${holderId} sf-file-preview`)].map((node) => ({
+    // Stored files only: an upload stands in the same list (FF-4) with a state.
+    const previews = (holderId) => [...document.querySelectorAll(`#${holderId} sf-file-preview:not([state])`)].map((node) => ({
       name: node.getAttribute('file-name'),
       icon: node.getAttribute('icon'),
       href: node.getAttribute('href'),
@@ -136,8 +139,9 @@ try {
       removeAction: node.getAttribute('remove-action'),
     }));
     const zone = (holderId) => {
-      const node = document.querySelector(`#${holderId} sf-file-upload`);
-      return node ? {accept: node.getAttribute('accept'), multiple: node.hasAttribute('multiple')} : null;
+      const node = document.querySelector(`#${holderId} .sf-file-preview-list-input`);
+      const row = document.querySelector(`#${holderId} .sf-file-preview-list-add`);
+      return node && row ? {accept: node.getAttribute('accept'), multiple: node.multiple} : null;
     };
 
     const before = {
@@ -159,9 +163,8 @@ try {
     draw();
     await new Promise((done) => setTimeout(done, 400));
 
-    // Choosing files: the component's own select event is what the renderer
-    // listens for, so the probe drives the input the component owns.
-    const input = document.querySelector('#many sf-file-upload input[type="file"]');
+    // Choosing files: the list's own file input, which its adding row opens.
+    const input = document.querySelector('#many .sf-file-preview-list-input');
     let selected = false;
     if (input) {
       const transfer = new DataTransfer();
@@ -175,12 +178,15 @@ try {
     draw();
     await new Promise((done) => setTimeout(done, 500));
 
-    const items = [...document.querySelectorAll('#many .sf-upload-progress')].map((node) => ({
-      name: node.querySelector('.sf-upload-progress-name')?.textContent?.trim(),
-      state: node.className.includes('--error') ? 'error'
-        : node.className.includes('--done') ? 'done' : 'process',
-      bar: node.querySelector('sf-progress-bar')?.getAttribute('value') ?? null,
-      retry: node.querySelector('.sf-upload-progress-repeat')?.textContent?.trim() ?? null,
+    const items = [...document.querySelectorAll('#many sf-file-preview[state]')].map((node) => ({
+      name: node.getAttribute('file-name'),
+      state: node.getAttribute('state') === 'error' ? 'error' : 'process',
+      bar: node.getAttribute('value'),
+      // The row's retry is an sf-button (an icon and its word) with an icon-only
+      // twin for a narrow row; the word is read from the button's text box.
+      retry: [...node.querySelectorAll('.sf-file-preview-retry .sf-button-text-container')]
+        .map((box) => box.textContent.trim()).find((text) => text === 'Повторить') ?? null,
+      inList: Boolean(node.closest('.sf-file-preview-list')),
     }));
 
     return {
@@ -260,6 +266,9 @@ try {
       note({case: "the host's list is the single writer of items", got: items,
         expected: 'the two items the host recorded'});
     } else {
+      if (!items.every((item) => item.inList)) {
+        note({case: 'uploads stand in the field\'s one list (FF-4)', got: items, expected: 'every upload row inside .sf-file-preview-list'});
+      }
       if (items[0]?.state !== 'process' || items[0]?.bar !== '40') {
         note({case: 'the progress the host wrote is shown', got: items[0],
           expected: 'process at 40'});

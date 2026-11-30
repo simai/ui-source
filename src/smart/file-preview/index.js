@@ -280,6 +280,7 @@ class SfFilePreview extends FilePreviewElement {
     const errorText = String(this.getAttribute('error-text') || '').trim();
     const view = this.shownView;
     const stored = Boolean(this.stored);
+    const inList = view === 'row' && Boolean(this.parentElement?.closest?.('.sf-file-preview-list'));
 
     return this.createTemplateContext({
       ...props,
@@ -289,7 +290,11 @@ class SfFilePreview extends FilePreviewElement {
       fileSize: this.shownSize,
       fileKind: this.fileKind,
       view,
-      lines: view === 'row' ? 2 : 1,
+      // A row of a list (.sf-file-preview-list, owner choice A round 2): the
+      // name on one line, cut in the middle with its extension (C455), so
+      // every row of the list is one rung; a lone row keeps two (C149 (2)).
+      inList,
+      lines: view === 'row' && !inList ? 2 : 1,
       meta: this.meta,
       duration: this.shownDuration,
       picture: this.picture,
@@ -556,7 +561,7 @@ class SfFilePreview extends FilePreviewElement {
   }
 
   // Draws the whole name; when it needs more lines than its view gives (two in
-  // a row, one in a chip or a tile), draws the longest head that fits, an
+  // a row, one in a row of a list, a chip or a tile), draws the longest head that fits, an
   // ellipsis and the tail with the extension, broken by words as the whole.
   fitName(force = false) {
     const name = this.querySelector('.sf-file-preview-name');

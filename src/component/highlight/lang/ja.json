@@ -5,6 +5,7 @@
     "wrap": "行を折り返す",
     "added": "追加",
     "removed": "削除",
-    "terminal": "ターミナル"
+    "terminal": "ターミナル",
+    "plain": "テキスト"
   }
 }

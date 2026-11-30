@@ -9,8 +9,8 @@
   "status": "reviewed",
   "review": "The language the Framework's words are written in (C177); a language file since C282.",
   "coverage": {
-    "words": 6,
-    "translated": 6,
+    "words": 7,
+    "translated": 7,
     "share": 100
   },
   "words": {
@@ -20,7 +20,8 @@
       "wrap": "Переносить строки",
       "added": "добавлено",
       "removed": "удалено",
-      "terminal": "Терминал"
+      "terminal": "Терминал",
+      "plain": "Текст"
     }
   }
 }

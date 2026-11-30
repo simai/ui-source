@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input-image",
-  "version": "1.10.7",
+  "version": "1.10.8",
   "title": "Image field",
   "summary": "A form field for one image: a row (thumbnail, name and size, the buttons) or a preview (the picture in its frame, the row under it); a file chosen, dropped or pasted, or a picture from the page's library or an address; the upload core's checks with the reason under the field; the description and «Декоративная» inside the field, the frame and the focal point in a window over the page; label, help, error, required, disabled and read-only as every field has them. It raises the chosen File, or sends it through the page's uploader.",
   "kind": "smart",
@@ -779,7 +779,7 @@
       },
       {
         "path": "src/smart/input-image/scss/_smart__image_field.scss",
-        "sha256": "493f3c00ddfb6fc378def2088346dba925436e9ec2a1597b23c9c4a913685947"
+        "sha256": "7fbc9566975a891b5fc8a74e6fba7c834429d091bc720a093ccdfe58538c2b8e"
       },
       {
         "path": "src/smart/input-image/rule.js",

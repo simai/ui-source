@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 279,
-    "translated": 279,
+    "words": 289,
+    "translated": 289,
     "share": 100
   },
   "words": {
@@ -281,6 +281,16 @@
       "filterTextPlaceholder": "Una parola o una sua parte",
       "filterRemoveCondition": "Rimuovi condizione",
       "template-email-input": "Campo email",
+      "fileAdd": "Aggiungi file",
+      "fileChoose": "Scegli file",
+      "filesChoose": "Scegli file",
+      "fileReplace": "Sostituisci…",
+      "fileDragOne": "o trascinalo qui",
+      "fileDragMany": "o trascinali qui",
+      "fileRefused": "File non aggiunto",
+      "fileRefusedType": "«{name}»: questo formato non è accettato qui",
+      "fileRefusedEmpty": "«{name}»: il file è vuoto",
+      "fileRefusedSize": "«{name}»: più di {max}",
       "operatorNotContainsWord": "non contiene",
       "operatorNotEqualWord": "diverso da",
       "operatorNotLessWord": "almeno",

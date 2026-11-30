@@ -453,7 +453,15 @@ function updateChrome(block, result) {
     name.className = 'sf-highlight__language-text';
     name.textContent = title || pageText(HIGHLIGHT_TEXT, 'terminal', block, 'sf-highlight');
     language.replaceChildren(icon, name);
-  } else language.textContent = title || block.dataset.requestedLang || result.language || 'text';
+  } else {
+    // Plain text names no technical language (View round 22, FK-6): it said
+    // «plaintext», a word of the highlighter, where a page means text. Its
+    // name is the word of the block's language, «Текст»; a language asked for
+    // and not known keeps its own name.
+    const requested = block.dataset.requestedLang || '';
+    const plain = normalizeLanguage(requested || result.language || 'plaintext') === 'plaintext';
+    language.textContent = title || (plain ? pageText(HIGHLIGHT_TEXT, 'plain', block, 'sf-highlight') : requested || result.language);
+  }
   markCutName(language);
   watchName(language);
   ensureCopyButton(block, root, head);

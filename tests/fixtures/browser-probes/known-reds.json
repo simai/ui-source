@@ -16,13 +16,6 @@
       "seen": "group build 18 b2 (2026-11-23), red on the released pair ui-b4f79e1c58b7 too with UI_CORE_ROOT/UI_SMART_ROOT/UI_DOC_ROOT (ui-control control/evidence/2026-11-23-group-build-18/data/probes-reds-pair.txt)",
       "triage": "group build 19 area C (2026-11-25, msg-a844079b8ba3455d9123): component fault. GB20: sf-input-code: the cells miss aria-describedby to the hint, the pointer ring (K1) and the hover border (K4) differ from the field family, a cell speaks without its position GB20 area A (2026-11-27): not taken (outside menus and touch); the cells speak the English words on a Russian page («digit 6 of 6»), so the position and description checks fail with the K1/K4 looks."
     },
-    "field-renderers-file": {
-      "owner": "module.smart-field-renderers",
-      "red_since": "ui-b4f79e1c58b7",
-      "why": "the file edit control: the two items the host recorded are not shown",
-      "seen": "group build 18 b2 (2026-11-23), red on the released pair ui-b4f79e1c58b7 too with UI_CORE_ROOT/UI_SMART_ROOT/UI_DOC_ROOT (ui-control control/evidence/2026-11-23-group-build-18/data/probes-reds-pair.txt)",
-      "triage": "group build 19 area C (2026-11-25, msg-a844079b8ba3455d9123): component fault. GB20: the file edit control writes the newly chosen files into the value but draws an empty list: the two items the host recorded are not shown GB20 area A (2026-11-27): not taken (outside menus and touch); after removing a stored file the edit control writes all four names, not the two left, and the host's list of items stays empty."
-    },
     "icons-warm-first-frame": {
       "owner": "smart.button-icon",
       "red_since": "ui-b4f79e1c58b7",

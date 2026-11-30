@@ -5,6 +5,7 @@
     "wrap": "Zeilen umbrechen",
     "added": "hinzugefügt",
     "removed": "entfernt",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "plain": "Text"
   }
 }
