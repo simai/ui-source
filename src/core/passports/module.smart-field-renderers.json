@@ -37,7 +37,7 @@
     "src/smart/field-renderers/templates.js",
     "src/smart/field-renderers/text-types.js"
   ],
-  "content_sha256": "6218db37df1a7dca5542f79e7f3e9e6684c1461a58c56385ccae464805afb0be",
+  "content_sha256": "3ddbdb3d8ab581eadcf76817da300b7bcd9dad911a4cef84341accb64be1524d",
   "dependencies": [
     {
       "id": "core.runtime",
