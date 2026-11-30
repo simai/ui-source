@@ -61,6 +61,8 @@ const DONE_FOR = 4000;
 const NAMED_FAILURES = 3;
 // The live region speaks after the selection settles (Carbon, Shopify).
 const SAY_AFTER = 300;
+// How long the row keeps its slide-in class: past --sf-duration-fast.
+const ENTER_FOR = 400;
 // The «⋯» row of the folded offer (C309 (1)): an id no action of a host takes.
 const OFFER_ENTRY = 'sf-bulk-actions-offer';
 
@@ -107,6 +109,12 @@ class SfBulkActions extends BulkActionsElement {
     this._widths = new Map();
     this._fitSig = '';
     this._onKey = (event) => this.onDocumentKey(event);
+    // The row comes in by a short slide when it is shown after being hidden
+    // (C453), never on the first drawing (a printed row is already there):
+    // _shownBefore is null until the first drawing, _enterUntil the end of
+    // the slide (the class stays through redraws until then).
+    this._shownBefore = null;
+    this._enterUntil = 0;
   }
 
   connectedCallback() {
@@ -861,6 +869,10 @@ class SfBulkActions extends BulkActionsElement {
     // are still selected (an action that keeps them, «В архив»).
     const done = this._done && !this._run && !this._result ? {...this._done, actions: count > 0} : null;
     const shown = count > 0 || Boolean(this._run) || Boolean(this._result) || Boolean(done);
+    const now = Date.now();
+    if (this.isRow && shown && this._shownBefore === false) this._enterUntil = now + ENTER_FOR;
+    if (!shown) this._enterUntil = 0;
+    this._shownBefore = shown;
     this.sfHostState('data-state', this.runState);
     this.sfHostState('data-place', this.place);
     return this.createTemplateContext({
@@ -871,6 +883,7 @@ class SfBulkActions extends BulkActionsElement {
       compact: this._compact,
       iconActions: this.iconActions,
       row: this.isRow,
+      entering: this.isRow && now < this._enterUntil,
       shown,
       label: this.label || this.sfWord('label-text'),
       countText,

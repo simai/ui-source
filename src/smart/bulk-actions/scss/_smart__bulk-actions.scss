@@ -277,8 +277,10 @@
   margin-block: var(--sf-space-1\/4);
 }
 
+// Only when the code shows a hidden row (sf-bulk-actions--enter): a printed
+// row and a row drawn anew over it do not move.
 @media (prefers-reduced-motion: no-preference) {
-  .sf-bulk-actions--row:not([hidden]) {
+  .sf-bulk-actions--row.sf-bulk-actions--enter:not([hidden]) {
     animation: sf-bulk-actions-enter var(--sf-duration-fast) var(--sf-ease-enter);
   }
 }

@@ -154,6 +154,7 @@ export function renderBulkActionsTemplate(context) {
     `sf-bulk-actions--size-${size}`,
     context.compact ? 'sf-bulk-actions--compact' : '',
     held ? 'sf-bulk-actions--held' : '',
+    context.entering ? 'sf-bulk-actions--enter' : '',
     context.rootClass,
   ].filter(Boolean).join(' ');
   if (context.row) return renderRow(context, classes);

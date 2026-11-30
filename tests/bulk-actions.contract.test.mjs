@@ -248,6 +248,8 @@ test('C441, C453: the row -- × first, the count and the offer that never fold, 
   assert.match(sheet, /\.sf-bulk-actions--row \{\n\s*--sf-bulk-actions--gap: var\(--sf-bulk-actions-gap, var\(--sf-space-1\\\/2\)\);/u);
   assert.match(sheet, /position: sticky;\n\s*inset-block-start: var\(--sf-bulk-actions-sticky-top, 0\);/u);
   assert.match(sheet, /\.sf-bulk-actions--row \.sf-bulk-actions__end \{[\s\S]*?margin-inline-start: 0;/u, 'no auto margin between the count and the actions');
+  assert.match(sheet, /\.sf-bulk-actions--row\.sf-bulk-actions--enter:not\(\[hidden\]\) \{\n\s*animation: sf-bulk-actions-enter var\(--sf-duration-fast\) var\(--sf-ease-enter\);/u, 'the slide only when the code shows a hidden row');
+  assert.match(element, /if \(this\.isRow && shown && this\._shownBefore === false\) this\._enterUntil = now \+ ENTER_FOR;/u, 'never on the first drawing');
   assert.ok(manifest['css-variables']['--sf-bulk-actions-sticky-top']);
   assert.ok(Object.keys(manifest['css-variables']).length <= 10);
 });
