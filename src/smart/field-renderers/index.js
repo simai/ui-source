@@ -3618,7 +3618,9 @@ function renderFileEdit(field, value, host) {
     const addWords = field.uploadText || setText(host, multiple ? (files.length || items.length ? 'fileAdd' : 'filesChoose')
         : files.length ? 'fileReplace' : 'fileChoose');
     const dragWords = field.uploadHint || setText(host, multiple ? 'fileDragMany' : 'fileDragOne');
-    const hint = [dragWords, field.uploadSupportingText].filter(Boolean).join(' · ');
+    // The drag words go where a pointer can drag; the supporting line (or the
+    // formats line, as sf-file-upload fell back to it) stays on a touch screen.
+    const supporting = String(field.uploadSupportingText || field.formats || '').trim();
     const replacing = !multiple && files.length > 0;
 
     // download-action and remove-action both read true when the attribute is
@@ -3673,7 +3675,8 @@ function renderFileEdit(field, value, host) {
                                        text=${addWords}
                                        aria-label=${label ? `${addWords} ${label}`.trim() : nothing}
                                        @click=${pick}></sf-button>
-                            ${hint ? html`<span class="sf-file-preview-list-hint" data-drag title=${hint}>${hint}</span>` : nothing}
+                            ${dragWords ? html`<span class="sf-file-preview-list-hint" data-drag title=${dragWords}>${dragWords}</span>` : nothing}
+                            ${supporting ? html`<span class="sf-file-preview-list-hint" title=${supporting}>${supporting}</span>` : nothing}
                         </div>`
                     : nothing}
             ${EDIT_ERROR ? html`<div class="sf-file-preview-list-message" role="alert">${EDIT_ERROR}</div>` : nothing}
