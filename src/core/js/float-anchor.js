@@ -317,11 +317,16 @@ export function anchorFloating(reference, floating, options = {}) {
   // a rule that gives the box that name, beside any it already has. If
   // something takes the attribute away, it is written again before the next
   // paint (a MutationObserver runs in the same task's microtasks).
+  // The sheet the name was written in: an anchor taken out of the document
+  // (a row removed while its menu closes) has no sheet of its own any more,
+  // and its rules are still released from the sheet that holds them.
+  let nameSheet = null;
   const holdAnchorName = () => {
-    const entry = anchorSheet(anchorBox.getRootNode());
+    const entry = anchorName ? nameSheet : anchorSheet(anchorBox.getRootNode());
     if (!entry) return;
     if (!anchorName) {
       anchorName = nextAnchorName();
+      nameSheet = entry;
       const current = getComputedStyle(anchorBox).getPropertyValue('anchor-name').trim();
       const names = current && current !== 'none' ? current.split(',').map((name) => name.trim()).filter(Boolean) : [];
       entry.rules.set(anchorName, `[${ANCHOR_ATTRIBUTE}~="${anchorName}"] { anchor-name: ${[...names, anchorName].join(', ')}; }`);
@@ -333,7 +338,8 @@ export function anchorFloating(reference, floating, options = {}) {
 
   const releaseAnchorName = () => {
     if (!anchorName) return;
-    const entry = anchorSheet(anchorBox.getRootNode());
+    const entry = nameSheet;
+    nameSheet = null;
     if (entry) {
       entry.rules.delete(anchorName);
       entry.rules.delete(`${anchorName}|try`);
@@ -434,9 +440,9 @@ export function anchorFloating(reference, floating, options = {}) {
     const widthRule = settings.matchWidth ? `min(anchor-size(width), max(0px, ${crossRoom}))` : '';
     const signature = JSON.stringify([base, tries, metrics, maxWidth, maxHeight, widthRule, measure]);
     holdAnchorName();
-    if (signature === written_) return;
+    const entry = nameSheet;
+    if (!entry || signature === written_) return;
     written_ = signature;
-    const entry = anchorSheet(anchorBox.getRootNode());
     const names = tries.map((_, index) => `${anchorName}-try-${index + 1}`);
     const rules = tries.map((tactic, index) => `@position-try ${names[index]} { ${placementDeclarations(tactic, metrics)
       .map(([name, value]) => `${name}: ${value};`).join(' ')} }`);
@@ -556,7 +562,8 @@ export function anchorFloating(reference, floating, options = {}) {
   };
 
   const settle = () => {
-    if (controller.stopped) return;
+    // A panel or anchor out of the document has nothing to be placed at.
+    if (controller.stopped || !floating.isConnected || !anchorBox?.isConnected) return;
     if (controller.engine === 'css') settleCss();
     else retryCss();
   };
