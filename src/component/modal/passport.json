@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.modal",
   "kind": "component",
-  "version": "1.8.2",
+  "version": "1.9.0",
   "owner": "simai/ui-source",
   "files": [
     "src/component/modal/index.js",
@@ -30,7 +30,7 @@
     "src/component/modal/scss/_css__modal_custom.scss",
     "src/component/modal/scss/index.scss"
   ],
-  "content_sha256": "267871cfd824bf9ee6d7191c804ca9b598a1dc22776ff6552c86be221c8e3550",
+  "content_sha256": "0f4347610d2d3675a678c69562f003afc952ceed1d559af39d6aeda84168d76d",
   "dependencies": [
     {
       "id": "component.close",

@@ -134,6 +134,30 @@
   gap: var(--sf-modal-header-gap);
 }
 
+/* A header bar (owner decision C447, core .sf-bar; header-class="sf-bar" on
+   sf-modal): the header is one row over one line across the whole window --
+   tabs in its content, the window's buttons at its end in its middle. It
+   stands on the window's edges, its start inset the window's frame, so the
+   first tab starts on the body's line. A sheet keeps its handle row above. */
+.sf-modal-header.sf-bar {
+  align-items: center;
+  gap: var(--sf-bar--gap);
+}
+
+.sf-modal-header.sf-bar > .sf-modal-header-content {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.sf-modal:not(.sf-modal--size-question) > [data-sf-modal-panel] > [data-sf-modal-surface]:not([data-sf-modal-own-padding]) > .sf-modal-header.sf-bar {
+  --sf-bar--inset: var(--sf-bar-inset, var(--sf-modal--frame-inline));
+  margin-inline: calc(-1 * var(--sf-modal--frame-inline));
+}
+
+.sf-modal:not(.sf-modal--size-question, [data-sf-modal-position='bottom']) > [data-sf-modal-panel] > [data-sf-modal-surface]:not([data-sf-modal-own-padding]) > .sf-modal-header.sf-bar {
+  margin-block-start: calc(-1 * var(--sf-modal--frame-block));
+}
+
 /* The title of every window stands on the h4 step of the heading ladder
    (owner decision C159 (5), 2026-11-14, = C157 (7)): 20 on 24 on a desktop,
    16 on a phone, in bold -- a caption of the task, not a page's heading, as

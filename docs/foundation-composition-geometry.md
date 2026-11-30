@@ -254,6 +254,27 @@ Rules:
    `src/core/contracts/role-tokens.baseline.v1.json`, each with its defect),
    and that a scrim reads `--sf-scrim-color`.
 
+### 5.2 A container's header bar (C447)
+
+A popover's, a card's, a window's or a docs example's header is one row over
+one line: the core part `.sf-bar` (owner decision C447, 2026-11-29, study
+`2026-11-29-study-tabs-in-header` variant B).
+
+- The line is the bar's own bottom border and runs the container's whole
+  width; nothing inside draws a second one.
+- Height: the tallest control in the bar plus `--sf-bar-gap` above and below
+  (default `--sf-space-1/3`): 48 over size 1/2, 56 over size 1 on a desktop.
+- Insets: `--sf-bar-inset` at the start (default `--sf-space-1`; a container
+  that owns the bar sets its own inset: a card its padding, a window its
+  frame), one gap at the end.
+- A heading or tabs take the room; every other part keeps its size and stands
+  in the middle, one gap from the top and from the line.
+- Tabs inside draw no line, fill the bar's height and lay their selected line
+  on the bar's line (component.tabs).
+- As the first block of a card (`.sf-card > .sf-bar`), of a popover's surface
+  (`sf-popover > [slot=content] > .sf-bar`) or as a window's header
+  (`header-class="sf-bar"`) the bar stands on the container's edges.
+
 ## 6. One row, one rung (C103)
 
 A label, its value and a button beside them (copy, an icon action, an icon

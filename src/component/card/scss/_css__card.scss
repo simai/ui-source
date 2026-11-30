@@ -211,6 +211,25 @@ $sf-card-above-card: '.sf-card, .sf-modal-surface, .sf-drawer:not([data-sf-drawe
     margin-block: calc((var(--sf-title--height-card) - var(--sf-ui-1\/2--control-height)) / 2);
   }
 
+  // A header bar (owner decision C447, core .sf-bar) as the card's first
+  // block stands on the card's edges: its line runs the card's whole width
+  // and its start inset is the card's, so the title or the first tab starts
+  // on the body's line. Its end buttons stand in its middle.
+  .sf-card:not(.sf-card--plain) > .sf-bar:first-child {
+    --sf-bar--inset: var(--sf-bar-inset, var(--sf-card-padding-inline, var(--sf-space-2)));
+    margin-block-start: calc(-1 * var(--sf-card-padding-block, var(--sf-space-2)));
+    margin-inline: calc(-1 * var(--sf-card-padding-inline, var(--sf-space-2)));
+  }
+
+  .sf-card-header.sf-bar {
+    align-items: center;
+  }
+
+  .sf-card-header.sf-bar > .sf-icon-button,
+  .sf-card-header.sf-bar > :is(sf-button-icon, sf-icon-button) > :is(.sf-icon-button, button, a) {
+    margin-block: var(--sf-0);
+  }
+
   .sf-card--plain {
     padding: var(--sf-0);
     border-radius: var(--sf-0);
