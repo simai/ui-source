@@ -23,10 +23,11 @@
 //     track of a size sf-dropdown lacks (1/3) scrolls inside itself instead;
 //   - no join border reaches a segment, a narrow page does not scroll sideways,
 //     reduced motion stops the transitions and forced colours keep the plate;
-//   - radius, as on sf-button: the plate takes the radius a button of that
-//     value has and the track is it plus the padding
-//     (rounded: both pills, square: a square plate), --sf-button-group-radius
-//     sets the plate's, and a joined group rounds its outer corners;
+//   - radius, as on sf-button (R14, VL-113): the track takes the radius a
+//     button of that value has and the plate is it less the padding, never
+//     under a2 (rounded: both pills, square: both square),
+//     --sf-button-group-radius sets the track's, and a joined group rounds its
+//     outer corners;
 //   - with a name the group is a form field: the submitted FormData holds
 //     name=value, a reset brings back the written value, a disabled group is
 //     left out, and a group without a name adds nothing.
@@ -99,6 +100,8 @@ try {
       };
       return {
         size, button: height(row.querySelector('sf-button.normal > button')), compact: height(row.querySelector('sf-button.compact > button')),
+        buttonRadius: parseFloat(getComputedStyle(row.querySelector('sf-button.normal > button')).borderTopLeftRadius),
+        a2: ((probe) => { probe.style.borderTopLeftRadius = 'var(--sf-a2)'; row.append(probe); const value = parseFloat(getComputedStyle(probe).borderTopLeftRadius); probe.remove(); return value; })(document.createElement('div')),
         text: measure('text'), icons: measure('icons'), dense: measure('dense'), theme: measure('theme'),
       };
     }), SIZES);
@@ -115,7 +118,10 @@ try {
         check(`${at} ${kind}: the track is as tall as the button`, near(group.track, row.button), {size: row.size, button: row.button, ...group});
         check(`${at} ${kind}: a segment takes the compact step`, group.segments.every((value) => near(value, segment)) && segment < row.button, {size: row.size, segment, ...group});
         check(`${at} ${kind}: the gap is the padding`, near(group.gap, group.padding) && group.padding > 0, group);
-        check(`${at} ${kind}: the corners are concentric`, near(group.radius - group.plateRadius, group.padding), group);
+        // R14 (VL-113, group build 23 F4): the track has the button's radius;
+        // the plate is the track's less the padding, never under a2.
+        check(`${at} ${kind}: the track has the button's radius (R14)`, near(group.radius, row.buttonRadius), {buttonRadius: row.buttonRadius, ...group});
+        check(`${at} ${kind}: the plate is max(a2, track radius - padding) (R14)`, near(group.plateRadius, Math.max(row.a2, group.radius - group.padding)), {a2: row.a2, ...group});
         check(`${at} ${kind}: no segment has a border`, group.borders.every((value) => value === '0px'), group);
       }
       check(`${at}: an icon-only segment is square`, row.icons.segments.every((value, index) => near(value, row.icons.widths[index])), row.icons);
@@ -377,6 +383,8 @@ try {
       probe.style.borderTopLeftRadius = 'var(--sf-radius--ui)';
       document.body.append(probe);
       const named = parseFloat(getComputedStyle(probe).borderTopLeftRadius);
+      probe.style.borderTopLeftRadius = 'var(--sf-a2)';
+      const a2 = parseFloat(getComputedStyle(probe).borderTopLeftRadius);
       probe.remove();
       const joined = [...document.querySelectorAll('#joined .sf-button-group > sf-button > .sf-button')].map((node) => {
         const style = getComputedStyle(node);
@@ -385,19 +393,21 @@ try {
       return {
         rows: [...document.querySelectorAll('sf-segmented[data-radius]')].map(read),
         variable: read(document.getElementById('var')), variableSquare: read(document.getElementById('var-square')),
-        named, joined,
+        named, a2, joined,
       };
     });
     evidence.radius = rows;
-    const concentric = (row) => Math.abs(row.track - row.plate - row.padding) < 0.01;
+    // R14 (VL-113, group build 23 F4): the radius names the track's corners,
+    // a button's; the plate is the track's less the padding, never under a2.
+    const concentric = (row) => Math.abs(row.plate - (row.track === 0 ? 0 : Math.max(rows.a2, row.track - row.padding))) < 0.01;
     for (const row of rows.rows) {
-      check(`radius ${row.radius} size ${row.size}: the track is the plate's radius plus the padding`, concentric(row), row);
+      check(`radius ${row.radius} size ${row.size}: the plate is max(a2, the track's radius - the padding)`, concentric(row), {row, a2: rows.a2});
       if (row.radius === 'none') check(`radius none size ${row.size}: the plate has the button's UI radius`, row.plate > 0, row);
-      if (row.radius === 'default') check(`radius default size ${row.size}: the plate takes --sf-radius--ui, as sf-button`, Math.abs(row.plate - rows.named) < 0.01 && row.plate > 0, {row, named: rows.named});
-      if (row.radius === 'square') check(`radius square size ${row.size}: the plate is square, the track rounded by the padding`, row.plate === 0 && row.track === row.padding, row);
+      if (row.radius === 'default') check(`radius default size ${row.size}: the track takes --sf-radius--ui, as sf-button`, Math.abs(row.track - rows.named) < 0.01 && row.plate > 0, {row, named: rows.named});
+      if (row.radius === 'square') check(`radius square size ${row.size}: track and plate are square`, row.plate === 0 && row.track === 0, row);
       if (row.radius === 'rounded') check(`radius rounded size ${row.size}: plate and track are pills`, row.track >= row.trackHeight / 2 && row.plate >= row.plateHeight / 2, row);
     }
-    check('--sf-button-group-radius sets the plate, the track follows', rows.variable.plate === 10 && concentric(rows.variable), rows.variable);
+    check('--sf-button-group-radius sets the track, the plate follows', rows.variable.track === 10 && concentric(rows.variable), rows.variable);
     check('the radius attribute wins over --sf-button-group-radius', rows.variableSquare.plate === 0 && concentric(rows.variableSquare), rows.variableSquare);
     const [first, middle, last] = rows.joined;
     check('a joined group with radius rounded rounds its outer corners, not its joins',

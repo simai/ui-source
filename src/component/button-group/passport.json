@@ -27,7 +27,7 @@
     "src/component/button-group/scss/_css__button-group.scss",
     "src/component/button-group/scss/index.scss"
   ],
-  "content_sha256": "6e01c90c6144567dc532aa7e71e30a5a8360fad1ef7e0e7f557829d883c22c0d",
+  "content_sha256": "5796749e68a7e65c20cb8d0f66f3df33e15ae2f4555f8bc7061b912f2b6f9160",
   "dependencies": [
     {
       "id": "core.runtime",

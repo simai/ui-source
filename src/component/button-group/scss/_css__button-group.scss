@@ -291,6 +291,34 @@
       transition-duration: 0s;
     }
   }
+
+  /* A pressed outline toggle in a group (owner decision C439, group build 23
+     F4): its frame is --sf-primary, as it is alone. The group owns the
+     perimeter in --sf-outline (above), so the pressed item takes its own edges
+     back, and the join before it -- drawn by the item before -- takes the same
+     colour, so the frame is whole. Geometry is unchanged. sf-segmented draws no
+     pressed items (its choice is the plate) and is not touched. */
+  .sf-button-group > sf-button[segment]:is([appearance], [type])[scheme] > .sf-button--outline[class*='segment-']:is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled),
+  .sf-button-group > .sf-button--outline[class*='segment-']:is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled),
+  .sf-button-group > :is(sf-button-icon, sf-icon-button)[segment] > .sf-icon-button--outline[class*='segment-']:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled),
+  .sf-button-group > .sf-icon-button--outline[class*='segment-']:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled) {
+    border-block-color: var(--sf-primary);
+    border-inline-color: var(--sf-primary);
+  }
+
+  .sf-button-group:not(:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked])) > sf-button[segment]:is([appearance], [type])[scheme]:has(+ sf-button[segment]:is([appearance], [type])[scheme] > .sf-button--outline:is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)) > .sf-button[class*='segment-'],
+  .sf-button-group:not(:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked])) > .sf-button[class*='segment-']:has(+ .sf-button--outline:is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)),
+  .sf-button-group:not(:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked])) > :is(sf-button-icon, sf-icon-button)[segment]:has(+ :is(sf-button-icon, sf-icon-button)[segment] > .sf-icon-button--outline:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)) > .sf-icon-button[class*='segment-'],
+  .sf-button-group:not(:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked])) > .sf-icon-button[class*='segment-']:has(+ .sf-icon-button--outline:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)) {
+    border-inline-end-color: var(--sf-primary);
+  }
+
+  .sf-button-group:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked]) > sf-button[segment]:is([appearance], [type])[scheme]:has(+ sf-button[segment]:is([appearance], [type])[scheme] > .sf-button--outline:is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)) > .sf-button[class*='segment-'],
+  .sf-button-group:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked]) > .sf-button[class*='segment-']:has(+ .sf-button--outline:is(.sf-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)),
+  .sf-button-group:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked]) > :is(sf-button-icon, sf-icon-button)[segment]:has(+ :is(sf-button-icon, sf-icon-button)[segment] > .sf-icon-button--outline:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)) > .sf-icon-button[class*='segment-'],
+  .sf-button-group:is([data-orientation='vertical'], [aria-orientation='vertical'], [data-sf-stacked]) > .sf-icon-button[class*='segment-']:has(+ .sf-icon-button--outline:is(.sf-icon-button--pressed, [aria-pressed="true"]):not(:disabled, [aria-disabled="true"]):not(.disabled)) {
+    border-block-end-color: var(--sf-primary);
+  }
 }
 
 /* The segmented appearance (simai/ui-source#4): one sunken track on a

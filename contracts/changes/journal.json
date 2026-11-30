@@ -21908,7 +21908,7 @@
       "owner": "ui-source",
       "id": "behaviour-toggle-outline-frame-c439",
       "kind": "behaviour",
-      "summary": "component.icon-buttons 1.22.0, component.buttons 1.23.0, sf-button-icon 1.14.3 and sf-button 1.18.3 (group build 23 F4, owner decision C439, remark R16 variant D): a pressed outline toggle draws the --sf-primary-container plate and a --sf-primary frame, and its glyph keeps its outline weight (it was filled). A ghost or link toggle keeps its filled glyph; a filled button's pressed state and the toggle look (C393) are unchanged.",
+      "summary": "component.icon-buttons 1.22.0, component.buttons 1.23.0, sf-button-icon 1.14.3 and sf-button 1.18.3 (group build 23 F4, owner decision C439, remark R16 variant D): a pressed outline toggle draws the --sf-primary-container plate and a --sf-primary frame, and its glyph keeps its outline weight (it was filled). In a button group (component.button-group 1.7.2) the pressed item and the join before it take the same --sf-primary frame over the group's --sf-outline perimeter. A ghost or link toggle keeps its filled glyph; a filled button's pressed state and the toggle look (C393) are unchanged.",
       "items": [
         {
           "component": "sf-button-icon",
@@ -21922,7 +21922,7 @@
         }
       ],
       "manual": "Nothing to rewrite. A page that marked the icon of a pressed outline toggle sf-icon--filled for the Loader's icon subset may drop the mark.",
-      "source": "src/component/icon-buttons/scss/_css_icon_buttons_custom.scss; src/component/buttons/scss/_css__buttons_custom.scss; src/smart/button-icon/js/templates/default.js; src/smart/button/js/templates/default.js"
+      "source": "src/component/icon-buttons/scss/_css_icon_buttons_custom.scss; src/component/buttons/scss/_css__buttons_custom.scss; src/smart/button-icon/js/templates/default.js; src/smart/button/js/templates/default.js; src/component/button-group/scss/_css__button-group.scss"
     },
     {
       "recorded_on": "2026-11-30",
