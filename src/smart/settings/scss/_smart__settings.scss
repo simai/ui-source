@@ -666,7 +666,7 @@
 }
 
 @layer sf.states {
-  /* The pin is a plain icon button (1.13.3, remark R39, decision C457): no
+  /* The pin is a plain icon button (1.13.3, remark R39, decision C458): no
      plate in any state, as its hover plate lay on the row's. A pinned row's
      pin keeps the primary ink at rest, under the pointer and on a press, as
      the primary ghost drew it; a row that is not pinned takes plain's ink

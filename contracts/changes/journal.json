@@ -21958,7 +21958,7 @@
       "owner": "ui-source",
       "id": "behaviour-settings-pin-plain-c457",
       "kind": "behaviour",
-      "summary": "sf-settings 1.13.3 (group build 23 F4, remark R39, decision C457): the fields list's pin is a plain icon button; a pinned row's pin keeps the primary ink. Its ghost hover plate lay on the row's own.",
+      "summary": "sf-settings 1.13.3 (group build 23 F4, remark R39, decision C458): the fields list's pin is a plain icon button; a pinned row's pin keeps the primary ink. Its ghost hover plate lay on the row's own.",
       "items": [
         {
           "component": "sf-settings",

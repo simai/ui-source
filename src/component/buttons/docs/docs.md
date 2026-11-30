@@ -322,7 +322,7 @@ sf-popover, a menu button or the page -- wears its appearance's pressed look
 in every appearance; plain keeps its line under the label. `aria-expanded="false"` is the
 rest look. No page class is needed to say which button owns the window.
 
-**When to write plain (decision C457, the owner's rule of remark R39,
+**When to write plain (decision C458, the owner's rule of remark R39,
 2026-11-29).** An icon or text button is `plain` when both hold: (a) it has
 no background at rest, and (b) its hover fill would touch or overlap a
 neighbour or its container's edge with no gap -- a row's «≡» handle, a

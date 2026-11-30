@@ -21,7 +21,7 @@ decorative and uses `aria-hidden="true"`.
   moves: `--sf-on-surface-variant` at rest, `--sf-on-surface` under the
   pointer, `--sf-primary` on a press, while a toggle is on (its glyph
   filled) and while its window is open (`aria-expanded="true"`, C440).
-  When to write it: decision C457, below. The focus ring is every button's, the hit area the icon button's
+  When to write it: decision C458, below. The focus ring is every button's, the hit area the icon button's
   of the same size. It is neutral whatever the scheme or the status classes
   say: a destructive or coloured action stays a ghost or an outline. Panels
   and toolbars keep the looks with a plate; the ghost look
@@ -218,7 +218,7 @@ sf-popover, a menu button or the page -- wears its appearance's pressed look
 in every appearance; plain moves its ink. `aria-expanded="false"` is the
 rest look. No page class is needed to say which button owns the window.
 
-**When to write plain (decision C457, the owner's rule of remark R39,
+**When to write plain (decision C458, the owner's rule of remark R39,
 2026-11-29).** An icon or text button is `plain` when both hold: (a) it has
 no background at rest, and (b) its hover fill would touch or overlap a
 neighbour or its container's edge with no gap -- a row's «≡» handle, a

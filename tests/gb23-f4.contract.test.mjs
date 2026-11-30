@@ -34,7 +34,7 @@ test('C440: every .active state rule of buttons and icon buttons also reads aria
   }
 });
 
-test('C457 (R39): the settings pin is plain; a pinned one keeps the primary ink', () => {
+test('C458 (R39): the settings pin is plain; a pinned one keeps the primary ink', () => {
   assert.match(read('src/smart/settings/js/templates/panel.js'), /class="sf-settings-row-pin" icon="push_pin" appearance="plain"\n\s+size=/u);
   const sheet = read('src/smart/settings/scss/_smart__settings.scss');
   const states = sheet.slice(sheet.indexOf('@layer sf.states {'));

@@ -145,7 +145,7 @@ Main attributes:
   themes. A button whose window is open (`aria-expanded="true"`) wears its
   appearance's pressed look while it is open (C440). Plain is for a button
   with no plate at rest whose hover plate would touch a neighbour or its
-  container's edge (C457). Only a toggle wears it
+  container's edge (C458). Only a toggle wears it
   (component.icon-buttons 1.13.0, owner decision C211 (1)): `outline` or
   `ghost` in `on-surface` or `on-surface-variant`. The `toggle` look (1.14.0,
   C393, above) draws its own on state: the plate and a ring, the icon kept

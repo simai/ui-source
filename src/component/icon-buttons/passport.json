@@ -18,7 +18,7 @@
     "src/component/icon-buttons/scss/_css_icon_buttons_custom.scss",
     "src/component/icon-buttons/scss/index.scss"
   ],
-  "content_sha256": "d6ed8d5dd332470b7591dc1b9c082db208bf57148cf21dc8d3c3fe68d2197f62",
+  "content_sha256": "38671d3e2da8c6339a7250c282542abad154ae37db12d52225a8daeb7d7aa43c",
   "dependencies": [
     {
       "id": "component.buttons",

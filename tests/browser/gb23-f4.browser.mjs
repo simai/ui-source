@@ -16,7 +16,7 @@
 //           wears its appearance's pressed look -- the same paint as a twin
 //           marked .active -- in every appearance of sf-button and
 //           sf-button-icon; closed, the rest look again (R17).
-//   c457    sf-settings' pin is plain: no plate under the pointer; a pinned
+//   c458    sf-settings' pin is plain: no plate under the pointer; a pinned
 //           pin's glyph is in --sf-primary (R39).
 //   c449    sf-language without a search is as wide as its rows (C32's
 //           160-288), kept while open; with a search, the panel's width.
@@ -80,7 +80,7 @@ ${ICON_APPEARANCES.map((a) => `<div class="row" data-k="i-${a}">
 <sf-popover label="Окно ${a}" placement="bottom-start" id="pop-i-${a}"><sf-button-icon slot="trigger" appearance="${a}" scheme="on-surface" icon="tune" aria-label="Настройки ${a}" id="i-${a}-trig"></sf-button-icon><div slot="content"><p class="p-2">Окно</p></div></sf-popover>
 <sf-button-icon appearance="${a}" scheme="on-surface" icon="tune" aria-label="Двойник ${a}" id="i-${a}-twin"></sf-button-icon>
 <sf-button-icon appearance="${a}" scheme="on-surface" icon="tune" aria-label="Покой ${a}" id="i-${a}-rest"></sf-button-icon></div>`).join('\n')}`,
-  c457: () => `<div style="max-inline-size:360px"><sf-settings id="set" look="panel" size="1" label="Колонки"></sf-settings></div>
+  c458: () => `<div style="max-inline-size:360px"><sf-settings id="set" look="panel" size="1" label="Колонки"></sf-settings></div>
 <span id="ref-primary" style="color:var(--sf-primary)">x</span>
 <script>const s=document.getElementById('set'); s.items=[{id:'columns',type:'fields',text:'Колонки',sortable:true,pinnable:true,options:[{id:'c0',text:'Название',checked:true,pinned:true},{id:'c1',text:'Статус',checked:true},{id:'c2',text:'Срок',checked:true},{id:'c3',text:'Клиент'}]}];</script>`,
   c449: () => `<div class="row"><sf-language id="two" languages="ru en" value="ru"></sf-language>
@@ -244,7 +244,7 @@ const RUN = {
       note(conf, 'c440', `${row} closed = rest look`, closed.expanded === 'false' && same(closed, rest), {closed, rest});
     }
   },
-  async c457(page, touch, conf) {
+  async c458(page, touch, conf) {
     await page.waitForFunction(() => document.querySelectorAll('#set .sf-settings-row-pin .sf-icon-button').length >= 2, null, {timeout: 15000});
     const pins = page.locator('#set .sf-settings-row-pin .sf-icon-button');
     const read = (i) => page.evaluate((i) => {
@@ -256,20 +256,20 @@ const RUN = {
     for (const [i, kind] of [[0, 'pinned'], [1, 'not pinned']]) {
       if (touch) {
         const rest = await read(i);
-        note(conf, 'c457', `${kind} pin plain, no plate`, rest.plain && transparent(rest.bg) && (i !== 0 || rest.ink === rest.primary), rest);
+        note(conf, 'c458', `${kind} pin plain, no plate`, rest.plain && transparent(rest.bg) && (i !== 0 || rest.ink === rest.primary), rest);
       } else {
         await pins.nth(i).hover();
         await settle(page, 200);
         const hover = await read(i);
-        note(conf, 'c457', `${kind} pin under the pointer: plain, no plate`, hover.plain && transparent(hover.bg), hover);
-        if (i === 0) note(conf, 'c457', 'pinned pin in --sf-primary under the pointer', hover.ink === hover.primary, hover);
+        note(conf, 'c458', `${kind} pin under the pointer: plain, no plate`, hover.plain && transparent(hover.bg), hover);
+        if (i === 0) note(conf, 'c458', 'pinned pin in --sf-primary under the pointer', hover.ink === hover.primary, hover);
       }
     }
     // A real press on a pin still pins: «Открепить» unpins the first row.
     await press(page, touch, pins.nth(0));
     await settle(page, 300);
     const after = await page.evaluate(() => document.querySelector('#set .sf-settings-row[data-pinned]') ? 'pinned' : 'none');
-    note(conf, 'c457', 'a press on «Открепить» unpins', after === 'none', {after});
+    note(conf, 'c458', 'a press on «Открепить» unpins', after === 'none', {after});
   },
   async c449(page, touch, conf) {
     const measure = (id) => page.evaluate((id) => {
