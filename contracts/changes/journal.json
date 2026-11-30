@@ -21888,7 +21888,7 @@
       "owner": "ui-source",
       "id": "behaviour-file-fields-list-gb23-f2",
       "kind": "behaviour",
-      "summary": "Field renderers 1.31.0 (group build 23 block F2, View round 22 owner batch: owner choice A round 2 for file fields, decisions C450 and C455, FF-1..FF-4, FK-1, FK-5, FK-6, FK-8, FK-10): a file field is one framed list (component.file-preview 1.5.0 .sf-file-preview-list) in reading and editing, a row each on the size 3 rung, the tile the size 1 button's square, the actions in one column, uploads and failures in the same list, the last row adds or replaces; a colour reads as its swatch and the product's name for it when it is a named swatch; code says its language where sf-highlight reads it, and plain text is «Текст»; a number is edited with the page's decimal mark.",
+      "summary": "Field renderers 1.32.0 (group build 23 block F2, View round 22 owner batch: owner choice A round 2 for file fields, decisions C450 and C455, FF-1..FF-4, FK-1, FK-5, FK-6, FK-8, FK-10): a file field is one framed list (component.file-preview 1.5.0 .sf-file-preview-list) in reading and editing, a row each on the size 3 rung, the tile the size 1 button's square, the actions in one column, uploads and failures in the same list, the last row adds or replaces; a colour reads as its swatch and the product's name for it when it is a named swatch; code says its language where sf-highlight reads it, and plain text is «Текст»; a number is edited with the page's decimal mark.",
       "items": [
         {
           "component": "module.smart-field-renderers",

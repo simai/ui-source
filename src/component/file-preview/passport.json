@@ -11,7 +11,7 @@
     "src/component/file-preview/scss/_css__file_preview.scss",
     "src/component/file-preview/scss/index.scss"
   ],
-  "content_sha256": "bd69efe3b62e9a698541aab6418c8c05ddbca6fbdf13f1a816d654f2d1c9116b",
+  "content_sha256": "84955478807ddac8bb44647c1b5f5b3b0b42c050b60fcb8fc18789db9001436b",
   "dependencies": [
     {
       "id": "tokens.border",
