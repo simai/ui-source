@@ -15,7 +15,7 @@ test('PH-7: the filter window has one step, set once, for every part', () => {
   assert.match(shell, /const footSize = FILTER_WINDOW_STEP;/u);
   const source = read('src/smart/field-renderers/index.js');
   assert.match(source, /function windowStep\(\) \{\s*return FILTER_WINDOW_STEP;\s*\}/u);
-  assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.30.3') // GB19 B: include view owns no lit DOM // GB18 L6; // FS-9 (feat/form-defects-fs, merged in GB17); // group build 17 F4: option badge hue // group build 16 returns GB16-3: the phone sheet fills
+  assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.31.0') // GB23 F1: search types (C444) // GB19 B: include view owns no lit DOM // GB18 L6; // FS-9 (feat/form-defects-fs, merged in GB17); // group build 17 F4: option badge hue // group build 16 returns GB16-3: the phone sheet fills
 });
 
 test('Variant B: a panel list gives the scrollbar its rows\' end padding; its search does not move', () => {
@@ -26,5 +26,5 @@ test('Variant B: a panel list gives the scrollbar its rows\' end padding; its se
   assert.match(sheet, /\[data-panel\]\[data-sf-choice-track\] \.sf-choice-search \{\s*padding-inline-end: max\(var\(--sf-choice--panel-inset\), var\(--sf-scroll-bg-width\)\);/u);
   assert.match(sheet, /\.sf-choice--list:not\(\[data-panel\]\)\[data-sf-choice-track\] \.sf-choice-search \{/u);
   assert.doesNotMatch(read('src/smart/field-renderers/filter-window.js'), /--sf-dropdown-band-end/u); // the choice sheet writes it (GB20 I1)
-  assert.equal(json('src/smart/input-choice/component.json').version, '1.12.1'); // GB20 integration I1: the kept scrollbar room // group build 17 F3/F4
+  assert.equal(json('src/smart/input-choice/component.json').version, '1.12.2'); // GB23 F1: R51 panel avatar // GB20 integration I1: the kept scrollbar room // group build 17 F3/F4
 });

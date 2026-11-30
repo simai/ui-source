@@ -230,19 +230,19 @@ try {
     // Each condition draws only what it needs.
     const single = {eq: 'sf-input-date', between: 'sf-input-date[range]', lt: 'sf-input-date', gt: 'sf-input-date', gte: 'sf-input-date', lte: 'sf-input-date',
       'period:today': '-', 'period:yesterday': '-', 'period:this-week': '-', 'period:last-week': '-', 'period:last-7-days': '-',
-      'period:this-month': '-', 'period:last-month': '-', 'period:this-year': '-', 'last-days': 'sf-input-quantity', empty: '-', 'not-empty': '-'};
+      'period:this-month': '-', 'period:last-month': '-', 'period:this-year': '-', 'last_days': 'sf-input-quantity', empty: '-', 'not_empty': '-'};
     expect(at('a date: only the inputs each condition needs'), pick(r.paid), single);
     expect(at('a date and time: the same'), pick(r.created), single);
     expect(at('a period field: only the inputs each condition needs'), pick(r.stay),
-      {overlaps: 'sf-dropdown', within: 'sf-dropdown', starts: 'sf-dropdown', ends: 'sf-dropdown', contains: 'sf-input-date', empty: '-', 'not-empty': '-'});
-    expect(at('a deadline also looks forward'), ['period:tomorrow', 'period:next-week', 'next-days', 'period:next-month'].map((key) => pick(r.due)[key]),
+      {overlaps: 'sf-dropdown', within: 'sf-dropdown', starts: 'sf-dropdown', ends: 'sf-dropdown', contains: 'sf-input-date', empty: '-', 'not_empty': '-'});
+    expect(at('a deadline also looks forward'), ['period:tomorrow', 'period:next-week', 'next_days', 'period:next-month'].map((key) => pick(r.due)[key]),
       ['-', '-', 'sf-input-quantity', '-']);
     expect(at('the list shows the chosen condition'), [...r.paid, ...r.stay].filter((row) => row.shown !== row.key).map((row) => [row.key, row.shown]), []);
     // The payload of each condition, as chosen.
     const sent = entries(r.paid);
     expect(at('a period is one operator with a name'), sent['period:last-month'], {operator: 'period', value: 'last-month'});
-    expect(at('empty and not empty carry true'), [sent.empty, sent['not-empty']], [{operator: 'empty', value: true}, {operator: 'not-empty', value: true}]);
-    expect(at('last N days starts at 30'), sent['last-days'], {operator: 'last-days', value: 30});
+    expect(at('empty and not empty carry true'), [sent.empty, sent['not_empty']], [{operator: 'empty', value: true}, {operator: 'not_empty', value: true}]);
+    expect(at('last N days starts at 30'), sent['last_days'], {operator: 'last_days', value: 30});
     expect(at('a period field\'s when starts at this week'), entries(r.stay).overlaps, {operator: 'overlaps', value: 'this-week'});
     expect(at('DF-1 a period, empty and not empty are not empty entries'),
       r.paid.filter((row) => row.need === 'none' || row.need === 'count').every((row) => row.empty === false), true);
@@ -251,7 +251,7 @@ try {
       afterDay: {operator: 'eq', value: '2026-11-10'}, afterGt: {operator: 'gt', value: '2026-11-10'}, afterPeriod: {operator: 'period', value: 'this-week'}});
     // DF-4: the chip says the condition.
     const chip = Object.fromEntries(r.paid.map((row) => [row.key, row.chip]));
-    expect(at('DF-4 chips'), [chip['period:last-month'], chip['period:this-week'], chip['last-days'], chip.empty], lang === 'ru'
+    expect(at('DF-4 chips'), [chip['period:last-month'], chip['period:this-week'], chip['last_days'], chip.empty], lang === 'ru'
       ? ['Дата оплаты: в прошлом месяце', 'Дата оплаты: на этой неделе', 'Дата оплаты: за последние 30 дней', 'Дата оплаты: пусто']
       : ['Paid: last month', 'Paid: this week', 'Paid: in the last 30 days', 'Paid: empty']);
     expect(at('DF-4 a period field\'s chip'), entries(r.stay).overlaps && r.stay.find((row) => row.key === 'overlaps').chip,

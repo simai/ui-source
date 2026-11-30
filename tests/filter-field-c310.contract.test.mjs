@@ -18,11 +18,12 @@ test('FF-8: the conditions of each property type', () => {
   assert.deepEqual(filterConditions({propertyType: 'user'}), ['in', 'not_in', 'empty', 'not_empty']);
   assert.deepEqual(filterConditions({propertyType: 'record'}), ['in', 'not_in', 'empty', 'not_empty']);
   assert.deepEqual(filterConditions({propertyType: 'choices'}), ['in', 'all', 'not_in', 'empty', 'not_empty']);
-  assert.deepEqual(filterConditions({propertyType: 'string'}), ['contains', 'startsWith', 'empty', 'not_empty']);
-  assert.deepEqual(filterConditions({propertyType: 'money'}), ['between', 'eq', 'gt', 'lt']);
+  // C444, draft view-filtering §2 (group build 23 FB-F1): the search types' lists; no «own» kind.
+  assert.deepEqual(filterConditions({propertyType: 'string'}), ['contains', 'not_contains', 'eq', 'starts_with', 'empty', 'not_empty']);
+  assert.deepEqual(filterConditions({propertyType: 'money'}), ['between', 'eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'empty', 'not_empty']);
   assert.deepEqual(filterConditions({propertyType: 'boolean'}), []);
-  assert.deepEqual(filterConditions({propertyType: 'date'}), []);
-  assert.equal(filterKindOf({propertyType: 'date'}), 'own');
+  assert.equal(filterConditions({propertyType: 'date'})[0], 'eq');
+  assert.equal(filterKindOf({propertyType: 'date'}), 'date');
   assert.deepEqual(filterConditions({propertyType: 'choice', filter: {conditions: ['in', 'empty']}}), ['in', 'empty']);
   assert.equal(filterCondition({propertyType: 'choice'}, {}), 'in');
   assert.equal(filterCondition({propertyType: 'choice'}, {operator: 'not_in'}), 'not_in');
@@ -39,10 +40,13 @@ test('the number on the button is for list conditions only; не задано / 
   assert.equal(filterActive({propertyType: 'string'}, {operator: 'contains', value: 'x'}), true);
   assert.equal(filterCount({propertyType: 'money'}, {operator: 'gt', value: '10'}), 0);
   const words = {label: (op) => ({in: 'любой из', empty: 'не задано', contains: 'содержит'})[op] ?? op, name: (one) => ({a: 'Новая', b: 'В работе'})[one] ?? one};
-  assert.deepEqual(filterSummary(status, {operator: 'in', values: ['a', 'b']}, words), {active: true, count: 2, words: 'любой из: Новая, В работе'});
+  // Draft §4.9 (group build 23): «любой из X» without a colon, one spelling for every type.
+  assert.deepEqual(filterSummary(status, {operator: 'in', values: ['a', 'b']}, words), {active: true, count: 2, words: 'любой из Новая, В работе'});
   assert.deepEqual(filterSummary(status, {operator: 'empty'}, words), {active: true, count: 0, words: 'не задано'});
   assert.deepEqual(filterSummary({propertyType: 'string'}, {operator: 'contains', value: 'отчёт'}, words), {active: true, count: 0, words: 'содержит отчёт'});
-  assert.deepEqual(filterSummary({propertyType: 'boolean'}, {operator: 'eq', value: true}, {yes: 'Да', no: 'Нет'}), {active: true, count: 0, words: 'Да'});
+  // C444 (2): a boolean holds several; the former single choice is read.
+  assert.deepEqual(filterSummary({propertyType: 'boolean'}, {operator: 'eq', value: true}, {yes: 'Да', no: 'Нет'}), {active: true, count: 0, words: 'да'});
+  assert.deepEqual(filterSummary({propertyType: 'boolean'}, {operator: 'in', values: [false, null]}, {yes: 'Да', no: 'Нет', notSet: 'Не задано', or: 'или'}), {active: true, count: 0, words: 'нет или не задано'});
 });
 
 test('the window width: 20rem, 24rem for people and records or options with a caption', () => {
@@ -67,10 +71,10 @@ test('the words: любой из, все из, ни один из, не зада
 
 test('the window draws the condition first and only what it needs; a boolean is three rows', () => {
   const source = read('src/smart/field-renderers/index.js');
-  assert.match(source, /const control = filterValueless\(operator\) \? nothing/u);
-  assert.match(source, /\{value: 'true', label: words\.yes\}, \{value: 'false', label: words\.no\}, \{value: 'empty', label: setText\(host, 'filterNotSet'\)\}/u);
+  assert.match(source, /const content = filterValueless\(operator\) \? nothing/u);
+  assert.match(source, /\{value: 'true', label: words\.yes\}, \{value: 'false', label: words\.no\}, \{value: 'null', label: setText\(host, 'filterNotSet'\)\}/u);
   assert.match(source, /renderControl: renderFilterWindowField,/u);
-  assert.match(source, /filterWindow: \{open: openFilterWindow, operatorLabel: filterOperatorLabel, summary: filterFieldSummary, conditions: filterConditions, count: filterCount, tone: filterConditionTone\},/u);
+  assert.match(source, /filterWindow: \{open: openFilterWindow, operatorLabel: filterOperatorLabel, summary: filterFieldSummary, conditions: filterConditions, count: filterCount, tone: filterConditionTone,\n\s+searchType: filterSearchTypeOf, searchTypes: SEARCH_TYPES, offered: filterOffered, entry: filterEntryOf, operator: filterOperatorOf\},/u);
   assert.match(source, /if \(mode === 'off' \|\| asked === false\) return false;/u);
 });
 

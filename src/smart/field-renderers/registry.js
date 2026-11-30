@@ -65,11 +65,20 @@ const ALL_PLACES = PLACES;
 //   time             a time of day «hh:mm», two of them (both ends in),
 //                    earlier, later, empty / not empty
 //   number, money, percent   owner decision C294: the nine number conditions
-//   password         set (not-empty) or not set (empty), value true
-export const DATE_FILTER_OPERATORS = Object.freeze(['eq', 'between', 'lt', 'gt', 'gte', 'lte', 'period', 'last-days', 'empty', 'not-empty']);
-export const DATE_FUTURE_OPERATORS = Object.freeze(['next-days']);
-export const TIME_FILTER_OPERATORS = Object.freeze(['eq', 'between', 'lt', 'gt', 'empty', 'not-empty']);
-export const NUMBER_FILTER_OPERATORS = Object.freeze(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'empty', 'not-empty']);
+//   password         set (not_empty) or not set (empty), value true
+//
+// The operators are one vocabulary in snake_case (search-types.js, FB-F5,
+// group build 23); the former not-empty, last-days and next-days are read as
+// aliases until 2027-01-01 and never written.
+//
+// searchType (owner decision C444, draft view-filtering §2): how the type's
+// value is searched -- its conditions and its value control, one of
+// search-types.js SEARCH_TYPES. Every type names one; none for a type whose
+// parts are searched as fields of their own.
+export const DATE_FILTER_OPERATORS = Object.freeze(['eq', 'between', 'lt', 'gt', 'gte', 'lte', 'period', 'last_days', 'empty', 'not_empty']);
+export const DATE_FUTURE_OPERATORS = Object.freeze(['next_days']);
+export const TIME_FILTER_OPERATORS = Object.freeze(['eq', 'between', 'lt', 'gt', 'empty', 'not_empty']);
+export const NUMBER_FILTER_OPERATORS = Object.freeze(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'empty', 'not_empty']);
 const conditions = (operators, byDefault, extra = {}) => Object.freeze({operators, default: byDefault, ...extra});
 const DATE_CONDITIONS = conditions(DATE_FILTER_OPERATORS, 'between', {future: DATE_FUTURE_OPERATORS});
 const NUMBER_CONDITIONS = conditions(NUMBER_FILTER_OPERATORS, 'eq');
@@ -100,22 +109,22 @@ export const PROPERTY_TYPES = Object.freeze([
     // sf-input's mask-pattern; the value is the text as shown, fixed parts
     // included, and an incomplete one is reported, not written as a value.
     // nullable: false makes a cleared masked field write "" instead of null.
-    entry({type: 'string', label: typeLabel('type-string'),
+    entry({type: 'string', label: typeLabel('type-string'), searchType: 'text',
         templates: [byDefault('string', 'input', {params: ['width']})],
         params: ['placeholder', 'mask', 'nullable', 'required', 'readonly']}),
     // phone (C302 (1)): the number in E.164, «+79161234567», an extension
     // after «;ext=». defaultCountry (FL-7): the country an empty field starts
     // on, ISO 3166 alpha-2; without it, the page's.
-    entry({type: 'phone', label: typeLabel('type-phone'),
+    entry({type: 'phone', label: typeLabel('type-phone'), searchType: 'phone',
         templates: [byDefault('phone', 'phone_input', {params: ['width']})],
         params: ['defaultCountry', 'required', 'readonly']}),
     // password (C302 (1)): write-only. The host never sends the password; the
     // value it sends is {set: true} or {set: false} (null reads as not set),
     // and the set shows only «задан»/«не задан». An edit writes the typed text
     // through setFieldValue and writes nothing for a field nobody typed in.
-    entry({type: 'password', label: typeLabel('type-password'), writeOnly: true,
+    entry({type: 'password', label: typeLabel('type-password'), searchType: 'secret', writeOnly: true,
         templates: [byDefault('password', 'input', {params: ['width']})],
-        conditions: conditions(Object.freeze(['not-empty', 'empty']), 'not-empty'),
+        conditions: conditions(Object.freeze(['not_empty', 'empty']), 'not_empty'),
         params: ['placeholder', 'required', 'readonly']}),
     // url, link and ru.inn (catalogue step 3): types Larena stores and checks
     // (url@1, link@1, ru.inn@1) that the Framework drew as strings. url is an
@@ -125,29 +134,29 @@ export const PROPERTY_TYPES = Object.freeze([
     // person) with the tax service's check digits, `holder` (any,
     // organization, person) fixed when the field is created. The rules are
     // text-types.js; each is searched as text in the filter.
-    entry({type: 'url', label: typeLabel('type-url'),
+    entry({type: 'url', label: typeLabel('type-url'), searchType: 'url',
         templates: [byDefault('url', 'input', {params: ['width']})],
         params: ['placeholder', 'required', 'readonly']}),
     // email (admin settings study FS-7, owner decision C422): one mailbox,
     // «name@example.ru», checked by text-types.js isEmailAddress; the edit
     // has the email keyboard and autocomplete (the field's own autocomplete,
     // else «email»), the view a mailto: link; searched as text.
-    entry({type: 'email', label: typeLabel('type-email'),
+    entry({type: 'email', label: typeLabel('type-email'), searchType: 'email',
         templates: [byDefault('email', 'input', {params: ['width']})],
         params: ['placeholder', 'autocomplete', 'required', 'readonly']}),
-    entry({type: 'link', label: typeLabel('type-link'),
+    entry({type: 'link', label: typeLabel('type-link'), searchType: 'url',
         templates: [byDefault('link', 'link', {params: ['width']})],
         params: ['required', 'readonly']}),
-    entry({type: 'ru.inn', label: typeLabel('type-ru.inn'),
+    entry({type: 'ru.inn', label: typeLabel('type-ru.inn'), searchType: 'identifier',
         templates: [byDefault('ru.inn', 'input', {params: ['width']})],
         params: ['holder', 'placeholder', 'required', 'readonly']}),
-    entry({type: 'text', label: typeLabel('type-text'),
+    entry({type: 'text', label: typeLabel('type-text'), searchType: 'text',
         templates: [byDefault('text', 'textarea', {params: ['rows', 'width']})],
         params: ['placeholder', 'required', 'readonly']}),
     // html (property-view port 1.17.0): formatted text, an HTML string of
     // sf-input-rich's subset. Edited with sf-input-rich, shown cleaned by that
     // component's own rule, a cell its text on one line, filtered as text.
-    entry({type: 'html', label: typeLabel('type-html'),
+    entry({type: 'html', label: typeLabel('type-html'), searchType: 'text',
         templates: [byDefault('html', 'editor')],
         params: ['placeholder', 'required', 'readonly']}),
     // number (C303 (2)): one type; `decimals` is fixed when the field is
@@ -158,7 +167,7 @@ export const PROPERTY_TYPES = Object.freeze([
     // it declares them, are 0 and 100.
     // numeric (C294, MP-12): a number a table aligns to the end of the line
     // with figures of one width -- number, money and percent.
-    entry({type: 'number', label: typeLabel('type-number'), numeric: true,
+    entry({type: 'number', label: typeLabel('type-number'), searchType: 'number', numeric: true,
         templates: [
             byDefault('number', 'input', {params: ['width']}),
             template('number', 'stepper', {places: ['edit'], params: ['width']}),
@@ -172,7 +181,7 @@ export const PROPERTY_TYPES = Object.freeze([
     // date (PD-2, PD-3): min and max bound the day, an ISO date (the day of a
     // date and time is read); format is the length the view and the cell print
     // the date in, Intl's dateStyle: short, medium (the default), long, full.
-    entry({type: 'date', label: typeLabel('type-date'),
+    entry({type: 'date', label: typeLabel('type-date'), searchType: 'date',
         templates: [byDefault('date', 'datepicker', {params: ['width']})],
         conditions: DATE_CONDITIONS,
         params: ['min', 'max', 'format', 'required', 'readonly']}),
@@ -180,13 +189,13 @@ export const PROPERTY_TYPES = Object.freeze([
     // and max bound the value -- an ISO date or date and time for a datetime,
     // hh:mm for a time -- and step is the minute step, 1 to 60. A datetime's
     // format is its date's length, as a date's; the clock stays short.
-    entry({type: 'datetime', label: typeLabel('type-datetime'),
+    entry({type: 'datetime', label: typeLabel('type-datetime'), searchType: 'datetime',
         templates: [byDefault('datetime', 'datepicker', {params: ['width']})],
         conditions: DATE_CONDITIONS,
         params: ['min', 'max', 'step', 'format', 'required', 'readonly']}),
     // time (step 4): its own conditions, not a text search -- «Равно»,
     // «Между» (both ends in), «Раньше», «Позже», «Пусто», «Не пусто».
-    entry({type: 'time', label: typeLabel('type-time'),
+    entry({type: 'time', label: typeLabel('type-time'), searchType: 'time',
         templates: [byDefault('time', 'timepicker', {params: ['width']})],
         conditions: conditions(TIME_FILTER_OPERATORS, 'between'),
         params: ['min', 'max', 'step', 'required', 'readonly']}),
@@ -194,7 +203,7 @@ export const PROPERTY_TYPES = Object.freeze([
     // buttons «Да» | «Нет» where «not set» differs from «no», are templates
     // the administrator picks. trueText and falseText are the words of every
     // template's view, cell and buttons.
-    entry({type: 'boolean', label: typeLabel('type-boolean'),
+    entry({type: 'boolean', label: typeLabel('type-boolean'), searchType: 'boolean',
         templates: [
             byDefault('boolean', 'switch', {params: ['trueText', 'falseText']}),
             template('boolean', 'checkbox', {places: ['edit']}),
@@ -207,7 +216,7 @@ export const PROPERTY_TYPES = Object.freeze([
     // the field's); it wraps when the buttons do not fit; pressing the chosen
     // one again clears a field that is not required. badge: the look of the
     // value's badge, tonal (default) or outline.
-    entry({type: 'choice', label: typeLabel('type-choice'),
+    entry({type: 'choice', label: typeLabel('type-choice'), searchType: 'option',
         templates: [
             byDefault('choice', 'dropdown', {params: ['badge', 'width']}),
             template('choice', 'buttons', {places: ['edit'], params: ['size']}),
@@ -216,7 +225,7 @@ export const PROPERTY_TYPES = Object.freeze([
     // choices: the dropdown is the default, and a list of 13 options or more
     // is a checklist under it; checklist asks for the checklist at any length;
     // badges draws the values as badges in their options' colours.
-    entry({type: 'choices', label: typeLabel('type-choices'),
+    entry({type: 'choices', label: typeLabel('type-choices'), searchType: 'options',
         templates: [
             byDefault('choices', 'dropdown', {params: ['badge', 'width'], legacy: 'select'}),
             template('choices', 'checklist', {places: ['edit']}),
@@ -226,13 +235,13 @@ export const PROPERTY_TYPES = Object.freeze([
             {id: 'checklist', label: typeLabel('variant-choices-checklist')},
             {id: 'select', label: typeLabel('variant-choices-select')}],
         params: ['options', 'required', 'readonly']}),
-    entry({type: 'user', label: typeLabel('type-user'),
+    entry({type: 'user', label: typeLabel('type-user'), searchType: 'reference',
         templates: [byDefault('user', 'reference_picker', {params: ['width']})],
         params: ['placeholder', 'searchPlaceholder', 'required', 'readonly']}),
-    entry({type: 'record', label: typeLabel('type-record'),
+    entry({type: 'record', label: typeLabel('type-record'), searchType: 'reference',
         templates: [byDefault('record', 'reference_picker', {params: ['width']})],
         params: ['placeholder', 'searchPlaceholder', 'required', 'readonly']}),
-    entry({type: 'relation', label: typeLabel('type-relation'),
+    entry({type: 'relation', label: typeLabel('type-relation'), searchType: 'reference',
         templates: [byDefault('relation', 'reference_picker', {params: ['width']})],
         params: ['placeholder', 'searchPlaceholder', 'required', 'readonly']}),
     // lookup: a value chosen from a reference list the host keeps -- a country,
@@ -241,14 +250,14 @@ export const PROPERTY_TYPES = Object.freeze([
     // `options` and are chosen from in place; anything larger is paged and
     // searched by the host, from the source the field names (`source`, which the
     // host reads and no renderer does).
-    entry({type: 'lookup', label: typeLabel('type-lookup'),
+    entry({type: 'lookup', label: typeLabel('type-lookup'), searchType: 'reference',
         templates: [byDefault('lookup', 'source_picker', {params: ['width']})],
         params: ['options', 'multiple', 'placeholder', 'searchPlaceholder', 'required', 'readonly']}),
     // file: image, image_card and image_list are the same stored file drawn as
     // a picture (image-card and image-list are their former ids until
     // 2027-01-01). required: read by the image template alone, whose control
     // is sf-input-image -- a required, empty one keeps its form from submitting.
-    entry({type: 'file', label: typeLabel('type-file'),
+    entry({type: 'file', label: typeLabel('type-file'), searchType: 'file',
         templates: [
             byDefault('file', 'upload'),
             template('file', 'image', {places: ['view', 'compact', 'edit']}),
@@ -256,12 +265,12 @@ export const PROPERTY_TYPES = Object.freeze([
             template('file', 'image_list', {places: ['view', 'compact'], legacy: 'image-list'}),
         ],
         params: ['accept', 'multiple', 'formats', 'uploadText', 'uploadSupportingText', 'uploadHint', 'required', 'readonly']}),
-    entry({type: 'color', label: typeLabel('type-color'),
+    entry({type: 'color', label: typeLabel('type-color'), searchType: 'colour',
         templates: [byDefault('color', 'color_picker', {params: ['swatches']})],
         params: ['required', 'readonly']}),
     // include: code the host keeps in a file; `script` is the default (the
     // catalogue's decision), language and rows its template parameters.
-    entry({type: 'include', label: typeLabel('type-include'),
+    entry({type: 'include', label: typeLabel('type-include'), searchType: 'code',
         templates: [byDefault('include', 'script', {params: ['language', 'rows']})],
         params: ['required', 'readonly']}),
     // money and percent (owner decisions C291 (2) and C294, 2026-11-17): the
@@ -276,14 +285,14 @@ export const PROPERTY_TYPES = Object.freeze([
     // percent is the percent ("12.5" is 12,5 %), bounded only by min and max;
     // its digits after the point are `decimals` (`precision`, its former
     // name), else those of `step`.
-    entry({type: 'money', label: typeLabel('type-money'), numeric: true,
+    entry({type: 'money', label: typeLabel('type-money'), searchType: 'money', numeric: true,
         templates: [byDefault('money', 'money_input', {params: ['width']})],
         conditions: NUMBER_CONDITIONS,
         params: ['currency', 'currencies', 'currencyDisplay', 'min', 'max', 'placeholder', 'required', 'readonly']}),
     // percent (step 5): the number's templates -- stepper, scale and meter,
     // the last two for a percent 0..100 (a growth of 150 % keeps the input).
     // It had no former variants.
-    entry({type: 'percent', label: typeLabel('type-percent'), numeric: true,
+    entry({type: 'percent', label: typeLabel('type-percent'), searchType: 'number', numeric: true,
         templates: [
             byDefault('percent', 'input', {params: ['width']}),
             template('percent', 'stepper', {places: ['edit'], params: ['width']}),
@@ -300,13 +309,13 @@ export const PROPERTY_TYPES = Object.freeze([
     // of rows). `params` are the keys the type reads, in the set's renderers
     // and in these. complex is the former compound (the Bitrix name, C302
     // catalogue), read under that name until 2027-01-01.
-    entry({type: 'items', label: typeLabel('type-items'), set: 'view',
+    entry({type: 'items', label: typeLabel('type-items'), searchType: 'rows', set: 'view',
         templates: [byDefault('items', 'rows')],
         params: ['columns', 'minRows', 'maxRows', 'required', 'readonly']}),
-    entry({type: 'complex', label: typeLabel('type-complex'), set: 'view',
+    entry({type: 'complex', label: typeLabel('type-complex'), searchType: 'none', set: 'view',
         templates: [byDefault('complex', 'parts')],
         params: ['parts', 'required', 'readonly']}),
-    entry({type: 'ru.requisites', label: typeLabel('type-ru.requisites'), set: 'view',
+    entry({type: 'ru.requisites', label: typeLabel('type-ru.requisites'), searchType: 'none', set: 'view',
         templates: [byDefault('ru.requisites', 'requisites')],
         params: ['parts', 'required', 'readonly']}),
 ]);

@@ -132,9 +132,12 @@ function renderCard(context, item, index) {
 // badge the name itself is a tonal badge (sf-badge tight, its scheme, palette
 // hue or hex through helpers/option-badge.js, as a table cell's choice). The
 // picture, the icon and the circle are not read: the name is.
+// In a dropping panel's list (a filter window's people, a dropdown's) the
+// picture stands on the cell's line, 1/2 (20 at size 1), as the table cell
+// draws the same person (R51, group build 23); elsewhere on the row's line.
 function renderVisual(context, item, {icon = true} = {}) {
   if (item.avatar) {
-    return html`<sf-avatar class="sf-choice-avatar" size="1" line="1" aria-hidden="true"
+    return html`<sf-avatar class="sf-choice-avatar" size="1" line=${context.panel ? '1/2' : '1'} aria-hidden="true"
                            image-url=${item.avatar.image || nothing}
                            text=${item.avatar.text || nothing} heading=${item.label}></sf-avatar>`;
   }

@@ -27,9 +27,9 @@ test('one date: grouped Date, Period, Filled; the words for dates are before and
   const list = dateFilterConditions({key: 'paid_at', propertyType: 'date'});
   assert.deepEqual(keys(list), ['eq', 'between', 'lt', 'gt', 'gte', 'lte',
     'period:today', 'period:yesterday', 'period:this-week', 'period:last-week', 'period:last-7-days',
-    'period:this-month', 'period:last-month', 'period:this-year', 'last-days', 'empty', 'not-empty']);
+    'period:this-month', 'period:last-month', 'period:this-year', 'last_days', 'empty', 'not_empty']);
   assert.deepEqual([...new Set(list.map((one) => one.group))], ['date', 'period', 'filled']);
-  assert.deepEqual(list.filter((one) => one.need === 'none').map((one) => one.key).slice(-2), ['empty', 'not-empty']);
+  assert.deepEqual(list.filter((one) => one.need === 'none').map((one) => one.key).slice(-2), ['empty', 'not_empty']);
   const en = JSON.parse(read('src/smart/field-renderers/lang/en.json')).runtime;
   // A day reads before/after; «Greater than» / «Less than» stay the number conditions' own (C294, numberOperator_*;
   // C310 filter window number operators operatorGt/Gte/Lt/Lte and operatorMore*/Less*).
@@ -39,7 +39,7 @@ test('one date: grouped Date, Period, Filled; the words for dates are before and
 
 test('a deadline (filter.future) also looks forward; overdue is not a date condition', () => {
   const list = keys(dateFilterConditions({propertyType: 'date', filter: {future: true}}));
-  for (const key of ['period:tomorrow', 'period:next-week', 'next-days', 'period:next-month']) assert.ok(list.includes(key), key);
+  for (const key of ['period:tomorrow', 'period:next-week', 'next_days', 'period:next-month']) assert.ok(list.includes(key), key);
   assert.ok(!list.some((key) => /overdue/u.test(key)));
   assert.ok(!keys(dateFilterConditions({propertyType: 'date'})).includes('period:tomorrow'));
 });
@@ -50,26 +50,26 @@ test('a period field: overlaps, within, starts, ends, contains a day, empty, not
   assert.equal(dateFilterKind({filter: {kind: 'period'}}), 'period');
   assert.equal(dateFilterKind({propertyType: 'datetime'}), 'date');
   const list = dateFilterConditions(field);
-  assert.deepEqual(keys(list), ['overlaps', 'within', 'starts', 'ends', 'contains', 'empty', 'not-empty']);
+  assert.deepEqual(keys(list), ['overlaps', 'within', 'starts', 'ends', 'contains', 'empty', 'not_empty']);
   assert.deepEqual(list.map((one) => one.need), ['when', 'when', 'when', 'when', 'day', 'none', 'none']);
 });
 
 test('a host\'s operator list narrows the conditions; the old today, week and month keep the periods', () => {
   const list = keys(dateFilterConditions({propertyType: 'date', filter: {operators: ['between', 'eq', 'gt', 'gte', 'lt', 'lte', 'today', 'week', 'month']}}));
-  assert.ok(list.includes('between') && list.includes('period:this-week') && list.includes('last-days'));
+  assert.ok(list.includes('between') && list.includes('period:this-week') && list.includes('last_days'));
   assert.ok(!list.includes('empty'));
-  assert.deepEqual(keys(dateFilterConditions({propertyType: 'date', filter: {operators: ['eq', 'empty', 'not-empty']}})), ['eq', 'empty', 'not-empty']);
+  assert.deepEqual(keys(dateFilterConditions({propertyType: 'date', filter: {operators: ['eq', 'empty', 'not_empty']}})), ['eq', 'empty', 'not_empty']);
 });
 
 test('DF-1: an entry is read by its operator; a period and empty / not empty are whole by themselves', () => {
   assert.equal(isEmptyFilterEntry({operator: 'period', value: 'today'}), false);
   assert.equal(isEmptyFilterEntry({operator: 'empty', value: true}), false);
-  assert.equal(isEmptyFilterEntry({operator: 'not-empty', value: true}), false);
+  assert.equal(isEmptyFilterEntry({operator: 'not_empty', value: true}), false);
   assert.equal(isEmptyFilterEntry({operator: 'today'}), false, 'the old operator is a period');
   assert.equal(isEmptyFilterEntry({operator: 'period', value: 'fortnight'}), true);
   assert.equal(isEmptyFilterEntry({operator: 'eq', value: ''}), true);
-  assert.equal(isEmptyFilterEntry({operator: 'last-days', value: 30}), false);
-  assert.equal(isEmptyFilterEntry({operator: 'last-days', value: 0}), true);
+  assert.equal(isEmptyFilterEntry({operator: 'last_days', value: 30}), false);
+  assert.equal(isEmptyFilterEntry({operator: 'last_days', value: 0}), true);
   assert.equal(isEmptyFilterEntry({operator: 'overlaps', value: ['2026-11-01', '2026-11-05']}), false);
   assert.equal(isEmptyFilterEntry({operator: 'overlaps', value: ['', '']}), true);
   // Any other field keeps the old reading.
@@ -86,20 +86,20 @@ test('DF-2: a condition starts with its own value; a stale day never travels wit
   assert.equal(dateConditionValue(one('gt'), {value: '2026-11-10'}), '2026-11-10', 'a day stays a day');
   assert.equal(dateConditionValue(one('between'), {value: '2026-11-10'}), null);
   assert.equal(dateConditionValue(one('eq'), {value: 'this-week'}), null);
-  assert.equal(dateConditionValue(one('last-days'), {value: 'today'}), 30);
+  assert.equal(dateConditionValue(one('last_days'), {value: 'today'}), 30);
 });
 
 test('the contract: one {operator, value} per field, the old operators as periods, the request context', () => {
   const request = buildFilterRequest({
     paid_at: {operator: 'week'},
-    created_at: {operator: 'last-days', value: 30},
+    created_at: {operator: 'last_days', value: 30},
     stay: {operator: 'within', value: 'this-month'},
     note: {operator: 'eq', value: ''},
   }, {context: {timeZone: 'Europe/Moscow', weekStart: 1}});
   assert.deepEqual(request, {
     values: {
       paid_at: {operator: 'period', value: 'this-week'},
-      created_at: {operator: 'last-days', value: 30},
+      created_at: {operator: 'last_days', value: 30},
       stay: {operator: 'within', value: 'this-month'},
     },
     context: {timeZone: 'Europe/Moscow', weekStart: 1},
@@ -142,7 +142,7 @@ test('DF-4: the chip says the condition in words', () => {
   const year = String(new Date().getFullYear());
   assert.equal(dateFilterChipText(field, {operator: 'period', value: 'last-month'}), 'Paid: last month');
   assert.equal(dateFilterChipText(field, {operator: 'lt', value: `${year}-11-17`}), 'Paid: before November 17');
-  assert.equal(dateFilterChipText(field, {operator: 'last-days', value: 30}), 'Paid: in the last 30 days');
+  assert.equal(dateFilterChipText(field, {operator: 'last_days', value: 30}), 'Paid: in the last 30 days');
   assert.equal(dateFilterChipText(field, {operator: 'empty', value: true}), 'Paid: empty');
   assert.equal(dateFilterChipText({label: 'Stay', propertyType: 'period'}, {operator: 'overlaps', value: 'this-week'}), 'Stay: runs this week');
   assert.equal(dateFilterChipText(field, {operator: 'unknown'}), 'Paid');

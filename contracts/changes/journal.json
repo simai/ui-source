@@ -21968,6 +21968,122 @@
       ],
       "manual": "Nothing to rewrite. A page that forces the script engine keeps data-sf-position-engine=\"script\" on its root.",
       "source": "src/core/js/float-anchor.js"
+    },
+    {
+      "recorded_on": "2026-11-30",
+      "stage": "compat",
+      "deprecated_on": "2026-11-30",
+      "remove_after": "2027-01-01",
+      "owner": "ui-source",
+      "id": "value-filter-operator-snake-case",
+      "kind": "value",
+      "summary": "The filter operators are one vocabulary in snake_case (owner decision C444; draft view-filtering 1.0 §3; group build 23 FB-F5), the same in the filter window, the request and a saved filter: not_empty, starts_with, last_days, next_days, not_contains, neq, kind_in. The field renderers write only these; the former spellings are read as aliases, each use noted once in SF.deprecations until remove_after. NUMBER_FILTER_OPERATORS, DATE_FILTER_OPERATORS, TIME_FILTER_OPERATORS and the password conditions now list not_empty, last_days and next_days.",
+      "items": [
+        {
+          "component": "sf-field-renderers",
+          "attribute": "filter operator",
+          "from": "not-empty",
+          "to": "not_empty"
+        },
+        {
+          "component": "sf-field-renderers",
+          "attribute": "filter operator",
+          "from": "startsWith",
+          "to": "starts_with"
+        },
+        {
+          "component": "sf-field-renderers",
+          "attribute": "filter operator",
+          "from": "last-days",
+          "to": "last_days"
+        },
+        {
+          "component": "sf-field-renderers",
+          "attribute": "filter operator",
+          "from": "next-days",
+          "to": "next_days"
+        },
+        {
+          "component": "sf-field-renderers",
+          "attribute": "filter operator",
+          "from": "notContains",
+          "to": "not_contains"
+        },
+        {
+          "component": "sf-field-renderers",
+          "attribute": "filter operator",
+          "from": "ne",
+          "to": "neq"
+        },
+        {
+          "component": "sf-field-renderers",
+          "attribute": "filter operator",
+          "from": "not_eq",
+          "to": "neq"
+        }
+      ],
+      "rewrite": "manual",
+      "examples": {
+        "before": "{\"due\": {\"operator\": \"last-days\", \"value\": 7}, \"note\": {\"operator\": \"startsWith\", \"value\": \"дв\"}}",
+        "after": "{\"due\": {\"operator\": \"last_days\", \"value\": 7}, \"note\": {\"operator\": \"starts_with\", \"value\": \"дв\"}}"
+      },
+      "manual": "Read and write the snake_case operators on the server and in saved filters; SF.fieldRenderers.filterWindow.operator(name) and dateFilter.normalizeEntry rewrite a stored one. A server that reads only the former spellings must accept the new ones before it takes this pair.",
+      "source": "src/smart/field-renderers/search-types.js OPERATOR_ALIASES; src/smart/field-renderers/registry.js; src/smart/field-renderers/date-filter.js"
+    },
+    {
+      "recorded_on": "2026-11-30",
+      "stage": "compat",
+      "deprecated_on": "2026-11-30",
+      "remove_after": "2027-01-01",
+      "owner": "ui-source",
+      "id": "value-filter-boolean-checks",
+      "kind": "value",
+      "summary": "A boolean filter field's window has rows Да / Нет / Не задано with checks, several at once, and «Применить» (owner decision C444 (2), amending C312 (2); VL-137, R26). Its value is {operator: \"in\", values: (true | false | null)[]}, null for не задано. The former single choice {operator: \"eq\", value: true | false} and {operator: \"empty\"} is read; the window answers in the new shape.",
+      "items": [
+        {
+          "component": "sf-field-renderers",
+          "attribute": "boolean filter value",
+          "from": "{operator: eq, value} | {operator: empty}",
+          "to": "{operator: in, values: [true | false | null]}"
+        }
+      ],
+      "rewrite": "manual",
+      "examples": {
+        "before": "{\"paid\": {\"operator\": \"eq\", \"value\": false}}",
+        "after": "{\"paid\": {\"operator\": \"in\", \"values\": [false, null]}}"
+      },
+      "manual": "Evaluate a boolean condition as membership of the stored value (null when not set) in values. SF.fieldRenderers.filterWindow.entry(field, value) rewrites a stored single choice.",
+      "source": "src/smart/field-renderers/filter-conditions.js filterBooleanValues, filterEntryOf"
+    },
+    {
+      "recorded_on": "2026-11-30",
+      "stage": "compat",
+      "deprecated_on": "2026-11-30",
+      "remove_after": "2027-01-01",
+      "owner": "ui-source",
+      "id": "behaviour-filter-window-search-types",
+      "kind": "behaviour",
+      "summary": "The filter field window is drawn by search type for every property type (owner decision C444, remark R36; draft view-filtering 1.0 §2, §4; group build 23 FB-F1..FB-F4, VL-130..147): no type falls to the former per-type controls (filterKindOf «own»). Date, date and time, time, items, include, ru.inn, phone, url, email and link get the condition band and bordered value fields; value fields are bordered with the unit or currency in the label («От, ₽», C444 (1), amending C313 (4)); a money field of several currencies asks «Валюта» first (C294); a colour row shows a swatch and a name (C450); a file is searched by kind (kind_in, has a file, no file); a password only by presence and only when filter.presence is true (C444 (3)); a user list puts «Я» (@me) first; the tooltip words read «любой из X» without a colon.",
+      "items": [
+        {
+          "component": "sf-field-renderers",
+          "from": "filterKindOf own: the type's former filter control in the window",
+          "to": "the search type's window (searchType in the registry)"
+        },
+        {
+          "component": "sf-field-renderers",
+          "from": "value row sf-input appearance plain, the currency sign as a placeholder",
+          "to": "bordered value fields, unit and currency in the label"
+        },
+        {
+          "component": "sf-field-renderers",
+          "from": "filterSummary «любой из: X», defaults Да / Нет",
+          "to": "«любой из X», English defaults"
+        }
+      ],
+      "rewrite": "none",
+      "manual": "Nothing to rewrite for a host that opens SF.fieldRenderers.filterWindow.open. A list head should offer only the fields filterWindow.offered(field) accepts (a password without filter.presence, complex and ru.requisites are not offered); a host that resolves «Я» reads the value @me; a file filter's values are kinds (image, document, table, archive, other), not file names.",
+      "source": "src/smart/field-renderers/search-types.js; src/smart/field-renderers/filter-conditions.js; src/smart/field-renderers/index.js renderFilterWindowField"
     }
   ]
 }

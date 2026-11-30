@@ -219,19 +219,21 @@ for (const {width, theme} of CASES) {
     // 5. From a chip, with the host's pages and search inside.
     await open(tab, 'owner', 'owner');
     await shown(tab);
-    await tab.waitForFunction(() => document.querySelectorAll(':is([data-sf-filter-window], [data-sf-drawer-portal]) .sf-choice-input').length >= 50
+    await tab.waitForFunction(() => document.querySelectorAll(':is([data-sf-filter-window], [data-sf-drawer-portal]) .sf-choice-input').length >= 51
       && document.querySelector(':is([data-sf-filter-window], [data-sf-drawer-portal]) .sf-choice-search input'), null, {timeout: 10_000}).catch(() => null);
     const paged = await tab.evaluate(() => ({
       rows: document.querySelectorAll(':is([data-sf-filter-window], [data-sf-drawer-portal]) .sf-choice-input').length,
       avatars: document.querySelectorAll(':is([data-sf-filter-window], [data-sf-drawer-portal]) sf-avatar.sf-choice-avatar').length,
       search: Boolean(document.querySelector(':is([data-sf-filter-window], [data-sf-drawer-portal]) .sf-choice-search input')),
       more: Boolean(document.querySelector(':is([data-sf-filter-window], [data-sf-drawer-portal]) .sf-choice-more')),
+      first: (() => { const row = document.querySelector(':is([data-sf-filter-window], [data-sf-drawer-portal]) .sf-choice-row'); return (row?.querySelector('.sf-checkbox-label') ?? row)?.textContent.trim() ?? ''; })(),
       onScreen: (() => {
         const box = (document.querySelector(':is([data-sf-filter-window], [data-sf-drawer-portal]) .sf-popover__surface') ?? document.querySelector(':is([data-sf-filter-window], [data-sf-drawer-portal]) [role="dialog"]') ?? document.querySelector(':is([data-sf-filter-window], [data-sf-drawer-portal]) [slot="content"]')).getBoundingClientRect();
         return box.left >= 0 && box.right <= innerWidth + 0.5;
       })(),
     }));
-    ok(`${key}: from a chip -- the host's first page with avatars, search and «Показать ещё», on screen`, paged.rows === 50 && paged.avatars === 50 && paged.search && paged.more && paged.onScreen, paged);
+    // «Я» (@me) stands first above the host's first page (R43, view-filtering §2 reference; GB23 F1).
+    ok(`${key}: from a chip -- «Я» first, then the host's first page with avatars, search and «Показать ещё», on screen`, paged.rows === 51 && paged.avatars === 51 && paged.first === 'Я' && paged.search && paged.more && paged.onScreen, paged);
     await tab.locator(':is([data-sf-filter-window], [data-sf-drawer-portal]) .sf-choice-search input').fill('Сотрудник 7');
     await tab.waitForTimeout(600);
     const searched = await tab.evaluate(() => ({rows: [...document.querySelectorAll(':is([data-sf-filter-window], [data-sf-drawer-portal]) .sf-choice-input')].map((one) => one.value), calls: window.ownerCalls.map((one) => one.query)}));
