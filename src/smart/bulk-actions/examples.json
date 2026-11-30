@@ -181,6 +181,45 @@
       }
     },
     {
+      "name": "row",
+      "title": "place=\"row\": своя строка списка под строкой вида — ×, «Выбрано 10», «Выбрать все 48», действия, «⋯»",
+      "settings": {
+        "count": 10,
+        "page-count": 10,
+        "total": 48,
+        "place": "row",
+        "size": "1",
+        "actions": [
+          {
+            "id": "paid",
+            "text": "Отметить оплаченными",
+            "icon": "payments"
+          },
+          {
+            "id": "manager",
+            "text": "Передать менеджеру",
+            "icon": "person"
+          },
+          {
+            "id": "export",
+            "text": "Выгрузить",
+            "icon": "download",
+            "done-text": "Выгружено"
+          },
+          {
+            "id": "delete",
+            "text": "Удалить",
+            "icon": "delete",
+            "done-text": "Удалено"
+          }
+        ]
+      },
+      "first-paint": {
+        "max-bytes": 12288,
+        "why": "the row is open at rest: ×, the count, the offer «Выбрать все 48», three labelled outline buttons with their icons and «⋯» print before any code, so the row is its views row's height and the table under it does not move when the runtime arrives"
+      }
+    },
+    {
       "name": "gallery",
       "title": "Медиатека: «Сделать обложкой» только для одной картинки — бледная, с причиной",
       "settings": {
