@@ -203,10 +203,10 @@ test('smart menu: a row\'s panels are placed by SF.Position and Escape closes th
   // C30: the first level the gap under the header's edge (R060), a side
   // panel beside the panel it is in, on the chain's side (no zig-zag), a
   // region under the header, as wide.
-  assert.match(source, /anchor = positioning\(\)\.anchor\(row, submenu, \{side: 'block-end', align: 'start', offset: 'calc\(var\(--sf-site-header--edge, calc\(var\(--sf-px\) \* 0\)\) \+ var\(--sf-space-1\\\\\/4\)\)', fitHeight: true,\n\s*onPosition: \(\) => this\.syncScroll\(submenu, true\)\}\);/u);
+  assert.match(source, /anchor = anchorFloating\(row, submenu, \{side: 'block-end', align: 'start', offset: 'calc\(var\(--sf-site-header--edge, calc\(var\(--sf-px\) \* 0\)\) \+ var\(--sf-space-1\\\\\/4\)\)', fitHeight: true,\n\s*onPosition: \(\) => this\.syncScroll\(submenu, true\)\}\);/u);
   assert.match(source, /side, align: 'start', fitHeight: true,\n\s*offset: Math\.max\(outer\.right - box\.right, box\.left - outer\.left\) \+ gap,/u);
   assert.match(source, /if \(inherited === 'inline-start' \|\| inherited === 'inline-end'\) \{\n\s*side = inherited;/u);
-  assert.match(source, /anchor = positioning\(\)\.anchor\(header, submenu, \{side: 'block-end', align: 'start', offset: 0, matchWidth: true, fitHeight: true, onPosition: \(\) => this\.syncScroll\(submenu, true\)\}\);/u);
+  assert.match(source, /anchor = anchorFloating\(header, submenu, \{side: 'block-end', align: 'start', offset: 0, matchWidth: true, fitHeight: true, onPosition: \(\) => this\.syncScroll\(submenu, true\)\}\);/u);
   // The shared open-surface protocol: the mark is held while a panel is open
   // and Escape is taken only as the innermost layer.
   assert.match(source, /import \{holdOpenSurfaceMark, isTopOpenSurface\} from '\.\.\/\.\.\/core\/js\/open-surface-mark';/u);
@@ -223,7 +223,7 @@ test('smart menu R179 D1: below md a row opens its deeper levels in place, never
   assert.match(sync, /const inPlace = this\._narrow;/u);
   assert.match(sync, /const side = row\.dataset\.sfMenuLevel !== '1' && !submenu\.matches\('\.sf-menu-region'\);\n\s*if \(side && inPlace\) \{\n\s*if \(this\._anchors\.has\(submenu\)\) this\.releaseAnchor\(submenu\);\n\s*submenu\.setAttribute\('data-sf-menu-in-place', ''\);\n\s*delete submenu\.dataset\.sfSide;\n\s*continue;/u);
   // The check comes before any anchor is made for a side level.
-  assert.ok(sync.indexOf('if (side && inPlace)') < sync.indexOf('positioning().anchor(row, submenu, {\n'), 'in place is decided before a side anchor');
+  assert.ok(sync.indexOf('if (side && inPlace)') < sync.indexOf('anchorFloating(row, submenu, {\n'), 'in place is decided before a side anchor');
   // Back above md the marks go and the side panels are anchored again.
   assert.match(sync, /if \(!inPlace \|\| !this\.flyouts\) \{\n\s*for \(const submenu of this\.querySelectorAll\('ul\.sf-menu\[data-sf-menu-in-place\]'\)\) submenu\.removeAttribute\('data-sf-menu-in-place'\);/u);
   assert.match(source, /if \(this\.collapse === 'narrow'\) this\.requestComponentUpdate\('narrow'\);\n(?:\s*\/\/.*\n)+\s*else if \(this\.flyouts\) this\.syncAnchors\(\);/u);

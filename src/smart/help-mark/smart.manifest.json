@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.help-mark",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "title": "Help mark",
   "summary": "A «?» beside a label that opens a short explanation on a press -- a toggletip -- announced politely, closed by Escape, a second press or a click outside.",
   "kind": "smart",
@@ -261,7 +261,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/help-mark/index.js",
-        "sha256": "cdabf69c124d1e221035cecefdfeedeb218f034c5b587c87b2fc1b8ae3333c54"
+        "sha256": "d2e655c3896035a7ace7e1f5e255f92fc6902ba5c986e6d25efbcc73f1534d5a"
       },
       {
         "path": "src/smart/help-mark/js/templates/default.js",

@@ -1,6 +1,7 @@
 
 import registerComponent from '../../register-helper';
 import BundledPosition from '../../../core/js/position.js';
+import {anchorFloating} from '../../../core/js/float-anchor.js';
 import { partId } from '../../../core/js/instance-path.js';
 import { surfaceShortcut, writeTriggerKeyShortcuts } from './_keyshortcuts.js';
 import { repeatsName, triggerName, tooltipText } from './_name-repeat.js';
@@ -440,7 +441,7 @@ class SfTooltipController {
     // The static layout centres with translate; anchored coordinates are exact.
     box.style.translate = 'none';
     let shown = arrow;
-    const anchor = positioning().anchor(reference, box, {
+    const anchor = anchorFloating(reference, box, {
       side, align, offset, fitHeight: false,
       onPosition: ({side: actual}) => {
         if (!tail || arrow === 'none') return;

@@ -9,7 +9,7 @@ import {render} from 'lit';
 import {renderDatepickerTemplate} from './js/templates/default';
 import {renderDatepickerRibbon} from './js/templates/ribbon.js';
 import {formatPlaceholder, localeDateFormat, localeWeekStart, weekendDays} from './js/locale-calendar.js';
-import BundledPosition from '../../core/js/position.js';
+import {anchorFloating} from '../../core/js/float-anchor.js';
 import {matchesBreakpoint} from '../../core/js/breakpoints.js';
 import {pageLocale} from '../../core/js/page-language';
 import manifest from './component.json';
@@ -2686,9 +2686,10 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
             Object.assign(panel.style, {overflowY: 'auto', zIndex: 'var(--sf-layer--popover)'});
             this._panelAnchorPanel = panel;
             this._panelAnchorTrigger = trigger;
-            this._panelAnchor = (globalThis.SF?.Position || BundledPosition).anchor(trigger, panel, {
+            this._panelAnchor = anchorFloating(trigger, panel, {
                 side: 'block-end',
                 align: 'start',
+                fitHeight: true,
                 onPosition: ({side}) => {
                     const openAbove = side === 'block-start';
                     if (Boolean(this.state.openAbove) !== openAbove) this.set({openAbove});

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.menu",
-  "version": "1.17.1",
+  "version": "1.17.2",
   "title": "Menu",
   "summary": "Site navigation built from data -- nested sections, the current page, groups that open and close -- or from a nested list of links in the markup, drawn as the class menu: a column whose branches open in place, or a row whose branches open as panels placed by SF.Position, which becomes a button opening the same links when it does not fit. The WAI-ARIA disclosure navigation pattern, not an application menu.",
   "kind": "smart",
@@ -882,7 +882,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/menu/index.js",
-        "sha256": "96df71f6dc1fd048451388a0440cfff4c77e38bec34df6bd56ec3abeebb84be7"
+        "sha256": "f016f5cc41d5c033c5c06f3726ac9c2484219928810fef57adcdd97e097d27d3"
       },
       {
         "path": "src/smart/menu/items.mjs",

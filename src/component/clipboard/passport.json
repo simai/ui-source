@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.clipboard",
   "kind": "component",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "owner": "simai/ui-source",
   "files": [
     "src/component/clipboard/index.js",
@@ -12,7 +12,7 @@
     "src/component/clipboard/scss/_sf_copy.scss",
     "src/component/clipboard/scss/index.scss"
   ],
-  "content_sha256": "32da42f5b1fa86344b7450ad13daf89856ae60a98cb3a6f5b8c85d31e2d339cd",
+  "content_sha256": "1d64b769fe095966e7661ce0e99cae5c4aff28088403d60b05893c70de3c34c0",
   "dependencies": [
     {
       "id": "component.buttons",

@@ -50,5 +50,5 @@ test('FS-11: the country button shows its name as a tooltip', () => {
   assert.match(tip, /const MARKED = '\[data-sf-name-tip\]';/u);
   assert.match(tip, /const marked = node instanceof Element \? node\.closest\(MARKED\) : null;/u);
   assert.equal(json('src/smart/input-country/component.json').version, '1.11.1');
-  assert.equal(json('src/component/country-code/passport.json').version, '1.13.1');
+  assert.equal(json('src/component/country-code/passport.json').version, '1.13.2'); // GB23 C452: on float-anchor
 });

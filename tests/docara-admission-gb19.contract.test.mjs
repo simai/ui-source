@@ -22,7 +22,7 @@ const json = (path) => JSON.parse(read(path));
 test('D1: sf-button-copy carries settings, slots and events in one component.json', () => {
   const component = json('src/smart/button-copy/component.json');
   assert.equal(component.tag, 'sf-button-copy');
-  assert.equal(component.version, '1.7.8'); // GB19 render: 1.7.8 above 1.7.7
+  assert.equal(component.version, '1.7.9'); // GB23 C452: on float-anchor // GB19 render: 1.7.8 above 1.7.7
   assert.deepEqual(component.slots, {}, 'no slots: the element reads nothing written inside the host');
   for (const name of ['value', 'target', 'text', 'label', 'size', 'appearance']) assert.ok(component.settings[name], name);
   assert.deepEqual(Object.keys(component.events).sort(), ['copied', 'copy-failed']);

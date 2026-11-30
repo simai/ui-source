@@ -35,7 +35,7 @@ import BundledPreferences from '../../core/js/preferences.js';
 import {tagSelector} from '../../core/js/tag-aliases.js';
 import {renderSettingsTemplate} from './js/templates/default';
 import {densityOf} from '../../core/js/density.js';
-import BundledPosition from '../../core/js/position.js';
+import {anchorFloating} from '../../core/js/float-anchor.js';
 import {holdOpenSurfaceMark} from '../../core/js/open-surface-mark';
 import {focusablesIn} from '../../core/js/layer-stack.js';
 import {noteDeprecated} from '../../core/js/deprecations.js';
@@ -103,8 +103,6 @@ function shellDrawsClose(shell) {
 
 const text = (value) => (value === undefined || value === null ? '' : String(value).trim());
 const same = sameValue;
-// The anchored positioning Core published, or the bundle's own copy.
-const position = () => globalThis.SF?.Position || BundledPosition;
 // On a phone -- below the md breakpoint, where core declares
 // --sf-breakpoint-md -- the panel is a sheet at the bottom of the screen
 // (C106 (8), C32), as sf-menu-context's forms are.
@@ -1266,7 +1264,7 @@ class SfSettings extends SettingsElement {
       owned.position = null;
       owned.sheet = sheet;
       panel.toggleAttribute('data-sf-sheet', sheet);
-      if (!sheet) owned.position = position().anchor(anchor, panel, {side: 'block-end', align: 'start', flip: true, shift: true, fitHeight: true, topLayer: false});
+      if (!sheet) owned.position = anchorFloating(anchor, panel, {side: 'block-end', align: 'start', flip: true, shift: true, fitHeight: true, topLayer: false});
     };
     place(onPhone());
     owned.onResize = () => {

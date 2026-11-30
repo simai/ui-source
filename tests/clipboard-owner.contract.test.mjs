@@ -94,7 +94,7 @@ test('the attribute route gives sf-button-copy\'s feedback through the core help
   assert.match(js, /button\.removeAttribute\('title'\)/);
   assert.match(js, /button\.setAttribute\('data-tooltip', surface\.id\)/);
   // The refusal's words stand above the button, placed over the page.
-  assert.match(js, /positioning\(\)\.anchor\(button, controller\.result, \{ side: 'block-start'/);
+  assert.match(js, /anchorFloating\(button, controller\.result, \{ side: 'block-start'/);
   // The legacy names are noted, with their dates.
   assert.match(js, /noteDeprecated\(\{ component, kind: 'class', from: name, to: 'data-sf-copy', \.\.\.DEPRECATED \}\)/);
   assert.match(js, /remove_after: '2027-01-01'/);

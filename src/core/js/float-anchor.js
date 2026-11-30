@@ -1,17 +1,35 @@
 // The floating-surface engine of C59 (owner decision 2026-11-11), internal to
-// the Framework: sf-popover uses it now, the tooltip, the «?» toggletip and the
-// hover card are meant to sit on it in stages S2-S4. It is not on window.SF and
-// not in the public JS API contract (dispatcher 2026-11-11: a public engine
-// name is an owner-level API decision, taken once the later kinds prove the
-// shape).
+// the Framework. It is not on window.SF and not in the public JS API contract
+// (dispatcher 2026-11-11: a public engine name is an owner-level API decision,
+// taken once the later kinds prove the shape).
+//
+// Decision C452 (owner, 2026-11-29): every Framework popup -- menus, dropdowns,
+// filter windows, tooltips, popovers -- is moved by the browser (CSS anchor
+// positioning) or lives inside the scrolling container. The script engine
+// (SF.Position, Floating UI) is only a fallback, never switched on for good by
+// one stale read, and no per-frame script moves a popup on scroll. Every
+// component that anchors a surface does it here, not through
+// SF.Position.anchor() directly.
 //
 // It places a panel by CSS anchor positioning (anchor-name, position-area,
-// position-try-fallbacks) where the browser has it and the panel stands in the
-// top layer, and by SF.Position (Floating UI) everywhere else: no CSS anchor
-// positioning, a reference with no box of its own, a panel outside the top
-// layer -- and, for the rest of an opening, when no CSS area keeps the panel
-// inside the window (CSS has no shift). It builds on SF.Position's public API
-// only; position.js itself is not changed here.
+// position-try-fallbacks and @position-try rules) where the browser has it and
+// the panel stands in the top layer, and by SF.Position (Floating UI)
+// everywhere else: no CSS anchor positioning, a reference that draws no single
+// box, a panel outside the top layer. The CSS tactics follow SF.Position's
+// middleware: flip to the other side, shift along the edge (an aligned panel
+// to the window's edge less the padding), fit the height (the side with more
+// room, a panel that misses it by less than the padding taking its whole
+// height, R018) and take the reference's width (matchWidth). Only when no
+// tactic keeps the panel in the window clear of its trigger -- read once the
+// page is at rest -- does the script place it, and the browser takes it back
+// at the next rest where a tactic fits again. It builds on SF.Position's
+// public API only; position.js itself is not changed here.
+//
+// While the page scrolls the browser moves the panel and nothing is read:
+// during a scroll Chrome reports an anchored panel's box a frame stale (a
+// sticky chip row that un-sticks read 2-40 px over the chip, owner remark R42),
+// and such a read once switched the script on for the rest of the opening.
+// The side, the arrow and onPosition are read again when the scroll ends.
 //
 // Both engines say the side the panel took in data-sf-side (block-start,
 // block-end, inline-start, inline-end) and, asked (arrow: true), where the
@@ -39,7 +57,8 @@ function nextAnchorName() {
 // anchor-name never reached the host's box), and its style attribute is
 // rewritten on every render. The reference carries the names in
 // data-sf-float-anchor; one adopted sheet per document or shadow root holds a
-// rule per name, kept on a shared global as the counter is.
+// rule per name, and the panel's @position-try rules, kept on a shared global
+// as the counter is.
 const ANCHOR_ATTRIBUTE = 'data-sf-float-anchor';
 const SHEETS = Symbol.for('sf.float-anchor.sheets');
 
@@ -71,6 +90,24 @@ export function supportsCssAnchoring() {
   }
 }
 
+// The keyword a fitted height is written with: the room the area leaves, less
+// the gap (a margin).
+function stretchKeyword() {
+  try {
+    if (CSS.supports('max-height: stretch')) return 'stretch';
+    if (CSS.supports('max-height: -webkit-fill-available')) return '-webkit-fill-available';
+  } catch { /* no CSS.supports */ }
+  return '';
+}
+
+function supportsAnchorSize() {
+  try {
+    return CSS.supports('width: anchor-size(width)');
+  } catch {
+    return false;
+  }
+}
+
 function inTopLayer(element) {
   try {
     return element.matches(':popover-open') || element.matches(':modal');
@@ -81,57 +118,36 @@ function inTopLayer(element) {
 
 const drawsNoBox = (element) => getComputedStyle(element).display === 'contents';
 
-// What the CSS engine re-reads on: a scroll anywhere (capture), a resize, a
-// size change of the panel or the reference -- one read per frame. The browser
-// moves the panel itself; this only says the side and the arrow again. (Floating
-// UI stays the shared helper's alone: tests/pure-runtime-dependencies.)
-function watch(reference, floating, run) {
-  const view = floating.ownerDocument.defaultView;
-  let frame = 0;
-  const soon = () => {
-    if (frame) return;
-    frame = view.requestAnimationFrame(() => { frame = 0; run(); });
+// The box CSS anchors to: the reference itself, or for a host that draws no
+// box of its own (every Smart host is display: contents) the one box it draws
+// -- sf-button's <button>. A host that draws several boxes, or none, has no
+// single box to anchor to: the script measures their union.
+function cssAnchorOf(reference) {
+  if (!(reference instanceof Element)) return null;
+  if (!drawsNoBox(reference)) return reference;
+  const found = [];
+  const walk = (element) => {
+    for (const child of element.children) {
+      if (drawsNoBox(child)) walk(child);
+      else if (child.getClientRects().length) found.push(child);
+      if (found.length > 1) return;
+    }
   };
-  view.addEventListener('scroll', soon, {capture: true, passive: true});
-  view.addEventListener('resize', soon, {passive: true});
-  const sizes = typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(soon) : null;
-  sizes?.observe(floating);
-  sizes?.observe(reference);
-  run();
-  return () => {
-    view.removeEventListener('scroll', soon, {capture: true});
-    view.removeEventListener('resize', soon);
-    sizes?.disconnect();
-    if (frame) view.cancelAnimationFrame(frame);
-  };
+  walk(reference);
+  return found.length === 1 ? found[0] : null;
 }
 
 /** The engine a panel is placed by: 'css' or 'script'. */
 export function floatEngine(reference, floating, options = {}) {
   if (floating?.ownerDocument?.documentElement?.getAttribute(ENGINE_ATTRIBUTE) === 'script') return 'script';
   if (!supportsCssAnchoring()) return 'script';
-  if (options.fitHeight || options.matchWidth || options.alignmentOffset) return 'script';
-  if (!(reference instanceof Element) || drawsNoBox(reference)) return 'script';
-  if (!anchorSheet(reference.getRootNode())) return 'script';
-  if (reference.getRootNode() !== floating.getRootNode() || !inTopLayer(floating)) return 'script';
+  if (options.fitHeight && !stretchKeyword()) return 'script';
+  if (options.matchWidth && !supportsAnchorSize()) return 'script';
+  const box = cssAnchorOf(reference);
+  if (!box) return 'script';
+  if (!anchorSheet(box.getRootNode())) return 'script';
+  if (box.getRootNode() !== floating.getRootNode() || !inTopLayer(floating)) return 'script';
   return 'css';
-}
-
-// The area a placement takes around its anchor, in physical words: the side,
-// and across it the span that keeps the panel's start (or end) edge on the
-// anchor's; a centred panel spans the whole cross axis and centres on the
-// anchor. The tactics try the other alignment first (a shift along the edge),
-// then the other side, then both, as Floating UI's shift and flip do; they
-// carry the gap (a margin) and the window's padding (insets) with them.
-function cssArea(placement) {
-  const [side, align] = placement.split('-');
-  const across = side === 'top' || side === 'bottom';
-  const span = !align ? 'span-all'
-    : across ? (align === 'start' ? 'span-right' : 'span-left')
-      : (align === 'start' ? 'span-bottom' : 'span-top');
-  const fallbacks = !align ? (across ? 'flip-block' : 'flip-inline')
-    : across ? 'flip-inline, flip-block, flip-block flip-inline' : 'flip-block, flip-inline, flip-block flip-inline';
-  return {side, area: `${side} ${span}`, fallbacks, centred: !align, across};
 }
 
 // Floating UI mirrors start/end alignment for a right-to-left element; the CSS
@@ -143,6 +159,7 @@ function mirroredPlacement(placement, rtl) {
 }
 
 const OPPOSITE = {top: 'bottom', bottom: 'top', left: 'right', right: 'left'};
+const OTHER_ALIGN = {start: 'end', end: 'start'};
 
 function measuredSide(box, panel) {
   if (panel.bottom <= box.top + 1) return 'top';
@@ -151,23 +168,117 @@ function measuredSide(box, panel) {
   return 'right';
 }
 
-const CSS_WRITTEN = ['position', 'top', 'right', 'bottom', 'left', 'margin', 'max-width', 'position-anchor', 'position-area',
-  'position-try-fallbacks', 'justify-self', 'align-self'];
+// One way to stand at the anchor, as declarations: the side, the alignment
+// (start, end, or none -- centred), shifted (along the edge, to the window's
+// edge less the padding) or not, and the height: natural, loose (natural, into
+// the far padding: a panel that misses its room by less than the padding takes
+// its whole height, R018) or fitted (the room on that side). The area carries
+// the gap as a margin and the window's padding as insets; across the side the
+// insets are SF.Position's edges (a field nearer the window's edge than the
+// padding lets its panel reach that edge too).
+function placementDeclarations({side, align, shift = false, height = 'natural'}, metrics) {
+  const across = side === 'top' || side === 'bottom';
+  const [low, high] = across ? ['left', 'right'] : ['top', 'bottom'];
+  const span = shift || !align ? 'span-all'
+    : across ? (align === 'start' ? 'span-right' : 'span-left') : (align === 'start' ? 'span-bottom' : 'span-top');
+  const insets = {top: metrics.padding, right: metrics.padding, bottom: metrics.padding, left: metrics.padding};
+  insets[OPPOSITE[side]] = '0px';
+  if (height === 'loose') insets[side] = '0px';
+  insets[low] = metrics.edges[low];
+  insets[high] = metrics.edges[high];
+  if (align && !shift) insets[align === 'start' ? low : high] = '0px';
+  const margins = {top: '0px', right: '0px', bottom: '0px', left: '0px'};
+  margins[OPPOSITE[side]] = metrics.gap;
+  if (align && !shift && metrics.alignment) margins[align === 'start' ? low : high] = metrics.alignment;
+  const declarations = [['position-area', `${side} ${span}`]];
+  for (const edge of ['top', 'right', 'bottom', 'left']) declarations.push([edge, insets[edge]], [`margin-${edge}`, margins[edge]]);
+  // Physical words: start and end of self-alignment follow the direction, the
+  // area does not (a shifted panel in RTL stood at the wrong edge).
+  const self = !align ? 'anchor-center' : !shift ? 'normal'
+    : across ? (align === 'start' ? 'right' : 'left') : (align === 'start' ? 'end' : 'start');
+  declarations.push([across ? 'justify-self' : 'align-self', self], [across ? 'align-self' : 'justify-self', 'normal']);
+  if (height === 'fit') declarations.push(['max-height', metrics.stretch]);
+  return declarations;
+}
+
+// The browser tries at most five fallbacks (Chrome 153: a sixth is never
+// reached), so the plan decides at rest what does not change while the page
+// scrolls -- across the side for a panel above or below (a vertical scroll
+// moves it along the side only), the side itself for a panel beside -- and
+// leaves the browser only what a scroll can change.
+//
+// Above or below: the alignment that keeps the panel in the window, else the
+// shift (tactic 'shift', SF.Position's order: the preferred alignment, else
+// shifted; tactic 'flip', sf-popover's since C59 S1 and a point's: the
+// preferred, the other, else shifted). The browser tries the other side, then
+// -- fitHeight -- the side with more room loose (R018) and fitted, as
+// SF.Position's flip and size choose when neither side fits.
+//
+// Beside: the side that has the room (else the one with more), and the browser
+// tries the other alignment (tactic 'flip') and the shift along the side.
+function plan(side, align, settings, geometry) {
+  const across = side === 'top' || side === 'bottom';
+  const flipped = OPPOSITE[side];
+  const {box, width: panelWidth, viewport, gap, padding, edges} = geometry;
+  const rooms = {top: box.top, bottom: viewport.height - box.bottom, left: box.left, right: viewport.width - box.right};
+  if (across) {
+    let cross = {align};
+    if (align && Number.isFinite(panelWidth)) {
+      const fits = (a) => (a === 'start' ? box.left + panelWidth <= viewport.width - edges.right + 0.5
+        : box.right - panelWidth >= edges.left - 0.5);
+      if (!fits(align)) {
+        if (settings.tactic === 'flip' && fits(OTHER_ALIGN[align])) cross = {align: OTHER_ALIGN[align]};
+        else if (settings.shift) cross = {align, shift: true};
+      }
+    }
+    const tries = settings.flip ? [{side: flipped, ...cross}] : [];
+    if (settings.fitHeight) {
+      const more = settings.flip && rooms[flipped] > rooms[side] ? flipped : side;
+      tries.push({side: more, ...cross, height: 'loose'}, {side: more, ...cross, height: 'fit'});
+    }
+    return {base: {side, ...cross}, tries};
+  }
+  let chosen = side;
+  if (settings.flip && Number.isFinite(panelWidth)) {
+    const fits = (s) => rooms[s] >= gap + panelWidth + padding - 0.5;
+    if (!fits(side)) chosen = fits(flipped) || rooms[flipped] > rooms[side] ? flipped : side;
+  }
+  const tries = [];
+  if (align && settings.tactic === 'flip') tries.push({side: chosen, align: OTHER_ALIGN[align]});
+  if (align && settings.shift) tries.push({side: chosen, align, shift: true});
+  return {base: {side: chosen, align}, tries, room: rooms[chosen]};
+}
+
+const CSS_WRITTEN = ['position', 'top', 'right', 'bottom', 'left', 'margin', 'max-width', 'max-height', 'position-anchor', 'position-area',
+  'position-try-fallbacks', 'position-try-order', 'justify-self', 'align-self'];
 const ARROW_WRITTEN = ['--sf-position-arrow-x', '--sf-position-arrow-y'];
+
+// A scroll that has not ended: no event for this long, or a scrollend.
+const SETTLE_MS = 120;
 
 /**
  * Keeps `floating` anchored to `reference`, by CSS where it can and by
  * SF.Position.anchor() where it cannot. options: SF.Position.anchor()'s
  * (side, align, offset, padding, flip, shift, fitHeight, matchWidth,
- * alignmentOffset, topLayer, onPosition) plus arrow and arrowPadding.
- * Returns {update(), stop(), side, engine}.
+ * alignmentOffset, topLayer, onPosition) plus arrow, arrowPadding and tactic
+ * ('shift', SF.Position's order, or 'flip', sf-popover's). As in
+ * SF.Position.anchor(), the panel is lifted into the top layer unless
+ * topLayer is false. Returns {update(), stop(), side, engine}.
  */
 export function anchorFloating(reference, floating, options = {}) {
   const Position = positioning();
+  // A point -- a reference of no size, where a right-click or a long press
+  // was (sf-menu-context, C164 (1)) -- opens as system menus do: the other
+  // alignment first, then the other side (SF.Position flips a point on both
+  // axes).
+  const point = reference instanceof Element && reference.getClientRects().length > 0
+    && reference.getBoundingClientRect().width === 0 && reference.getBoundingClientRect().height === 0;
   const settings = {side: 'block-end', align: 'start', offset: 'var(--sf-space-1\\/4)', padding: 'var(--sf-space-1\\/2)',
-    arrow: false, arrowPadding: 'var(--sf-space-1)', ...options};
+    alignmentOffset: 0, flip: true, shift: true, fitHeight: false, matchWidth: false, topLayer: true,
+    arrow: false, arrowPadding: 'var(--sf-space-1)', tactic: point ? 'flip' : 'shift', ...options};
   const style = floating.style;
-  const saved = [...CSS_WRITTEN, ...ARROW_WRITTEN].map((name) => [name, style.getPropertyValue(name), style.getPropertyPriority(name)]);
+  const written = [...CSS_WRITTEN, ...(settings.matchWidth === 'min' ? ['min-width'] : settings.matchWidth ? ['width'] : [])];
+  const saved = [...written, ...ARROW_WRITTEN].map((name) => [name, style.getPropertyValue(name), style.getPropertyPriority(name)]);
   const restore = (names) => {
     for (const [name, value, priority] of saved) {
       if (!names.includes(name)) continue;
@@ -175,10 +286,21 @@ export function anchorFloating(reference, floating, options = {}) {
       else style.removeProperty(name);
     }
   };
+  // Lifted before its caps are read and its engine chosen, as SF.Position
+  // lifts it: the panel is measured where it is drawn.
+  const lower = settings.topLayer ? Position.liftToTopLayer?.(floating) ?? null : null;
+  const forced = floating.ownerDocument?.documentElement?.getAttribute(ENGINE_ATTRIBUTE) === 'script';
   const controller = {side: settings.side, engine: floatEngine(reference, floating, settings), stopped: false};
+  const view = floating.ownerDocument.defaultView;
+  const anchorBox = cssAnchorOf(reference);
   let script = null;
-  let cleanup = null;
   let anchorName = '';
+  let lastScroll = -Infinity;
+  let written_ = '';
+  // The panel's natural width and what it was measured for: the anchor's
+  // width and inline place, the window, and the panel's own size changes.
+  let natural = NaN;
+  let measuredFor = '';
 
   const writeArrow = (box, panel) => {
     if (!settings.arrow) return;
@@ -191,136 +313,331 @@ export function anchorFloating(reference, floating, options = {}) {
     style.setProperty('--sf-position-arrow-y', `${Math.round(clamp(box.top + box.height / 2 - panel.top, panel.height))}px`);
   };
 
-  // The panel's anchor: its name in the reference's data-sf-float-anchor and
-  // a rule that gives the reference that name, beside any it already has. If
+  // The panel's anchor: its name in the anchor box's data-sf-float-anchor and
+  // a rule that gives the box that name, beside any it already has. If
   // something takes the attribute away, it is written again before the next
   // paint (a MutationObserver runs in the same task's microtasks).
+  // The sheet the name was written in: an anchor taken out of the document
+  // (a row removed while its menu closes) has no sheet of its own any more,
+  // and its rules are still released from the sheet that holds them.
+  let nameSheet = null;
   const holdAnchorName = () => {
-    const entry = anchorSheet(reference.getRootNode());
+    const entry = anchorName ? nameSheet : anchorSheet(anchorBox.getRootNode());
     if (!entry) return;
     if (!anchorName) {
       anchorName = nextAnchorName();
-      const current = getComputedStyle(reference).getPropertyValue('anchor-name').trim();
+      nameSheet = entry;
+      const current = getComputedStyle(anchorBox).getPropertyValue('anchor-name').trim();
       const names = current && current !== 'none' ? current.split(',').map((name) => name.trim()).filter(Boolean) : [];
       entry.rules.set(anchorName, `[${ANCHOR_ATTRIBUTE}~="${anchorName}"] { anchor-name: ${[...names, anchorName].join(', ')}; }`);
       writeAnchorRules(entry);
     }
-    const held = (reference.getAttribute(ANCHOR_ATTRIBUTE) || '').split(/\s+/u).filter(Boolean);
-    if (!held.includes(anchorName)) reference.setAttribute(ANCHOR_ATTRIBUTE, [...held, anchorName].join(' '));
+    const held = (anchorBox.getAttribute(ANCHOR_ATTRIBUTE) || '').split(/\s+/u).filter(Boolean);
+    if (!held.includes(anchorName)) anchorBox.setAttribute(ANCHOR_ATTRIBUTE, [...held, anchorName].join(' '));
   };
 
   const releaseAnchorName = () => {
     if (!anchorName) return;
-    const entry = anchorSheet(reference.getRootNode());
-    if (entry?.rules.delete(anchorName)) writeAnchorRules(entry);
-    const rest = (reference.getAttribute(ANCHOR_ATTRIBUTE) || '').split(/\s+/u).filter((name) => name && name !== anchorName);
-    if (rest.length) reference.setAttribute(ANCHOR_ATTRIBUTE, rest.join(' '));
-    else reference.removeAttribute(ANCHOR_ATTRIBUTE);
+    const entry = nameSheet;
+    nameSheet = null;
+    if (entry) {
+      entry.rules.delete(anchorName);
+      entry.rules.delete(`${anchorName}|try`);
+      writeAnchorRules(entry);
+    }
+    const rest = (anchorBox.getAttribute(ANCHOR_ATTRIBUTE) || '').split(/\s+/u).filter((name) => name && name !== anchorName);
+    if (rest.length) anchorBox.setAttribute(ANCHOR_ATTRIBUTE, rest.join(' '));
+    else anchorBox.removeAttribute(ANCHOR_ATTRIBUTE);
     anchorName = '';
+    written_ = '';
+    natural = NaN;
   };
 
   // The script: SF.Position.anchor(), which writes data-sf-side itself; the
-  // arrow is read after each placement.
+  // arrow is read after each placement. It is the fallback: the panel was
+  // lifted here, so it does not lift it again.
   const startScript = () => {
     controller.engine = 'script';
     script = Position.anchor(reference, floating, {
       ...settings,
+      topLayer: false,
       onPosition: (position) => {
         controller.side = position.side;
         writeArrow(Position.referenceRect(reference), floating.getBoundingClientRect());
         settings.onPosition?.({...position, engine: 'script'});
       },
     });
-    controller.update = () => script.update();
   };
 
-  // CSS: the browser places it; each run writes the area again (idempotent)
-  // and reads where it went -- the side, the arrow, and whether it stayed in
-  // the window. If not, the script takes over for the rest of this anchoring.
-  const runCss = () => {
-    if (controller.stopped || controller.engine !== 'css') return;
+  const stopScript = () => {
+    script?.stop();
+    script = null;
+  };
+
+  // The author's caps, read before anything is written inline.
+  const authored = getComputedStyle(floating);
+  const capOf = (value) => (Number.isFinite(parseFloat(value)) && !String(value).trim().endsWith('%') ? parseFloat(value) : Infinity);
+  const widthCap = capOf(authored.maxWidth);
+  const heightCap = capOf(authored.maxHeight);
+
+  // The gap and the padding in pixels, for the plan's decisions (each length
+  // of a token is a probe that restyles the page: once per window size and
+  // density, never per frame).
+  let lengths = null;
+  const lengthsNow = () => {
+    const context = reference.parentElement;
+    const density = reference.closest?.('[data-sf-density]')?.getAttribute('data-sf-density') || '';
+    const key = `${view.innerWidth}x${view.innerHeight}|${density}`;
+    if (!lengths || lengths.key !== key) {
+      lengths = {key, gap: Position.resolveLength(settings.offset, context), padding: Position.resolveLength(settings.padding, context)};
+    }
+    return lengths;
+  };
+
+  // CSS: the browser places it. The area, the tries and the caps are written
+  // at an opening, a resize, a size change and the end of a scroll -- never
+  // per frame -- and only when they changed.
+  const writeCss = (box, measuredWidth, measure = false) => {
     const rtl = getComputedStyle(reference).direction === 'rtl';
     // The gap and the window's padding are written as the lengths they were
     // given (var(--sf-space-…) follows a density change at once, with no
-    // resize and no reopen); only the width cap needs a number.
+    // resize and no reopen); only the caps and the plan need numbers.
     const length = (value) => (typeof value === 'number' ? `${value}px` : String(value || 0));
-    const gap = length(settings.offset);
-    const padding = length(settings.padding);
-    const placement = mirroredPlacement(Position.physicalPlacement(settings.side, settings.align, rtl), rtl);
-    const {side, area, fallbacks, centred, across} = cssArea(placement);
-    holdAnchorName();
-    const insets = {top: padding, right: padding, bottom: padding, left: padding};
-    insets[OPPOSITE[side]] = '0px';
-    if (!centred) {
-      if (across) insets[placement.endsWith('-start') ? 'left' : 'right'] = '0px';
-      else insets[placement.endsWith('-start') ? 'top' : 'bottom'] = '0px';
-    }
-    style.position = 'fixed';
-    for (const edge of ['top', 'right', 'bottom', 'left']) {
-      style.setProperty(edge, insets[edge]);
-      style.setProperty(`margin-${edge}`, edge === OPPOSITE[side] ? gap : '0px');
-    }
-    style.setProperty('position-anchor', anchorName);
-    style.setProperty('position-area', area);
-    style.setProperty('position-try-fallbacks', fallbacks);
-    if (centred) style.setProperty(across ? 'justify-self' : 'align-self', 'anchor-center');
     const width = document.documentElement.clientWidth;
     const height = document.documentElement.clientHeight;
-    const room = `max(0px, ${width}px - 2 * ${padding})`;
-    style.maxWidth = Number.isFinite(controller.widthCap) ? `min(${controller.widthCap}px, ${room})` : room;
-    const box = Position.referenceRect(reference);
+    const padding = length(settings.padding);
+    const numbers = lengthsNow();
+    // SF.Position's edges: a field nearer the window's edge than the padding
+    // lets its panel reach that edge too.
+    const nearest = (distance) => Math.max(0, Math.round(distance));
+    const near = (distance) => `min(${padding}, ${nearest(distance)}px)`;
+    const metrics = {
+      gap: length(settings.offset),
+      padding,
+      alignment: settings.alignmentOffset ? length(settings.alignmentOffset) : '',
+      stretch: stretchKeyword(),
+      edges: {left: near(box.left), right: near(width - box.right), top: padding, bottom: padding},
+    };
+    const placement = mirroredPlacement(Position.physicalPlacement(settings.side, settings.align, rtl), rtl);
+    const [side, align = ''] = placement.split('-');
+    // Measuring, the panel stands below its anchor across the whole window
+    // (its natural width, as SF.Position measures it: in a narrow area a box
+    // of no set width shrinks to fit).
+    const {base, tries, room} = measure ? {base: {side: 'bottom', align: 'start', shift: true}, tries: []} : plan(side, align, settings, {
+      box, width: measuredWidth, viewport: {width, height}, gap: numbers.gap, padding: numbers.padding,
+      edges: {left: Math.min(numbers.padding, nearest(box.left)), right: Math.min(numbers.padding, nearest(width - box.right))},
+    });
+    const across = side === 'top' || side === 'bottom';
+    // Beside its anchor a panel is at most the room on its side (SF.Position's
+    // size): the side is chosen at rest, and a vertical scroll does not change it.
+    const crossRoom = across ? `${width}px - ${metrics.edges.left} - ${metrics.edges.right}`
+      : Number.isFinite(room) ? `${Math.floor(room - numbers.gap - numbers.padding)}px` : `${width}px - 2 * ${padding}`;
+    const maxWidth = Number.isFinite(widthCap) ? `min(${widthCap}px, max(0px, ${crossRoom}))` : `max(0px, ${crossRoom})`;
+    // Beside its row a fitted panel may take the window's height less the
+    // padding, and shifts to stay in it (SF.Position's size with shift).
+    const maxHeight = settings.fitHeight && !across
+      ? `min(${Number.isFinite(heightCap) ? `${heightCap}px` : '100vh'}, max(0px, ${height}px - 2 * ${padding}))` : '';
+    const widthRule = settings.matchWidth ? `min(anchor-size(width), max(0px, ${crossRoom}))` : '';
+    const signature = JSON.stringify([base, tries, metrics, maxWidth, maxHeight, widthRule, measure]);
+    holdAnchorName();
+    const entry = nameSheet;
+    if (!entry || signature === written_) return;
+    written_ = signature;
+    const names = tries.map((_, index) => `${anchorName}-try-${index + 1}`);
+    const rules = tries.map((tactic, index) => `@position-try ${names[index]} { ${placementDeclarations(tactic, metrics)
+      .map(([name, value]) => `${name}: ${value};`).join(' ')} }`);
+    entry.rules.set(`${anchorName}|try`, rules.join('\n'));
+    writeAnchorRules(entry);
+    style.position = 'fixed';
+    for (const [name, value] of placementDeclarations(base, metrics)) style.setProperty(name, value);
+    style.setProperty('position-anchor', anchorName);
+    style.setProperty('position-try-fallbacks', names.length ? names.join(', ') : 'none');
+    style.setProperty('position-try-order', 'normal');
+    style.maxWidth = maxWidth;
+    if (maxHeight) style.maxHeight = maxHeight;
+    else style.removeProperty('max-height');
+    if (settings.matchWidth === 'min') style.minWidth = widthRule;
+    else if (settings.matchWidth) style.width = widthRule;
+  };
+
+  // Measured, then written: the panel's natural width says whether it keeps
+  // its alignment or shifts (or, beside its anchor, which side has the room).
+  // Both in one task: no frame shows the measuring. The width is measured
+  // again only when what it depends on changed -- not because the page
+  // scrolled: a rewrite of an anchored panel while the compositor scrolls
+  // draws it a scroll step off its anchor in Chrome (GB23 lag gate: the
+  // end of each wheel step re-wrote it, and every popup was 20 px off).
+  const placeCss = () => {
+    const box = anchorBox.getBoundingClientRect();
+    const key = [box.left, box.right, box.height].map(Math.round).concat([document.documentElement.clientWidth, document.documentElement.clientHeight]).join(' ');
+    if (!Number.isFinite(natural) || key !== measuredFor) {
+      writeCss(box, NaN, true);
+      natural = floating.getBoundingClientRect().width;
+      measuredFor = key;
+    }
+    writeCss(box, natural);
+  };
+
+  // Where the browser put it: the side, the arrow, and whether it stayed in
+  // the window clear of its trigger. Read only at rest, where the boxes are
+  // the ones drawn.
+  const readCss = () => {
+    const box = anchorBox.getBoundingClientRect();
     const panel = floating.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    const height = document.documentElement.clientHeight;
     const out = panel.left < -0.5 || panel.top < -0.5 || panel.right > width + 0.5 || panel.bottom > height + 0.5;
     const visible = box.bottom > 0 && box.top < height && box.right > 0 && box.left < width;
     // A panel wider than the room on either side of its anchor is slid back
     // into the window by the browser -- over its own trigger, the side read
     // as the wrong one (a 180 px start/end panel at a 120 px trigger in a 390
     // window covered 45 px of it and said inline-end for start: C59 S1
-    // acceptance D2). CSS has no size middleware; the script keeps it beside
-    // the trigger, narrowed to the room there.
+    // acceptance D2).
     const covers = Math.min(panel.right, box.right) - Math.max(panel.left, box.left) > 0.5
       && Math.min(panel.bottom, box.bottom) - Math.max(panel.top, box.top) > 0.5;
-    if ((out || covers) && visible) {
-      // No area of the four keeps it in the window clear of its trigger:
-      // Floating UI shifts and narrows it.
-      cleanup?.();
-      cleanup = null;
-      restore(CSS_WRITTEN);
-      releaseAnchorName();
-      startScript();
-      return;
-    }
+    return {box, panel, bad: (out || covers) && visible};
+  };
+
+  const report = ({box, panel}) => {
+    const rtl = getComputedStyle(reference).direction === 'rtl';
     const physical = measuredSide(box, panel);
     controller.side = Position.logicalSide(physical, rtl);
-    floating.dataset.sfSide = controller.side;
+    if (floating.dataset.sfSide !== controller.side) floating.dataset.sfSide = controller.side;
     writeArrow(box, panel);
     settings.onPosition?.({side: controller.side, placement: physical, x: panel.left, y: panel.top, engine: 'css'});
   };
 
-  controller.stop = () => {
-    controller.stopped = true;
-    cleanup?.();
-    script?.stop();
+  // Hands the panel to the script: no tactic keeps it in the window clear of
+  // its trigger. Floating UI shifts and narrows it.
+  const toScript = () => {
+    restore(written);
     releaseAnchorName();
-    delete floating.dataset.sfSide;
-    restore([...CSS_WRITTEN, ...ARROW_WRITTEN]);
+    startScript();
   };
 
-  if (controller.engine === 'css') {
-    // The author's width cap, read before anything is written inline.
-    const cap = parseFloat(getComputedStyle(floating).maxWidth);
-    controller.widthCap = Number.isFinite(cap) && !String(getComputedStyle(floating).maxWidth).endsWith('%') ? cap : Infinity;
-    controller.update = () => { runCss(); return Promise.resolve(null); };
-    // The browser moves the panel with its anchor; this only re-reads the side
-    // and the arrow on a scroll, a resize or a size change.
-    const unwatch = watch(reference, floating, runCss);
-    const view = reference.ownerDocument.defaultView;
-    const restyled = typeof view.MutationObserver === 'function'
-      ? new view.MutationObserver(() => { if (!controller.stopped && controller.engine === 'css') holdAnchorName(); }) : null;
-    restyled?.observe(reference, {attributes: true, attributeFilter: [ANCHOR_ATTRIBUTE]});
-    cleanup = () => { restyled?.disconnect(); unwatch(); };
-  } else {
-    startScript();
-  }
+  const scrolling = () => view.performance.now() - lastScroll < SETTLE_MS;
+  let confirm = 0;
+
+  // One placement by CSS, at rest. A bad read is trusted only when a second
+  // frame says so too (or, for the first placement of an opening, at once:
+  // its boxes were laid out just now).
+  const settleCss = (first = false) => {
+    // While the page scrolls the browser keeps the panel at its anchor and
+    // nothing is read or written: the boxes read then are a frame stale.
+    if (scrolling() && !first) return;
+    placeCss();
+    if (scrolling()) return;
+    const read = readCss();
+    if (!read.bad) {
+      if (confirm) view.cancelAnimationFrame(confirm);
+      confirm = 0;
+      report(read);
+      return;
+    }
+    if (first) {
+      toScript();
+      return;
+    }
+    if (confirm) return;
+    confirm = view.requestAnimationFrame(() => {
+      confirm = 0;
+      if (controller.stopped || controller.engine !== 'css' || scrolling()) return;
+      const again = readCss();
+      if (again.bad) toScript();
+      else report(again);
+    });
+  };
+
+  // The fallback gives the panel back to the browser at rest where a tactic
+  // keeps it in the window again. The two engines are swapped in one task, so
+  // no frame shows the panel between them.
+  const retryCss = () => {
+    if (forced || !script || !anchorBox || floatEngine(reference, floating, settings) !== 'css') return;
+    stopScript();
+    controller.engine = 'css';
+    placeCss();
+    const read = readCss();
+    if (read.bad) toScript();
+    else report(read);
+  };
+
+  const settle = () => {
+    // A panel or anchor out of the document has nothing to be placed at.
+    if (controller.stopped || !floating.isConnected || !anchorBox?.isConnected) return;
+    if (controller.engine === 'css') settleCss();
+    else retryCss();
+  };
+
+  // What brings a placement: an opening, a resize, a size change of the panel
+  // or its anchor, and the end of a scroll anywhere (capture) -- one per
+  // frame. A scroll itself only says the page is not at rest.
+  let frame = 0;
+  let quiet = 0;
+  const soon = () => {
+    if (frame || controller.stopped) return;
+    frame = view.requestAnimationFrame(() => { frame = 0; settle(); });
+  };
+  const onScroll = (event) => {
+    // A scroll inside the panel moves nothing outside it.
+    if (event?.target instanceof Node && floating.contains(event.target)) return;
+    lastScroll = view.performance.now();
+    view.clearTimeout(quiet);
+    quiet = view.setTimeout(() => { lastScroll = -Infinity; soon(); }, SETTLE_MS);
+  };
+  const onScrollEnd = (event) => {
+    if (event?.target instanceof Node && floating.contains(event.target)) return;
+    view.clearTimeout(quiet);
+    lastScroll = -Infinity;
+    soon();
+  };
+  const onResize = () => soon();
+
+  controller.update = () => {
+    if (controller.engine === 'css') {
+      settleCss();
+      return Promise.resolve(null);
+    }
+    return script ? script.update() : Promise.resolve(null);
+  };
+
+  view.addEventListener('scroll', onScroll, {capture: true, passive: true});
+  view.addEventListener('scrollend', onScrollEnd, {capture: true, passive: true});
+  view.addEventListener('resize', onResize, {passive: true});
+  // A size change of the panel (its content) or of its anchor asks for a new
+  // measure; the panel's size after a placement that changed nothing is the
+  // one written, so it does not ask again.
+  let sized = '';
+  const sizes = typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(() => {
+    const now = [floating.offsetWidth, floating.offsetHeight, anchorBox.offsetWidth, anchorBox.offsetHeight].join(' ');
+    if (now === sized) return;
+    sized = now;
+    natural = NaN;
+    if (controller.engine === 'css') soon();
+  }) : null;
+  sizes?.observe(floating);
+  if (anchorBox) sizes?.observe(anchorBox);
+  const restyled = anchorBox && typeof view.MutationObserver === 'function'
+    ? new view.MutationObserver(() => { if (!controller.stopped && controller.engine === 'css') holdAnchorName(); }) : null;
+  restyled?.observe(anchorBox, {attributes: true, attributeFilter: [ANCHOR_ATTRIBUTE]});
+
+  controller.stop = () => {
+    controller.stopped = true;
+    view.removeEventListener('scroll', onScroll, {capture: true});
+    view.removeEventListener('scrollend', onScrollEnd, {capture: true});
+    view.removeEventListener('resize', onResize);
+    sizes?.disconnect();
+    restyled?.disconnect();
+    if (frame) view.cancelAnimationFrame(frame);
+    if (confirm) view.cancelAnimationFrame(confirm);
+    view.clearTimeout(quiet);
+    stopScript();
+    releaseAnchorName();
+    delete floating.dataset.sfSide;
+    restore([...written, ...ARROW_WRITTEN]);
+    lower?.();
+  };
+
+  if (controller.engine === 'css') settleCss(true);
+  else startScript();
   return controller;
 }

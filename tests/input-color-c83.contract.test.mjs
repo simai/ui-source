@@ -109,7 +109,7 @@ test('the browser colour dialog is gone; the window is the Framework\'s own (C83
     assert.match(template, /role="slider"/u);
     // C209: the format menu is gone; the code is always hex.
     assert.doesNotMatch(template, /role="menuitemradio"/u);
-    assert.match(element, /position\(\)\.anchor\(anchor, panel/u, 'anchored by core\'s positioning');
+    assert.match(element, /anchorFloating\(anchor, panel/u, 'anchored by core\'s positioning');
     assert.match(element, /data-sf-sheet/u, 'a sheet on a phone');
     assert.match(element, /holdOpenSurfaceMark\(this, true/u, 'a layer of the document stack');
     assert.match(element, /EyeDropper/u);
@@ -117,7 +117,7 @@ test('the browser colour dialog is gone; the window is the Framework\'s own (C83
 
 test('the manifest declares the window\'s settings and words', () => {
     const manifest = json(`${base}/component.json`);
-    assert.equal(manifest.version, '1.20.1'); // C209 (fix/input-color-c209), above group build 7's 1.14.0 // group build 9: 1.17.1 moved on by the merged branches or a GB9 patch // C282: 1.18.1 moved on by the language-file patch (Russian is a language file) // group build 10: 1.19.2 moved on by the merged branches or a GB10 patch // group build 13: 1.19.4 moved on by the merged branches or the C278 language patch // group build 14: 1.19.5 moved on by the merged branches or the C278 language patch // group build 15: moved on by the merged branches or a GB15 assembly item
+    assert.equal(manifest.version, '1.20.2'); // GB23 C452: on float-anchor // C209 (fix/input-color-c209), above group build 7's 1.14.0 // group build 9: 1.17.1 moved on by the merged branches or a GB9 patch // C282: 1.18.1 moved on by the language-file patch (Russian is a language file) // group build 10: 1.19.2 moved on by the merged branches or a GB10 patch // group build 13: 1.19.4 moved on by the merged branches or the C278 language patch // group build 14: 1.19.5 moved on by the merged branches or the C278 language patch // group build 15: moved on by the merged branches or a GB15 assembly item
     assert.equal(manifest.settings.palette.default, true);
     assert.equal(manifest.settings.custom.default, true);
     assert.equal(manifest.settings.alpha.default, false);

@@ -24,7 +24,7 @@
 import {render} from 'lit';
 import SfBaseElement from '../../core/js/smart-base';
 import {applied, elementFromManifest} from '../../core/js/element-manifest';
-import BundledPosition from '../../core/js/position.js';
+import {anchorFloating} from '../../core/js/float-anchor.js';
 import {holdOpenSurfaceMark} from '../../core/js/open-surface-mark';
 import {focusablesIn} from '../../core/js/layer-stack';
 import {PanelScrollbar} from '../../component/panel-scrollbar';
@@ -45,7 +45,6 @@ const ProfilePickerElement = elementFromManifest(manifest, {
   aliases,
 });
 
-const position = () => globalThis.SF?.Position || BundledPosition;
 // On a phone -- below the md breakpoint, where core declares
 // --sf-breakpoint-md -- the panel is a sheet at the bottom of the screen
 // (owner decisions C32, C106 (8): a panel holding a form is a bottom sheet on
@@ -329,7 +328,7 @@ class SfProfilePicker extends ProfilePickerElement {
     }
     // At least the trigger's width, wider for a long name.
     panel.style.minInlineSize = `${Math.round(trigger.getBoundingClientRect().width)}px`;
-    this._position = position().anchor(trigger, panel, {side: 'block-end', align: 'start', flip: true, shift: true, fitHeight: true});
+    this._position = anchorFloating(trigger, panel, {side: 'block-end', align: 'start', flip: true, shift: true, fitHeight: true});
   }
 
   close({restoreFocus = true} = {}) {

@@ -115,6 +115,6 @@ test('RG-CC-4: the listbox holds the options only; the search stands before it',
 
 test('RG-CC-6: the list hangs from the field, not from the label and hint', () => {
   const viewport = slice('function bindCountryViewport', 'function countryListOnPhone');
-  assert.match(viewport, /const field = root\.querySelector\('\.sf-country-code-field'\) \|\| root;\s*anchor = positioning\(\)\.anchor\(field, list, \{/u);
+  assert.match(viewport, /const field = root\.querySelector\('\.sf-country-code-field'\) \|\| root;\s*anchor = anchorFloating\(field, list, \{/u);
   assert.doesNotMatch(viewport, /anchor\(root, list/u);
 });

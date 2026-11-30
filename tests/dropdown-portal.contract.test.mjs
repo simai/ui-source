@@ -5,7 +5,7 @@ const read=p=>readFile(new URL(`../${p}`,import.meta.url),'utf8');
 test('Projection declines detached or missing-field surfaces without mutation',async()=>{
   // The refusal paths never reach geometry or the scrollbar's mark, so the
   // bundled helpers are stubbed.
-  const source=(await read('src/component/dropdown/portal.js')).replace("import BundledPosition from '../../core/js/position.js';","const BundledPosition=null;").replace("import {PanelScrollbar} from '../panel-scrollbar.js';","const PanelScrollbar=class{watch(){}mark(){}disconnect(){}};");
+  const source=(await read('src/component/dropdown/portal.js')).replace("import BundledPosition from '../../core/js/position.js';","const BundledPosition=null;").replace("import {PanelScrollbar} from '../panel-scrollbar.js';","const PanelScrollbar=class{watch(){}mark(){}disconnect(){}};").replace("import {anchorFloating} from '../../core/js/float-anchor.js';","const anchorFloating=()=>({update(){},stop(){}});");
   const {openDropdownPortal,closeDropdownPortal}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
   assert.equal(openDropdownPortal({},{}),false);
   assert.equal(openDropdownPortal({},{showPopover(){throw new Error('detached');},isConnected:false}),false);
@@ -31,7 +31,7 @@ test('Dropdown placement measures semantic spacing and bounds the available view
   // height the viewport bounds. A trigger the consumer handed in is not a
   // field, so the list is not made as wide as it -- an icon button would give
   // the list the width of a glyph.
-  assert.match(source,/position\(\)\.anchor\(field, list, \{/);
+  assert.match(source,/anchorFloating\(field, list, \{/);
   assert.match(source,/matchWidth: list\.dataset\.sfListWidth === 'trigger' \? true : field\.classList\.contains\('sf-dropdown-field'\)/);
   assert.match(source,/fitHeight: true/);
   // And it hangs from whichever of the two is there: looking only for the
@@ -113,7 +113,7 @@ test('The list\'s own scroll does not reposition the panel (R171)',async()=>{
 // the panel's edge padding; a list short of it by less than the padding keeps
 // its whole height (R018). Measured with a stubbed screen and SF.Position.
 test('A list in place takes the anchored list\'s room as its height cap',async()=>{
-  const source=(await read('src/component/dropdown/portal.js')).replace("import BundledPosition from '../../core/js/position.js';","const BundledPosition=null;").replace("import {PanelScrollbar} from '../panel-scrollbar.js';","const PanelScrollbar=class{watch(){}mark(){}disconnect(){}};");
+  const source=(await read('src/component/dropdown/portal.js')).replace("import BundledPosition from '../../core/js/position.js';","const BundledPosition=null;").replace("import {PanelScrollbar} from '../panel-scrollbar.js';","const PanelScrollbar=class{watch(){}mark(){}disconnect(){}};").replace("import {anchorFloating} from '../../core/js/float-anchor.js';","const anchorFloating=()=>({update(){},stop(){}});");
   globalThis.SF={Position:{resolveLength:value=>value.includes('1\\/2')?8:4}};
   globalThis.document={documentElement:{clientHeight:900,clientWidth:1440}};
   const {fitDropdownInPlace}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);

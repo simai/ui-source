@@ -428,10 +428,12 @@ class SfPopover extends PopoverElement {
         if (!want || this._anchor) return;
         const {side, align} = ANCHOR_PLACEMENTS[this.placement] || ANCHOR_PLACEMENTS['bottom-end'];
         // The floating-surface engine (core/js/float-anchor.js, internal):
-        // CSS anchor positioning in the top layer, SF.Position elsewhere.
+        // CSS anchor positioning in the top layer, SF.Position elsewhere. The
+        // popover's order of tries (C59 S1): the other alignment, then the
+        // other side, then both; a shift after them (C452).
         this._anchor = anchorFloating(reference, surface, {
             side, align, offset: this._offset() || 0, flip: true, shift: true, fitHeight: false, topLayer: false,
-            arrow: this.arrow,
+            arrow: this.arrow, tactic: 'flip',
         });
         this._anchorSurface = surface;
         this._anchorKey = want;

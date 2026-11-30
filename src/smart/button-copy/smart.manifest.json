@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.button-copy",
-  "version": "1.7.8",
+  "version": "1.7.9",
   "title": "Copy button",
   "summary": "Copies a value or a target's text, confirms with a check and a polite announcement, and selects the text for Ctrl+C when the browser refuses the clipboard.",
   "kind": "smart",
@@ -355,7 +355,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/button-copy/index.js",
-        "sha256": "2a4eaeb6adff9cfd5f0b7c42ee8f15eba7bc80789b86766b3e7080f8d8d86e15"
+        "sha256": "24963698b77f2869522534ac72da921911883ea144f4aee22d906cd311a6f598"
       },
       {
         "path": "src/smart/button-copy/js/templates/default.js",
