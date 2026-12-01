@@ -1,0 +1,549 @@
+{
+  "kind": "document-export-fixture",
+  "id": "F01-every-type",
+  "summary": "One node of each structured-content type, with its parameters.",
+  "why": "matrix rows are tested, not claimed",
+  "documents": {
+    "main": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "f01",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "heading",
+              "type": "content.heading",
+              "data": {
+                "level": 2,
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Heading"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "paragraph",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Paragraph."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "list",
+              "type": "content.list",
+              "props": {
+                "ordered": true,
+                "start": 3
+              },
+              "slots": {
+                "items": [
+                  {
+                    "id": "item",
+                    "type": "content.list-item",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "Item"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "quote",
+              "type": "content.quote",
+              "slots": {
+                "default": [
+                  {
+                    "id": "quote-p",
+                    "type": "content.paragraph",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "Quoted."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "code",
+              "type": "content.code",
+              "props": {
+                "lang": "js",
+                "title": "a.js",
+                "numbers": true
+              },
+              "data": {
+                "code": "const a = 1;"
+              }
+            },
+            {
+              "id": "divider",
+              "type": "content.divider"
+            },
+            {
+              "id": "table",
+              "type": "content.table",
+              "props": {
+                "header": "both",
+                "align": [
+                  "start",
+                  "end"
+                ]
+              },
+              "data": {
+                "caption": [
+                  {
+                    "type": "text",
+                    "value": "Caption"
+                  }
+                ],
+                "rows": [
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Name"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Sum"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "A"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "1"
+                      }
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "id": "figure",
+              "type": "content.figure",
+              "props": {
+                "ratio": "4/3",
+                "fit": "cover"
+              },
+              "data": {
+                "src": "/images/a.png",
+                "alt": "A picture",
+                "width": 640,
+                "height": 480,
+                "caption": [
+                  {
+                    "type": "text",
+                    "value": "Figure caption"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "alert",
+              "type": "content.alert",
+              "props": {
+                "status": "warning",
+                "appearance": "outlined"
+              },
+              "data": {
+                "title": [
+                  {
+                    "type": "text",
+                    "value": "Mind"
+                  }
+                ]
+              },
+              "slots": {
+                "default": [
+                  {
+                    "id": "alert-p",
+                    "type": "content.paragraph",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "Alert body."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "details",
+              "type": "content.details",
+              "props": {
+                "open": true,
+                "layout": "surface"
+              },
+              "data": {
+                "summary": [
+                  {
+                    "type": "text",
+                    "value": "More"
+                  }
+                ]
+              },
+              "slots": {
+                "default": [
+                  {
+                    "id": "details-p",
+                    "type": "content.paragraph",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "Hidden body."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "tabs",
+              "type": "content.tabs",
+              "slots": {
+                "tabs": [
+                  {
+                    "id": "tab",
+                    "type": "content.tab",
+                    "data": {
+                      "label": "First"
+                    },
+                    "slots": {
+                      "default": [
+                        {
+                          "id": "tab-p",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Tab body."
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "steps",
+              "type": "content.steps",
+              "props": {
+                "current": 1,
+                "layout": "timeline"
+              },
+              "slots": {
+                "steps": [
+                  {
+                    "id": "step",
+                    "type": "content.step",
+                    "data": {
+                      "title": [
+                        {
+                          "type": "text",
+                          "value": "Step one"
+                        }
+                      ]
+                    },
+                    "slots": {
+                      "default": [
+                        {
+                          "id": "step-p",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Step body."
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "grid",
+              "type": "content.grid",
+              "props": {
+                "columns": 2,
+                "gap": 2
+              },
+              "slots": {
+                "default": [
+                  {
+                    "id": "grid-a",
+                    "type": "content.paragraph",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "Left."
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "grid-b",
+                    "type": "content.paragraph",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "Right."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "card",
+              "type": "content.card",
+              "props": {
+                "variant": "default"
+              },
+              "data": {
+                "title": [
+                  {
+                    "type": "text",
+                    "value": "Card"
+                  }
+                ],
+                "action_href": "/more",
+                "action_label": "More"
+              },
+              "slots": {
+                "default": [
+                  {
+                    "id": "card-p",
+                    "type": "content.paragraph",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "Card body."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "media",
+              "type": "content.media",
+              "props": {
+                "side": "left",
+                "ratio": "16/9"
+              },
+              "data": {
+                "src": "/images/m.jpg",
+                "alt": "Beside",
+                "width": 800,
+                "height": 450
+              },
+              "slots": {
+                "default": [
+                  {
+                    "id": "media-p",
+                    "type": "content.paragraph",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "Text beside the picture."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "file",
+              "type": "content.file",
+              "data": {
+                "href": "/files/price.xlsx",
+                "label": "Price list",
+                "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "size": 24576
+              }
+            },
+            {
+              "id": "html",
+              "type": "content.html",
+              "data": {
+                "markup": "<p>Markup <strong>kept</strong>.</p>"
+              }
+            },
+            {
+              "id": "foreign",
+              "type": "content.foreign",
+              "data": {
+                "source": "editorjs",
+                "raw": "{\"id\":\"x1\",\"type\":\"checklist\",\"data\":{\"items\":[]}}"
+              }
+            },
+            {
+              "id": "diagram",
+              "type": "content.diagram",
+              "props": {
+                "title": "Flow"
+              },
+              "data": {
+                "source": "flowchart LR\n  A --> B"
+              }
+            },
+            {
+              "id": "math",
+              "type": "content.math",
+              "props": {
+                "label": "Energy"
+              },
+              "data": {
+                "source": "E = mc^2"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "main": {
+      "valid": true,
+      "diagnostics": [],
+      "markdown": "## Heading\n\nParagraph.\n\n3. Item\n\n> Quoted.\n\n```js {title=a.js numbers=true}\nconst a = 1;\n```\n\n---\n\n| Name | Sum |\n| --- | ---: |\n| A | 1 |\n\n:::figure {ratio=4/3 fit=cover}\n![A picture](/images/a.png)\n\nFigure caption\n:::\n\n:::alert {type=warning variant=outlined}\n#### Mind\n\nAlert body.\n:::\n\n:::details {open=true layout=surface}\n## More\n\nHidden body.\n:::\n\n:::tabs\n### First\n\nTab body.\n:::\n\n:::steps {current=1 layout=timeline}\n1. Step one\n\n   Step body.\n:::\n\n::::grid {columns=2 gap=2}\nLeft.\n\nRight.\n::::\n\n:::card {variant=default}\nCard body.\n:::\n\n![Beside](/images/m.jpg)\n\nText beside the picture.\n\n[Price list](/files/price.xlsx)\n\n:::html\n```html\n<p>Markup <strong>kept</strong>.</p>\n```\n:::\n\n:::preserved {source=editorjs}\n```json\n{\"id\":\"x1\",\"type\":\"checklist\",\"data\":{\"items\":[]}}\n```\n:::\n\n:::diagram {title=Flow}\nflowchart LR\n  A --> B\n:::\n\n:::math {label=Energy}\nE = mc^2\n:::\n",
+      "losses": [
+        {
+          "code": "not_expressible",
+          "path": "$",
+          "what": "block ids"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[6].props.header",
+          "what": "table header both"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[6].data.caption",
+          "what": "table caption"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[7].data.width",
+          "what": "figure width"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[7].data.height",
+          "what": "figure height"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[13].data.title",
+          "what": "card title"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[13].data.action_href",
+          "what": "card action_href"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[13].data.action_label",
+          "what": "card action_label"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[14]",
+          "what": "media: the picture is written above its blocks, not beside them"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[14].data.width",
+          "what": "media width"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[14].data.height",
+          "what": "media height"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[14].props.side",
+          "what": "media side"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[14].props.ratio",
+          "what": "media ratio"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[15]",
+          "what": "file: written as a link, not as a download"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[15].data.mime",
+          "what": "file mime"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[15].data.size",
+          "what": "file size"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[17]",
+          "what": "foreign editorjs block, written in a :::preserved carrier"
+        }
+      ]
+    }
+  }
+}

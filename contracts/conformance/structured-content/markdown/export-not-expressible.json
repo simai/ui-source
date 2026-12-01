@@ -159,7 +159,7 @@
     }
   },
   "expect": {
-    "markdown": "x\n\n![A scene](/images/a.webp)\n\n| Name | Size | Note |\n| --- | --- | --- |\n| A | 1 | *first* |\n| B | 2 | [second](/b) |\n",
+    "markdown": "x\n\n![A scene](/images/a.webp)\n\n| Name | Size | Note |\n| --- | --- | --- |\n| A | 1 | *first* |\n| B | 2 | [second](/b) |\n\n![A scene](/images/a.webp)\n\nSide.\n",
     "losses": [
       {
         "code": "not_expressible",
@@ -199,7 +199,7 @@
       {
         "code": "not_expressible",
         "path": "$.root.slots.default[3]",
-        "what": "type content.media"
+        "what": "media: the picture is written above its blocks, not beside them"
       }
     ]
   }

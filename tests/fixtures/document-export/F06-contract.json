@@ -1,0 +1,485 @@
+{
+  "kind": "document-export-fixture",
+  "id": "F06-contract",
+  "summary": "A contract: headings, clause numbers, filled and missing fields, a requisites grid, signatures with stamp and signature images.",
+  "why": "the first consumer case",
+  "documents": {
+    "main": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "f06",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "h1",
+              "type": "content.heading",
+              "data": {
+                "level": 1,
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Договор поставки № 42"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p2",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "г. Москва, "
+                  },
+                  {
+                    "type": "text",
+                    "value": "1 декабря 2026 г."
+                  }
+                ]
+              },
+              "extensions": {
+                "mirai:fields": [
+                  {
+                    "run": 1,
+                    "ref": "contract.date",
+                    "missing": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p3",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "ООО «Ромашка»"
+                  },
+                  {
+                    "type": "text",
+                    "value": ", именуемое в дальнейшем «Поставщик», и ООО «Лютик», именуемое в дальнейшем «Покупатель», заключили настоящий договор."
+                  }
+                ]
+              },
+              "extensions": {
+                "mirai:fields": [
+                  {
+                    "run": 0,
+                    "ref": "supplier.name",
+                    "missing": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "h4",
+              "type": "content.heading",
+              "data": {
+                "level": 2,
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "1. Предмет договора"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "l7",
+              "type": "content.list",
+              "props": {
+                "ordered": true
+              },
+              "slots": {
+                "items": [
+                  {
+                    "id": "li5",
+                    "type": "content.list-item",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "Поставщик обязуется передать товар по спецификации."
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "li6",
+                    "type": "content.list-item",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "Покупатель обязуется принять и оплатить товар."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "h8",
+              "type": "content.heading",
+              "data": {
+                "level": 2,
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "2. Цена и порядок расчётов"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p9",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Цена договора составляет "
+                  },
+                  {
+                    "type": "text",
+                    "value": "120 000,00 руб."
+                  },
+                  {
+                    "type": "text",
+                    "value": ", в том числе НДС."
+                  }
+                ]
+              },
+              "extensions": {
+                "mirai:fields": [
+                  {
+                    "run": 1,
+                    "ref": "contract.amount",
+                    "missing": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p10",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Срок оплаты: "
+                  },
+                  {
+                    "type": "text",
+                    "value": "________"
+                  },
+                  {
+                    "type": "text",
+                    "value": " банковских дней."
+                  }
+                ]
+              },
+              "extensions": {
+                "mirai:fields": [
+                  {
+                    "run": 1,
+                    "ref": "contract.payment_days",
+                    "missing": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "h11",
+              "type": "content.heading",
+              "data": {
+                "level": 2,
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "3. Реквизиты сторон"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "g18",
+              "type": "content.grid",
+              "props": {
+                "columns": 2
+              },
+              "slots": {
+                "default": [
+                  {
+                    "id": "c12",
+                    "type": "content.card",
+                    "props": {
+                      "variant": "plain"
+                    },
+                    "slots": {
+                      "default": [
+                        {
+                          "id": "p13",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Поставщик",
+                                "marks": [
+                                  "strong"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p14",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "ООО «Ромашка»"
+                              },
+                              {
+                                "type": "break"
+                              },
+                              {
+                                "type": "text",
+                                "value": "ИНН 7700000000"
+                              },
+                              {
+                                "type": "break"
+                              },
+                              {
+                                "type": "text",
+                                "value": "р/с 40702810000000000001"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "c15",
+                    "type": "content.card",
+                    "props": {
+                      "variant": "plain"
+                    },
+                    "slots": {
+                      "default": [
+                        {
+                          "id": "p16",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Покупатель",
+                                "marks": [
+                                  "strong"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p17",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "ООО «Лютик»"
+                              },
+                              {
+                                "type": "break"
+                              },
+                              {
+                                "type": "text",
+                                "value": "ИНН 7800000000"
+                              },
+                              {
+                                "type": "break"
+                              },
+                              {
+                                "type": "text",
+                                "value": "р/с 40702810000000000002"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "g29",
+              "type": "content.grid",
+              "props": {
+                "columns": 2
+              },
+              "slots": {
+                "default": [
+                  {
+                    "id": "c19",
+                    "type": "content.card",
+                    "props": {
+                      "variant": "plain"
+                    },
+                    "slots": {
+                      "default": [
+                        {
+                          "id": "p20",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Поставщик",
+                                "marks": [
+                                  "strong"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p21",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Иванов И. И."
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "f22",
+                          "type": "content.figure",
+                          "data": {
+                            "src": "/signatures/ivanov.png",
+                            "alt": "Signature: Иванов И. И."
+                          }
+                        },
+                        {
+                          "id": "f23",
+                          "type": "content.figure",
+                          "data": {
+                            "src": "/stamps/romashka.png",
+                            "alt": "Stamp: Поставщик"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "c24",
+                    "type": "content.card",
+                    "props": {
+                      "variant": "plain"
+                    },
+                    "slots": {
+                      "default": [
+                        {
+                          "id": "p25",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Покупатель",
+                                "marks": [
+                                  "strong"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p26",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Петров П. П."
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "f27",
+                          "type": "content.figure",
+                          "data": {
+                            "src": "/signatures/petrov.png",
+                            "alt": "Signature: Петров П. П."
+                          }
+                        },
+                        {
+                          "id": "f28",
+                          "type": "content.figure",
+                          "data": {
+                            "src": "/stamps/lyutik.png",
+                            "alt": "Stamp: Покупатель"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "main": {
+      "valid": true,
+      "diagnostics": [],
+      "markdown": "# Договор поставки № 42\n\nг. Москва, 1 декабря 2026 г.\n\nООО «Ромашка», именуемое в дальнейшем «Поставщик», и ООО «Лютик», именуемое в дальнейшем «Покупатель», заключили настоящий договор.\n\n## 1. Предмет договора\n\n1. Поставщик обязуется передать товар по спецификации.\n2. Покупатель обязуется принять и оплатить товар.\n\n## 2. Цена и порядок расчётов\n\nЦена договора составляет 120 000,00 руб., в том числе НДС.\n\nСрок оплаты: \\_\\_\\_\\_\\_\\_\\_\\_ банковских дней.\n\n## 3. Реквизиты сторон\n\n::::grid {columns=2}\n:::card {variant=plain}\n**Поставщик**\n\nООО «Ромашка»\\\nИНН 7700000000\\\nр/с 40702810000000000001\n:::\n:::card {variant=plain}\n**Покупатель**\n\nООО «Лютик»\\\nИНН 7800000000\\\nр/с 40702810000000000002\n:::\n::::\n\n::::grid {columns=2}\n:::card {variant=plain}\n**Поставщик**\n\nИванов И. И.\n\n![Signature: Иванов И. И.](/signatures/ivanov.png)\n\n![Stamp: Поставщик](/stamps/romashka.png)\n:::\n:::card {variant=plain}\n**Покупатель**\n\nПетров П. П.\n\n![Signature: Петров П. П.](/signatures/petrov.png)\n\n![Stamp: Покупатель](/stamps/lyutik.png)\n:::\n::::\n",
+      "losses": [
+        {
+          "code": "not_expressible",
+          "path": "$",
+          "what": "block ids"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[1].extensions",
+          "what": "extensions"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[2].extensions",
+          "what": "extensions"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[6].extensions",
+          "what": "extensions"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[7].extensions",
+          "what": "extensions"
+        }
+      ]
+    }
+  }
+}

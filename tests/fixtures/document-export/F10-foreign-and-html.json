@@ -1,0 +1,77 @@
+{
+  "kind": "document-export-fixture",
+  "id": "F10-foreign-and-html",
+  "summary": "content.foreign from Markdown, Editor.js and HTML, and the content.html subset.",
+  "why": "read-through and losses",
+  "documents": {
+    "main": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "f10",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "fm",
+              "type": "content.foreign",
+              "data": {
+                "source": "markdown",
+                "raw": ":::example\nkept as it came\n:::"
+              }
+            },
+            {
+              "id": "fe",
+              "type": "content.foreign",
+              "data": {
+                "source": "editorjs",
+                "raw": "{\"id\":\"e\",\"type\":\"checklist\",\"data\":{\"items\":[{\"text\":\"a\",\"checked\":true}]}}"
+              }
+            },
+            {
+              "id": "fh",
+              "type": "content.foreign",
+              "data": {
+                "source": "html",
+                "raw": "<section><p>a</p></section>"
+              }
+            },
+            {
+              "id": "html",
+              "type": "content.html",
+              "data": {
+                "markup": "<p>Subset <em>markup</em>.</p>"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "main": {
+      "valid": true,
+      "diagnostics": [],
+      "markdown": ":::example\nkept as it came\n:::\n\n:::preserved {source=editorjs}\n```json\n{\"id\":\"e\",\"type\":\"checklist\",\"data\":{\"items\":[{\"text\":\"a\",\"checked\":true}]}}\n```\n:::\n\n:::preserved {source=html}\n```html\n<section><p>a</p></section>\n```\n:::\n\n:::html\n```html\n<p>Subset <em>markup</em>.</p>\n```\n:::\n",
+      "losses": [
+        {
+          "code": "not_expressible",
+          "path": "$",
+          "what": "block ids"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[1]",
+          "what": "foreign editorjs block, written in a :::preserved carrier"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[2]",
+          "what": "foreign html block, written in a :::preserved carrier"
+        }
+      ]
+    }
+  }
+}

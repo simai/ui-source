@@ -1,0 +1,346 @@
+{
+  "kind": "document-export-matrix",
+  "study": "ui-control control/studies/2026-12-01-composition-converters",
+  "document": [
+    {
+      "part": "content.document data.title",
+      "markdown": {
+        "status": "loss",
+        "what": "document title"
+      },
+      "docx": "exact: dc:title, Title paragraph by option",
+      "pdf": "exact: <title>, heading by option"
+    },
+    {
+      "part": "locale",
+      "markdown": {
+        "status": "loss",
+        "what": "document locale"
+      },
+      "docx": "exact: w:lang, ar sets w:bidi",
+      "pdf": "exact: <html lang dir>"
+    },
+    {
+      "part": "node id",
+      "markdown": {
+        "status": "partial",
+        "what": "block ids (directive blocks keep theirs with the ids option)"
+      },
+      "docx": "exact: bookmark per node",
+      "pdf": "exact: element id"
+    },
+    {
+      "part": "extensions",
+      "markdown": {
+        "status": "loss",
+        "what": "extensions"
+      },
+      "docx": "option embedSource",
+      "pdf": "loss"
+    },
+    {
+      "part": "presentation, bindings",
+      "markdown": {
+        "status": "loss",
+        "what": "presentation, bindings"
+      },
+      "docx": "loss",
+      "pdf": "loss"
+    },
+    {
+      "part": "page size, margins, header, footer, page numbers",
+      "markdown": {
+        "status": "not applicable"
+      },
+      "docx": "converter options",
+      "pdf": "converter options, @page"
+    }
+  ],
+  "blocks": {
+    "content.heading": {
+      "part": "heading 1-6",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "exact",
+      "pdf": "exact"
+    },
+    "content.paragraph": {
+      "part": "paragraph",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "exact",
+      "pdf": "exact"
+    },
+    "content.list": {
+      "part": "list (ordered, start, nesting)",
+      "markdown": {
+        "status": "exact",
+        "what": "a list right after a list of its kind is reported"
+      },
+      "docx": "exact",
+      "pdf": "exact"
+    },
+    "content.list-item": {
+      "part": "list item",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "exact",
+      "pdf": "exact"
+    },
+    "content.quote": {
+      "part": "quote",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "form",
+      "pdf": "exact"
+    },
+    "content.code": {
+      "part": "code (lang, title, numbers)",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    "content.divider": {
+      "part": "divider",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "form",
+      "pdf": "exact"
+    },
+    "content.table": {
+      "part": "table (rows, caption, header, align)",
+      "markdown": {
+        "status": "partial",
+        "what": "caption; header other than row"
+      },
+      "docx": "exact",
+      "pdf": "exact"
+    },
+    "content.figure": {
+      "part": "figure (src, alt, caption, size, fit, ratio)",
+      "markdown": {
+        "status": "partial",
+        "what": "width, height"
+      },
+      "docx": "hook",
+      "pdf": "hook"
+    },
+    "content.alert": {
+      "part": "alert (status, title)",
+      "markdown": {
+        "status": "exact",
+        "what": "an alert without a title is reported"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    "content.details": {
+      "part": "details (summary, open)",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    "content.tabs": {
+      "part": "tabs",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    "content.tab": {
+      "part": "tab",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    "content.steps": {
+      "part": "steps (current, layout)",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    "content.step": {
+      "part": "step",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    "content.grid": {
+      "part": "grid (columns, gap)",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    "content.card": {
+      "part": "card (title, action, variant)",
+      "markdown": {
+        "status": "partial",
+        "what": "title, action_href, action_label, action_icon"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    "content.media": {
+      "part": "media (picture and text, side)",
+      "markdown": {
+        "status": "form",
+        "what": "the picture, then its blocks; side, ratio, size reported"
+      },
+      "docx": "hook",
+      "pdf": "hook"
+    },
+    "content.file": {
+      "part": "file (href, label, mime, size)",
+      "markdown": {
+        "status": "form",
+        "what": "a link; mime, size, value reported"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    "content.html": {
+      "part": "html (html@1 subset)",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "form",
+      "pdf": "exact"
+    },
+    "content.foreign": {
+      "part": "foreign (markdown, editorjs, html)",
+      "markdown": {
+        "status": "partial",
+        "what": "editorjs and html go in a :::preserved carrier, reported"
+      },
+      "docx": "form; editorjs loss",
+      "pdf": "form; editorjs loss"
+    },
+    "content.diagram": {
+      "part": "diagram (mermaid source)",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "hook",
+      "pdf": "hook"
+    },
+    "content.math": {
+      "part": "math (TeX)",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "hook",
+      "pdf": "hook"
+    }
+  },
+  "inline": [
+    {
+      "part": "text, marks strong/em/code/strike",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "exact",
+      "pdf": "exact"
+    },
+    {
+      "part": "link (external, #id)",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "exact",
+      "pdf": "exact"
+    },
+    {
+      "part": "break",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "exact",
+      "pdf": "exact"
+    },
+    {
+      "part": "component kbd",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    {
+      "part": "component badge",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    {
+      "part": "component icon",
+      "markdown": {
+        "status": "exact"
+      },
+      "docx": "loss without label",
+      "pdf": "loss without label"
+    },
+    {
+      "part": "component button",
+      "markdown": {
+        "status": "loss",
+        "what": "inline component button"
+      },
+      "docx": "form",
+      "pdf": "form"
+    },
+    {
+      "part": "extension key on a run (form field mark, open question Q1)",
+      "markdown": {
+        "status": "loss",
+        "what": "inline extension <key>; the value text is written"
+      },
+      "docx": "plan after Q1",
+      "pdf": "plan after Q1"
+    }
+  ],
+  "f01": {
+    "content.heading": "heading",
+    "content.paragraph": "paragraph",
+    "content.list-item": "item",
+    "content.list": "list",
+    "content.quote": "quote",
+    "content.code": "code",
+    "content.divider": "divider",
+    "content.table": "table",
+    "content.figure": "figure",
+    "content.alert": "alert",
+    "content.details": "details",
+    "content.tab": "tab",
+    "content.tabs": "tabs",
+    "content.step": "step",
+    "content.steps": "steps",
+    "content.grid": "grid",
+    "content.card": "card",
+    "content.media": "media",
+    "content.file": "file",
+    "content.html": "html",
+    "content.foreign": "foreign",
+    "content.diagram": "diagram",
+    "content.math": "math"
+  }
+}
