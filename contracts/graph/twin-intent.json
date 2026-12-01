@@ -722,6 +722,14 @@
       "reason": "recorded at the pair GB23 cut (merge of feat/gb23-anchor, C452): sf-menu-context's surface is placed by core float-anchor, the element's behaviour; the class context menu is a sheet without a script that places a surface, unchanged",
       "decision": "C452 (owner 2026-11-29, R42), GB23 anchor area",
       "date": "2026-12-01"
+    },
+    {
+      "unit": "component.tags",
+      "version": "1.10.1",
+      "twin": "smart.tag",
+      "reason": "recorded at the pair GB24 cut (group build 24, tag marker in forced colors): the status marker rule is in the shared tags sheet (sf.paint and sf.components) that sf-tag draws with, so the element takes the change without a file of its own moving",
+      "decision": "C185 (8), extended to the tag marker by the coordinator 2026-12-01 (journal behaviour-tag-marker-forced-colors)",
+      "date": "2026-12-01"
     }
   ]
 }

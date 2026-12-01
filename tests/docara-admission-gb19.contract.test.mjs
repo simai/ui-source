@@ -67,7 +67,7 @@ test('D2: sf-tabs declares how panel content is given, as the element reads it',
 
 test('D3: the tooltip static markup prints size as the drawing does, and size is retired', () => {
   const component = json('src/smart/tooltip/component.json');
-  assert.equal(component.version, '1.5.5'); // GB19 render: 1.5.5 above 1.5.4
+  assert.equal(component.version, '1.5.6'); // pair GB24 cut: docs only // GB19 render: 1.5.5 above 1.5.4
   const template = read('src/smart/tooltip/js/templates/default.js');
   assert.match(template, /`sf-tooltip--size-\$\{context\.size\}`/u, 'the drawing prints sf-tooltip--size-<size>');
   const fallback = component.settings.size.default;
