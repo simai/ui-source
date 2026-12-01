@@ -1,0 +1,316 @@
+{
+  "kind": "document-export-fixture",
+  "id": "F07-invoice",
+  "summary": "An invoice: an item table with a totals row, amounts as text, stamp and signature.",
+  "why": "table and images",
+  "documents": {
+    "main": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "f07",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "h1",
+              "type": "content.heading",
+              "data": {
+                "level": 1,
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Счёт на оплату № 105 от 1 декабря 2026 г."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p2",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Поставщик:",
+                    "marks": [
+                      "strong"
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": " ООО «Ромашка», ИНН 7700000000"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p3",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Покупатель:",
+                    "marks": [
+                      "strong"
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": " ООО «Лютик», ИНН 7800000000"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "t4",
+              "type": "content.table",
+              "props": {
+                "align": [
+                  "center",
+                  "start",
+                  "end",
+                  "end",
+                  "end"
+                ]
+              },
+              "data": {
+                "rows": [
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "№"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Товар"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Кол-во"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Цена"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Сумма"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "1"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Стол офисный"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "4"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "15 000,00"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "60 000,00"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "2"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Кресло"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "4"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "15 000,00"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "60 000,00"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": ""
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Итого"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": ""
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": ""
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "120 000,00"
+                      }
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "id": "p5",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Всего к оплате: "
+                  },
+                  {
+                    "type": "text",
+                    "value": "сто двадцать тысяч рублей 00 копеек",
+                    "marks": [
+                      "strong"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "g11",
+              "type": "content.grid",
+              "props": {
+                "columns": 1
+              },
+              "slots": {
+                "default": [
+                  {
+                    "id": "c6",
+                    "type": "content.card",
+                    "props": {
+                      "variant": "plain"
+                    },
+                    "slots": {
+                      "default": [
+                        {
+                          "id": "p7",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Руководитель",
+                                "marks": [
+                                  "strong"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p8",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Иванов И. И."
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "f9",
+                          "type": "content.figure",
+                          "data": {
+                            "src": "/signatures/ivanov.png",
+                            "alt": "Signature: Иванов И. И."
+                          }
+                        },
+                        {
+                          "id": "f10",
+                          "type": "content.figure",
+                          "data": {
+                            "src": "/stamps/romashka.png",
+                            "alt": "Stamp: Руководитель"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "main": {
+      "valid": true,
+      "diagnostics": [],
+      "markdown": "# Счёт на оплату № 105 от 1 декабря 2026 г.\n\n**Поставщик:** ООО «Ромашка», ИНН 7700000000\n\n**Покупатель:** ООО «Лютик», ИНН 7800000000\n\n| № | Товар | Кол-во | Цена | Сумма |\n| :---: | --- | ---: | ---: | ---: |\n| 1 | Стол офисный | 4 | 15 000,00 | 60 000,00 |\n| 2 | Кресло | 4 | 15 000,00 | 60 000,00 |\n|  | Итого |  |  | 120 000,00 |\n\nВсего к оплате: **сто двадцать тысяч рублей 00 копеек**\n\n::::grid {columns=1}\n:::card {variant=plain}\n**Руководитель**\n\nИванов И. И.\n\n![Signature: Иванов И. И.](/signatures/ivanov.png)\n\n![Stamp: Руководитель](/stamps/romashka.png)\n:::\n::::\n",
+      "losses": [
+        {
+          "code": "not_expressible",
+          "path": "$",
+          "what": "block ids"
+        }
+      ]
+    }
+  }
+}

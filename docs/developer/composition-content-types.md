@@ -118,7 +118,16 @@ returns `{value, losses: [{code, path, what}]}` and reports every loss
   while it reads back as itself beside its neighbours, otherwise in the
   `:::preserved {source=markdown}` carrier (reported); any other difference is
   reported, never silent. A carriage return inside a foreign raw is reported,
-  since Markdown line ends are LF.
+  since Markdown line ends are LF. `content.media` is written as its picture
+  and then its blocks, `content.file` as a link to the file (its label, or its
+  address); both are reported, since the layout beside the picture and the
+  file's type and size have no Markdown place. Any key a printer does not
+  write is reported by name: a card's title and action, the document locale
+  and extensions, a node's extensions, an inline extension key on a run (the
+  run's text is written). The fixtures of document export
+  (`tests/fixtures/document-export`, written by
+  `scripts/generate-document-export-fixtures.mjs`) hold the content matrix and
+  thirteen Documents with the Markdown each prints to.
 - `composition/editorjs.mjs`: `fromEditorJs(output)` and `toEditorJs(document)`;
   the standard tools map to content types, any other block is kept as
   `content.foreign`, and a node a standard tool cannot bring back unchanged goes

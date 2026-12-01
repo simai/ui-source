@@ -22,6 +22,14 @@
 //   foreign_hash_mismatch        a content.foreign whose hash does not match
 //                                its raw; it is not written
 //
+// Forms (2026-12-01, document export phase 2): content.media is written as
+// its picture and then its blocks, content.file as a link to the file; both
+// are reported, since the layout beside the picture and the file's download
+// look, type and size have no Markdown place. A key a printer does not write
+// (a card's title or action, a node or document extension, the document
+// locale, an inline extension key such as a form-field mark) is reported by
+// name, never dropped in silence.
+//
 // The guarantee: a Markdown block the model cannot hold exactly is kept as
 // content.foreign {source: markdown, raw} with its source bytes, so text that
 // comes back from fromMarkdown with no form_normalized loss prints back to
@@ -33,7 +41,7 @@
 // `data.title`; details `layout=outline` <-> no layout, its first heading <->
 // `data.summary`; steps hold one ordered list; tabs are `###` sections.
 
-import { breakSegment, fromSegments, INLINE_COMPONENTS, normalizeInline, safeHref, toSegments } from './inline-model.mjs';
+import { breakSegment, fromSegments, INLINE_COMPONENTS, inlineExtensions, normalizeInline, safeHref, toSegments } from './inline-model.mjs';
 import { foreignNode, mismatchedForeign, normalizedTree, settleHashes, stable, withoutIds } from './foreign.mjs';
 
 class Unsupported extends Error {}
@@ -367,8 +375,17 @@ function printInline(content, path, losses, { html = false, cell = false } = {})
   const open = (wanted) => {
     for (const name of OPEN_ORDER) if (wanted.includes(name) && !stack.includes(name)) { out += MARK_DELIMITERS[name]; stack.push(name); }
   };
+  let linkReported = null;
   segments.forEach((segment, index) => {
     const at = `${path}[${index}]`;
+    // Extension keys (a form-field mark, a producer's own data) have no
+    // Markdown place: the text is written, each key is reported.
+    for (const key of Object.keys(segment.extra || {})) losses.push({ code: 'not_expressible', path: at, what: `inline extension ${key}` });
+    if (segment.linkExtra && segment.href && linkReported !== segment.linkExtra) {
+      linkReported = segment.linkExtra;
+      for (const key of Object.keys(segment.linkExtra)) losses.push({ code: 'not_expressible', path: at, what: `link extension ${key}` });
+    }
+    if (segment.node) for (const key of Object.keys(inlineExtensions(segment.node) || {})) losses.push({ code: 'not_expressible', path: at, what: `inline extension ${key}` });
     const href = segment.node ? null : segment.href;
     if (href !== link) {
       closeTo([]);
@@ -767,10 +784,72 @@ function fence(code, info = '') {
   return `${marker}${info}\n${code ? `${code}\n` : ''}${marker}`;
 }
 
+// The data and props keys each printer writes or reports itself; any other
+// key of a known type is reported by name (a card's title, a file's size).
+const WRITTEN = {
+  'content.paragraph': { data: ['content'] },
+  'content.heading': { data: ['level', 'content'] },
+  'content.divider': {},
+  'content.quote': {},
+  'content.code': { data: ['code'], props: ['lang', 'title', 'numbers'] },
+  'content.list': { props: ['ordered', 'start'] },
+  'content.list-item': { data: ['content'] },
+  'content.table': { data: ['rows', 'caption'], props: ['align', 'header'] },
+  'content.figure': { data: ['src', 'alt', 'caption', 'width', 'height'], props: ['ratio', 'fit'] },
+  'content.alert': { data: ['title'], props: ['status', 'appearance'] },
+  'content.details': { data: ['summary'], props: ['open', 'layout'] },
+  'content.steps': { props: ['current', 'layout'] },
+  'content.step': { data: ['title'] },
+  'content.tabs': { data: ['label'] },
+  'content.tab': { data: ['label'] },
+  'content.card': { props: ['variant'] },
+  'content.grid': { props: ['columns', 'gap'] },
+  'content.media': { data: ['src', 'alt', 'width', 'height'], props: ['side', 'ratio'] },
+  'content.file': { data: ['href', 'label', 'mime', 'size', 'value'] },
+  'content.diagram': { data: ['source'], props: ['title', 'engine'] },
+  'content.math': { data: ['source'], props: ['label'] },
+  'content.html': { data: ['markup'] },
+  'content.foreign': { data: ['source', 'raw', 'hash'] },
+};
+
+// The inline content a content.file is written as: one link.
+const fileContent = (data) => [{ type: 'link', href: data.href, children: [{ type: 'text', value: String(data.label ?? data.href) }] }];
+
+// What a list of nodes reads back as once written: content.media as its
+// picture and its blocks, content.file as a paragraph with one link. The
+// read-back check compares the written text with this, so a block after a
+// media or a file is still checked against its own node.
+function projected(nodes) {
+  if (!Array.isArray(nodes)) return nodes;
+  return nodes.flatMap((child) => {
+    if (!child || typeof child !== 'object') return [child];
+    if (child.type === 'content.media') {
+      return [{ id: child.id, type: 'content.figure', data: { src: child.data?.src, alt: String(child.data?.alt ?? '') } }, ...projected(child.slots?.default || [])];
+    }
+    if (child.type === 'content.file') return safeHref(child.data?.href) ? [{ id: child.id, type: 'content.paragraph', data: { content: fileContent(child.data) } }] : [];
+    if (!child.slots || typeof child.slots !== 'object') return [child];
+    return [{ ...child, slots: Object.fromEntries(Object.entries(child.slots).map(([name, children]) => [name, projected(children)])) }];
+  });
+}
+
+function unwritten(child, path, context) {
+  const written = WRITTEN[child?.type];
+  if (!written) return;
+  const name = child.type.slice('content.'.length);
+  for (const field of ['data', 'props']) {
+    const value = child[field];
+    if (!value || typeof value !== 'object') continue;
+    for (const key of Object.keys(value)) {
+      if (!(written[field] || []).includes(key)) context.losses.push({ code: 'not_expressible', path: `${path}.${field}.${key}`, what: `${name} ${key}` });
+    }
+  }
+}
+
 function printNode(child, path, context) {
   const lose = (what, at = path) => context.losses.push({ code: 'not_expressible', path: at, what });
   if (!child || typeof child !== 'object') { lose('not a node'); return null; }
   for (const key of ['presentation', 'bindings', 'extensions']) if (child[key] !== undefined) lose(key, `${path}.${key}`);
+  unwritten(child, path, context);
   const data = child.data || {};
   const parameters = child.props || {};
   const slot = (name) => printBlocks(child.slots?.[name], `${path}.slots.${name}`, context);
@@ -820,13 +899,18 @@ function printNode(child, path, context) {
       return directive('details', [['open', parameters.open], ['layout', parameters.layout]], [`## ${inline(data.summary, `${path}.data.summary`, { html: true }).replaceAll('\n', ' ')}`, slot('default')].filter(Boolean).join('\n\n'), context, child);
     case 'content.steps': {
       const steps = (child.slots?.steps || []).map((step, index) => ({ ...step, type: 'content.list-item', data: { content: step.data?.title || [] } }));
-      steps.forEach((step, index) => { if (child.slots.steps[index]?.type !== 'content.step') lose('steps holds only steps', `${path}.slots.steps[${index}]`); });
+      steps.forEach((step, index) => {
+        const original = child.slots.steps[index];
+        if (original?.type !== 'content.step') lose('steps holds only steps', `${path}.slots.steps[${index}]`);
+        else unwritten(original, `${path}.slots.steps[${index}]`, context);
+      });
       return directive('steps', [['current', parameters.current], ['layout', parameters.layout]], printList({ ...child, props: { ordered: true }, slots: { items: steps } }, path, context, 'steps'), context, child);
     }
     case 'content.tabs': {
       if (data.label !== undefined) lose('tabs label', `${path}.data.label`);
       const body = (child.slots?.tabs || []).map((tab, index) => {
         const at = `${path}.slots.tabs[${index}]`;
+        unwritten(tab, at, context);
         const content = printBlocks(tab.slots?.default, `${at}.slots.default`, context);
         return [`### ${escapeText(String(tab.data?.label ?? ''))}`, content].filter(Boolean).join('\n\n');
       }).join('\n\n');
@@ -839,6 +923,21 @@ function printNode(child, path, context) {
       const cells = (child.slots?.default || []).map((cell, index) => printNode(cell, `${path}.slots.default[${index}]`, context)).filter((text) => text !== null);
       const together = (child.slots?.default || []).every((cell) => cell?.type === 'content.card');
       return directive('grid', [['columns', parameters.columns], ['gap', parameters.gap]], cells.join(together ? '\n' : '\n\n'), context, child);
+    }
+    case 'content.media': {
+      // The picture, then its blocks: what stood beside the picture follows it.
+      lose('media: the picture is written above its blocks, not beside them');
+      for (const key of ['width', 'height']) if (data[key] !== undefined) lose(`media ${key}`, `${path}.data.${key}`);
+      for (const key of ['side', 'ratio']) if (parameters[key] !== undefined) lose(`media ${key}`, `${path}.props.${key}`);
+      const image = `![${String(data.alt ?? '').replace(/[\\\]]/gu, '\\$&')}](${data.src})`;
+      return [image, slot('default')].filter(Boolean).join('\n\n');
+    }
+    case 'content.file': {
+      // A link to the file; its label, or its address when it has none.
+      if (!safeHref(data.href)) { lose('file address', `${path}.data.href`); return null; }
+      lose('file: written as a link, not as a download');
+      for (const key of ['mime', 'size', 'value']) if (data[key] !== undefined) lose(`file ${key}`, `${path}.data.${key}`);
+      return escapeLineStarts(inline(fileContent(data), `${path}.data.label`));
     }
     case 'content.diagram':
       if (parameters.engine !== undefined && parameters.engine !== 'mermaid') lose(`diagram engine ${parameters.engine}`, `${path}.props.engine`);
@@ -877,6 +976,7 @@ function printList(list, path, context, slotName = 'items') {
   items.forEach((item, index) => {
     const at = `${path}.slots.${slotName}[${index}]`;
     if (item?.type !== 'content.list-item') { context.losses.push({ code: 'not_expressible', path: at, what: `type ${item?.type} in a list` }); return; }
+    if (slotName === 'items') unwritten(item, at, context);
     const marker = ordered ? `${number}.` : '-';
     number += 1;
     const width = marker.length + 1;
@@ -1007,9 +1107,9 @@ export async function toMarkdown(document, options = {}) {
   // Foreign Markdown blocks that must go in the carrier because, written as
   // they came, they would join a neighbour.
   const carried = new Set();
-  const expected = stable(withoutIds(normalizedTree(nodes.filter((child, index) => !mismatched.has(pathOf(index))))));
+  const expected = stable(withoutIds(normalizedTree(projected(nodes.filter((child, index) => !mismatched.has(pathOf(index)))))));
   for (let attempt = 0; ; attempt += 1) {
-    const result = printDocument(root, nodes, pathOf, { ...options, mismatched, carried });
+    const result = printDocument(root, nodes, pathOf, { ...options, mismatched, carried, document: root === document?.root ? document : null });
     const back = normalizedTree(readMarkdown(result.value).nodes);
     const written = nodes.filter((child, index) => !mismatched.has(pathOf(index)));
     if (stable(withoutIds(back)) === expected) return result;
@@ -1018,9 +1118,18 @@ export async function toMarkdown(document, options = {}) {
     // of its own reads back otherwise by that loss; it only has to stay one
     // block of its type.
     const reported = (index) => { const path = pathOf(nodes.indexOf(written[index])); return result.losses.some((loss) => loss.path === path || loss.path.startsWith(`${path}.`)); };
+    // A media or a file reads back as more than one block, or another type:
+    // each written node is compared with what it reads back as.
     let first = 0;
-    while (first < written.length && first < back.length && (stable(withoutIds(normalizedTree([written[first]]))) === stable(withoutIds([back[first]])) || (reported(first) && back[first].type === written[first].type))) first += 1;
-    if (first >= written.length && back.length === written.length) return result;
+    let cursor = 0;
+    while (first < written.length) {
+      const want = normalizedTree(projected([written[first]]));
+      const got = back.slice(cursor, cursor + want.length);
+      if (got.length !== want.length || !(stable(withoutIds(want)) === stable(withoutIds(got)) || (reported(first) && got[0]?.type === want[0]?.type))) break;
+      first += 1;
+      cursor += want.length;
+    }
+    if (first >= written.length && cursor === back.length) return result;
     const near = written.slice(Math.max(0, first - 1), first + 2).flatMap((child) => foreignMarkdown(child)).filter((child) => !carried.has(child));
     if (near.length && attempt < 100) { for (const child of near) carried.add(child); continue; }
     // Report what reads back otherwise, unless a loss there already says so.
@@ -1036,6 +1145,14 @@ export async function toMarkdown(document, options = {}) {
 function printDocument(root, nodes, pathOf, options) {
   const context = printContext(options);
   if (root?.type === 'content.document' && root.data?.title !== undefined) context.losses.push({ code: 'not_expressible', path: '$.root.data.title', what: 'document title' });
+  if (root?.type === 'content.document') {
+    // What the document holds outside its blocks has no Markdown place.
+    const document = options.document;
+    if (document?.locale !== undefined) context.losses.push({ code: 'not_expressible', path: '$.locale', what: 'document locale' });
+    if (document?.extensions !== undefined) context.losses.push({ code: 'not_expressible', path: '$.extensions', what: 'document extensions' });
+    for (const key of ['presentation', 'bindings', 'extensions']) if (root[key] !== undefined) context.losses.push({ code: 'not_expressible', path: `$.root.${key}`, what: key });
+    for (const key of Object.keys(root.data || {})) if (key !== 'title') context.losses.push({ code: 'not_expressible', path: `$.root.data.${key}`, what: `document ${key}` });
+  }
   const blocks = [];
   nodes.forEach((child, index) => {
     const path = pathOf(index);
@@ -1046,7 +1163,7 @@ function printDocument(root, nodes, pathOf, options) {
     if (context.losses.length === mark && child.type !== 'content.foreign') {
       try {
         const back = parseBlocks(printed.split('\n'), readContext('check'));
-        if (stable(withoutIds(back)) !== stable(withoutIds(normalizedTree([child])))) context.losses.push({ code: 'not_expressible', path, what: 'Markdown reads this block back otherwise' });
+        if (stable(withoutIds(back)) !== stable(withoutIds(normalizedTree(projected([child]))))) context.losses.push({ code: 'not_expressible', path, what: 'Markdown reads this block back otherwise' });
       } catch (error) {
         if (!(error instanceof Unsupported)) throw error;
         context.losses.push({ code: 'not_expressible', path, what: `Markdown cannot read this block back: ${error.message}` });

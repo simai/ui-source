@@ -1,0 +1,100 @@
+{
+  "kind": "document-export-fixture",
+  "id": "F13-refused-and-unknown",
+  "summary": "An invalid Document (no root) and an unknown type vendor.poll.",
+  "why": "validate first; an unknown type is a loss",
+  "documents": {
+    "no-root": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "f13a",
+      "profile": "structured-content"
+    },
+    "unknown-type": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "f13b",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "p1",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Before."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "poll",
+              "type": "vendor.poll",
+              "data": {
+                "question": "Yes?"
+              }
+            },
+            {
+              "id": "p2",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "After."
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "no-root": {
+      "valid": false,
+      "diagnostics": [
+        {
+          "code": "node_invalid",
+          "path": "$.root"
+        }
+      ],
+      "markdown": "",
+      "losses": [
+        {
+          "code": "not_expressible",
+          "path": "$.root",
+          "what": "type undefined"
+        }
+      ]
+    },
+    "unknown-type": {
+      "valid": false,
+      "diagnostics": [
+        {
+          "code": "type_unknown",
+          "path": "$.root.slots.default[1].type"
+        }
+      ],
+      "markdown": "Before.\n\nAfter.\n",
+      "losses": [
+        {
+          "code": "not_expressible",
+          "path": "$",
+          "what": "block ids"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[1]",
+          "what": "type vendor.poll"
+        }
+      ]
+    }
+  }
+}

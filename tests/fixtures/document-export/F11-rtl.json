@@ -1,0 +1,138 @@
+{
+  "kind": "document-export-fixture",
+  "id": "F11-rtl",
+  "summary": "Locale ar: a paragraph, a list and a table in Arabic.",
+  "why": "bidi in DOCX and PDF; Markdown has no place for the locale",
+  "documents": {
+    "main": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "f11",
+      "profile": "structured-content",
+      "locale": "ar",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "h1",
+              "type": "content.heading",
+              "data": {
+                "level": 1,
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "عقد توريد"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p2",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "يلتزم المورد بتسليم البضائع وفقا للمواصفات."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "l5",
+              "type": "content.list",
+              "props": {
+                "ordered": true
+              },
+              "slots": {
+                "items": [
+                  {
+                    "id": "li3",
+                    "type": "content.list-item",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "البند الأول"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "li4",
+                    "type": "content.list-item",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "البند الثاني"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "t6",
+              "type": "content.table",
+              "data": {
+                "rows": [
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "الاسم"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "المبلغ"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "طاولة"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "١٥٬٠٠٠"
+                      }
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "main": {
+      "valid": true,
+      "diagnostics": [],
+      "markdown": "# عقد توريد\n\nيلتزم المورد بتسليم البضائع وفقا للمواصفات.\n\n1. البند الأول\n2. البند الثاني\n\n| الاسم | المبلغ |\n| --- | --- |\n| طاولة | ١٥٬٠٠٠ |\n",
+      "losses": [
+        {
+          "code": "not_expressible",
+          "path": "$",
+          "what": "block ids"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.locale",
+          "what": "document locale"
+        }
+      ]
+    }
+  }
+}

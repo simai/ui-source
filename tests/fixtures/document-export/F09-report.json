@@ -1,0 +1,244 @@
+{
+  "kind": "document-export-fixture",
+  "id": "F09-report",
+  "summary": "A report: headings, figures, alert, details, tabs, steps, code, diagram, math.",
+  "why": "interactive types flattened (DOCX, PDF)",
+  "documents": {
+    "main": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "f09",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "h1",
+              "type": "content.heading",
+              "data": {
+                "level": 1,
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Quarterly report"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p2",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Summary of the quarter."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "f3",
+              "type": "content.figure",
+              "data": {
+                "src": "/images/chart.png",
+                "alt": "Revenue chart",
+                "caption": [
+                  {
+                    "type": "text",
+                    "value": "Revenue by month"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "alert",
+              "type": "content.alert",
+              "props": {
+                "status": "info"
+              },
+              "data": {
+                "title": [
+                  {
+                    "type": "text",
+                    "value": "Note"
+                  }
+                ]
+              },
+              "slots": {
+                "default": [
+                  {
+                    "id": "p4",
+                    "type": "content.paragraph",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "Figures are preliminary."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "details",
+              "type": "content.details",
+              "data": {
+                "summary": [
+                  {
+                    "type": "text",
+                    "value": "Method"
+                  }
+                ]
+              },
+              "slots": {
+                "default": [
+                  {
+                    "id": "p5",
+                    "type": "content.paragraph",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "Numbers come from the ledger."
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "tabs",
+              "type": "content.tabs",
+              "slots": {
+                "tabs": [
+                  {
+                    "id": "tab-a",
+                    "type": "content.tab",
+                    "data": {
+                      "label": "Sales"
+                    },
+                    "slots": {
+                      "default": [
+                        {
+                          "id": "p6",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Sales grew."
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "tab-b",
+                    "type": "content.tab",
+                    "data": {
+                      "label": "Costs"
+                    },
+                    "slots": {
+                      "default": [
+                        {
+                          "id": "p7",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Costs fell."
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "steps",
+              "type": "content.steps",
+              "slots": {
+                "steps": [
+                  {
+                    "id": "step-a",
+                    "type": "content.step",
+                    "data": {
+                      "title": [
+                        {
+                          "type": "text",
+                          "value": "Collect"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "step-b",
+                    "type": "content.step",
+                    "data": {
+                      "title": [
+                        {
+                          "type": "text",
+                          "value": "Check"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "code",
+              "type": "content.code",
+              "props": {
+                "lang": "sql"
+              },
+              "data": {
+                "code": "select sum(amount) from sales;"
+              }
+            },
+            {
+              "id": "diagram",
+              "type": "content.diagram",
+              "data": {
+                "source": "flowchart LR\n  Plan --> Do --> Check"
+              }
+            },
+            {
+              "id": "math",
+              "type": "content.math",
+              "data": {
+                "source": "\\sum_{i=1}^{n} x_i"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "main": {
+      "valid": true,
+      "diagnostics": [],
+      "markdown": "# Quarterly report\n\nSummary of the quarter.\n\n:::figure\n![Revenue chart](/images/chart.png)\n\nRevenue by month\n:::\n\n:::alert {type=info}\n#### Note\n\nFigures are preliminary.\n:::\n\n:::details\n## Method\n\nNumbers come from the ledger.\n:::\n\n:::tabs\n### Sales\n\nSales grew.\n\n### Costs\n\nCosts fell.\n:::\n\n:::steps\n1. Collect\n2. Check\n:::\n\n```sql\nselect sum(amount) from sales;\n```\n\n:::diagram\nflowchart LR\n  Plan --> Do --> Check\n:::\n\n:::math\n\\sum_{i=1}^{n} x_i\n:::\n",
+      "losses": [
+        {
+          "code": "not_expressible",
+          "path": "$",
+          "what": "block ids"
+        }
+      ]
+    }
+  }
+}

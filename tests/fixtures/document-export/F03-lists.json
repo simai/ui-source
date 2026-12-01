@@ -1,0 +1,188 @@
+{
+  "kind": "document-export-fixture",
+  "id": "F03-lists",
+  "summary": "Ordered and unordered, start 5, nesting depth 3, a list right after a list of its kind.",
+  "why": "numbering",
+  "documents": {
+    "main": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "f03",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "l3",
+              "type": "content.list",
+              "slots": {
+                "items": [
+                  {
+                    "id": "li1",
+                    "type": "content.list-item",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "one"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "li2",
+                    "type": "content.list-item",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "two"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "l10",
+              "type": "content.list",
+              "props": {
+                "ordered": true,
+                "start": 5
+              },
+              "slots": {
+                "items": [
+                  {
+                    "id": "li4",
+                    "type": "content.list-item",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "five"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "li9",
+                    "type": "content.list-item",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "six"
+                        }
+                      ]
+                    },
+                    "slots": {
+                      "default": [
+                        {
+                          "id": "l8",
+                          "type": "content.list",
+                          "slots": {
+                            "items": [
+                              {
+                                "id": "li7",
+                                "type": "content.list-item",
+                                "data": {
+                                  "content": [
+                                    {
+                                      "type": "text",
+                                      "value": "nested"
+                                    }
+                                  ]
+                                },
+                                "slots": {
+                                  "default": [
+                                    {
+                                      "id": "l6",
+                                      "type": "content.list",
+                                      "props": {
+                                        "ordered": true
+                                      },
+                                      "slots": {
+                                        "items": [
+                                          {
+                                            "id": "li5",
+                                            "type": "content.list-item",
+                                            "data": {
+                                              "content": [
+                                                {
+                                                  "type": "text",
+                                                  "value": "deepest"
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "l12",
+              "type": "content.list",
+              "props": {
+                "ordered": true
+              },
+              "slots": {
+                "items": [
+                  {
+                    "id": "li11",
+                    "type": "content.list-item",
+                    "data": {
+                      "content": [
+                        {
+                          "type": "text",
+                          "value": "right after"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "main": {
+      "valid": true,
+      "diagnostics": [],
+      "markdown": "- one\n- two\n\n5. five\n6. six\n   - nested\n     1. deepest\n\n1. right after\n",
+      "losses": [
+        {
+          "code": "not_expressible",
+          "path": "$",
+          "what": "block ids"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[2]",
+          "what": "a list right after a list of its kind reads back as one list"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[1]",
+          "what": "the written Markdown reads back otherwise from this block on"
+        }
+      ]
+    }
+  }
+}

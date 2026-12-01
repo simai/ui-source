@@ -1,0 +1,318 @@
+{
+  "kind": "document-export-fixture",
+  "id": "F08-act",
+  "summary": "An act of completed work: a works table, a statement, both parties sign.",
+  "why": "second business case",
+  "documents": {
+    "main": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "f08",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "h1",
+              "type": "content.heading",
+              "data": {
+                "level": 1,
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Акт № 17 выполненных работ"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p2",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Исполнитель: "
+                  },
+                  {
+                    "type": "text",
+                    "value": "ООО «Ромашка»"
+                  }
+                ]
+              },
+              "extensions": {
+                "mirai:fields": [
+                  {
+                    "run": 1,
+                    "ref": "executor.name",
+                    "missing": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p3",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Заказчик: "
+                  },
+                  {
+                    "type": "text",
+                    "value": "ООО «Лютик»"
+                  }
+                ]
+              },
+              "extensions": {
+                "mirai:fields": [
+                  {
+                    "run": 1,
+                    "ref": "customer.name",
+                    "missing": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "t4",
+              "type": "content.table",
+              "props": {
+                "align": [
+                  "start",
+                  "center",
+                  "end",
+                  "end"
+                ]
+              },
+              "data": {
+                "rows": [
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Работа"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Ед."
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Кол-во"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Сумма"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Монтаж"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "шт."
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "4"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "20 000,00"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Наладка"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "ч"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "10"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "15 000,00"
+                      }
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "id": "p5",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Работы выполнены полностью и в срок. Заказчик претензий по объёму, качеству и срокам не имеет."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "g14",
+              "type": "content.grid",
+              "props": {
+                "columns": 2
+              },
+              "slots": {
+                "default": [
+                  {
+                    "id": "c6",
+                    "type": "content.card",
+                    "props": {
+                      "variant": "plain"
+                    },
+                    "slots": {
+                      "default": [
+                        {
+                          "id": "p7",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Исполнитель",
+                                "marks": [
+                                  "strong"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p8",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Иванов И. И."
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "f9",
+                          "type": "content.figure",
+                          "data": {
+                            "src": "/signatures/ivanov.png",
+                            "alt": "Signature: Иванов И. И."
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "c10",
+                    "type": "content.card",
+                    "props": {
+                      "variant": "plain"
+                    },
+                    "slots": {
+                      "default": [
+                        {
+                          "id": "p11",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Заказчик",
+                                "marks": [
+                                  "strong"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "p12",
+                          "type": "content.paragraph",
+                          "data": {
+                            "content": [
+                              {
+                                "type": "text",
+                                "value": "Петров П. П."
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "f13",
+                          "type": "content.figure",
+                          "data": {
+                            "src": "/signatures/petrov.png",
+                            "alt": "Signature: Петров П. П."
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "main": {
+      "valid": true,
+      "diagnostics": [],
+      "markdown": "# Акт № 17 выполненных работ\n\nИсполнитель: ООО «Ромашка»\n\nЗаказчик: ООО «Лютик»\n\n| Работа | Ед. | Кол-во | Сумма |\n| --- | :---: | ---: | ---: |\n| Монтаж | шт. | 4 | 20 000,00 |\n| Наладка | ч | 10 | 15 000,00 |\n\nРаботы выполнены полностью и в срок. Заказчик претензий по объёму, качеству и срокам не имеет.\n\n::::grid {columns=2}\n:::card {variant=plain}\n**Исполнитель**\n\nИванов И. И.\n\n![Signature: Иванов И. И.](/signatures/ivanov.png)\n:::\n:::card {variant=plain}\n**Заказчик**\n\nПетров П. П.\n\n![Signature: Петров П. П.](/signatures/petrov.png)\n:::\n::::\n",
+      "losses": [
+        {
+          "code": "not_expressible",
+          "path": "$",
+          "what": "block ids"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[1].extensions",
+          "what": "extensions"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[2].extensions",
+          "what": "extensions"
+        }
+      ]
+    }
+  }
+}
