@@ -438,6 +438,18 @@
   .sf-tag .sf-dot-item {
     background-color: var(--sf-dot-item--background-color);
   }
+  /* In forced colors the status tag's marker follows the user's palette,
+     CanvasText, like the standalone dot (C185, extended to the tag marker by
+     the coordinator 2026-12-01): the status is carried by the tag's words,
+     so the marker keeps no status colour and does not opt out of forced
+     colours (forced-color-adjust: auto, which keeps an author system colour). */
+  @media (forced-colors: active) {
+    .sf-tag .sf-dot:not(.sf-dot--hollow) .sf-dot-item {
+      forced-color-adjust: auto;
+      --sf-dot-item--background-color: CanvasText;
+      background-color: CanvasText;
+    }
+  }
   .sf-tag .sf-icon {
     color: var(--sf-icon--color, var(--sf-on-surface-variant));
   }

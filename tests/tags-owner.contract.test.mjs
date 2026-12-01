@@ -82,3 +82,23 @@ test('source metadata, manifest and fixture describe the same owner', async () =
   assert.equal(fixture.props.type, 'default');
   assert.equal(fixture.props.closable, true);
 });
+
+// C185, extended to the tag marker by the coordinator 2026-12-01 (Figma UI Kit
+// thread, handoff ho-ace331eb32c6): in forced colors the status tag's marker
+// is CanvasText, like the standalone dot; the status is carried by the words,
+// so the marker keeps no status colour and does not opt out of forced colours.
+// The painted colour is read in a browser by
+// tests/browser/tag-marker-forced-colors.browser.mjs.
+test('in forced colors the status tag marker is CanvasText and does not opt out', async () => {
+  const css = await source('src/component/tags/scss/_css__tags.scss');
+  const block = css.match(/@media \(forced-colors: active\) \{\s*\.sf-tag \.sf-dot:not\(\.sf-dot--hollow\) \.sf-dot-item \{([^}]*)\}/u);
+  assert.ok(block, 'the tag sheet has a forced-colors rule for the marker');
+  assert.match(block[1], /background-color: CanvasText;/u);
+  assert.match(block[1], /--sf-dot-item--background-color: CanvasText;/u);
+  assert.match(block[1], /forced-color-adjust: auto;/u);
+  assert.doesNotMatch(css, /forced-color-adjust: none/u);
+  // It stands in the paint layer, where the marker's colour is painted.
+  const paint = css.indexOf('@layer sf.paint {');
+  assert.ok(paint > 0 && block.index > paint && block.index < css.indexOf('@layer sf.states {', paint));
+});
+

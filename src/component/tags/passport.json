@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.tags",
   "kind": "component",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "owner": "simai/ui-source",
   "files": [
     "src/component/tags/docs/docs.md",
@@ -15,7 +15,7 @@
     "src/component/tags/scss/_var__tags.scss",
     "src/component/tags/scss/index.scss"
   ],
-  "content_sha256": "c98bb54ee3c61d841a4b809b1c80be32d0bda834e90db618de842cb376f218cc",
+  "content_sha256": "e544c0402fe85143288490c23f7b525cb9d79c47acfbfa9b84c9c038f38681b8",
   "dependencies": [
     {
       "id": "tokens.border",

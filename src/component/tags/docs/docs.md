@@ -80,3 +80,6 @@ Tag is a compact UI control and therefore uses `--sf-radius--ui`. Geometry,
 typography, role colors, focus and motion use Framework semantic tokens. A
 static Tag does not receive hover or pressed affordance. Focus is shown only for
 native keyboard-focusable actions and remains visible in forced colors.
+In forced colors the marker of a status tag follows the user's palette
+(CanvasText), like the standalone dot: the status is carried by the tag's
+words (component.tags 1.10.1).

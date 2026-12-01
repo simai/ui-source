@@ -22325,6 +22325,46 @@
       "owner": "ui-source",
       "source": "src/smart/helpers/confirm-surface.js; src/smart/confirm-change/component.json; src/smart/confirm/component.json",
       "manual": "Nothing to rewrite. A host whose answer waits for someone else's approval sets state=\"waiting\" (and waiting-text for its own words) after the answer event, then the outcome when it is known. A host that wrote state=\"waiting\" before got an open question; it now gets the waiting line without answers."
+    },
+    {
+      "recorded_on": "2026-12-01",
+      "stage": "compat",
+      "deprecated_on": "2026-12-01",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-tooltip-keeps-author-reference",
+      "kind": "behaviour",
+      "summary": "component.tooltip 1.8.3 (group build 24; coordinator decision 2026-12-01 on C160, Figma UI Kit thread): an id the author gives a tooltip is part of the host contract. The controller makes an id only when none is set (as before), and a reference to the tooltip that the author wrote into the trigger's aria-describedby now stays when the tooltip's words repeat the trigger's name; only the link the controller adds itself is left out for a repeated name. Before, the controller took the author's reference away before the tooltip first opened.",
+      "items": [
+        {
+          "component": "tooltip controller (data-tooltip, sf-tooltip)",
+          "from": "an authored aria-describedby token naming the tooltip removed when its words repeat the name",
+          "to": "kept; only the controller's own link is left out"
+        }
+      ],
+      "manual": "Nothing to rewrite. A page that wants no description for a repeated name leaves the tooltip's id out of aria-describedby.",
+      "source": "src/component/tooltip/js/_tooltip.js"
+    },
+    {
+      "recorded_on": "2026-12-01",
+      "stage": "compat",
+      "deprecated_on": "2026-12-01",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-tag-marker-forced-colors",
+      "kind": "behaviour",
+      "summary": "component.tags 1.10.1 (group build 24; C185 extended to the tag marker by the coordinator 2026-12-01, Figma UI Kit thread handoff ho-ace331eb32c6): in forced colors the marker of a status tag (success, error, warning, info) is CanvasText, like the standalone dot, and takes part in forced colours (forced-color-adjust: auto); the status is carried by the tag's words. Before, it kept the status colour through the dot's forced-color-adjust: none.",
+      "items": [
+        {
+          "component": "sf-tag status marker (.sf-tag .sf-dot-item)",
+          "from": "status colour in forced colors",
+          "to": "CanvasText"
+        }
+      ],
+      "manual": "Nothing to rewrite.",
+      "source": "src/component/tags/scss/_css__tags.scss"
     }
   ]
 }
