@@ -579,8 +579,14 @@ class SfFilePreview extends FilePreviewElement {
     const head = full.slice(0, -KEPT_TAIL);
     if (!head) return;
     name.setAttribute('data-fitted', '');
+    // One line breaks nowhere: no <wbr> in the cut text either (C455).
+    const oneLine = Number(name.dataset.lines) <= 1;
     const draw = (length) => {
       const shown = `${head.slice(0, length).replace(/[\s_.\-–—/+]+$/u, '')}…${tail}`;
+      if (oneLine) {
+        fit.replaceChildren(document.createTextNode(shown));
+        return;
+      }
       fit.replaceChildren(...shown.split(JOINT).flatMap((part, index) => (
         index ? [document.createElement('wbr'), document.createTextNode(part)] : [document.createTextNode(part)])));
     };
@@ -596,9 +602,14 @@ class SfFilePreview extends FilePreviewElement {
     this._fitCut = true;
   }
 
-  // The name takes more room than its lines (the clamp hides the rest).
+  // The name takes more room than its lines (the clamp hides the rest). The
+  // scroll sizes are whole pixels, so a text up to a pixel past the box (a
+  // name 646.8 wide in a 646 box, its last letter clipped) is measured by the
+  // drawn span's own box as well (GB23 r1).
   overflows(name) {
-    return name.scrollHeight > name.clientHeight + 1 || name.scrollWidth > name.clientWidth + 1;
+    if (name.scrollHeight > name.clientHeight + 1 || name.scrollWidth > name.clientWidth + 1) return true;
+    const shown = name.querySelector(name.hasAttribute('data-fitted') ? '.sf-file-preview-fit' : '.sf-file-preview-full');
+    return Boolean(shown) && shown.getBoundingClientRect().width > name.getBoundingClientRect().width + 0.5;
   }
 
   // The detail is data only (§8): the id, and for the old names' listeners

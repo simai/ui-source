@@ -13,7 +13,8 @@
 //   example block). Each draws one line, across the container's whole width;
 //   the selected line lies on it (0 px); the label stands in the bar's middle
 //   (<= 0.5 px); the end buttons stand one gap from the top and from the line
-//   (|top - bottom| <= 1, both >= 4); the bar is the control plus two gaps;
+//   (|top - bottom| <= 1, both >= 4; each one gap, 8 px, C447); the bar is
+//   the control plus two gaps;
 //   a press on another tab (mouse, then a key, then a touch) keeps all that.
 // - keep-in-view: sf-tabs overflow="scroll" at a width that cuts a tab; a
 //   press (mouse, touch) on the cut tab, and goTo, bring it whole into the
@@ -177,6 +178,12 @@ function judgeBar(m, where) {
   }
   if (m.titleCentre !== null) checks.titleCentred = Math.abs(m.titleCentre - m.middle) <= 0.6;
   checks.actionsCentred = m.actions.every((a) => Math.abs(a.top - a.bottom) <= 1 && a.top >= 4 && a.bottom >= 4);
+  // One gap exactly, 8 px (C447: «8 px сверху и до линии»): the gap is the
+  // bar's own (--sf-space-1/3) and every end button stands that far from the
+  // top and from the line -- centred is not enough (sf-modal's 28 px close
+  // stood 10 / 10 in a 48 bar, GB23 acceptance).
+  checks.actionsOneGap = Math.abs(m.gap - 8) <= 0.5
+    && m.actions.every((a) => Math.abs(a.top - m.gap) <= 0.6 && Math.abs(a.bottom - m.gap) <= 0.6);
   // The bar: the tallest control plus one gap above and below.
   const tallest = Math.max(...m.actions.map((a) => a.height), m.label ? m.label.tabBottom - m.label.tabTop - m.line - 2 * m.gap : 0);
   checks.height = Math.abs((m.height - m.line) - (tallest + 2 * m.gap)) <= 1;

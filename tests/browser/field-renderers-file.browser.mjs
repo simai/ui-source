@@ -18,7 +18,12 @@
 //      host that cannot still edits what is already stored;
 //   5. choosing files hands the host items that carry the real File, and the
 //      host's own list -- the only writer of `items` -- renders with progress
-//      in the field's one list (FF-4: it was sf-file-upload's second list).
+//      in the field's one list (FF-4: it was sf-file-upload's second list);
+//   6. a name in a row of the list is one line, a long one cut in the middle
+//      with its extension (C455), at 1440 / 768 / 390, edit and view: names
+//      with spaces, with «_» and with «-» instead of spaces (their <wbr> broke
+//      the line under nowrap: 2 lines at 768, 3-4 at 390, GB23 return r1),
+//      and with no break at all; the whole name in the title.
 import {resolve, join} from 'node:path';
 import {existsSync} from 'node:fs';
 import {chromium} from 'playwright';
@@ -282,6 +287,82 @@ try {
 
   console.error(JSON.stringify(measured, null, 1));
   await page.close();
+
+  // 6. C455 at three widths.
+  const NAMES = [
+    'Акт сверки взаиморасчётов за третий квартал 2026 года (подписанный).pdf',
+    'Договор_поставки_№_1287-ПР_от_12.11.2026_с_приложениями_и_спецификацией.docx',
+    'Счёт-фактура-№-4512-от-28.11.2026-Северная-торговая-компания-подписанный.pdf',
+    'ОченьДлинноеИмяФайлаБезПробеловКотороеНеВлезаетВСтрокуНиНаОднойШиринеЭкрана.xlsx',
+    'report.pdf',
+  ];
+  for (const width of [1440, 768, 390]) {
+    const wide = await browser.newPage({viewport: {width, height: 900}});
+    await wide.setContent(
+      '<!doctype html><html class="theme-light" lang="ru"><head><meta charset="utf-8"></head>'
+      + '<body style="margin:0;padding:16px"><div id="edit"></div><div id="view"></div></body></html>',
+    );
+    for (const path of styles) await wide.addStyleTag({path}).catch(() => {});
+    await wide.addScriptTag({path: join(out, 'core/core/lang/ru.js')});
+    for (const path of modules) await wide.addScriptTag({path, type: 'module'}).catch(() => {});
+    await wide.waitForFunction(() => window.SF?.fieldRenderers?.renderEditField && window.SF?.render, null, {timeout: 20000});
+    const rows = await wide.evaluate(async (names) => {
+      const files = names.map((label, index) => ({value: `n${index}`, label, size: '120 KB', mime: 'application/pdf', href: `/files/n${index}`}));
+      const host = {setFieldValue() {}, startFieldUpload() {}, getFieldUploads: () => [], retryFieldUpload() {}};
+      const field = {key: 'docs', label: 'Документы', propertyType: 'file', multiple: true};
+      window.SF.render(window.SF.fieldRenderers.renderEditField(field, files, host), document.getElementById('edit'));
+      window.SF.render(window.SF.fieldRenderers.renderViewField(field, files, host), document.getElementById('view'));
+      await new Promise((done) => setTimeout(done, 900));
+      return [...document.querySelectorAll('.sf-file-preview-list .sf-file-preview-name')].map((name) => {
+        const row = name.closest('.sf-file-preview');
+        const next = row.closest('sf-file-preview')?.nextElementSibling?.querySelector?.('.sf-file-preview')
+          || row.closest('sf-file-preview')?.nextElementSibling;
+        const fit = name.querySelector('.sf-file-preview-fit');
+        const whole = name.querySelector('.sf-file-preview-full');
+        const shown = name.hasAttribute('data-fitted') ? fit : whole;
+        const lineHeight = parseFloat(getComputedStyle(name).lineHeight);
+        return {
+          where: name.closest('#edit') ? 'edit' : 'view',
+          title: name.getAttribute('title'),
+          text: shown?.textContent ?? '',
+          cut: name.hasAttribute('data-fitted'),
+          nameH: name.getBoundingClientRect().height,
+          shownH: shown?.getBoundingClientRect().height ?? 0,
+          lineHeight,
+          wbr: name.querySelectorAll('wbr').length,
+          shownW: shown?.getBoundingClientRect().width ?? 0,
+          nameW: name.getBoundingClientRect().width,
+          rowBottom: row.getBoundingClientRect().bottom,
+          nextTop: next ? next.getBoundingClientRect().top : null,
+        };
+      });
+    }, NAMES);
+    if (rows.length !== NAMES.length * 2) {
+      note({case: `C455 ${width}: every name in a row of the list`, got: rows.length, expected: NAMES.length * 2});
+    }
+    for (const row of rows) {
+      const where = `C455 ${width} ${row.where} «${row.title}»`;
+      const ext = row.title.slice(row.title.lastIndexOf('.'));
+      if (row.nameH > row.lineHeight + 1 || row.shownH > row.lineHeight + 1) {
+        note({case: `${where}: one line`, got: {nameH: row.nameH, shownH: row.shownH}, expected: `<= ${row.lineHeight}`});
+      }
+      if (row.shownW > row.nameW + 0.5) note({case: `${where}: the drawn name inside its box`, got: {shownW: row.shownW, nameW: row.nameW}});
+      if (row.wbr) note({case: `${where}: no break point on one line`, got: row.wbr, expected: 0});
+      if (!NAMES.includes(row.title)) note({case: `${where}: the whole name in the title`, got: row.title});
+      if (row.cut && !(row.text.includes('…') && row.text.endsWith(ext) && row.title.startsWith(row.text.split('…')[0]))) {
+        note({case: `${where}: cut in the middle with the extension`, got: row.text});
+      }
+      if (row.title === NAMES[4] && row.cut) note({case: `${where}: a short name is whole`, got: row.text});
+      if (row.nextTop !== null && row.rowBottom > row.nextTop + 0.5) {
+        note({case: `${where}: the row does not overlap the next`, got: {rowBottom: row.rowBottom, nextTop: row.nextTop}});
+      }
+    }
+    // On the phone the four long names must be cut.
+    if (width === 390 && rows.filter((row) => row.cut).length < 2 * 4) {
+      note({case: `C455 ${width}: the four long names are cut`, got: rows.filter((row) => row.cut).map((row) => row.title)});
+    }
+    await wide.close();
+  }
 } finally {
   await browser.close();
 }
