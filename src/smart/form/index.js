@@ -682,7 +682,8 @@ class SfForm extends FormElement {
   }
 
   get answerState() {
-    return CONFIRM_STATES.includes(this.state) ? this.state : 'open';
+    // waiting (the confirm surface's, sf-confirm 1.6.0) is not a form's state: read as open, as before.
+    return CONFIRM_STATES.includes(this.state) && this.state !== 'waiting' ? this.state : 'open';
   }
 
   get isInstant() {
