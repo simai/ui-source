@@ -682,6 +682,46 @@
       "reason": "recorded by the group build 22 return (merge of feat/gb22-settings-swatch 1f6cf7f92): a swatch's colour reaches CSS by style.setProperty on its circle instead of text in a style attribute, the element's own template; nothing is drawn differently and the class context menu has no swatch, its sheet is unchanged",
       "decision": "GB22 swatch (owner remark 2026-11-28), DEV msg-ee043f65 N2",
       "date": "2026-11-29"
+    },
+    {
+      "unit": "component.country-code",
+      "version": "1.13.2",
+      "twin": "smart.input-country",
+      "reason": "recorded at the pair GB23 cut (merge of feat/gb23-anchor, C452): the country list is placed by core float-anchor instead of SF.Position in js/_country_code.js, a shared script sf-input-country imports and draws with, so the element takes the change without a file of its own moving",
+      "decision": "C452 (owner 2026-11-29, R42), GB23 anchor area",
+      "date": "2026-12-01"
+    },
+    {
+      "unit": "component.dropdown",
+      "version": "1.18.5",
+      "twin": "smart.dropdown",
+      "reason": "recorded at the pair GB23 cut (merge of feat/gb23-anchor, C452): the portalled list is placed by core float-anchor in portal.js, the shared placement sf-dropdown imports (openDropdownPortal), so the element takes the change without a file of its own moving",
+      "decision": "C452 (owner 2026-11-29, R42), GB23 anchor area",
+      "date": "2026-12-01"
+    },
+    {
+      "unit": "component.tooltip",
+      "version": "1.8.2",
+      "twin": "smart.tooltip",
+      "reason": "recorded at the pair GB23 cut (merge of feat/gb23-anchor, C452): the floating tooltip of the class controller ([data-tooltip], js/_tooltip.js) is placed by core float-anchor; sf-tooltip is the tooltip look drawn where it stands and places nothing, so it has nothing to change",
+      "decision": "C452 (owner 2026-11-29, R42), GB23 anchor area",
+      "date": "2026-12-01"
+    },
+    {
+      "unit": "smart.input-date",
+      "version": "1.18.2",
+      "twin": "component.datepicker",
+      "reason": "recorded at the pair GB23 cut (merge of feat/gb23-anchor, C452): sf-datepicker's panel is placed by core float-anchor (fitHeight kept), the element's behaviour; the class datepicker is a sheet without a script that places a panel, unchanged",
+      "decision": "C452 (owner 2026-11-29, R42), GB23 anchor area",
+      "date": "2026-12-01"
+    },
+    {
+      "unit": "smart.menu-context",
+      "version": "1.28.2",
+      "twin": "component.context-menu",
+      "reason": "recorded at the pair GB23 cut (merge of feat/gb23-anchor, C452): sf-menu-context's surface is placed by core float-anchor, the element's behaviour; the class context menu is a sheet without a script that places a surface, unchanged",
+      "decision": "C452 (owner 2026-11-29, R42), GB23 anchor area",
+      "date": "2026-12-01"
     }
   ]
 }
