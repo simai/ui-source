@@ -14,6 +14,9 @@ native trigger owns focus, while Framework owns hover and keyboard-focus
 (`:focus-visible`) visibility, `aria-describedby` and Escape dismissal. A
 press on the trigger (a pointer, or Enter or Space) hides the tooltip, and the
 focus a mouse press leaves does not show it. The surface never receives focus.
+An `id` set on `<sf-tooltip>` is kept, and a reference to it the author wrote
+into the trigger's `aria-describedby` stays; an id is made only when none is
+set (component.tooltip 1.8.3).
 Do not put actions inside a tooltip; use an appropriate dialog or popover.
 
 Without the `.sf-tooltip-anchor` and `data-tooltip` composition,

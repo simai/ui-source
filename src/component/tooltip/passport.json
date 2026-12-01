@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.tooltip",
   "kind": "component",
-  "version": "1.8.2",
+  "version": "1.8.3",
   "owner": "simai/ui-source",
   "files": [
     "src/component/tooltip/docs/docs.md",
@@ -17,7 +17,7 @@
     "src/component/tooltip/scss/_css__tooltip_custom.scss",
     "src/component/tooltip/scss/index.scss"
   ],
-  "content_sha256": "cb243797ea3c6844b72722554ba7282b958edcbe8110887f3750e63c6ed0dd45",
+  "content_sha256": "1ae76ddd555e2d6d2a290bc0f7a8fc7ae43e57261ef441a8685ebc5fa9ea75b7",
   "dependencies": [
     {
       "id": "component.kbd",

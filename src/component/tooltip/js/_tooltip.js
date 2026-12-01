@@ -109,6 +109,7 @@ class SfTooltipController {
     this.focusInside = false;
     this.dismissed = false;
     this.originalDescription = null;
+    this.authorDescribed = false;
     this.originalRole = null;
     this.originalHidden = false;
     this.onPointerEnter = this.handlePointerEnter.bind(this);
@@ -160,6 +161,12 @@ class SfTooltipController {
     }
 
     this.originalDescription = this.trigger.getAttribute('aria-describedby');
+    // An id the author gave the tooltip is part of the host contract
+    // (coordinator decision 2026-12-01 on C160): the page's aria-describedby
+    // may point to it, and a reference the author wrote stays, even when the
+    // words repeat the trigger's name. Only the link this controller adds is
+    // taken back for a repeated name.
+    this.authorDescribed = descriptionTokens(this.trigger).includes(this.surface.id);
     this.originalRole = this.surface.getAttribute('role');
     this.originalHidden = this.surface.hidden;
 
@@ -195,7 +202,8 @@ class SfTooltipController {
   syncDescription() {
     if (!this.trigger || !this.surface) return;
     const descriptions = new Set(descriptionTokens(this.trigger));
-    if (repeatsName(triggerName(this.trigger, this.surface), tooltipText(this.surface))) descriptions.delete(this.surface.id);
+    if (this.authorDescribed) descriptions.add(this.surface.id);
+    else if (repeatsName(triggerName(this.trigger, this.surface), tooltipText(this.surface))) descriptions.delete(this.surface.id);
     else descriptions.add(this.surface.id);
     const value = [...descriptions].join(' ');
     if (value) {

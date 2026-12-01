@@ -11,6 +11,12 @@ it, or whole words of it, such as «Повторить» on an icon button named
 screen reader does not say it twice (component.tooltip 1.6.1). A tooltip that
 says more than the name stays the description.
 
+An id the author gives the tooltip is kept: the page's `aria-describedby` and
+anchors may point to it. The controller makes an id only when none is set, and
+a reference to the tooltip that the author wrote into the trigger's
+`aria-describedby` stays even when the words repeat the name; only the link
+the controller adds itself is left out then (component.tooltip 1.8.3).
+
 Do not put links, buttons or form fields inside a tooltip. Use a dialog or
 popover when the revealed surface needs interaction. Important instructions
 must remain visible outside the tooltip.
