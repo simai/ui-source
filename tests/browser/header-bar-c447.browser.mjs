@@ -9,7 +9,8 @@
 //
 // - bar cases: a popover's surface with tabs and ×, a card header with a
 //   title and an action, a card with tabs, an sf-modal header (header-class
-//   sf-bar) with tabs, and class markup whose top container is the bar (a docs
+//   sf-bar) with tabs, a minimisable sf-modal (header-class sf-bar,
+//   minimizable: minimise and close at its end), and class markup whose top container is the bar (a docs
 //   example block). Each draws one line, across the container's whole width;
 //   the selected line lies on it (0 px); the label stands in the bar's middle
 //   (<= 0.5 px); the end buttons stand one gap from the top and from the line
@@ -94,6 +95,10 @@ const BAR_PAGE = `
   <button id="modal-t" type="button" style="block-size:40px" onclick="document.querySelector('#modal').open()">Окно с вкладками</button>
   <sf-modal id="modal" header-class="sf-bar" size="1/2">
     <div slot="header"><sf-tabs size="1/2" aria-label="Режим" ${TABS2}></sf-tabs></div>
+    <p>Содержимое окна</p>
+  </sf-modal>
+  <button id="modal-min-t" type="button" style="block-size:40px" onclick="document.querySelector('#modal-min').open()">Сворачиваемое окно</button>
+  <sf-modal id="modal-min" header-class="sf-bar" heading="Сворачиваемое окно" minimizable>
     <p>Содержимое окна</p>
   </sf-modal>
 </div>`;
@@ -270,6 +275,21 @@ try {
             const m2 = await measureBar(page, '.sf-modal-header:has(sf-tabs)');
             results.push({...where, step: 'mouse', checks: judgeBar(m2, {...where, step: 'mouse'}), m: m2});
           }
+        }
+        // The minimisable window: both end buttons (minimise and close) one
+        // gap from the top and from the line, at the bar's rung.
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(500);
+        await page.click('#modal-min-t');
+        await page.waitForTimeout(700);
+        {
+          const where = {load, width, theme, case: 'modal-minimizable', step: 'open'};
+          const m = await measureBar(page, '.sf-modal-header:has(.sf-modal-hide-button)');
+          const checks = judgeBar(m, where);
+          checks.twoEndButtons = !m.missing && m.actions.length === 2;
+          checks.endButtonsOneSize = !m.missing && m.actions.every((a) => Math.abs(a.height - m.actions[0].height) <= 0.5);
+          for (const k of ['twoEndButtons', 'endButtonsOneSize']) if (!checks[k]) note({...where, check: k, m});
+          results.push({...where, checks, m});
         }
         if (page.errors.length) note({load, width, theme, case: 'bars', check: 'console clean', errors: page.errors});
         await page.close();

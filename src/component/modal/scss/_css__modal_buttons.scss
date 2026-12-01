@@ -58,6 +58,22 @@
     );
   }
 
+  /* In a header bar (owner decision C447) every end button takes the bar's
+     control rung, 1/2 (32 desktop, 28 phone), and stands one gap (8) from
+     the top and from the line. The close gets it through sf-button-close;
+     the minimise draws its own 2 px mark, so its size is this box: at the
+     1/3 rung it stood 28 (24) and 10 / 10. Its corner offsets are dropped
+     too -- under a coarse pointer the hit area makes it position: relative
+     and --sf-modal-hide-top pushed it 8 px down (18 / 2 at 390). */
+  .sf-modal-header.sf-bar .sf-modal-header-action {
+    min-block-size: var(--sf-ui-1\/2--control-height);
+    min-inline-size: var(--sf-ui-1\/2--control-height);
+  }
+
+  .sf-modal-header.sf-bar .sf-modal-hide-button {
+    inset: auto;
+  }
+
   .sf-modal-hide-icon {
     display: block;
     height: var(--sf-a2);
