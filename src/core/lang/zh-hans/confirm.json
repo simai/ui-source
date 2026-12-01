@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 21,
-    "translated": 21,
+    "words": 23,
+    "translated": 23,
     "share": 100
   },
   "words": {
@@ -24,7 +24,8 @@
       "question-label": "确认",
       "require-error": "请完全按照上方输入“{name}”",
       "require-text": "如需确认，请输入 {name}",
-      "until-text": "请在 {time} 前回复"
+      "until-text": "请在 {time} 前回复",
+      "waiting-text": "等待批准"
     },
     "sf-confirm-change": {
       "accept-text": "确认",
@@ -37,7 +38,8 @@
       "declining-text": "正在拒绝…",
       "empty-value-text": "空",
       "expired-text": "确认时间已过",
-      "until-text": "请在 {time} 前确认"
+      "until-text": "请在 {time} 前确认",
+      "waiting-text": "等待批准"
     }
   }
 }

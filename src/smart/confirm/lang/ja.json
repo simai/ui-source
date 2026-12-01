@@ -9,6 +9,7 @@
     "question-label": "確認",
     "require-error": "上と同じように「{name}」と入力してください",
     "require-text": "確認するには {name} と入力してください",
-    "until-text": "{time} までに回答"
+    "until-text": "{time} までに回答",
+    "waiting-text": "承認待ち"
   }
 }

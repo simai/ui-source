@@ -88,6 +88,23 @@
       }
     },
     {
+      "name": "waiting",
+      "title": "Ждёт подтверждения",
+      "settings": {
+        "question": "Удалить файл «Отчёт.pdf»?",
+        "confirm-id": "f-17",
+        "accept-text": "Удалить",
+        "status": "danger",
+        "state": "waiting"
+      },
+      "expect": {
+        "name": "Удалить файл «Отчёт.pdf»?",
+        "texts": {
+          ".sf-confirm__status span": "Ждёт подтверждения"
+        }
+      }
+    },
+    {
       "name": "accepted",
       "title": "Итог",
       "settings": {
@@ -245,6 +262,65 @@
               "script": "(document.querySelector('#c').open(), true)",
               "wait": 200,
               "check": "document.querySelector('#c').state === 'open' && document.activeElement === document.querySelector('#c button[data-action=\"decline\"]') && document.querySelector('#c button[data-action=\"accept\"]').closest('sf-button').getAttribute('appearance') === 'default' && document.querySelector('#c button[data-action=\"decline\"]').closest('sf-button').getAttribute('appearance') === 'ghost' && document.querySelector('#c button[data-action=\"accept\"]').closest('sf-button').getAttribute('status') === 'danger' && document.querySelector('#d button[data-action=\"accept\"]').closest('sf-button').getAttribute('appearance') === 'default' && !document.querySelector('#d button[data-action=\"accept\"]').closest('sf-button').hasAttribute('status') && document.querySelector('#d button[data-action=\"decline\"]').closest('sf-button').getAttribute('appearance') === 'ghost'"
+            }
+          ]
+        },
+        {
+          "id": "p6-waiting",
+          "title": "waiting, set by the host: the answer has gone out and waits for another person's approval -- no answers, the glyph schedule and «Ждёт подтверждения» (or the page's waiting-text); answer is refused closed and Escape answers nothing; only the host moves it on (owner decision 2026-12-01, the shared surface)",
+          "covers": "settings.state waiting, settings.waiting-text, runtime.waiting-text, actions.answer refused closed, keyboard Escape",
+          "steps": [
+            {
+              "script": "(document.querySelector('#c').removeAttribute('expires-at'), document.querySelector('#c').state = 'waiting', true)",
+              "wait": 150,
+              "check": "document.querySelector('#c').state === 'waiting' && document.querySelector('#c').shownState === 'waiting' && document.querySelector('#c').querySelector('.sf-confirm__actions').hidden && document.querySelector('#c').querySelector('.sf-confirm__status span').textContent.trim() === 'Ждёт подтверждения' && document.querySelector('#c').querySelector('.sf-confirm__status sf-icon').getAttribute('icon') === 'schedule'"
+            },
+            {
+              "action": {
+                "name": "answer",
+                "with": {
+                  "accepted": true
+                }
+              },
+              "target": "#c",
+              "expect": {
+                "returns": {
+                  "outcome": "refused",
+                  "reason": "closed"
+                },
+                "events": [
+                  {
+                    "name": "sf-confirm-answer",
+                    "count": 0
+                  }
+                ]
+              }
+            },
+            {
+              "script": "(document.querySelector('#c').querySelector('.sf-confirm__status').focus(), true)",
+              "wait": 60
+            },
+            {
+              "user": "keyboard:Escape",
+              "expect": {
+                "events": [
+                  {
+                    "name": "sf-confirm-answer",
+                    "count": 0
+                  }
+                ]
+              },
+              "check": "document.querySelector('#c').state === 'waiting'"
+            },
+            {
+              "script": "(document.querySelector('#c').setAttribute('waiting-text', 'Ждёт одобрения администратора'), true)",
+              "wait": 150,
+              "check": "document.querySelector('#c').querySelector('.sf-confirm__status span').textContent.trim() === 'Ждёт одобрения администратора'"
+            },
+            {
+              "script": "(document.querySelector('#c').state = 'accepted', true)",
+              "wait": 150,
+              "check": "document.querySelector('#c').querySelector('.sf-confirm__status span').textContent.trim() === 'Готово' && document.querySelector('#c').querySelector('.sf-confirm__actions').hidden"
             }
           ]
         }

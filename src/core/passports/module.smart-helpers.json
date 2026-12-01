@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "module.smart-helpers",
   "kind": "module",
-  "version": "1.21.2",
+  "version": "1.22.0",
   "owner": "simai/ui-source",
   "summary": "The helpers the Smart components import (src/smart/helpers); not a component itself.",
   "includes": [
@@ -32,7 +32,7 @@
     "src/smart/helpers/refs.js",
     "src/smart/helpers/text.js"
   ],
-  "content_sha256": "50c6eb3177674122447ba88bf9523858500ce28f59edf430ebd7a6170d373450",
+  "content_sha256": "76430f98e0ec8012f824e562215c5a8e2a62fcbd85314cec177546e1a82caf0d",
   "dependencies": [
     {
       "id": "component.badges",

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.confirm-change",
-  "version": "1.10.7",
+  "version": "1.11.0",
   "title": "Change confirmation",
   "summary": "A change someone else proposes (an assistant, a colleague, an import), put to a person: each value as it was and as it will be, «Подтвердить» first and filled, «Отклонить» quiet, until when it can be answered under them, and then only the outcome. Applies nothing; a press is an event.",
   "kind": "smart",
@@ -71,10 +71,11 @@
       "state": {
         "type": "string",
         "default": "open",
-        "description": "open: the answers are offered. pending: an answer is on its way (set by a press). accepted, declined, expired: only the outcome is shown. Declined by the person here, the surface folds away (hidden) and the focus goes back, with its ring, to the control that put the question, else the nearest focusable place around it or the next control of the page (DEV D2 on C35); a declined state the host sets without that answer stays shown.",
+        "description": "open: the answers are offered. pending: an answer is on its way (set by a press). waiting: the answer has gone out and waits for another person's approval -- no answers, the line waiting-text under the glyph schedule; set by the host, which alone moves it on to accepted, declined or expired. accepted, declined, expired: only the outcome is shown. Declined by the person here, the surface folds away (hidden) and the focus goes back, with its ring, to the control that put the question, else the nearest focusable place around it or the next control of the page (DEV D2 on C35); a declined state the host sets without that answer stays shown.",
         "enum": [
           "open",
           "pending",
+          "waiting",
           "accepted",
           "declined",
           "expired"
@@ -111,6 +112,10 @@
       "decline-text": {
         "type": "string",
         "description": "The declining answer; empty is Decline in the page's language."
+      },
+      "waiting-text": {
+        "type": "string",
+        "description": "The status line while the change waits for another person's approval (state waiting); empty is «Ждёт подтверждения» (Awaiting approval) in the page's language."
       },
       "changes": {
         "type": "array",
@@ -343,6 +348,7 @@
       "answer": [
         "open",
         "pending",
+        "waiting",
         "accepted",
         "declined",
         "expired"
@@ -509,11 +515,11 @@
       },
       {
         "path": "src/smart/confirm-change/docs.md",
-        "sha256": "0bb5754b06fc2509defed7cbeb64ff08db14359b33c2109e56aa2d226e232f9d"
+        "sha256": "5faf2280c5369d4a3cf8b29ff461be6a7a98e8ac246957421ce659bd80264ebd"
       },
       {
         "path": "src/smart/confirm-change/component.json",
-        "sha256": "f8bbb48197c61f5d85e2d32ec54b8a7b2b37d9af02aab1ca08a20d988642eb2f"
+        "sha256": "fe4b4d1c3902ef67d2f4a507ad395e95c67ab954fe934da3543ff1be3f50a59f"
       },
       {
         "path": "src/smart/confirm-change/aliases.json",
@@ -521,11 +527,11 @@
       },
       {
         "path": "src/smart/confirm-change/lang/en.json",
-        "sha256": "0b8392f9b04401d9c78e26901289c2d19e5050026f54e751210dde2b82f86075"
+        "sha256": "b70576f7c6d70939fcaac1f10883a951867b9a003341173515a5191c209180fe"
       },
       {
         "path": "src/smart/confirm-change/lang/ru.json",
-        "sha256": "bea97cd65a0d42b37f0737e2130fd0ff832f7d1e584cd170b3052d5f5c7410b8"
+        "sha256": "762ee66b1e997edc23142321d7275900668507078085f22a81d3d3fd27c93cdd"
       }
     ],
     "generated_runtime": []

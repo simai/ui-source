@@ -10,6 +10,7 @@
     "declining-text": "Wird abgelehnt…",
     "empty-value-text": "leer",
     "expired-text": "Die Zeit zum Bestätigen ist abgelaufen",
-    "until-text": "Bestätigen bis {time}"
+    "until-text": "Bestätigen bis {time}",
+    "waiting-text": "Wartet auf Bestätigung"
   }
 }

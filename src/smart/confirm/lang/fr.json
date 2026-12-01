@@ -9,6 +9,7 @@
     "question-label": "Confirmation",
     "require-error": "Saisissez « {name} » exactement comme ci-dessus",
     "require-text": "Pour confirmer, saisissez {name}",
-    "until-text": "Répondre avant {time}"
+    "until-text": "Répondre avant {time}",
+    "waiting-text": "En attente d’approbation"
   }
 }

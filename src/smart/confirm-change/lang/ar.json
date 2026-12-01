@@ -10,6 +10,7 @@
     "declining-text": "جارٍ الرفض…",
     "empty-value-text": "فارغ",
     "expired-text": "انتهى وقت التأكيد",
-    "until-text": "أكّد قبل {time}"
+    "until-text": "أكّد قبل {time}",
+    "waiting-text": "بانتظار الموافقة"
   }
 }

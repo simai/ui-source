@@ -71,12 +71,12 @@ test('the confirm surface applies nothing and keeps the question open when the h
 test('sf-confirm-change keeps its tag, API and former tag after the move from package pro', () => {
   const contract = json('src/smart/confirm-change/component.json');
   assert.equal(contract.tag, 'sf-confirm-change');
-  assert.equal(contract.version, '1.10.7'); // group build 9: 1.9.1 moved on by the merged branches or a GB9 patch // C282: 1.9.2 moved on by the language-file patch (Russian is a language file) // group build 10: 1.10.1 moved on by the merged branches or a GB10 patch // group build 13: 1.10.5 moved on by the merged branches or a GB11 merge // group build 14: 1.10.6 moved on by the merged branches or the C278 language patch
+  assert.equal(contract.version, '1.11.0'); // fix/confirm-waiting: the state waiting (owner 2026-12-01) // group build 9: 1.9.1 moved on by the merged branches or a GB9 patch // C282: 1.9.2 moved on by the language-file patch (Russian is a language file) // group build 10: 1.10.1 moved on by the merged branches or a GB10 patch // group build 13: 1.10.5 moved on by the merged branches or a GB11 merge // group build 14: 1.10.6 moved on by the merged branches or the C278 language patch
   // 1.7.0 (C40): the values are sf-change's list, which it fetches.
   assert.ok(contract.relations.some(({name}) => name === 'cl-change'));
   assert.match(read('src/smart/confirm-change/js/templates/default.js'), /<sf-change class="sf-confirm-change__list sf-change-confirm__list" layout="list" \.changes=/u);
   assert.deepEqual(Object.keys(contract.settings).sort(),
-    ['accept-text', 'change-id', 'changes', 'decline-text', 'disabled', 'expires-at', 'heading', 'heading-level', 'state', 'status']);
+    ['accept-text', 'change-id', 'changes', 'decline-text', 'disabled', 'expires-at', 'heading', 'heading-level', 'state', 'status', 'waiting-text']); // waiting-text: 1.11.0
   const tags = json('src/smart/confirm-change/aliases.json').aliases.filter((row) => row.kind === 'tag');
   assert.deepEqual(tags.map((row) => [row.from, row.remove_after]), [['sf-change-confirm', '2027-01-01']]);
   // The Framework rule lists it; the package references no longer do.
@@ -100,7 +100,7 @@ test('sf-confirm: a group named by its question, Escape declines, a dangerous ac
   assert.deepEqual(contract.settings.size.values, ['1/3', '1/2', '1', '2', '3']);
   assert.equal(contract.settings.size.default, '1');
   assert.match(contract.settings.destructive.summary, /2027-01-01/u);
-  assert.equal(contract.version, '1.5.7'); // group build 19: the window form says its question on a page of its own // group build 8: 1.3.7 moved on by the merged branches or a GB8 patch // 1.4.0: require-text says {name} (C177 follow-up #86) // C282: 1.4.0 moved on by the language-file patch (Russian is a language file) // group build 10: 1.5.1 moved on by the merged branches or a GB10 patch // group build 13: 1.5.5 moved on by the merged branches or a GB11 merge
+  assert.equal(contract.version, '1.6.0'); // fix/confirm-waiting: the state waiting from the shared surface (owner 2026-12-01) // group build 19: the window form says its question on a page of its own // group build 8: 1.3.7 moved on by the merged branches or a GB8 patch // 1.4.0: require-text says {name} (C177 follow-up #86) // C282: 1.4.0 moved on by the language-file patch (Russian is a language file) // group build 10: 1.5.1 moved on by the merged branches or a GB10 patch // group build 13: 1.5.5 moved on by the merged branches or a GB11 merge
   assert.ok(contract.slots.description['x-summary']);
   for (const [name, variable] of Object.entries(contract['css-variables'])) assert.ok(variable['x-summary'], name);
   const source = read('src/smart/confirm/index.js');
@@ -156,7 +156,7 @@ test('sf-confirm-change 1.9.1 (RG-DP-1): expires-at names the event the card fir
   assert.match(summary, /says so once with sf-confirm-change-expired\./u);
   assert.doesNotMatch(summary, /sf-change-confirm-expired/u);
   const manifest = json('src/smart/confirm-change/smart.manifest.json');
-  assert.equal(manifest.version, '1.10.7'); // group build 9: 1.9.1 moved on by the merged branches or a GB9 patch // C282: 1.9.2 moved on by the language-file patch (Russian is a language file) // group build 10: 1.10.1 moved on by the merged branches or a GB10 patch // group build 13: 1.10.5 moved on by the merged branches or a GB11 merge // group build 14: 1.10.6 moved on by the merged branches or the C278 language patch
+  assert.equal(manifest.version, '1.11.0'); // fix/confirm-waiting: the state waiting (owner 2026-12-01) // group build 9: 1.9.1 moved on by the merged branches or a GB9 patch // C282: 1.9.2 moved on by the language-file patch (Russian is a language file) // group build 10: 1.10.1 moved on by the merged branches or a GB10 patch // group build 13: 1.10.5 moved on by the merged branches or a GB11 merge // group build 14: 1.10.6 moved on by the merged branches or the C278 language patch
   assert.equal(manifest.inputs.properties['expires-at'].description, summary);
   // The former names stay dated aliases until their date (the aliases are unchanged).
   const events = json('src/smart/confirm-change/aliases.json').aliases.filter((row) => row.kind === 'event');
@@ -177,4 +177,32 @@ test('sf-confirm 1.5.7: the window form says its question on a page of its own a
   // A window whose header is the question draws no second one and takes no step for it.
   assert.match(css, /:is\(\[data-sf-modal-panel\]:has\(\.sf-modal-header\), sf-modal\[heading\]\) \.sf-confirm--window > \.sf-confirm__question \{\s*display: none;/u);
   assert.match(css, /:is\(\[data-sf-modal-panel\]:has\(\.sf-modal-header\), sf-modal\[heading\]\) \.sf-confirm--window > \.sf-confirm__question \+ \* \{\s*margin-block-start: 0;/u);
+});
+
+test('waiting (owner decision 2026-12-01): sf-confirm-change 1.11.0 and sf-confirm 1.6.0 wait for another person, from the shared surface', async () => {
+  const surface = read('src/smart/helpers/confirm-surface.js');
+  // A state of the surface: no answers (only open and pending show them), the
+  // glyph schedule, the line from waiting-text, else the word.
+  assert.match(surface, /CONFIRM_STATES = Object\.freeze\(\["open", "pending", "waiting", "accepted", "declined", "expired"\]\)/u);
+  assert.match(surface, /waiting: "schedule"/u);
+  assert.match(surface, /if \(shown === "waiting"\) return this\.getProp\("waitingText"\) \|\| this\.sfWord\("waiting-text"\);/u);
+  assert.match(surface, /\?hidden=\$\{!context\.open && !context\.pending\}/u);
+  // Nothing is pressed in it: an answer outside open is refused closed, and
+  // it never runs out by itself (the timer is for an open offer only).
+  assert.match(surface, /if \(this\.shownState !== "open"\) return refused\("closed"\);/u);
+  assert.match(surface, /if \(!this\.isConnected \|\| this\.state !== "open"\) return;/u);
+  for (const [folder, version] of [['confirm-change', '1.11.0'], ['confirm', '1.6.0']]) {
+    const contract = json(`src/smart/${folder}/component.json`);
+    assert.equal(contract.version, version);
+    assert.deepEqual(contract.settings.state.values, ['open', 'pending', 'waiting', 'accepted', 'declined', 'expired']);
+    assert.equal(contract.settings['waiting-text']['default-from'], 'runtime.waiting-text');
+    assert.deepEqual(contract['x-registry'].state.machines.answer, contract.settings.state.values);
+    assert.equal(json(`src/smart/${folder}/lang/ru.json`).runtime['waiting-text'], 'Ждёт подтверждения');
+    assert.equal(json(`src/smart/${folder}/lang/en.json`).runtime['waiting-text'], 'Awaiting approval');
+    const examples = json(`src/smart/${folder}/examples.json`);
+    assert.equal(examples.examples.find((example) => example.name === 'waiting')?.settings.state, 'waiting');
+    assert.ok(examples.pages[0].checks.some((check) => /waiting/u.test(check.id)));
+  }
+  const record = json('contracts/changes/journal.json').records.find((one) => one.id === 'value-confirm-state-waiting');
+  assert.deepEqual(record.items.map((item) => item.component), ['sf-confirm-change', 'sf-confirm']);
 });

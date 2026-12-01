@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 21,
-    "translated": 21,
+    "words": 23,
+    "translated": 23,
     "share": 100
   },
   "words": {
@@ -24,7 +24,8 @@
       "question-label": "확인",
       "require-error": "위와 똑같이 ‘{name}’을(를) 입력하세요",
       "require-text": "확인하려면 {name}을(를) 입력하세요",
-      "until-text": "{time}까지 응답"
+      "until-text": "{time}까지 응답",
+      "waiting-text": "승인 대기 중"
     },
     "sf-confirm-change": {
       "accept-text": "확인",
@@ -37,7 +38,8 @@
       "declining-text": "거부 중…",
       "empty-value-text": "비어 있음",
       "expired-text": "확인 시간이 지났습니다",
-      "until-text": "{time}까지 확인"
+      "until-text": "{time}까지 확인",
+      "waiting-text": "승인 대기 중"
     }
   }
 }

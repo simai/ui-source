@@ -10,6 +10,7 @@
     "declining-text": "Rechazando…",
     "empty-value-text": "vacío",
     "expired-text": "El plazo para confirmar ha terminado",
-    "until-text": "Confirmar antes de {time}"
+    "until-text": "Confirmar antes de {time}",
+    "waiting-text": "Pendiente de aprobación"
   }
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.confirm",
-  "version": "1.5.7",
+  "version": "1.6.0",
   "title": "Confirmation",
   "summary": "A question put to a person in place -- a delete asked in its row, a member removed, a view reset: what will happen, two answers, a pending state while the answer is applied, the outcome, and an optional time it runs out. Applies nothing; a press is an event.",
   "kind": "smart",
@@ -56,10 +56,11 @@
       "state": {
         "type": "string",
         "default": "open",
-        "description": "open: the answers are offered. pending: an answer is on its way (set by a press). accepted, declined, expired: only the outcome is shown. Declined by the person here, the surface folds away (hidden) and the focus goes back, with its ring, to the control that put the question, else the nearest focusable place around it or the next control of the page (DEV D2 on C35); a declined state the host sets without that answer stays shown.",
+        "description": "open: the answers are offered. pending: an answer is on its way (set by a press). waiting: the answer has gone out and waits for another person's approval -- no answers, the line waiting-text under the glyph schedule; set by the host, which alone moves it on to accepted, declined or expired. accepted, declined, expired: only the outcome is shown. Declined by the person here, the surface folds away (hidden) and the focus goes back, with its ring, to the control that put the question, else the nearest focusable place around it or the next control of the page (DEV D2 on C35); a declined state the host sets without that answer stays shown.",
         "enum": [
           "open",
           "pending",
+          "waiting",
           "accepted",
           "declined",
           "expired"
@@ -133,6 +134,10 @@
       "decline-text": {
         "type": "string",
         "description": "The declining answer; empty is Cancel in the page's language."
+      },
+      "waiting-text": {
+        "type": "string",
+        "description": "The status line while the question waits for another person's approval (state waiting); empty is «Ждёт подтверждения» (Awaiting approval) in the page's language."
       }
     },
     "additionalProperties": false
@@ -231,6 +236,7 @@
       "answer": [
         "open",
         "pending",
+        "waiting",
         "accepted",
         "declined",
         "expired"
@@ -350,19 +356,19 @@
       },
       {
         "path": "src/smart/confirm/docs.md",
-        "sha256": "ce81af5d3b015f3fc95db494c51f349d19602d32e8e31769f3a8257ab495940f"
+        "sha256": "50154417f9946acab7c89e21d88f60e0e824e8898c1e5aa0db4087c5f69d7b44"
       },
       {
         "path": "src/smart/confirm/component.json",
-        "sha256": "882c5848b8a72dc34275abce50293203ab8a2d74920237faf0f794ae8fd39f8b"
+        "sha256": "134f6a7db9a9bb258aa424f22774ae8b3006bfe2082f860e46b74db5d39e2d9d"
       },
       {
         "path": "src/smart/confirm/lang/en.json",
-        "sha256": "23259546ade65266681c2ead81630b53fd1e59a18f756a416f0309a9ed3638e3"
+        "sha256": "13c8819f75c688ad74e599e84086379c352b8d30bf9e1da952ceb8dc6667167d"
       },
       {
         "path": "src/smart/confirm/lang/ru.json",
-        "sha256": "537c594642857bf17838552b54b85844885d490554e1a2798df3e5194f67cbc0"
+        "sha256": "bfe0fb2d9ebbcb404dea0ab7eb5fc69e58616334dee4e34a70704da516e37fa6"
       }
     ],
     "generated_runtime": []

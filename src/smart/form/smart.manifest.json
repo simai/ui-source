@@ -508,7 +508,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/form/index.js",
-        "sha256": "60eb66761e5ac4f7a1bb02c93d025410f2e9606424cbf101ba374ab33b73236c"
+        "sha256": "21dd932516f7107d69d435b20fdbed5cf6bad616009a6088e9059b571545290a"
       },
       {
         "path": "src/smart/form/js/templates/default.js",

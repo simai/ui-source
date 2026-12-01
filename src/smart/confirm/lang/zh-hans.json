@@ -9,6 +9,7 @@
     "question-label": "确认",
     "require-error": "请完全按照上方输入“{name}”",
     "require-text": "如需确认，请输入 {name}",
-    "until-text": "请在 {time} 前回复"
+    "until-text": "请在 {time} 前回复",
+    "waiting-text": "等待批准"
   }
 }

@@ -9,6 +9,7 @@
     "question-label": "تأكيد",
     "require-error": "اكتب «{name}» تمامًا كما في الأعلى",
     "require-text": "للتأكيد، اكتب {name}",
-    "until-text": "أجب قبل {time}"
+    "until-text": "أجب قبل {time}",
+    "waiting-text": "بانتظار الموافقة"
   }
 }
