@@ -29,6 +29,12 @@ export function renderModalTemplate(context) {
         (context.mode === 'ajax' || context.mode === 'iframe');
     const showHeader = context.showHeader !== false;
     const hasHeaderSlot = context.hasHeaderContent;
+    // In a header bar (header-class="sf-bar", owner decision C447) the end
+    // buttons take the bar's control rung, size 1/2 -- the rung of the tabs
+    // and the end buttons of a popover's or a card's bar -- so they stand one
+    // gap (8) from the top and from the line; at 1/3 (28 in a 48 bar) they
+    // stood 10 from each. Elsewhere they stay 1/3.
+    const endSize = /(^|\s)sf-bar(\s|$)/.test(String(context.headerClass ?? '')) ? '1/2' : '1/3';
     // A path id (standard 1.3.8 §7.1.1), not the modal id: two windows with
     // one modal-id, or a page id equal to it, gave two elements one id (#41).
     const titleId = context.titleId || `${context.modalId}-title`;
@@ -133,7 +139,8 @@ export function renderModalTemplate(context) {
                                                 <button
                                                         type="button"
                                                         class=${joinClasses(
-                                                                'sf-icon-button sf-icon-button--icon sf-modal-header-action sf-modal-hide-button sf-modal-hide-button--inline-end sf-icon-button--ghost sf-icon-button--on-surface sf-icon-button--size-1/3 m-0',
+                                                                'sf-icon-button sf-icon-button--icon sf-modal-header-action sf-modal-hide-button sf-modal-hide-button--inline-end sf-icon-button--ghost sf-icon-button--on-surface m-0',
+                                                                endSize === '1/2' ? 'sf-icon-button--size-1/2' : 'sf-icon-button--size-1/3',
                                                                 context.hideModifier,
                                                         )}
                                                         aria-label=${context.minimizeText}
@@ -147,7 +154,7 @@ export function renderModalTemplate(context) {
                                     ${context.showClose
                                             ? html`
                                                 <sf-button-close
-                                                        size="1/3"
+                                                        size=${endSize}
                                                         class="sf-modal-close"
                                                         root-class=${joinClasses(
                                                                 'sf-modal-header-action sf-modal-close-button sf-modal-close-button--inline-end m-0',
