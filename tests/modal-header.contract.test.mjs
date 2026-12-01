@@ -19,3 +19,10 @@ test('Header wrapping and target geometry use semantic controls and preserve oth
   assert.match(text,/min-inline-size: var\(--sf-ui-1\\\/3--control-height\)/);
   assert.match(text,/--sf-modal-close-inline-end/);
 });
+test('C447: in a header bar every end button, the minimise too, stands at the 1/2 rung without corner offsets',async()=>{
+  const text=await read('src/component/modal/scss/_css__modal_buttons.scss');
+  const rule=text.slice(text.indexOf('.sf-modal-header.sf-bar .sf-modal-header-action {'));
+  assert.ok(rule.length<text.length);
+  assert.match(rule,/^[^}]*min-block-size: var\(--sf-ui-1\\\/2--control-height\);[^}]*min-inline-size: var\(--sf-ui-1\\\/2--control-height\);/);
+  assert.match(text,/\.sf-modal-header\.sf-bar \.sf-modal-hide-button \{\n\s+inset: auto;/);
+});
