@@ -579,8 +579,14 @@ class SfFilePreview extends FilePreviewElement {
     const head = full.slice(0, -KEPT_TAIL);
     if (!head) return;
     name.setAttribute('data-fitted', '');
+    // One line breaks nowhere: no <wbr> in the cut text either (C455).
+    const oneLine = Number(name.dataset.lines) <= 1;
     const draw = (length) => {
       const shown = `${head.slice(0, length).replace(/[\s_.\-–—/+]+$/u, '')}…${tail}`;
+      if (oneLine) {
+        fit.replaceChildren(document.createTextNode(shown));
+        return;
+      }
       fit.replaceChildren(...shown.split(JOINT).flatMap((part, index) => (
         index ? [document.createElement('wbr'), document.createTextNode(part)] : [document.createTextNode(part)])));
     };

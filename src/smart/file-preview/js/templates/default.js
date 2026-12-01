@@ -95,7 +95,11 @@ function renderHolder(context) {
 // cut text is drawn in the fit span, the whole name stays in the tooltip and,
 // with the type, the size and the date, for a screen reader (C88, C51).
 function renderName(context) {
-  const inner = html`<span class="sf-file-preview-full" aria-hidden="true">${nameParts(context.fileName)}</span><span
+  // One line (a row of a list, a chip, a tile) draws the name without <wbr>:
+  // a <wbr> ends the line even under nowrap, the name then grows to 2-4 lines
+  // and the middle cut never sees an overflow (C455, «Договор_поставки_…»).
+  const whole = Number(context.lines) > 1 ? nameParts(context.fileName) : context.fileName;
+  const inner = html`<span class="sf-file-preview-full" aria-hidden="true">${whole}</span><span
     class="sf-file-preview-fit" aria-hidden="true"></span><span class="sf-file-preview-said">${context.fileName}${context.said}</span>`;
   if (context.linked) {
     const viewing = context.viewable;
