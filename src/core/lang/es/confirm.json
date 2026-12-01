@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 21,
-    "translated": 21,
+    "words": 23,
+    "translated": 23,
     "share": 100
   },
   "words": {
@@ -24,7 +24,8 @@
       "question-label": "Confirmación",
       "require-error": "Escribe «{name}» exactamente como arriba",
       "require-text": "Para confirmar, escribe {name}",
-      "until-text": "Responder antes de {time}"
+      "until-text": "Responder antes de {time}",
+      "waiting-text": "Pendiente de aprobación"
     },
     "sf-confirm-change": {
       "accept-text": "Confirmar",
@@ -37,7 +38,8 @@
       "declining-text": "Rechazando…",
       "empty-value-text": "vacío",
       "expired-text": "El plazo para confirmar ha terminado",
-      "until-text": "Confirmar antes de {time}"
+      "until-text": "Confirmar antes de {time}",
+      "waiting-text": "Pendiente de aprobación"
     }
   }
 }

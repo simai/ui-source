@@ -10,6 +10,7 @@
     "declining-text": "正在拒绝…",
     "empty-value-text": "空",
     "expired-text": "确认时间已过",
-    "until-text": "请在 {time} 前确认"
+    "until-text": "请在 {time} 前确认",
+    "waiting-text": "等待批准"
   }
 }

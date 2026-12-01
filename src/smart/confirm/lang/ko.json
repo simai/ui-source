@@ -9,6 +9,7 @@
     "question-label": "확인",
     "require-error": "위와 똑같이 ‘{name}’을(를) 입력하세요",
     "require-text": "확인하려면 {name}을(를) 입력하세요",
-    "until-text": "{time}까지 응답"
+    "until-text": "{time}까지 응답",
+    "waiting-text": "승인 대기 중"
   }
 }

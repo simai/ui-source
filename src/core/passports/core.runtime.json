@@ -1065,7 +1065,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "ed58b965b7949e494af220f35ef69af7dd957d587b2d53be387d0a46c06e143f",
+  "content_sha256": "cc749a85adae75b5a12e438640b58b9c67ca5fdaa58ace98b925768f547e89e2",
   "dependencies": [
     {
       "id": "core.styles",

@@ -10,7 +10,8 @@
     "question-label": "Подтверждение",
     "require-error": "Введите «{name}» — так же, как выше",
     "require-text": "Чтобы подтвердить, введите {name}",
-    "until-text": "Ответить можно до {time}"
+    "until-text": "Ответить можно до {time}",
+    "waiting-text": "Ждёт подтверждения"
   },
   "events": {
     "expired": {

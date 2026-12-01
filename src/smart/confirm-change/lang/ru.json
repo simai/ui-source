@@ -11,7 +11,8 @@
     "declining-text": "Отклоняется…",
     "empty-value-text": "пусто",
     "expired-text": "Время подтверждения истекло",
-    "until-text": "Подтвердить можно до {time}"
+    "until-text": "Подтвердить можно до {time}",
+    "waiting-text": "Ждёт подтверждения"
   },
   "events": {
     "expired": {

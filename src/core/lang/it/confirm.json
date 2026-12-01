@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 21,
-    "translated": 21,
+    "words": 23,
+    "translated": 23,
     "share": 100
   },
   "words": {
@@ -24,7 +24,8 @@
       "question-label": "Conferma",
       "require-error": "Digita «{name}» esattamente come sopra",
       "require-text": "Per confermare, digita {name}",
-      "until-text": "Rispondi entro {time}"
+      "until-text": "Rispondi entro {time}",
+      "waiting-text": "In attesa di approvazione"
     },
     "sf-confirm-change": {
       "accept-text": "Conferma",
@@ -37,7 +38,8 @@
       "declining-text": "Rifiuto…",
       "empty-value-text": "vuoto",
       "expired-text": "Il tempo per confermare è scaduto",
-      "until-text": "Conferma entro {time}"
+      "until-text": "Conferma entro {time}",
+      "waiting-text": "In attesa di approvazione"
     }
   }
 }

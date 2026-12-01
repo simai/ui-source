@@ -10,6 +10,7 @@
     "declining-text": "Refus…",
     "empty-value-text": "vide",
     "expired-text": "Le délai de confirmation est dépassé",
-    "until-text": "Confirmer avant {time}"
+    "until-text": "Confirmer avant {time}",
+    "waiting-text": "En attente d’approbation"
   }
 }

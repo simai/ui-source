@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 21,
-    "translated": 21,
+    "words": 23,
+    "translated": 23,
     "share": 100
   },
   "words": {
@@ -24,7 +24,8 @@
       "question-label": "確認",
       "require-error": "上と同じように「{name}」と入力してください",
       "require-text": "確認するには {name} と入力してください",
-      "until-text": "{time} までに回答"
+      "until-text": "{time} までに回答",
+      "waiting-text": "承認待ち"
     },
     "sf-confirm-change": {
       "accept-text": "確認",
@@ -37,7 +38,8 @@
       "declining-text": "却下中…",
       "empty-value-text": "空",
       "expired-text": "確認期限が過ぎました",
-      "until-text": "{time} までに確認"
+      "until-text": "{time} までに確認",
+      "waiting-text": "承認待ち"
     }
   }
 }

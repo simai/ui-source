@@ -13,8 +13,15 @@
 // to `open` when the answer could not be delivered. It is a confirm surface in
 // the §19.4 sense: an assembly's `ask` opens it and waits for the answer.
 //
+// `waiting` (owner decision 2026-12-01) is the host's word that the answer has
+// gone out and now waits for another person's approval: no answers, as in an
+// outcome, the glyph schedule and the line the waiting-text setting gives,
+// else the word waiting-text («Ждёт подтверждения»). Nothing is pressed in it
+// and it never runs out by itself: only the host moves it on, to accepted,
+// declined or expired (or open, to put the question again).
+//
 // confirmSurface(Base, {kind, block, answerId}) gives a class built from a
-// manifest with the settings state, expires-at and disabled, the events
+// manifest with the settings state, expires-at, disabled and waiting-text, the events
 // answer and expired, and the actions open, answer, confirm and cancel:
 //   kind      the element's tag, for the heading's instance path (§7.1.1);
 //   block     the class of the drawn surface (its __status and __actions);
@@ -24,7 +31,7 @@ import {applied, refused} from "../../core/js/element-manifest";
 import {instancePath, partId} from "../../core/js/instance-path";
 import {calendarDayOffset, formatDate} from "../../core/js/format-date.js";
 
-export const CONFIRM_STATES = Object.freeze(["open", "pending", "accepted", "declined", "expired"]);
+export const CONFIRM_STATES = Object.freeze(["open", "pending", "waiting", "accepted", "declined", "expired"]);
 
 // A timer longer than this is not a timer setTimeout keeps: past 2^31-1 ms it
 // fires at once. An offer valid for longer than 24 days is checked again daily.
@@ -37,7 +44,7 @@ export const CONFIRM_SIZES = Object.freeze(["1/3", "1/2", "1", "2", "3"]);
 
 // The glyph the status line shows beside its words, per state.
 export const CONFIRM_ICON = Object.freeze({
-    open: "schedule", pending: "schedule", accepted: "check_circle", declined: "cancel", expired: "timer_off",
+    open: "schedule", pending: "schedule", waiting: "schedule", accepted: "check_circle", declined: "cancel", expired: "timer_off",
 });
 
 export function confirmSurface(Base, {kind, block, answerId = "answerId"} = {}) {
@@ -100,6 +107,8 @@ export function confirmSurface(Base, {kind, block, answerId = "answerId"} = {}) 
 
         statusText(shown) {
             if (shown === "pending") return this.sfWord(this._pressed === false ? "declining-text" : "accepting-text");
+            // Waiting for another person: the host's own line, else the word.
+            if (shown === "waiting") return this.getProp("waitingText") || this.sfWord("waiting-text");
             if (shown === "accepted") return this.sfWord("accepted-text");
             // Declined says nothing (owner decision C35, remark R067): the
             // answer changed nothing -- no «Отменено», no «Отклонено»; the host

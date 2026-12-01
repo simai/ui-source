@@ -9,6 +9,7 @@
     "question-label": "Bestätigung",
     "require-error": "Geben Sie „{name}“ genau wie oben ein",
     "require-text": "Geben Sie zur Bestätigung {name} ein",
-    "until-text": "Antwort bis {time}"
+    "until-text": "Antwort bis {time}",
+    "waiting-text": "Wartet auf Bestätigung"
   }
 }

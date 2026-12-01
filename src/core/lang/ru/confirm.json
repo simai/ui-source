@@ -9,8 +9,8 @@
   "status": "reviewed",
   "review": "The language the Framework's words are written in (C177); a language file since C282.",
   "coverage": {
-    "words": 21,
-    "translated": 21,
+    "words": 23,
+    "translated": 23,
     "share": 100
   },
   "words": {
@@ -24,7 +24,8 @@
       "question-label": "Подтверждение",
       "require-error": "Введите «{name}» — так же, как выше",
       "require-text": "Чтобы подтвердить, введите {name}",
-      "until-text": "Ответить можно до {time}"
+      "until-text": "Ответить можно до {time}",
+      "waiting-text": "Ждёт подтверждения"
     },
     "sf-confirm-change": {
       "accept-text": "Подтвердить",
@@ -37,7 +38,8 @@
       "declining-text": "Отклоняется…",
       "empty-value-text": "пусто",
       "expired-text": "Время подтверждения истекло",
-      "until-text": "Подтвердить можно до {time}"
+      "until-text": "Подтвердить можно до {time}",
+      "waiting-text": "Ждёт подтверждения"
     }
   }
 }

@@ -21878,6 +21878,37 @@
       ],
       "manual": "Nothing to rewrite. Printed markup taken from 1.17.0 (no data-sf-menu-tablet) is drawn at the tablet step as before, its pin now a gap under the rows; take the static markup again from 1.17.1 to print the live rail.",
       "source": "src/smart/menu/js/templates/default.js; src/smart/menu/scss/_smart__menu.scss; src/smart/menu/index.js"
+    },
+    {
+      "id": "value-confirm-state-waiting",
+      "recorded_on": "2026-12-01",
+      "stage": "compat",
+      "kind": "value",
+      "summary": "sf-confirm-change 1.11.0 and sf-confirm 1.6.0 (owner decision 2026-12-01; the shared confirm surface, module.smart-helpers 1.22.0): state=\"waiting\" -- the answer has gone out and waits for another person's approval. No answers, as in an outcome; the status line with the glyph schedule says the new setting waiting-text, else the word waiting-text («Ждёт подтверждения», en «Awaiting approval»). Nothing is pressed in it (answer, confirm and cancel are refused closed; Escape answers nothing) and it never runs out by itself: only the host moves it to accepted, declined or expired. Before, waiting was not a state and read as open.",
+      "items": [
+        {
+          "component": "sf-confirm-change",
+          "attribute": "state",
+          "from": "open | pending | accepted | declined | expired",
+          "to": "+ waiting (with waiting-text)"
+        },
+        {
+          "component": "sf-confirm",
+          "attribute": "state",
+          "from": "open | pending | accepted | declined | expired",
+          "to": "+ waiting (with waiting-text)"
+        }
+      ],
+      "deprecated_on": "2026-12-01",
+      "remove_after": "2027-01-01",
+      "rewrite": "none",
+      "examples": {
+        "before": "card.state = 'pending'; // and nothing to show while a colleague still has to approve",
+        "after": "card.state = 'waiting'; // «Ждёт подтверждения»; later card.state = 'accepted' | 'declined' | 'expired'"
+      },
+      "owner": "ui-source",
+      "source": "src/smart/helpers/confirm-surface.js; src/smart/confirm-change/component.json; src/smart/confirm/component.json",
+      "manual": "Nothing to rewrite. A host whose answer waits for someone else's approval sets state=\"waiting\" (and waiting-text for its own words) after the answer event, then the outcome when it is known. A host that wrote state=\"waiting\" before got an open question; it now gets the waiting line without answers."
     }
   ]
 }

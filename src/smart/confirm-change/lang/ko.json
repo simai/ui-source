@@ -10,6 +10,7 @@
     "declining-text": "거부 중…",
     "empty-value-text": "비어 있음",
     "expired-text": "확인 시간이 지났습니다",
-    "until-text": "{time}까지 확인"
+    "until-text": "{time}까지 확인",
+    "waiting-text": "승인 대기 중"
   }
 }

@@ -102,6 +102,33 @@
       }
     },
     {
+      "name": "waiting",
+      "title": "Ждёт подтверждения",
+      "settings": {
+        "heading": "Переименовать раздел",
+        "change-id": "c1",
+        "state": "waiting",
+        "changes": [
+          {
+            "label": "Название",
+            "before": "Новости",
+            "after": "События"
+          },
+          {
+            "label": "Адрес",
+            "before": "/news/",
+            "after": "/events/"
+          }
+        ]
+      },
+      "expect": {
+        "name": "Переименовать раздел",
+        "texts": {
+          ".sf-confirm-change__status span": "Ждёт подтверждения"
+        }
+      }
+    },
+    {
       "name": "accepted",
       "title": "Применено",
       "settings": {
@@ -478,6 +505,49 @@
                   "outcome": "cancelled"
                 }
               }
+            }
+          ]
+        },
+        {
+          "id": "p8-waiting",
+          "title": "waiting, set by the host: the answer has gone out and waits for another person's approval -- no answers, the glyph schedule and «Ждёт подтверждения» (or the page's waiting-text); nothing is pressed in it and only the host moves it on (owner decision 2026-12-01)",
+          "covers": "settings.state waiting, settings.waiting-text, runtime.waiting-text, actions.answer refused closed",
+          "steps": [
+            {
+              "script": "(document.querySelector('#c').removeAttribute('expires-at'), document.querySelector('#c').state = 'waiting', true)",
+              "wait": 150,
+              "check": "document.querySelector('#c').state === 'waiting' && document.querySelector('#c').shownState === 'waiting' && document.querySelector('#c').querySelector('.sf-confirm-change__actions').hidden && document.querySelector('#c').querySelector('.sf-confirm-change__status span').textContent.trim() === 'Ждёт подтверждения' && document.querySelector('#c').querySelector('.sf-confirm-change__status sf-icon').getAttribute('icon') === 'schedule'"
+            },
+            {
+              "action": {
+                "name": "answer",
+                "with": {
+                  "accepted": true
+                }
+              },
+              "target": "#c",
+              "expect": {
+                "returns": {
+                  "outcome": "refused",
+                  "reason": "closed"
+                },
+                "events": [
+                  {
+                    "name": "sf-confirm-change-answer",
+                    "count": 0
+                  }
+                ]
+              }
+            },
+            {
+              "script": "(document.querySelector('#c').setAttribute('waiting-text', 'Ждёт одобрения руководителя'), true)",
+              "wait": 150,
+              "check": "document.querySelector('#c').querySelector('.sf-confirm-change__status span').textContent.trim() === 'Ждёт одобрения руководителя'"
+            },
+            {
+              "script": "(document.querySelector('#c').state = 'accepted', true)",
+              "wait": 150,
+              "check": "document.querySelector('#c').querySelector('.sf-confirm-change__status span').textContent.trim() === 'Применено' && document.querySelector('#c').querySelector('.sf-confirm-change__actions').hidden"
             }
           ]
         }

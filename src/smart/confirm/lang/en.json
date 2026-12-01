@@ -10,7 +10,8 @@
     "question-label": "Confirmation",
     "require-error": "Type “{name}” exactly as above",
     "require-text": "To confirm, type {name}",
-    "until-text": "Answer by {time}"
+    "until-text": "Answer by {time}",
+    "waiting-text": "Awaiting approval"
   },
   "events": {
     "expired": {

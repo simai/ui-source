@@ -23,6 +23,21 @@ R067). Отказ, который человек дал здесь, сворач
 рисует сам (решение принято раньше или в другом месте), остаётся на экране. Хост, отменивший событие
 (`preventDefault()`), оставляет вопрос открытым.
 
+Состояние `waiting` (1.11.0, решение владельца 01.12.2026) — заявка отправлена и
+ждёт подтверждения другого человека (изменение, которое ещё должен одобрить
+коллега). Его ставит хост: ответов нет, как в итоговых состояниях, строка
+состояния со значком `schedule` говорит `waiting-text` — по умолчанию «Ждёт
+подтверждения». Нажать в нём нечего (`answer`, `confirm` и `cancel` отвечают
+`refused: closed`), само оно не истекает: в `accepted`, `declined` или `expired`
+его переводит только хост.
+
+```js
+card.addEventListener('sf-confirm-change-answer', async (event) => {
+  await api.send(event.detail.id, event.detail.accepted);
+  card.state = 'waiting'; // ждёт одобрения коллеги; итог хост поставит позже
+});
+```
+
 Ответ человека — событие `sf-confirm-change-answer` с `{id, accepted}` (глагол
 `answer` словаря 1.1.5). Сборка спрашивает карточку шагом `ask` (§19.4): `open`
 ждёт ответа и отвечает `{accepted, reason, value}`.
@@ -87,13 +102,14 @@ card.addEventListener('sf-confirm-change-answer', async (event) => {
 |:---|:---|:---|
 | `heading` | `""` | What the change is; without one the card is named «Что изменится». |
 | `heading-level` | `3` | The heading's level, 2–6, where the card is placed. |
-| `state` | `open` | `open`, `pending`, `accepted`, `declined`, `expired`. |
+| `state` | `open` | `open`, `pending`, `waiting`, `accepted`, `declined`, `expired`. `waiting` (1.11.0): the answer has gone out and waits for another person's approval — no answers, the line `waiting-text`; only the host moves it on. |
 | `expires-at` | — | ISO 8601 date. Until then the line under the answers says until when, the time an `sf-time` (1.9.0): «Подтвердить можно до 23:30» today, «… до завтра, 10:00», «… до 17 ноября, 10:00»; the exact moment and its zone in its tooltip. Past it an open card reads as expired. |
 | `change-id` | `""` | The host's name for the change, carried back in every event. |
 | `disabled` | `false` | The answers are shown and cannot be pressed. |
 | `status` | `""` | `danger` for a delete or anything that cannot be undone (1.8.0, decision C25): the accepting answer is a filled danger button. Without it the accepting answer is filled primary (1.9.0, decision C183 (6)). The declining answer is quiet either way. |
 | `accept-text` | «Подтвердить» / «Confirm» | The accepting answer. |
 | `decline-text` | «Отклонить» / «Decline» | The declining answer («Отменить» for an assistant's offer). |
+| `waiting-text` | «Ждёт подтверждения» / «Awaiting approval» | The status line in `waiting` (1.11.0), e.g. «Ждёт подтверждения руководителя». |
 | `changes` | `[]` | The values as JSON, for markup; the `changes` property wins. |
 
 ## The answers
@@ -178,7 +194,7 @@ English by default, the page's language otherwise (`lang/en.json`,
 `lang/ru.json`); corrected through `SF.language.register('sf-confirm-change', 'ru', {…})`.
 Keys: `changes-label`, `before-text`, `after-text`, `accept-text`, `decline-text`,
 `accepting-text`, `declining-text`, `accepted-text`,
-`expired-text`, `until-text`, `empty-value-text`.
+`waiting-text`, `expired-text`, `until-text`, `empty-value-text`.
 
 ## Former tag
 
@@ -200,7 +216,7 @@ is read under its new name. Write the new names in new code.
 | Former name | New name |
 |:---|:---|
 | `.sf-change-confirm` | `.sf-confirm-change` |
-| `.sf-change-confirm--open`, `--pending`, `--accepted`, `--declined`, `--expired` | `.sf-confirm-change--open`, … |
+| `.sf-change-confirm--open`, `--pending`, `--waiting`, `--accepted`, `--declined`, `--expired` | `.sf-confirm-change--open`, … |
 | `.sf-change-confirm__heading` | `.sf-confirm-change__heading` |
 | `.sf-change-confirm__description` | `.sf-confirm-change__description` |
 | `.sf-change-confirm__changes` | `.sf-confirm-change__changes` |
@@ -215,6 +231,10 @@ is read under its new name. Write the new names in new code.
 
 ## Changes
 
+- 1.11.0 (2026-12-01) — the state `waiting`: the answer has gone out and waits
+  for another person's approval; no answers, the glyph `schedule` and the line
+  `waiting-text` («Ждёт подтверждения»); only the host moves it on (owner
+  decision 2026-12-01). sf-confirm 1.6.0 has it too, from the shared surface.
 - 1.9.0 (2026-11-14) — «Подтвердить» filled primary, «Отклонить» quiet; the
   deadline under the answers, an `sf-time` (C183 (6); CT-12); where to ask:
   card, in-row question or window (C183 (7)).

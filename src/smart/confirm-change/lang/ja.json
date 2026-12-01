@@ -10,6 +10,7 @@
     "declining-text": "却下中…",
     "empty-value-text": "空",
     "expired-text": "確認期限が過ぎました",
-    "until-text": "{time} までに確認"
+    "until-text": "{time} までに確認",
+    "waiting-text": "承認待ち"
   }
 }
