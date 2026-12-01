@@ -330,6 +330,8 @@ try {
           shownH: shown?.getBoundingClientRect().height ?? 0,
           lineHeight,
           wbr: name.querySelectorAll('wbr').length,
+          shownW: shown?.getBoundingClientRect().width ?? 0,
+          nameW: name.getBoundingClientRect().width,
           rowBottom: row.getBoundingClientRect().bottom,
           nextTop: next ? next.getBoundingClientRect().top : null,
         };
@@ -344,6 +346,7 @@ try {
       if (row.nameH > row.lineHeight + 1 || row.shownH > row.lineHeight + 1) {
         note({case: `${where}: one line`, got: {nameH: row.nameH, shownH: row.shownH}, expected: `<= ${row.lineHeight}`});
       }
+      if (row.shownW > row.nameW + 0.5) note({case: `${where}: the drawn name inside its box`, got: {shownW: row.shownW, nameW: row.nameW}});
       if (row.wbr) note({case: `${where}: no break point on one line`, got: row.wbr, expected: 0});
       if (!NAMES.includes(row.title)) note({case: `${where}: the whole name in the title`, got: row.title});
       if (row.cut && !(row.text.includes('…') && row.text.endsWith(ext) && row.title.startsWith(row.text.split('…')[0]))) {
