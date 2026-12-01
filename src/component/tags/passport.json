@@ -15,7 +15,7 @@
     "src/component/tags/scss/_var__tags.scss",
     "src/component/tags/scss/index.scss"
   ],
-  "content_sha256": "e544c0402fe85143288490c23f7b525cb9d79c47acfbfa9b84c9c038f38681b8",
+  "content_sha256": "2a6fa9f3867d94b2ef32968e9503068b9a9e0f0f97b149cf10e6e5443d75f5fc",
   "dependencies": [
     {
       "id": "tokens.border",

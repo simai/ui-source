@@ -91,14 +91,16 @@ test('source metadata, manifest and fixture describe the same owner', async () =
 // tests/browser/tag-marker-forced-colors.browser.mjs.
 test('in forced colors the status tag marker is CanvasText and does not opt out', async () => {
   const css = await source('src/component/tags/scss/_css__tags.scss');
-  const block = css.match(/@media \(forced-colors: active\) \{\s*\.sf-tag \.sf-dot:not\(\.sf-dot--hollow\) \.sf-dot-item \{([^}]*)\}/u);
-  assert.ok(block, 'the tag sheet has a forced-colors rule for the marker');
-  assert.match(block[1], /background-color: CanvasText;/u);
-  assert.match(block[1], /--sf-dot-item--background-color: CanvasText;/u);
-  assert.match(block[1], /forced-color-adjust: auto;/u);
-  assert.doesNotMatch(css, /forced-color-adjust: none/u);
-  // It stands in the paint layer, where the marker's colour is painted.
+  const rules = [...css.matchAll(/@media \(forced-colors: active\) \{\s*\.sf-tag \.sf-dot:not\(\.sf-dot--hollow\) \.sf-dot-item \{([^}]*)\}/gu)];
+  assert.equal(rules.length, 2, 'one rule in sf.components, one in sf.paint');
   const paint = css.indexOf('@layer sf.paint {');
-  assert.ok(paint > 0 && block.index > paint && block.index < css.indexOf('@layer sf.states {', paint));
+  const [components, painted] = rules;
+  // sf.components: over the dot's own forced-color-adjust: none (same layer).
+  assert.ok(components.index < paint && components.index > css.indexOf('@layer sf.components {'));
+  assert.match(components[1], /forced-color-adjust: auto;/u);
+  assert.match(components[1], /--sf-dot-item--background-color: CanvasText;/u);
+  // sf.paint: where the marker's colour is painted.
+  assert.ok(painted.index > paint && painted.index < css.indexOf('@layer sf.states {', paint));
+  assert.match(painted[1], /background-color: CanvasText;/u);
+  assert.doesNotMatch(css, /forced-color-adjust: none/u);
 });
-
