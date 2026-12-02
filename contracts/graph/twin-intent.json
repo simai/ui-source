@@ -770,6 +770,14 @@
       "reason": "group build 25 (UI Studio msg-88d1d650): the Smart element's Studio fixture carries the types its manifest declares; a fixture is the element's alone, the plain class twin has none, so it stays as it was",
       "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator GB25 brief item 4",
       "date": "2026-12-02"
+    },
+    {
+      "unit": "smart.segmented",
+      "version": "1.8.6",
+      "twin": "component.button-group",
+      "reason": "group build 25 (msg-e55380ed): the element's folded dropdown takes {value, label} options; the fold and its dropdown are the element's code, the class button group has none, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator GB25 brief item 11",
+      "date": "2026-12-02"
     }
   ]
 }
