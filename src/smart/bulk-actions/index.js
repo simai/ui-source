@@ -108,6 +108,14 @@ class SfBulkActions extends BulkActionsElement {
     this._fitAt = 0;
     this._widths = new Map();
     this._fitSig = '';
+    // The row (C441): the count and «Выбрать все N» never fold, so where they,
+    // ×, the line and «⋯» do not fit one line even with every action in «⋯»
+    // (390 px, «Выбраны все 48 · Снять выбор»: 372 in 364, group build 25),
+    // the row wraps onto a second line instead of overflowing; it goes back
+    // to one held line once the bar is as wide as the one line needed
+    // (_rowWrap: that width, measured on the held line; 0 while one line).
+    this._rowWrap = 0;
+    this._rowWrapSig = '';
     this._onKey = (event) => this.onDocumentKey(event);
     // The row comes in by a short slide when it is shown after being hidden
     // (C453), never on the first drawing (a printed row is already there):
@@ -359,6 +367,16 @@ class SfBulkActions extends BulkActionsElement {
         this.requestComponentUpdate('offer-fold');
         return;
       }
+      if (this._rowWrap) {
+        // One line is back when the bar holds the width the held line
+        // needed (every action still in «⋯»; they come back by width once
+        // the row is held again).
+        if (this.rowInner(root) + 0.5 >= this._rowWrap) {
+          this._rowWrap = 0;
+          this.requestComponentUpdate('row-wrap');
+        }
+        return;
+      }
     } else if (!this._compact) {
       if (this._offerFold !== null) {
         this._offerFold = null;
@@ -409,9 +427,13 @@ class SfBulkActions extends BulkActionsElement {
   // The free width of the row beside what stands in it: the start slot, the
   // count and the offer, and the end group (the actions, «⋯», ×).
   rowRoom(root) {
+    return this.rowInner(root) - this.rowNeed(root);
+  }
+
+  // The bar's width inside its padding.
+  rowInner(root) {
     const style = getComputedStyle(root);
-    const inner = root.clientWidth - (Number.parseFloat(style.paddingInlineStart) || 0) - (Number.parseFloat(style.paddingInlineEnd) || 0);
-    return inner - this.rowNeed(root);
+    return root.clientWidth - (Number.parseFloat(style.paddingInlineStart) || 0) - (Number.parseFloat(style.paddingInlineEnd) || 0);
   }
 
   // LV3-27, LV4-23: the actions fold by width. While the row wraps the last
@@ -428,6 +450,9 @@ class SfBulkActions extends BulkActionsElement {
         this._fit = shown - 1;
         this._fitAt = width;
         this.requestComponentUpdate('fit');
+      } else if (this.isRow && !this._rowWrap) {
+        this._rowWrap = this.rowNeed(root);
+        this.requestComponentUpdate('row-wrap');
       }
       return;
     }
@@ -823,6 +848,7 @@ class SfBulkActions extends BulkActionsElement {
     this._fitSig = sig;
     this._fit = null;
     this._fitAt = 0;
+    this._rowWrap = 0;
   }
 
   // «Выбрать все N» once the whole page is selected and the total is larger;
@@ -855,6 +881,12 @@ class SfBulkActions extends BulkActionsElement {
     const offer = this.currentOffer();
     const folded = Boolean(offer) && this.offerFolded;
     const countText = this.getAttribute('count-text') || (all ? this.word('all-text', total) : this.word('count-text', count));
+    // Other words in the row: measured again on one held line.
+    const rowWords = `${countText}|${offer?.text ?? ''}`;
+    if (rowWords !== this._rowWrapSig) {
+      this._rowWrapSig = rowWords;
+      this._rowWrap = 0;
+    }
     const run = this._run ? {
       text: this.progressText(this._run.done, this._run.total, this._run.text),
       percent: Math.round((this._run.done / this._run.total) * 100),
@@ -883,6 +915,7 @@ class SfBulkActions extends BulkActionsElement {
       compact: this._compact,
       iconActions: this.iconActions,
       row: this.isRow,
+      rowWrap: this.isRow && this._rowWrap > 0,
       entering: this.isRow && now < this._enterUntil,
       shown,
       label: this.label || this.sfWord('label-text'),

@@ -76,7 +76,7 @@ test('up to three labelled actions, the rest in «⋯», the dangerous one alway
 
 test('the manifest: a new component of family bulk with the contract of C295', () => {
   assert.equal(manifest.tag, 'sf-bulk-actions');
-  assert.equal(manifest.version, '1.4.0'); // GB23 F5: place row (C441, C453); GB19 area C: the menus load through press (DEV answer 5); msg-afb6bff8: one «⋯» on a phone (1.3.0: LV3-26/27, LV4-23)
+  assert.equal(manifest.version, '1.4.1'); // GB25: the row wraps when nothing is left to fold (C441) // GB23 F5: place row (C441, C453); GB19 area C: the menus load through press (DEV answer 5); msg-afb6bff8: one «⋯» on a phone (1.3.0: LV3-26/27, LV4-23)
   assert.equal(manifest.family, 'bulk');
   for (const name of ['count', 'page-count', 'total', 'all-selected', 'count-text', 'place', 'size', 'label', 'actions']) {
     assert.ok(manifest.settings[name], name);
@@ -135,7 +135,7 @@ test('the sheet takes every value from the systems: gaps 16 and 8 from the roles
   assert.match(sheet, /\.sf-bulk-actions__actions > \* > button,[\s\S]*?white-space: nowrap;/u);
   assert.match(sheet, /\.sf-bulk-actions\[data-sf-static\],\s*\.sf-bulk-actions--held \{\s*flex-wrap: nowrap;\s*overflow: clip;/u, 'BB-1: the drawn count row is held on one line too');
   assert.match(sheet, /\.sf-bulk-actions--held \.sf-bulk-actions__lead \{\s*flex-wrap: nowrap;\s*flex-shrink: 0;/u, '«Выбрано N» is never the part clipped');
-  assert.match(template, /const held = !busy && !context\.done;/u);
+  assert.match(template, /const held = !busy && !context\.done && !context\.rowWrap;/u);
   assert.match(element, /return this\.rowNeed\(root\) > inner \+ 0\.5;/u, 'BB-1: the overflow is measured by width');
   assert.match(element, /this\._compactFrame = requestAnimationFrame\(measure\);/u, 'BB-2: the phone switch is made in the next frame');
   assert.match(element, /this\.fitRow\(\);\n[\s\S]{0,400}?this\._fitFrame = requestAnimationFrame\(\(\) => this\.fitRow\(\)\);\n  \}/u, 'the fit is read again a frame after each drawing (a late button moves no clipped edge)');

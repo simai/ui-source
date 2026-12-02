@@ -270,6 +270,15 @@
   flex-shrink: 0;
 }
 
+/* A row with nothing left to fold that still does not fit one line (C441:
+   the count and the offer never fold; 390 px, «Выбраны все 48»): it wraps,
+   × and the count on the first line, the end group (line, «⋯») on the second,
+   --sf-gap--actions apart; the line that parted the count from the actions
+   has nothing beside it there and is not drawn. */
+.sf-bulk-actions--row.sf-bulk-actions--wrap .sf-bulk-actions__line {
+  display: none;
+}
+
 .sf-bulk-actions__line {
   flex: none;
   align-self: stretch;

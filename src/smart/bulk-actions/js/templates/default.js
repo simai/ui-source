@@ -147,13 +147,16 @@ export function renderBulkActionsTemplate(context) {
   // The count row is held on one line (BB-1): what does not fit yet is
   // clipped at the end until the code folds it, never a second line for a
   // frame. A run, a result or a done line may still wrap.
-  const held = !busy && !context.done;
+  // The row that has nothing left to fold and still does not fit wraps
+  // onto a second line (C441: the count and the offer never fold).
+  const held = !busy && !context.done && !context.rowWrap;
   const classes = [
     'sf-bulk-actions',
     `sf-bulk-actions--${context.place}`,
     `sf-bulk-actions--size-${size}`,
     context.compact ? 'sf-bulk-actions--compact' : '',
     held ? 'sf-bulk-actions--held' : '',
+    context.rowWrap ? 'sf-bulk-actions--wrap' : '',
     context.entering ? 'sf-bulk-actions--enter' : '',
     context.rootClass,
   ].filter(Boolean).join(' ');

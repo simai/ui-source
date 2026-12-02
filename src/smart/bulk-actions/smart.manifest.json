@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.bulk-actions",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "title": "Group actions",
   "summary": "The group actions bar of a list while items are selected: «Выбрано N» and ×, up to three labelled actions and «⋯», «Выбрать все N» after the page is selected, the question before a dangerous action, Undo in the notice of a reversible one, a short run, a fast action's result in place of the count and a long one's in a notice, failures written to «Уведомления». One bar for sf-view, sf-view-table, sf-gallery, sf-pagination and any list.",
   "kind": "smart",
@@ -432,15 +432,15 @@
     "source_artifacts": [
       {
         "path": "src/smart/bulk-actions/index.js",
-        "sha256": "55907deb8256d955042988a95af4071294ea3cb459a719437273d3929461873c"
+        "sha256": "d36813d5e6713571f99b43aa6777456abb212623ed0f6b659eee06183dba9596"
       },
       {
         "path": "src/smart/bulk-actions/js/templates/default.js",
-        "sha256": "3131191ed86db2fcad7eb120117f889b302710a77c3993bef88b16a14eb25734"
+        "sha256": "4d0879b3abf4c739ddb560100867437e9d27b4208292c73ddb4cd42760fdec5b"
       },
       {
         "path": "src/smart/bulk-actions/scss/_smart__bulk-actions.scss",
-        "sha256": "deab81d3a9b26745b2273920b59b7a024c69547aab3c47d821d3452ea92b265a"
+        "sha256": "9a6c1669851f71acc94c4ab88285a34ca1baff58e3e54a717e97145ba98d1f31"
       },
       {
         "path": "src/smart/bulk-actions/rule.js",
