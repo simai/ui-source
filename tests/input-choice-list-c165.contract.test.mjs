@@ -61,11 +61,13 @@ test('C165 (3): the row is the groups gap apart and a column in a narrow field; 
 test('C165 (1): sf-form draws a short choice field through sf-input-choice appearance list', async () => {
   // The module imports lit; read the rule from the source.
   const source = read('src/smart/form/js/choice-list.js');
-  assert.match(source, /export const LIST_MOST = 5;/u);
+  // GB25 (C165 (3), FK-11, DEV msg-a9419e37): only the row of up to three short options; more is the dropdown.
+  assert.match(source, /export const LIST_MOST = 3;/u);
+  assert.match(source, /return listFlow\('auto', items\) === 'row';/u);
   assert.match(source, /appearance="list"/u);
   // A template other than the default dropdown keeps its own control (C302), as does the former select.
   assert.match(source, /if \(template !== DEFAULT_TEMPLATE \|\| former === 'select'\) return false;/u);
   const form = read('src/smart/form/index.js');
   assert.match(form, /isListChoice\(field\) \? renderChoiceList\(field, value, host\) : renderEditField/u);
-  assert.equal(JSON.parse(read('src/smart/form/component.json')).version, '1.16.1'); // pair GB24 cut: waiting read as open; // FS-6, FS-9 (merged in GB17); // GB17 F1b // gb17-fields F1, F2: 1.14.0 (C401 labels beside from 20rem; a required checkbox is a consent) // look answers: widths short and medium // GB13 notes: 1.12.3 // form fields: 1.7.0, field host // field orders FO-1, FO-6: 1.6.0 // C302/C303: 1.5.0 // 1.2.0: late fields and groups (R222 FP-8) // group build 9: 1.2.0 moved on by the merged branches or a GB9 patch // C282: 1.2.1 moved on by the language-file patch (Russian is a language file) // group build 10: 1.3.1 moved on by the merged branches or a GB10 patch // fix/date-pd: 1.3.4, the unknown-type warning // group build 13: 1.7.0 moved on by the merged branches or a GB11 merge // group build 18: moved on by the merged branches or a GB15 assembly item
+  assert.equal(JSON.parse(read('src/smart/form/component.json')).version, '1.17.0'); // GB25: C165 (3), FK-11 // pair GB24 cut: waiting read as open; // FS-6, FS-9 (merged in GB17); // GB17 F1b // gb17-fields F1, F2: 1.14.0 (C401 labels beside from 20rem; a required checkbox is a consent) // look answers: widths short and medium // GB13 notes: 1.12.3 // form fields: 1.7.0, field host // field orders FO-1, FO-6: 1.6.0 // C302/C303: 1.5.0 // 1.2.0: late fields and groups (R222 FP-8) // group build 9: 1.2.0 moved on by the merged branches or a GB9 patch // C282: 1.2.1 moved on by the language-file patch (Russian is a language file) // group build 10: 1.3.1 moved on by the merged branches or a GB10 patch // fix/date-pd: 1.3.4, the unknown-type warning // group build 13: 1.7.0 moved on by the merged branches or a GB11 merge // group build 18: moved on by the merged branches or a GB15 assembly item
 });

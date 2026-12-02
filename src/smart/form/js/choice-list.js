@@ -1,5 +1,6 @@
 import {html} from 'lit';
 import {resolveField} from '../../field-renderers/templates.js';
+import {listFlow} from '../../input-choice/js/choice-model.mjs';
 
 // The short choice fields of a form drawn as a ready group of radios or checks
 // (owner decision C165 (1): «sf-form рисует поля выбора через неё», names by
@@ -11,14 +12,19 @@ import {resolveField} from '../../field-renderers/templates.js';
 // error itself under its last row (sf-input-choice is one of the speaking
 // controls, SPEAKING_TAGS).
 //
-// Which fields: an editable `choice` or `choices` of at most LIST_MOST options
-// (research 2026-11-14-checks.md §4: radios for one of few, 2-5 seen at once;
-// a dropdown for one of many). A field that asks for its own control keeps it:
+// Which fields (C165 (3), FK-11; DEV decision msg-a9419e37, group build 25):
+// an editable `choice` or `choices` whose options sf-input-choice would lay in
+// a row -- up to three short options (ROW_MOST, a name of at most twenty
+// characters and no description), the very rule of its flow auto
+// (listFlow) -- so the group is that row, wrapping where it has no room. Four
+// options or more, or a long one, stay the dropdown (until group build 25 a
+// list took up to five, LIST_MOST, and drew a column). A field that asks for
+// its own control keeps it:
 // a template other than the type's default (C302) -- `buttons` (the segmented
 // group), `checklist` (the two-column checklist) -- or the former variant
 // `select` (the dropdown at any length, until 2027-01-01); a read-only field
 // is shown as text, as every field of the form.
-export const LIST_MOST = 5;
+export const LIST_MOST = 3;
 
 const LIST_TYPES = new Set(['choice', 'choices']);
 const DEFAULT_TEMPLATE = 'dropdown';
@@ -37,8 +43,10 @@ export function isListChoice(field = {}) {
   if (!LIST_TYPES.has(typeOf(field)) || field.readonly === true) return false;
   const {template, former} = resolveField(field);
   if (template !== DEFAULT_TEMPLATE || former === 'select') return false;
-  const count = choiceOptions(field).length;
-  return count > 0 && count <= LIST_MOST;
+  const options = choiceOptions(field);
+  if (options.length === 0 || options.length > LIST_MOST) return false;
+  const items = options.map((option) => ({label: String(option.label ?? option.text ?? option.value), caption: option.caption}));
+  return listFlow('auto', items) === 'row';
 }
 
 /**

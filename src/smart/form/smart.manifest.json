@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.form",
-  "version": "1.16.1",
+  "version": "1.17.0",
   "title": "Form",
   "summary": "A form drawn from field descriptions: the label row, «*», «?», hint and error around each control the Framework's field renderers draw, groups, one column that pairs fields from 44rem, an errors summary with links from two errors, the buttons under the fields with the main one first, a view mode with «Изменить», and apply submit, instant or answer (a questionnaire answered once, read-only with «Отправлено» after it) in one component.",
   "kind": "smart",
@@ -516,7 +516,7 @@
       },
       {
         "path": "src/smart/form/js/choice-list.js",
-        "sha256": "4bdf48c783b9de5260e79e9cf1db76f5e35216a9d2ff0df785e1d3df6c21a089"
+        "sha256": "e9a9356a8e325f59a983842828414dab1b8fdacd1ae0d5c2e8a199d98c7aed27"
       },
       {
         "path": "src/smart/form/rule.js",
