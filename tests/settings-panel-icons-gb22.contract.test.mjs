@@ -34,13 +34,14 @@ test('the slot is the row\'s line square; the label keeps its line; sizes from t
 
 test('the icon is a step paler than its name and takes the row\'s ink (C107)', () => {
   assert.match(css, /\.sf-settings-row-icon,\n\s+\.sf-settings-panel-label-icon \{\n\s+--sf-icon--color: var\(--sf-on-surface-variant\);/u);
-  assert.match(css, /\.sf-settings-row\[data-checked\] \.sf-settings-row-icon \{\n\s+--sf-icon--color: var\(--sf-on-primary-container\);/u);
-  assert.match(css, /\.sf-settings-row\[data-disabled\] \.sf-settings-row-icon \{\n\s+--sf-icon--color: var\(--sf-on-surface-disabled\);/u);
+  // GB25 (C08): the chosen option's icon takes its ink; a checked field row has no fill.
+  assert.match(css, /\.sf-settings-row--option\[data-checked\] \.sf-settings-row-icon \{\n\s+--sf-icon--color: var\(--sf-on-primary-container\);/u);
+  assert.match(css, /\.sf-settings-row\[data-disabled\] :is\(\.sf-settings-row-icon, \.sf-settings-row-check\) \{\n\s+--sf-icon--color: var\(--sf-on-surface-disabled\);/u);
 });
 
 test('documented; the version and its decision line (1.13.2 after it, GB23 C452)', () => {
   assert.match(docs, /В виде `panel` значки рисуются там же, где в меню/u);
-  assert.equal(manifest.version, '1.13.3'); // GB23 F4: the pin is plain (C458); GB23 C452 is 1.13.2
+  assert.equal(manifest.version, '1.13.4'); // GB25: C08 // GB23 F4: the pin is plain (C458); GB23 C452 is 1.13.2
   assert.ok(manifest['x-decisions'].some((line) => /^version 1\.13\.1 \(2026-11-29, group build 22 integration; DEV msg-bac72305d4b442618943/u.test(line)));
   assert.deepEqual(Object.keys(manifest['css-variables']), ['--sf-settings-panel-width', '--sf-settings-panel-height']);
 });

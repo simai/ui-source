@@ -109,7 +109,7 @@ test('(5) the remembered values are a public format the head reader answers', ()
 });
 
 test('the version and the decision', () => {
-  assert.equal(manifest.version, '1.13.3'); // GB23 F4: plain pin (C458) // GB22 integration: panel icons // GB22: option swatches // GB21 return R1/R2
+  assert.equal(manifest.version, '1.13.4'); // GB25: a checked field row takes no fill (C08) // GB23 F4: plain pin (C458) // GB22 integration: panel icons // GB22: option swatches // GB21 return R1/R2
   assert.ok(manifest['x-decisions'].some((line) => /^version 1\.12\.0 \(2026-11-28, group build 21 area B; Docara K-13 msg-b3676e09bb83470e84ed, decision C438\)/u.test(line)));
   assert.ok(manifest['x-decisions'].some((line) => /^version 1\.12\.1 \(2026-11-28, group build 21 return R1\/R2/u.test(line)));
 });

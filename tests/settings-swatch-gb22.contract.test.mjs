@@ -89,7 +89,7 @@ test('sf-menu-context sets its circle\'s colour by setProperty too', () => {
 });
 
 test('the field is documented and no public CSS variable is added', () => {
-  assert.ok(['1.13.0', '1.13.1', '1.13.2', '1.13.3'].includes(manifest.version)); // 1.13.1: panel icons in the same slot; 1.13.2: GB23 C452; 1.13.3: GB23 F4 plain pin
+  assert.ok(['1.13.0', '1.13.1', '1.13.2', '1.13.3', '1.13.4'].includes(manifest.version)); // 1.13.4: GB25 C08; 1.13.1: panel icons in the same slot; 1.13.2: GB23 C452; 1.13.3: GB23 F4 plain pin
   assert.match(docs, /`swatch`/u);
   assert.deepEqual(Object.keys(manifest['css-variables']), ['--sf-settings-panel-width', '--sf-settings-panel-height']);
 });

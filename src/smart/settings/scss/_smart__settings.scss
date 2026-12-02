@@ -676,19 +676,21 @@
     --sf-icon--color: var(--sf-primary);
   }
 
-  /* C05 and DP-3: a row the pointer is over is the hover plate; a chosen one
-     (a checked field, the chosen option) the theme's light fill, and its
-     hover the fill's own. */
+  /* C05 and DP-3: a row the pointer is over is the hover plate; the chosen
+     option of a choice of one the theme's light fill, and its hover the
+     fill's own. C08: in a list with checks (a fields list) the check is the
+     mark, so a checked field row takes no fill. The unavailable ink comes
+     after the chosen one and wins over it (same weight, later rule). */
   .sf-settings-row:not([data-disabled]):hover {
     background-color: var(--sf-surface-state-select);
   }
 
-  .sf-settings-row:is(.sf-settings-row--field, .sf-settings-row--option)[data-checked] {
+  .sf-settings-row--option[data-checked] {
     background-color: var(--sf-primary-container);
     color: var(--sf-on-primary-container);
   }
 
-  .sf-settings-row:is(.sf-settings-row--field, .sf-settings-row--option)[data-checked]:not([data-disabled]):hover {
+  .sf-settings-row--option[data-checked]:not([data-disabled]):hover {
     background-color: var(--sf-primary-container-hover);
   }
 
@@ -702,11 +704,11 @@
     --sf-icon--color: currentColor;
   }
 
-  .sf-settings-row[data-checked] .sf-settings-row-icon {
+  .sf-settings-row--option[data-checked] .sf-settings-row-icon {
     --sf-icon--color: var(--sf-on-primary-container);
   }
 
-  .sf-settings-row[data-disabled] .sf-settings-row-icon {
+  .sf-settings-row[data-disabled] :is(.sf-settings-row-icon, .sf-settings-row-check) {
     --sf-icon--color: var(--sf-on-surface-disabled);
   }
 
@@ -726,7 +728,7 @@
   }
 
   @media (forced-colors: active) {
-    .sf-settings-row:is(.sf-settings-row--field, .sf-settings-row--option)[data-checked] {
+    .sf-settings-row--option[data-checked] {
       outline: var(--sf-px) solid Highlight;
     }
   }
