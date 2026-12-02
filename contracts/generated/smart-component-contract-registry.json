@@ -305,7 +305,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/bulk-actions/smart.manifest.json",
-      "manifest_sha256": "f062b359cb5bf82f98532e80687bc895091e687c4360f44dd384130d4e76d76d",
+      "manifest_sha256": "0f64930bb6bd52edbd2db2b328e19395e151c0807920308e219f3d27384b3287",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -890,7 +890,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/editor-inline/smart.manifest.json",
-      "manifest_sha256": "d6405e9cbb543dcd12bff26094697907bec30661e9bbfe8d6b311a004a783649",
+      "manifest_sha256": "d7f0ca4f4b6f8e1ee1808b494bf8e84273af46f7858e1462296ad95b4089e3ad",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -1136,7 +1136,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/form/smart.manifest.json",
-      "manifest_sha256": "47e53905f26541317c2d68ef9e37e1b20a19f3d3bd43765027bc677a48e1e0e2",
+      "manifest_sha256": "84e66929787ff94844b6227ff1431607573247db5471a9aed6bc3ff0a8a9d507",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2948,7 +2948,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/settings/smart.manifest.json",
-      "manifest_sha256": "53d28bb5dad6c04c0dbc4b4a04e70d45a51706378d0f99ea077edf2a76f8268d",
+      "manifest_sha256": "073297433aff59596435d0d7dcb06b5f55bb02cf6fdbe5aacf39699beabd42b7",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3711,7 +3711,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/wizard-step/smart.manifest.json",
-      "manifest_sha256": "66377e30a4552f8cd1713727e4c14b4e8ab44713f7843457b224febc4f65a0a1",
+      "manifest_sha256": "c835064c43653fe6a44f2f1e0ac06f763e16a9365c8450c59804abd0c381cfdd",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
