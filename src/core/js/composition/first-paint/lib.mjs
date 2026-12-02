@@ -111,9 +111,37 @@ export function clockOf(example, run = config) {
   }
   return run?.now ?? FIRST_PAINT_NOW;
 }
-/** Freezes the page's clock at the example's instant; call before page.goto. */
+/**
+ * The platform every first-paint page reports (group build 25; ui-editor set
+ * gates, run 46751067131). sf-kbd and every shortcut label read the
+ * platform (component.kbd isApplePlatform: navigator.userAgentData.platform,
+ * else navigator.platform) and print ⌘ ⇧ ⌥ on a Mac, Ctrl Shift Alt
+ * elsewhere, so a snapshot printed on a Mac was stale on a Linux runner and
+ * the other way round. The snapshots are the Mac's, as they were printed.
+ */
+export const SNAPSHOT_PLATFORM = Object.freeze({platform: 'MacIntel', userAgentDataPlatform: 'macOS'});
+
+/** Pins the page's platform to SNAPSHOT_PLATFORM in every frame; call before page.goto. */
+export async function pinPlatform(page) {
+  await page.addInitScript(({platform, userAgentDataPlatform}) => {
+    const define = (target, value) => {
+      if (target) Object.defineProperty(target, 'platform', {get: () => value, configurable: true});
+    };
+    const nav = globalThis.navigator;
+    if (!nav) return;
+    define(Object.getPrototypeOf(nav), platform);
+    if (nav.userAgentData) define(Object.getPrototypeOf(nav.userAgentData), userAgentDataPlatform);
+  }, SNAPSHOT_PLATFORM);
+}
+
+/**
+ * Freezes the page's clock at the example's instant and pins its platform
+ * (pinPlatform), so a snapshot is the same on every machine; call before
+ * page.goto.
+ */
 export async function freezeClock(page, example, run = config) {
   await page.clock.setFixedTime(new Date(clockOf(example, run)));
+  await pinPlatform(page);
 }
 
 export const config = readConfig();
