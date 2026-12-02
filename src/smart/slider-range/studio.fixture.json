@@ -6,8 +6,8 @@
   "summary": "Deterministic reference fixture for sf-slider-range.",
   "locale": "ru",
   "props": {
-    "min": "0",
-    "max": "100",
+    "min": 0,
+    "max": 100,
     "value": "20,80",
     "multiple": true,
     "prefix": "от ",

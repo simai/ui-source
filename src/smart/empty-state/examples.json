@@ -18,7 +18,7 @@
         "props": {
           "kind": "nothing-found",
           "size": "1",
-          "heading-level": "3"
+          "heading-level": 3
         },
         "scenario": {
           "assertions": [

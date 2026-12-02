@@ -16,7 +16,7 @@
       "from": "studio.fixture.json",
       "studio": {
         "props": {
-          "value": "65",
+          "value": 65,
           "show-text": true
         },
         "scenario": {

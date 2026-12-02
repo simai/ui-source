@@ -6,7 +6,7 @@
   "summary": "Deterministic reference fixture for sf-progress-scale.",
   "locale": "ru",
   "props": {
-    "value": "65",
+    "value": 65,
     "show-text": true
   },
   "children": [],

@@ -16,6 +16,7 @@
         "closable": true,
         "text": "Москва"
       },
+      "text": "",
       "children": []
     },
     {
@@ -25,6 +26,7 @@
         "closable": true,
         "text": "Казань"
       },
+      "text": "",
       "children": []
     },
     {
@@ -34,6 +36,7 @@
         "closable": true,
         "text": "Тверь"
       },
+      "text": "",
       "children": []
     }
   ],

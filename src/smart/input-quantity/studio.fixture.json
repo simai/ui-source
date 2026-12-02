@@ -9,8 +9,8 @@
     "label": "Количество",
     "name": "count",
     "value": "2",
-    "min": "0",
-    "max": "99",
+    "min": 0,
+    "max": 99,
     "hint": "От 0 до 99"
   },
   "children": [],

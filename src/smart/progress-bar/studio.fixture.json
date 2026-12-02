@@ -6,7 +6,7 @@
   "summary": "Deterministic reference fixture for sf-progress-bar.",
   "locale": "ru",
   "props": {
-    "value": "65",
+    "value": 65,
     "text-position": "inline-end"
   },
   "children": [],
