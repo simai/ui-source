@@ -730,6 +730,46 @@
       "reason": "recorded at the pair GB24 cut (group build 24, tag marker in forced colors): the status marker rule is in the shared tags sheet (sf.paint and sf.components) that sf-tag draws with, so the element takes the change without a file of its own moving",
       "decision": "C185 (8), extended to the tag marker by the coordinator 2026-12-01 (journal behaviour-tag-marker-forced-colors)",
       "date": "2026-12-01"
+    },
+    {
+      "unit": "smart.input-quantity",
+      "version": "1.13.1",
+      "twin": "component.quantity",
+      "reason": "group build 25 (UI Studio msg-88d1d650): the Smart element's Studio fixture carries the types its manifest declares; a fixture is the element's alone, the plain class twin has none, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator GB25 brief item 4",
+      "date": "2026-12-02"
+    },
+    {
+      "unit": "smart.progress-bar",
+      "version": "1.5.8",
+      "twin": "component.progress-bar",
+      "reason": "group build 25 (UI Studio msg-88d1d650): the Smart element's Studio fixture carries the types its manifest declares; a fixture is the element's alone, the plain class twin has none, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator GB25 brief item 4",
+      "date": "2026-12-02"
+    },
+    {
+      "unit": "smart.progress-ring",
+      "version": "1.8.1",
+      "twin": "component.progress-ring",
+      "reason": "group build 25 (UI Studio msg-88d1d650): the Smart element's Studio fixture carries the types its manifest declares; a fixture is the element's alone, the plain class twin has none, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator GB25 brief item 4",
+      "date": "2026-12-02"
+    },
+    {
+      "unit": "smart.progress-scale",
+      "version": "1.5.1",
+      "twin": "component.progress-scale",
+      "reason": "group build 25 (UI Studio msg-88d1d650): the Smart element's Studio fixture carries the types its manifest declares; a fixture is the element's alone, the plain class twin has none, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator GB25 brief item 4",
+      "date": "2026-12-02"
+    },
+    {
+      "unit": "smart.slider-range",
+      "version": "1.8.1",
+      "twin": "component.range-slider",
+      "reason": "group build 25 (UI Studio msg-88d1d650): the Smart element's Studio fixture carries the types its manifest declares; a fixture is the element's alone, the plain class twin has none, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator GB25 brief item 4",
+      "date": "2026-12-02"
     }
   ]
 }

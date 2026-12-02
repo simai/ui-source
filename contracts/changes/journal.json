@@ -22447,33 +22447,6 @@
       ],
       "manual": "Nothing to rewrite. A page that looked the toolbar up as a child of body finds it with document.querySelector('.sf-inline-editor-toolbar').",
       "source": "src/core/js/composition/inline-editor.mjs"
-    },
-    {
-      "recorded_on": "2026-12-02",
-      "stage": "compat",
-      "deprecated_on": "2026-12-02",
-      "remove_after": "2027-01-01",
-      "rewrite": "none",
-      "owner": "ui-source",
-      "id": "value-ports-declare-read-keys",
-      "kind": "value",
-      "summary": "Group build 25, declared in place, no new edition (a new edition would hold the pair at the port edition gate until View and Pro accept it): simai.dataview-port 1.16.0 record.open payload gains the optional picture (integer, the place among the record's pictures, C443) and picture_src (string); simai.property-view-port 1.22.1 field schemas gain the optional maxSize (bytes; the file intake) and defaultCurrency (ISO 4217; the money filter's first currency), which the field renderers have read since group build 23.",
-      "items": [
-        {
-          "component": "simai.dataview-port 1.16.0",
-          "attribute": "record.open payload",
-          "from": "{action_id, record_ids} only (additionalProperties false)",
-          "to": "+ picture?, picture_src?"
-        },
-        {
-          "component": "simai.property-view-port 1.22.1",
-          "attribute": "field schema",
-          "from": "maxSize, defaultCurrency undeclared",
-          "to": "declared, optional"
-        }
-      ],
-      "manual": "Nothing to rewrite. A host may send the new optional keys once its pair carries these bytes.",
-      "source": "src/core/contracts/ports/simai.dataview-port/1.16.0/port.json; src/core/contracts/ports/simai.property-view-port/1.22.1/port.json"
     }
   ]
 }

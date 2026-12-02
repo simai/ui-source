@@ -51,14 +51,9 @@ const savedViewSchema = (document) => document.data.saved_views.schema.items;
 test('1.16.0 keeps every intent, capability, field and requirement of 1.15.0', () => {
   assert.equal(current.version, '1.16.0');
   for (const [name, intent] of Object.entries(previous.intents)) {
-    if (name === 'query.change' || name === 'record.open') continue;
+    if (name === 'query.change') continue;
     assert.deepEqual(current.intents[name], intent, `intent ${name}`);
   }
-  // record.open: two optional payload keys more, declared in place by group build 25 (C443), nothing else.
-  const [openBefore, openAfter] = [previous.intents['record.open'], current.intents['record.open']];
-  assert.deepEqual({...openAfter, payload: undefined}, {...openBefore, payload: undefined});
-  assert.deepEqual(openAfter.payload.required, openBefore.payload.required);
-  assert.deepEqual(Object.keys(openAfter.payload.properties).filter((key) => !(key in openBefore.payload.properties)), ['picture', 'picture_src']);
   // query.change: one optional answer field more, nothing else.
   const [before, after] = [previous.intents['query.change'], current.intents['query.change']];
   assert.deepEqual({...after, answer_data: undefined}, {...before, answer_data: undefined});

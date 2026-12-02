@@ -38,37 +38,6 @@ test('2. sf-form: a choice list only where sf-input-choice lays a row (C165 (3),
   assert.equal(json('src/smart/form/component.json').version, '1.17.0');
 });
 
-test('3 and 7. ports declare the read keys in place, optional, no new edition', () => {
-  const dataview = json('src/core/contracts/ports/simai.dataview-port/1.16.0/port.json');
-  assert.equal(dataview.version, '1.16.0');
-  const open = dataview.intents['record.open'].payload;
-  assert.deepEqual(open.required, ['action_id', 'record_ids']);
-  assert.equal(open.additionalProperties, false);
-  assert.deepEqual(open.properties.picture, {...open.properties.picture, type: 'integer', minimum: 0});
-  assert.equal(open.properties.picture_src.type, 'string');
-  const property = json('src/core/contracts/ports/simai.property-view-port/1.22.1/port.json');
-  assert.equal(property.version, '1.22.1');
-  let fields = 0;
-  const walk = (node) => {
-    if (!node || typeof node !== 'object') return;
-    const props = node.properties;
-    if (props && props.accept && props.currencies) {
-      fields += 1;
-      assert.deepEqual(props.maxSize.type, ['number', 'null']);
-      assert.equal(props.maxSize.exclusiveMinimum, 0);
-      assert.deepEqual(props.defaultCurrency.type, ['string', 'null']);
-      assert.equal(props.defaultCurrency.pattern, '^[A-Z]{3}$');
-      assert.ok(!(node.required ?? []).includes('maxSize') && !(node.required ?? []).includes('defaultCurrency'), 'optional');
-    }
-    for (const value of Object.values(node)) walk(value);
-  };
-  walk(property);
-  assert.equal(fields, 2, 'the unplaced field and the field of a group');
-  const renderers = read('src/smart/field-renderers/index.js');
-  assert.match(renderers, /positiveLimit\(field\.maxSize\)/u);
-  assert.match(renderers, /field\.defaultCurrency/u);
-});
-
 test('4. the Studio fixtures carry the types their manifests declare; bulk-actions and wizard-step declare every part', () => {
   const typed = {
     'empty-state': {'heading-level': 'integer'},
