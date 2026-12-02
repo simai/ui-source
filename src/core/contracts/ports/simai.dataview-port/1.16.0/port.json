@@ -1056,6 +1056,15 @@
                                 "integer"
                             ]
                         }
+                    },
+                    "picture": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Optional (owner decision C443; declared in place by group build 25, no new edition). The place among the record's pictures of the one the card showed when it was pressed, 0 the first: a host opens the record at that picture. Absent: the record opens as before."
+                    },
+                    "picture_src": {
+                        "type": "string",
+                        "description": "Optional, with picture (C443). The address of the picture shown, as the record gave it, so a host that orders the pictures differently can find it."
                     }
                 }
             },

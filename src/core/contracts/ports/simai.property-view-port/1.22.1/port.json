@@ -282,6 +282,14 @@
                   ],
                   "description": "What the field accepts, as the file dialog filters it. Separate from formats, because the words a person reads and the filter a dialog applies are not the same string and the host owns both."
                 },
+                "maxSize": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "description": "Optional, read since 1.22.1 by the field renderers of group build 23 (file intake, owner decision C455; declared in place by group build 25, no new edition). A file field's largest file in bytes: a larger file is refused at once with the size in words, nothing is sent. Absent, null or 0: no limit on the page; the host still checks what it stores."
+                },
                 "labels": {
                   "type": [
                     "object",
@@ -677,6 +685,14 @@
                     "pattern": "^[A-Z]{3}$"
                   },
                   "description": "Since 1.19.0 (owner decision C294). The ISO 4217 codes a money field whose currency lives in the value may carry, offered beside the amount and in the filter, first one the filter's default. Absent or null: every ISO 4217 code, with a search. Ignored when `currency` fixes one."
+                },
+                "defaultCurrency": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Z]{3}$",
+                  "description": "Optional, read since 1.22.1 by the field renderers (the money filter window, owner decision C294; declared in place by group build 25, no new edition). The ISO 4217 code a money field's filter chooses first when its currency lives in the value; one of `currencies`. Absent, null or not listed: the first of `currencies`. Ignored when `currency` fixes one."
                 },
                 "currencyDisplay": {
                   "type": [
@@ -1098,6 +1114,14 @@
                               ],
                               "description": "What the field accepts, as the file dialog filters it. Separate from formats, because the words a person reads and the filter a dialog applies are not the same string and the host owns both."
                             },
+                            "maxSize": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "exclusiveMinimum": 0,
+                              "description": "Optional, read since 1.22.1 by the field renderers of group build 23 (file intake, owner decision C455; declared in place by group build 25, no new edition). A file field's largest file in bytes: a larger file is refused at once with the size in words, nothing is sent. Absent, null or 0: no limit on the page; the host still checks what it stores."
+                            },
                             "labels": {
                               "type": [
                                 "object",
@@ -1493,6 +1517,14 @@
                                 "pattern": "^[A-Z]{3}$"
                               },
                               "description": "Since 1.19.0 (owner decision C294). The ISO 4217 codes a money field whose currency lives in the value may carry, offered beside the amount and in the filter, first one the filter's default. Absent or null: every ISO 4217 code, with a search. Ignored when `currency` fixes one."
+                            },
+                            "defaultCurrency": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[A-Z]{3}$",
+                              "description": "Optional, read since 1.22.1 by the field renderers (the money filter window, owner decision C294; declared in place by group build 25, no new edition). The ISO 4217 code a money field's filter chooses first when its currency lives in the value; one of `currencies`. Absent, null or not listed: the first of `currencies`. Ignored when `currency` fixes one."
                             },
                             "currencyDisplay": {
                               "type": [
