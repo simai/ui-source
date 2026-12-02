@@ -345,12 +345,16 @@ for (const {width, theme} of CASES) {
     await tab.waitForFunction(() => document.querySelector('#seg sf-dropdown'), null, {timeout: 20_000}).catch(() => {});
     await tab.waitForTimeout(400);
     const read = await tab.evaluate(() => {
+      const seg = document.getElementById('seg');
       const dropdown = document.querySelector('#seg sf-dropdown');
-      const options = dropdown ? [...(dropdown.options ?? [])].map((option) => ({...option})) : null;
-      return {folded: Boolean(dropdown), options, deprecations: (window.SF?.deprecations ?? []).map?.((entry) => String(entry?.id ?? entry?.message ?? entry)).filter((text) => /text|label|option/u.test(text)) ?? null};
+      // What the element hands its dropdown (the dropdown's own options getter is its normalized list).
+      const options = dropdown && typeof seg.foldedOptions === 'function' ? seg.foldedOptions().map((option) => ({...option})) : null;
+      const noted = (window.SF?.deprecations?.list?.() ?? []).filter((entry) => entry?.component === 'sf-dropdown' && entry?.from === 'text').map((entry) => ({component: entry.component, from: entry.from, to: entry.to}));
+      return {folded: Boolean(dropdown), options, noted};
     });
     ok(`${at}: a narrow sf-segmented folds into the dropdown`, read.folded, read);
     ok(`${at}: every option is {value, label}, none carries the dated text`, Array.isArray(read.options) && read.options.length === 4 && read.options.every((option) => typeof option.label === 'string' && !('text' in option)) && read.options[2].label === 'Весь этот месяц · 12', read.options);
+    ok(`${at}: sf-dropdown notes no dated option text`, read.noted.length === 0, read.noted);
     if (SHOTS && load === 1) await tab.locator('main').screenshot({path: join(SHOTS, `segmented-folded-${width}-${theme}.png`)}).catch(() => {});
     ok(`${at}: console clean`, errors.length === 0, errors.join(' | '));
     evidence[at] = read;
