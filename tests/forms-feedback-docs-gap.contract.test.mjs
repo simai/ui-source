@@ -59,7 +59,7 @@ test('FF-1: sf-tag-group observes selected-ids, so a write after load chooses (a
   // the property after load chooses at once
   assert.match(group, /set selectedIds\(value\) \{\s*this\.chooseEarly\(listOf\(value\)\);/u);
   assert.match(group, /chooseEarly\(keys\) \{\s*if \(!this\._settled\) this\._chosen = keys;\s*this\.choose\(keys\);/u);
-  assert.equal(json('src/smart/tag-group/component.json').version, '1.2.1');
+  assert.equal(json('src/smart/tag-group/component.json').version, '1.2.2');
 });
 
 test('TG-4: a group without selection does not make a bare tag a toggle', () => {

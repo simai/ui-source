@@ -49,8 +49,8 @@ test('F3: root-class and root-style land on the drawn root, the group', () => {
   assert.equal((template.match(/context\.rootStyle/gu) || []).length, 1);
   const source = read('src/smart/slider-range/index.js');
   assert.match(source, /const group = root\.closest\('\.sf-range-slider-group'\) \|\| root;[\s\S]{0,120}group\.setAttribute\('style', style\)/u);
-  assert.equal(json('src/smart/slider-range/component.json').version, '1.8.0');
-  assert.equal(json('src/smart/slider-range/smart.manifest.json').version, '1.8.0');
+  assert.equal(json('src/smart/slider-range/component.json').version, '1.8.1');
+  assert.equal(json('src/smart/slider-range/smart.manifest.json').version, '1.8.1');
   const journal = json('contracts/changes/journal.json').records.map((record) => record.id);
   for (const id of ['behaviour-drawer-close-axis-compact-switch-only', 'behaviour-slider-range-root-class-on-group', 'behaviour-range-slider-track-half-thumb-inset']) {
     assert.ok(journal.includes(id), id);
