@@ -118,3 +118,18 @@ test('9. the built-in English words quote with plain quotes, never the Russian g
   assert.deepEqual(found, []);
   assert.equal(Object.values(json('src/smart/field-renderers/lang/en.json')).find((section) => section && section['template-number-stepper'])['template-number-stepper'], '"−" and "+" buttons');
 });
+
+test('10. G-34: the shared menu host drops its name when it closes; the next opening names it again', () => {
+  const source = read('src/core/js/menu-open.js');
+  const closed = source.slice(source.indexOf("menu.addEventListener('sf-menu-context-closed'"));
+  assert.match(closed.slice(0, 600), /menu\.removeAttribute\('aria-label'\);\n\s+settle\(null\);/u);
+  assert.match(source, /if \(label\) menu\.setAttribute\('aria-label', label\);\n\s+else menu\.removeAttribute\('aria-label'\);/u);
+});
+
+test('11. sf-segmented: the folded dropdown takes {value, label} options, not the dated text', () => {
+  const source = read('src/smart/segmented/index.js');
+  const folded = source.slice(source.indexOf('  foldedOptions() {'), source.indexOf('  foldedOptions() {') + 400);
+  assert.match(folded, /label: item\.count !== '' \?/u);
+  assert.doesNotMatch(folded, /\btext:/u);
+  assert.equal(json('src/smart/segmented/component.json').version, '1.8.6');
+});

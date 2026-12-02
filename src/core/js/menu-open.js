@@ -80,6 +80,10 @@ function installMenuOpen() {
       });
       menu.addEventListener('sf-menu-context-closed', (event) => {
         if (event.target !== menu) return;
+        // G-34: closed, the shared host names nothing; a name left on it is a
+        // labelled element outside every landmark (axe region). The next
+        // opening gives it the name of its own control again.
+        menu.removeAttribute('aria-label');
         settle(null);
         const opening = shown;
         shown = null;

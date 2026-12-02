@@ -433,7 +433,7 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
     return this.normalizedItems.map((item) => ({
       type: 'text',
       size: this.size,
-      text: item.count !== '' ? `${item.label} · ${item.count}` : item.label,
+      label: item.count !== '' ? `${item.label} · ${item.count}` : item.label,
       value: item.value,
       disabled: item.disabled,
       selected: item.value === this.value,

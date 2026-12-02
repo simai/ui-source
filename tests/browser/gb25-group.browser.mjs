@@ -17,6 +17,9 @@
 //    at 1440 it stays one line.
 // 4. G-35: the inline editor's toolbar stands inside the <main> that holds
 //    the edited text (not loose in body), drawn at the same place as before.
+// 6. G-34: the shared sf-menu-context host is named while open, unnamed when
+//    closed, named again on the next opening (real presses, Escape).
+// 7. sf-segmented folded: the dropdown's options are {value, label}.
 // 5. The first-paint platform pin: a page that says it is Linux, opened as
 //    the first-paint tools open one (freezeClock), reports the Mac's platform,
 //    and a <kbd data-sf-shortcut> prints ⌘ (component.kbd, isApplePlatform).
@@ -294,6 +297,65 @@ for (const {width, theme} of CASES) {
   ok('platform: the same page opened as the first-paint tools open it is the Mac\'s and prints ⌘', mac.platform === 'MacIntel' && (mac.uaData === null || mac.uaData === 'macOS') && /⌘/u.test(mac.text), mac);
   evidence.platform = {linux, mac};
   await context.close();
+}
+
+// 6. G-34: the shared menu host is named only while open ------------------------
+for (const {width, theme} of CASES) {
+  for (let load = 1; load <= LOADS; load += 1) {
+    const at = `shared menu ${width} ${theme} #${load}`;
+    const context = await browser.newContext({viewport: {width, height: 700}, colorScheme: theme, locale: 'ru-RU', reducedMotion: 'reduce'});
+    const tab = await context.newPage();
+    const errors = watchConsole(tab);
+    await tab.goto(server.page(russianPage({theme, body: '<main><button id="more" class="sf-button" type="button">Ещё</button></main>'})));
+    await tab.waitForFunction(() => typeof window.SF?.menu?.open === 'function', null, {timeout: 20_000}).catch(() => {});
+    await tab.evaluate(() => {
+      const button = document.getElementById('more');
+      button.addEventListener('click', () => { window.choice = window.SF.menu.open({anchor: button, label: 'Ещё', entries: [{id: 'a', text: 'Первый'}, {id: 'b', text: 'Второй'}]}); });
+    });
+    await tab.click('#more');
+    await tab.waitForFunction(() => document.querySelector('[data-sf-menu-shared]')?.isOpen === true, null, {timeout: 10_000}).catch(() => {});
+    const open = await tab.evaluate(() => ({label: document.querySelector('[data-sf-menu-shared]')?.getAttribute('aria-label') ?? null}));
+    await tab.keyboard.press('Escape');
+    await tab.waitForFunction(() => document.querySelector('[data-sf-menu-shared]')?.isOpen === false, null, {timeout: 10_000}).catch(() => {});
+    await tab.waitForTimeout(200);
+    const closed = await tab.evaluate(() => { const host = document.querySelector('[data-sf-menu-shared]'); return {exists: Boolean(host), open: host?.isOpen ?? null, label: host?.getAttribute('aria-label') ?? null}; });
+    // A second opening names it again.
+    await tab.click('#more');
+    await tab.waitForFunction(() => document.querySelector('[data-sf-menu-shared]')?.isOpen === true, null, {timeout: 10_000}).catch(() => {});
+    const again = await tab.evaluate(() => document.querySelector('[data-sf-menu-shared]')?.getAttribute('aria-label') ?? null);
+    await tab.keyboard.press('Escape');
+    ok(`${at}: open, the shared host is named by its control`, open.label === 'Ещё', open);
+    ok(`${at}: closed, the shared host carries no name (G-34)`, closed.exists && closed.open === false && closed.label === null, closed);
+    ok(`${at}: the next opening names it again`, again === 'Ещё', again);
+    ok(`${at}: console clean`, errors.length === 0, errors.join(' | '));
+    evidence[at] = {open, closed, again};
+    await context.close();
+  }
+}
+
+// 7. sf-segmented folded: the dropdown's options are {value, label} --------------
+for (const {width, theme} of CASES) {
+  for (let load = 1; load <= LOADS; load += 1) {
+    const at = `segmented folded ${width} ${theme} #${load}`;
+    const context = await browser.newContext({viewport: {width, height: 500}, colorScheme: theme, locale: 'ru-RU', reducedMotion: 'reduce'});
+    const tab = await context.newPage();
+    const errors = watchConsole(tab);
+    const items = JSON.stringify({items: [{value: 'd', label: 'Сегодняшний день'}, {value: 'w', label: 'Текущая неделя'}, {value: 'm', label: 'Весь этот месяц', count: 12}, {value: 'y', label: 'Весь год'}]});
+    await tab.goto(server.page(russianPage({theme, body: `<main><div style="inline-size:12rem"><sf-segmented id="seg" aria-label="Период" size="1" value="w"><script type="application/json" data-sf-settings>${items}</script></sf-segmented></div></main>`})));
+    await tab.waitForFunction(() => document.querySelector('#seg sf-dropdown'), null, {timeout: 20_000}).catch(() => {});
+    await tab.waitForTimeout(400);
+    const read = await tab.evaluate(() => {
+      const dropdown = document.querySelector('#seg sf-dropdown');
+      const options = dropdown ? [...(dropdown.options ?? [])].map((option) => ({...option})) : null;
+      return {folded: Boolean(dropdown), options, deprecations: (window.SF?.deprecations ?? []).map?.((entry) => String(entry?.id ?? entry?.message ?? entry)).filter((text) => /text|label|option/u.test(text)) ?? null};
+    });
+    ok(`${at}: a narrow sf-segmented folds into the dropdown`, read.folded, read);
+    ok(`${at}: every option is {value, label}, none carries the dated text`, Array.isArray(read.options) && read.options.length === 4 && read.options.every((option) => typeof option.label === 'string' && !('text' in option)) && read.options[2].label === 'Весь этот месяц · 12', read.options);
+    if (SHOTS && load === 1) await tab.locator('main').screenshot({path: join(SHOTS, `segmented-folded-${width}-${theme}.png`)}).catch(() => {});
+    ok(`${at}: console clean`, errors.length === 0, errors.join(' | '));
+    evidence[at] = read;
+    await context.close();
+  }
 }
 
 await browser.close();
