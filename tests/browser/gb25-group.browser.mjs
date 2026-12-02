@@ -1,0 +1,302 @@
+#!/usr/bin/env node
+// Usage: node this-file /absolute/path/to/output [loads] [shots-dir]
+// Build output root is required: the directory holding core/, smart/, component/, utility/.
+//
+// Group build 25, in a browser, at 1440 and 390, light and dark, three loads,
+// by real presses:
+// 1. sf-settings (C08): a checked field row of a fields list takes no fill --
+//    the check is the mark -- before and after a press on a row; the chosen
+//    option of a choice of one keeps the light fill; a checked unavailable row
+//    has the unavailable ink and its check is dimmed; the selected tab's line
+//    lies on the head's line (0 px).
+// 2. sf-form (C165 (3), FK-11): a choice of two short options is the row of
+//    radios (a press chooses), a choice of four is the dropdown.
+// 3. sf-bulk-actions place="row" (C441): after a press on «Выбрать все 48»
+//    the row never overflows its bar; where it does not fit one line (390) it
+//    wraps onto a second line, the line between count and actions not drawn;
+//    at 1440 it stays one line.
+// 4. G-35: the inline editor's toolbar stands inside the <main> that holds
+//    the edited text (not loose in body), drawn at the same place as before.
+// 5. The first-paint platform pin: a page that says it is Linux, opened as
+//    the first-paint tools open one (freezeClock), reports the Mac's platform,
+//    and a <kbd data-sf-shortcut> prints ⌘ (component.kbd, isApplePlatform).
+import {mkdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {chromium} from 'playwright';
+import {serveBuild, russianPage, launchBrowser, watchConsole, CASES, results} from '../support/build-pages.mjs';
+import {freezeClock} from '../../scripts/first-paint-lib.mjs';
+
+if (!process.argv[2]) throw new Error('Build output root is required');
+const LOADS = Number(process.argv[3]) || 3;
+const SHOTS = process.argv[4] || '';
+if (SHOTS) mkdirSync(SHOTS, {recursive: true});
+const server = await serveBuild(process.argv[2]);
+const browser = await launchBrowser(chromium);
+const {ok, report} = results();
+const evidence = {};
+const transparent = (colour) => colour === 'rgba(0, 0, 0, 0)' || colour === 'transparent';
+
+const ink = (tab, token) => tab.evaluate((name) => {
+  const probe = document.createElement('i');
+  probe.style.color = `var(${name})`;
+  document.body.append(probe);
+  const value = getComputedStyle(probe).color;
+  probe.remove();
+  return value;
+}, token);
+
+// 1. sf-settings ---------------------------------------------------------------
+const SETTINGS = {items: [
+  {type: 'group', text: 'Компьютер', items: [{id: 'cols', type: 'fields', text: 'Колонки', options: [
+    {id: 'c0', text: 'Заказ', checked: true}, {id: 'c1', text: 'Состояние', checked: true, disabled: true},
+    {id: 'c2', text: 'Клиент', checked: true}, {id: 'c3', text: 'Сумма'}, {id: 'c4', text: 'Доставка'},
+  ]}]},
+  {type: 'group', text: 'Вид', items: [{id: 'density', type: 'choice', text: 'Плотность', value: 'normal', options: [{id: 'compact', text: 'Плотно'}, {id: 'normal', text: 'Обычно'}]}]},
+]};
+const SETTINGS_BODY = `<main><sf-settings id="s" look="panel" size="1" search label="Колонки">
+  <sf-button-icon slot="trigger" id="open" icon="view_column" appearance="outline" scheme="on-surface" aria-label="Колонки"></sf-button-icon>
+  <script type="application/json" data-sf-settings>${JSON.stringify(SETTINGS)}</script></sf-settings></main>`;
+
+const settingsRead = (tab) => tab.evaluate(() => {
+  const rows = [...document.querySelectorAll('.sf-settings-panel .sf-settings-row')].filter((row) => row.getBoundingClientRect().height > 0);
+  const head = document.querySelector('.sf-settings-panel-head');
+  const label = head?.querySelector('.sf-button.selected > .sf-button-text-container');
+  const after = label ? getComputedStyle(label, '::after') : null;
+  return {
+    rows: rows.map((row) => ({
+      text: row.querySelector('.sf-settings-row-label')?.textContent.trim(),
+      field: row.classList.contains('sf-settings-row--field'),
+      option: row.classList.contains('sf-settings-row--option'),
+      checked: row.hasAttribute('data-checked'),
+      disabled: row.hasAttribute('data-disabled'),
+      fill: getComputedStyle(row).backgroundColor,
+      color: getComputedStyle(row).color,
+      check: (() => { const check = row.querySelector('.sf-settings-row-check'); if (!check) return null; const probe = document.createElement('i'); probe.style.color = 'var(--sf-icon--color)'; check.append(probe); const value = getComputedStyle(probe).color; probe.remove(); return value; })(),
+    })),
+    lineGap: label && head ? Math.round((head.getBoundingClientRect().bottom - (label.getBoundingClientRect().bottom - Number.parseFloat(after.bottom))) * 100) / 100 : null,
+  };
+});
+
+for (const {width, theme} of CASES) {
+  for (let load = 1; load <= LOADS; load += 1) {
+    const at = `settings ${width} ${theme} #${load}`;
+    const context = await browser.newContext({viewport: {width, height: 900}, colorScheme: theme, locale: 'ru-RU', reducedMotion: 'reduce'});
+    const tab = await context.newPage();
+    const errors = watchConsole(tab);
+    await tab.goto(server.page(russianPage({theme, body: SETTINGS_BODY})));
+    await tab.waitForFunction(() => customElements.get('sf-settings') && document.querySelector('#open > button'), null, {timeout: 20_000});
+    await tab.evaluate(() => document.fonts.ready);
+    await tab.click('#open > button');
+    await tab.waitForFunction(() => document.querySelectorAll('.sf-settings-panel .sf-settings-row--field').length >= 5, null, {timeout: 10_000}).catch(() => {});
+    await tab.waitForTimeout(300);
+    const disabledInk = await ink(tab, '--sf-on-surface-disabled');
+    const before = await settingsRead(tab);
+    // A real press on «Сумма» checks it.
+    await tab.locator('.sf-settings-panel .sf-settings-row--field', {hasText: 'Сумма'}).locator('.sf-settings-row-main').click();
+    // The pointer leaves: the hover's state layer (8) is not the selection fill.
+    await tab.mouse.move(1, 1);
+    await tab.waitForTimeout(250);
+    const pressed = await settingsRead(tab);
+    if (SHOTS && load === 1) await tab.locator('.sf-settings-panel').first().screenshot({path: join(SHOTS, `settings-fields-${width}-${theme}.png`)}).catch(() => {});
+    const checkedFields = pressed.rows.filter((row) => row.field && row.checked);
+    ok(`${at}: a press on a field row checks it`, pressed.rows.find((row) => row.text === 'Сумма')?.checked === true, pressed.rows);
+    const filled = [...before.rows, ...pressed.rows].filter((row) => row.field && row.checked && !transparent(row.fill));
+    ok(`${at}: no checked field row is filled (C08), before and after the press`, filled.length === 0 && checkedFields.length === 4, {filled, checked: checkedFields.length});
+    const off = pressed.rows.find((row) => row.disabled && row.checked);
+    ok(`${at}: the checked unavailable row takes the unavailable ink and its check is dimmed`, off && off.color === disabledInk && off.check === disabledInk, {off, disabledInk});
+    ok(`${at}: the selected tab's line lies on the head's line`, pressed.lineGap !== null && Math.abs(pressed.lineGap) <= 0.5, pressed.lineGap);
+    // The choice of one keeps the fill on its chosen option.
+    await tab.locator('.sf-settings-panel-head [role="tab"]', {hasText: 'Вид'}).click();
+    await tab.waitForTimeout(300);
+    const view = await settingsRead(tab);
+    const chosen = view.rows.find((row) => row.option && row.checked);
+    const primaryContainer = await tab.evaluate(() => { const probe = document.createElement('i'); probe.style.backgroundColor = 'var(--sf-primary-container)'; document.body.append(probe); const value = getComputedStyle(probe).backgroundColor; probe.remove(); return value; });
+    ok(`${at}: the chosen option of a choice of one keeps the light fill`, chosen && chosen.fill === primaryContainer, {chosen, primaryContainer});
+    if (SHOTS && load === 1) await tab.locator('.sf-settings-panel').first().screenshot({path: join(SHOTS, `settings-choice-${width}-${theme}.png`)}).catch(() => {});
+    ok(`${at}: console clean`, errors.length === 0, errors.join(' | '));
+    evidence[at] = {before, pressed, chosen};
+    await context.close();
+  }
+}
+
+// 2. sf-form -----------------------------------------------------------------------
+const FORM_FIELDS = [
+  {key: 'urgency', label: 'Срочность', propertyType: 'choice', options: [{value: 'normal', label: 'Обычная'}, {value: 'urgent', label: 'Срочно'}]},
+  {key: 'channel', label: 'Канал', propertyType: 'choice', options: [{value: 'site', label: 'Сайт'}, {value: 'phone', label: 'Телефон'}, {value: 'mail', label: 'Почта'}, {value: 'shop', label: 'Магазин'}]},
+];
+for (const {width, theme} of CASES) {
+  for (let load = 1; load <= LOADS; load += 1) {
+    const at = `form ${width} ${theme} #${load}`;
+    const context = await browser.newContext({viewport: {width, height: 900}, colorScheme: theme, locale: 'ru-RU', reducedMotion: 'reduce'});
+    const tab = await context.newPage();
+    const errors = watchConsole(tab);
+    await tab.goto(server.page(russianPage({theme, body: '<main style="inline-size:min(100%,40rem)"><sf-form id="form" label="Заказ"></sf-form></main>'})));
+    await tab.waitForFunction(() => customElements.get('sf-form'), null, {timeout: 20_000});
+    await tab.evaluate((fields) => { const form = document.getElementById('form'); form.fields = fields; form.value = {urgency: 'normal', channel: 'site'}; }, FORM_FIELDS);
+    await tab.waitForFunction(() => document.querySelector('#form .sf-form-field[data-key="channel"]') && document.querySelector('#form .sf-form-field[data-key="urgency"] input[value="urgent"]'), null, {timeout: 20_000}).catch(() => {});
+    await tab.waitForTimeout(300);
+    const read = () => tab.evaluate(() => {
+      const field = (key) => document.querySelector(`#form .sf-form-field[data-key="${key}"]`);
+      const radios = [...(field('urgency')?.querySelectorAll('input[type="radio"]') ?? [])].map((input) => input.getBoundingClientRect());
+      return {
+        urgencyList: Boolean(field('urgency')?.querySelector('sf-input-choice[appearance="list"]')),
+        urgencyRow: radios.length === 2 && Math.abs(radios[0].top - radios[1].top) < 1,
+        urgencyChecked: field('urgency')?.querySelector('input[type="radio"]:checked')?.value ?? null,
+        channelList: Boolean(field('channel')?.querySelector('sf-input-choice[appearance="list"]')),
+        channelDropdown: Boolean(field('channel')?.querySelector('sf-dropdown, .sf-dropdown')),
+        value: document.getElementById('form').value,
+      };
+    });
+    const first = await read();
+    await tab.locator('#form .sf-form-field[data-key="urgency"] label, #form .sf-form-field[data-key="urgency"] .sf-choice-row', {hasText: 'Срочно'}).first().click();
+    await tab.waitForTimeout(200);
+    const after = await read();
+    if (SHOTS && load === 1) await tab.locator('#form').screenshot({path: join(SHOTS, `form-choice-${width}-${theme}.png`)}).catch(() => {});
+    ok(`${at}: two short options are the list of radios`, first.urgencyList, first);
+    ok(`${at}: ... in one row`, width < 768 ? true : first.urgencyRow, first);
+    ok(`${at}: a press chooses «Срочно»`, after.urgencyChecked === 'urgent' && after.value?.urgency === 'urgent', after);
+    ok(`${at}: four options are the dropdown, not a list`, !first.channelList && first.channelDropdown, first);
+    ok(`${at}: console clean`, errors.length === 0, errors.join(' | '));
+    evidence[at] = {first, after};
+    await context.close();
+  }
+}
+
+// 3. sf-bulk-actions place="row" -----------------------------------------------------
+const BULK = {count: 10, 'page-count': 10, total: 48, place: 'row', size: '1', actions: [
+  {id: 'paid', text: 'Отметить оплаченными', icon: 'payments'}, {id: 'manager', text: 'Передать менеджеру', icon: 'person'},
+  {id: 'export', text: 'Выгрузить', icon: 'download'}, {id: 'delete', text: 'Удалить', icon: 'delete'},
+]};
+const bulkRead = (tab) => tab.evaluate(() => {
+  const root = document.querySelector('#bulk > .sf-bulk-actions');
+  const parts = [...root.querySelectorAll('.sf-bulk-actions__clear > button, .sf-bulk-actions__count, .sf-bulk-actions__offer > button, .sf-bulk-actions__actions > * > button, .sf-bulk-actions__more > button')]
+    .map((part) => part.getBoundingClientRect()).filter((box) => box.height > 0);
+  const tops = [...new Set(parts.map((box) => Math.round(box.top + box.height / 2)))];
+  const line = root.querySelector('.sf-bulk-actions__line');
+  return {
+    text: root.querySelector('.sf-bulk-actions__count')?.textContent.trim(),
+    offer: root.querySelector('.sf-bulk-actions__offer > button')?.textContent.trim() ?? null,
+    scrollWidth: root.scrollWidth, clientWidth: root.clientWidth,
+    height: Math.round(root.getBoundingClientRect().height),
+    lines: tops.length,
+    rightmost: Math.round(Math.max(...parts.map((box) => box.right))), barRight: Math.round(root.getBoundingClientRect().right),
+    wrap: root.classList.contains('sf-bulk-actions--wrap'), held: root.classList.contains('sf-bulk-actions--held'),
+    lineShown: line ? getComputedStyle(line).display !== 'none' : null,
+    controlHeight: Math.round(root.querySelector('.sf-bulk-actions__clear > button')?.getBoundingClientRect().height ?? 0),
+  };
+});
+for (const {width, theme} of CASES) {
+  for (let load = 1; load <= LOADS; load += 1) {
+    const at = `bulk row ${width} ${theme} #${load}`;
+    const context = await browser.newContext({viewport: {width, height: 700}, colorScheme: theme, locale: 'ru-RU', reducedMotion: 'reduce'});
+    const tab = await context.newPage();
+    const errors = watchConsole(tab);
+    const attrs = Object.entries(BULK).filter(([key]) => key !== 'actions').map(([key, value]) => `${key}="${value}"`).join(' ');
+    await tab.goto(server.page(russianPage({theme, body: `<main><div class="sf-card" style="padding:0;overflow:hidden"><sf-bulk-actions id="bulk" ${attrs}></sf-bulk-actions></div></main>`})));
+    await tab.waitForFunction(() => customElements.get('sf-bulk-actions'), null, {timeout: 20_000});
+    await tab.evaluate((actions) => {
+      const bulk = document.getElementById('bulk');
+      bulk.actions = actions;
+      // The host owns the selection: on the bar's clear it empties it, as a table does.
+      bulk.addEventListener('sf-bulk-actions-clear', () => bulk.setAttribute('count', '0'));
+    }, BULK.actions);
+    await tab.waitForFunction(() => document.querySelector('#bulk .sf-bulk-actions__offer > button'), null, {timeout: 10_000}).catch(() => {});
+    await tab.waitForTimeout(400);
+    const start = await bulkRead(tab);
+    await tab.locator('#bulk .sf-bulk-actions__offer > button').click();
+    await tab.waitForTimeout(500);
+    const all = await bulkRead(tab);
+    if (SHOTS && load === 1) await tab.locator('#bulk').screenshot({path: join(SHOTS, `bulk-row-all-${width}-${theme}.png`)}).catch(() => {});
+    ok(`${at}: a press on «Выбрать все 48» selects all`, /48/u.test(all.text || ''), all);
+    ok(`${at}: the row never overflows its bar, before and after`, start.scrollWidth <= start.clientWidth && all.scrollWidth <= all.clientWidth && all.rightmost <= all.barRight, {start, all});
+    if (width >= 768) ok(`${at}: one line at a desktop width`, all.lines === 1 && !all.wrap, all);
+    else ok(`${at}: at 390 the row wraps onto a second line, the line not drawn, control height kept`, all.wrap && !all.held && all.lines === 2 && all.lineShown === false && all.controlHeight > 0, all);
+    // Clear by a real press on ×: the row hides; the offer comes back on a new selection.
+    await tab.locator('#bulk .sf-bulk-actions__clear > button').click();
+    await tab.waitForTimeout(300);
+    const cleared = await tab.evaluate(() => { const bar = document.querySelector('#bulk > .sf-bulk-actions'); return bar ? {hidden: bar.hidden, display: getComputedStyle(bar).display, count: bar.querySelector('.sf-bulk-actions__count')?.textContent.trim(), html: bar.outerHTML.slice(0, 300)} : 'no bar'; });
+    ok(`${at}: × clears and hides the row`, cleared?.hidden === true || cleared?.display === 'none', cleared);
+    ok(`${at}: console clean`, errors.length === 0, errors.join(' | '));
+    evidence[at] = {start, all};
+    await context.close();
+  }
+}
+
+// 4. G-35 inline toolbar ---------------------------------------------------------
+const INLINE_BODY = '<main><p id="para" data-sf-composition-id="body">Первый абзац текста для правки на месте</p></main><sf-editor-inline></sf-editor-inline>';
+for (const {width, theme} of CASES) {
+  for (let load = 1; load <= LOADS; load += 1) {
+    const at = `inline toolbar ${width} ${theme} #${load}`;
+    const context = await browser.newContext({viewport: {width, height: 800}, colorScheme: theme, locale: 'ru-RU', reducedMotion: 'reduce'});
+    const tab = await context.newPage();
+    const errors = watchConsole(tab);
+    await tab.goto(server.page(russianPage({theme, body: INLINE_BODY})));
+    await tab.waitForFunction(() => customElements.get('sf-editor-inline') && window.SF?.InlineEditor?.startInlineEdit, null, {timeout: 20_000});
+    await tab.evaluate(() => {
+      window.edit = window.SF.Composition.startInlineEdit(document.getElementById('para'), {content: [{type: 'text', value: 'Первый абзац текста для правки на месте'}], nodeId: 'body', label: 'Абзац', toolbar: 'session'});
+    });
+    await tab.click('#para');
+    await tab.keyboard.press('End');
+    await tab.keyboard.type(' ещё');
+    await tab.waitForTimeout(300);
+    const state = await tab.evaluate(() => {
+      const bar = document.querySelector('.sf-inline-editor-toolbar');
+      const box = bar?.getBoundingClientRect();
+      return {
+        parent: bar?.parentElement?.localName ?? null,
+        inMain: Boolean(bar?.closest('main')),
+        shown: Boolean(bar) && !bar.hidden && box.width > 0,
+        position: bar ? getComputedStyle(bar).position : null,
+        box: box ? {top: Math.round(box.top), left: Math.round(box.left), width: Math.round(box.width), height: Math.round(box.height)} : null,
+        para: (() => { const p = document.getElementById('para').getBoundingClientRect(); return {top: Math.round(p.top), left: Math.round(p.left)}; })(),
+        link: document.querySelector('.sf-inline-editor-link')?.parentElement?.localName ?? null,
+      };
+    });
+    if (SHOTS && load === 1) await tab.screenshot({path: join(SHOTS, `inline-toolbar-${width}-${theme}.png`), clip: {x: 0, y: 0, width, height: 260}}).catch(() => {});
+    ok(`${at}: the toolbar shows while typing`, state.shown, state);
+    ok(`${at}: it stands inside <main>, not loose in body (G-35)`, state.inMain && state.parent === 'main', state);
+    ok(`${at}: the link window stands there too`, state.link === 'main', state);
+    ok(`${at}: still position: fixed`, state.position === 'fixed', state);
+    // A press on Bold with the text selected applies the mark (the toolbar works where it stands).
+    await tab.keyboard.press('Home');
+    await tab.keyboard.press('Shift+End');
+    await tab.locator('.sf-inline-editor-button--strong').click();
+    await tab.waitForTimeout(150);
+    const strong = await tab.evaluate(() => Boolean(document.querySelector('#para strong')));
+    ok(`${at}: a press on Bold marks the text`, strong, strong);
+    await tab.keyboard.press('Escape');
+    ok(`${at}: console clean`, errors.length === 0, errors.join(' | '));
+    evidence[at] = state;
+    await context.close();
+  }
+}
+
+// 5. The first-paint platform pin ------------------------------------------------
+{
+  const context = await browser.newContext({viewport: {width: 800, height: 400}});
+  // The page says it is Linux, as a Linux runner's Chrome does.
+  await context.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'platform', {get: () => 'Linux x86_64', configurable: true});
+    if (navigator.userAgentData) Object.defineProperty(Object.getPrototypeOf(navigator.userAgentData), 'platform', {get: () => 'Linux', configurable: true});
+  });
+  const plain = await context.newPage();
+  await plain.goto(server.page(russianPage({body: '<main><p>Отменить: <kbd id="k" data-sf-shortcut="mod+z"></kbd></p></main>'})));
+  await plain.waitForFunction(() => document.getElementById('k').textContent.trim().length > 0, null, {timeout: 20_000}).catch(() => {});
+  await plain.waitForTimeout(300);
+  const linux = await plain.evaluate(() => ({platform: navigator.platform, text: document.getElementById('k').textContent.trim()}));
+  const pinned = await context.newPage();
+  await freezeClock(pinned, {name: 'platform'});
+  await pinned.goto(server.page(russianPage({body: '<main><p>Отменить: <kbd id="k" data-sf-shortcut="mod+z"></kbd></p></main>'})));
+  await pinned.waitForFunction(() => document.getElementById('k').textContent.trim().length > 0, null, {timeout: 20_000}).catch(() => {});
+  await pinned.waitForTimeout(300);
+  const mac = await pinned.evaluate(() => ({platform: navigator.platform, uaData: navigator.userAgentData?.platform ?? null, text: document.getElementById('k').textContent.trim()}));
+  ok('platform: a Linux page names Ctrl', /Linux/u.test(linux.platform) && /Ctrl/u.test(linux.text), linux);
+  ok('platform: the same page opened as the first-paint tools open it is the Mac\'s and prints ⌘', mac.platform === 'MacIntel' && (mac.uaData === null || mac.uaData === 'macOS') && /⌘/u.test(mac.text), mac);
+  evidence.platform = {linux, mac};
+  await context.close();
+}
+
+await browser.close();
+await server.close();
+console.log(JSON.stringify(evidence));
+report();
