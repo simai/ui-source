@@ -408,6 +408,43 @@ export function wordAround(content, offset) {
   return start < end ? [start, end] : null;
 }
 
+// Where the toolbar and the link window stand (G-35, ui-editor; group build
+// 25): in the landmark -- or the dialog -- that holds the edited text, as its
+// last children, not loose at the end of body, so where the toolbar shows
+// while typing (a narrow screen, 400 % zoom) it is inside a landmark (axe
+// region) and a modal dialog's text keeps a toolbar that is not inert. Both
+// are position: fixed, so a place that would hold them as their containing
+// block -- a transform, a filter, containment, a size container, on the place
+// or above it -- is passed over for body, as before: their look and their
+// place on screen never change.
+const OVERLAY_PLACES = [
+  'main', '[role="main"]', 'nav', '[role="navigation"]', 'aside', '[role="complementary"]',
+  '[role="banner"]', '[role="contentinfo"]', 'search', '[role="search"]',
+  'form[aria-label]', 'form[aria-labelledby]', '[role="form"][aria-label]', '[role="form"][aria-labelledby]',
+  'section[aria-label]', 'section[aria-labelledby]', '[role="region"][aria-label]', '[role="region"][aria-labelledby]',
+  'dialog', '[role="dialog"]', '[role="alertdialog"]',
+].join(', ');
+
+function holdsFixed(style) {
+  const set = (value) => Boolean(value) && value !== 'none' && value !== 'normal' && value !== 'auto';
+  return set(style.transform) || set(style.perspective) || set(style.filter) || set(style.backdropFilter)
+    || set(style.translate) || set(style.rotate) || set(style.scale)
+    || /layout|paint|strict|content/u.test(style.contain || '')
+    || set(style.containerType)
+    || /transform|perspective|filter/u.test(style.willChange || '');
+}
+
+function overlayPlace(element) {
+  const doc = element.ownerDocument;
+  const place = element.closest(OVERLAY_PLACES);
+  const view = doc.defaultView;
+  if (!place || !view) return doc.body;
+  for (let node = place; node && node !== doc.documentElement; node = node.parentElement) {
+    if (holdsFixed(view.getComputedStyle(node))) return doc.body;
+  }
+  return place;
+}
+
 /**
  * Starts in-place editing of a rendered heading or paragraph element.
  * options: {content, nodeId, label, marks, links, messages, toolbar, enter}
@@ -551,7 +588,8 @@ export function startInlineEdit(element, options = {}) {
   moreButton.setAttribute('aria-haspopup', 'menu');
   moreButton.setAttribute('aria-expanded', 'false');
   toolbar.append(moreSeparator, moreButton);
-  doc.body.append(toolbar);
+  const overlayHost = overlayPlace(element);
+  overlayHost.append(toolbar);
   // The toolbar's keys (owner decision C184 (1)-(3), TL-4): one Tab stop that
   // comes back to the tool left, the arrows in the row's direction, Home and
   // End; a tool under «Ещё» (C155) and the link panel's buttons are not in the walk.
@@ -595,7 +633,7 @@ export function startInlineEdit(element, options = {}) {
   linkError.className = 'sf-inline-editor-error';
   linkError.setAttribute('role', 'alert');
   linkPanel.append(linkInput, linkActions, linkError);
-  if (links) doc.body.append(linkPanel);
+  if (links) overlayHost.append(linkPanel);
 
   const inside = (node) => Boolean(node) && (element.contains(node) || toolbar.contains(node) || linkPanel.contains(node) || Boolean(toolbar._sfRowMoreMenu?.contains?.(node)) || node === toolbar._sfRowMoreMenu);
   const fieldControl = () => linkInput.querySelector('input');

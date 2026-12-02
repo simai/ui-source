@@ -418,7 +418,7 @@
       },
       {
         "path": "src/core/js/composition/inline-editor.mjs",
-        "sha256": "4320bee47ac1ab335faebfe02ec57b9f516d1063cffb408f715f6b7fc10faf79"
+        "sha256": "d9595842edafb4bdb887aae88763131dd822e0c888b0c3647f82e700b69a154a"
       },
       {
         "path": "src/core/js/composition/inline-model.mjs",
