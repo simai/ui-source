@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input-choice",
-  "version": "1.12.2",
+  "version": "1.12.3",
   "title": "Choice",
   "summary": "A form field that picks one option, or several, from cards in three layouts: list (one frame of rows, delivery and payment), tile (plans, modules) and picture (templates with an image). Each card has a name, a badge, a description, a price and term, and the real radio or checkbox on its name line. One option is a radio group the arrow keys move through; several are checkboxes. A chosen card has a 2 px primary edge over the lowest primary fill; invalid cards an error edge and a message under them.",
   "kind": "smart",
@@ -119,7 +119,7 @@
       "flow": {
         "type": "string",
         "default": "auto",
-        "description": "How the rows of appearance list stand (C165 (3)); read only under list, layout stays the cards'. auto -- a row for up to three short options (a name of at most 20 characters, no caption), else a column; row -- side by side, --sf-space-1 apart (C105 H6), wrapping where they do not fit and a column in a field narrower than 24rem (the container step g2: a phone, while a form's half column keeps the row); column -- one under another.",
+        "description": "How the rows of appearance list stand (C165 (3)); read only under list, layout stays the cards'. auto -- a row for up to three short options (a name of at most 20 characters, no caption), else a column; row -- side by side, --sf-space-1 apart (C105 H6), one line wherever they fit and wrapping only where they do not, at every width, a phone too (owner ruling 2026-12-02, FK-11); column -- one under another.",
         "enum": [
           "auto",
           "row",
@@ -395,7 +395,7 @@
       },
       {
         "path": "src/smart/input-choice/scss/_smart__choice.scss",
-        "sha256": "0df10f763db2d3f2c343d586897a60fdc6ee8b8ae0cb6ee79c5de49179f64e52"
+        "sha256": "80f64653198d618801aca540f740aa440146c7d448cd05f0135aa5b4b85ccbcb"
       },
       {
         "path": "src/smart/input-choice/rule.js",
@@ -403,7 +403,7 @@
       },
       {
         "path": "src/smart/input-choice/docs.md",
-        "sha256": "a4b6c1510d6add9aac7a4fbb6e0e467c7c324f07c746023ced38f7a9aec6f8a3"
+        "sha256": "5a26ccd531f6e50e7d468c4ac663601ab1ec3c0535aeced86919d9d6180a74e1"
       }
     ],
     "generated_runtime": []

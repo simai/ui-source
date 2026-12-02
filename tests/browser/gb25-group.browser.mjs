@@ -10,7 +10,10 @@
 //    has the unavailable ink and its check is dimmed; the selected tab's line
 //    lies on the head's line (0 px).
 // 2. sf-form (C165 (3), FK-11): a choice of two short options is the row of
-//    radios (a press chooses), a choice of four is the dropdown.
+//    radios (a press chooses), a choice of four is the dropdown. FK-11 (owner
+//    ruling 2026-12-02): two and three short options stay one line at every
+//    width, 390 too; a row that does not fit (a 10rem box) wraps, nothing
+//    stands outside the box, and the options never fold to a column.
 // 3. sf-bulk-actions place="row" (C441): after a press on «Выбрать все 48»
 //    the row never overflows its bar; where it does not fit one line (390) it
 //    wraps onto a second line, the line between count and actions not drawn;
@@ -126,17 +129,19 @@ for (const {width, theme} of CASES) {
 const FORM_FIELDS = [
   {key: 'urgency', label: 'Срочность', propertyType: 'choice', options: [{value: 'normal', label: 'Обычная'}, {value: 'urgent', label: 'Срочно'}]},
   {key: 'channel', label: 'Канал', propertyType: 'choice', options: [{value: 'site', label: 'Сайт'}, {value: 'phone', label: 'Телефон'}, {value: 'mail', label: 'Почта'}, {value: 'shop', label: 'Магазин'}]},
+  {key: 'delivery', label: 'Доставка', propertyType: 'choice', options: [{value: 'courier', label: 'Курьер'}, {value: 'post', label: 'Почта'}, {value: 'pickup', label: 'Самовывоз'}]},
 ];
+const NARROW_ITEMS = JSON.stringify([{value: 'courier', label: 'Курьер'}, {value: 'post', label: 'Почта'}, {value: 'pickup', label: 'Самовывоз'}]);
 for (const {width, theme} of CASES) {
   for (let load = 1; load <= LOADS; load += 1) {
     const at = `form ${width} ${theme} #${load}`;
     const context = await browser.newContext({viewport: {width, height: 900}, colorScheme: theme, locale: 'ru-RU', reducedMotion: 'reduce'});
     const tab = await context.newPage();
     const errors = watchConsole(tab);
-    await tab.goto(server.page(russianPage({theme, body: '<main style="inline-size:min(100%,40rem)"><sf-form id="form" label="Заказ"></sf-form></main>'})));
+    await tab.goto(server.page(russianPage({theme, body: `<main style="inline-size:min(100%,40rem)"><sf-form id="form" label="Заказ"></sf-form><div id="narrow" style="inline-size:10rem"><sf-input-choice appearance="list" flow="row" label="Доставка" name="narrow" value="courier" items='${NARROW_ITEMS}'></sf-input-choice></div></main>`})));
     await tab.waitForFunction(() => customElements.get('sf-form'), null, {timeout: 20_000});
-    await tab.evaluate((fields) => { const form = document.getElementById('form'); form.fields = fields; form.value = {urgency: 'normal', channel: 'site'}; }, FORM_FIELDS);
-    await tab.waitForFunction(() => document.querySelector('#form .sf-form-field[data-key="channel"]') && document.querySelector('#form .sf-form-field[data-key="urgency"] input[value="urgent"]'), null, {timeout: 20_000}).catch(() => {});
+    await tab.evaluate((fields) => { const form = document.getElementById('form'); form.fields = fields; form.value = {urgency: 'normal', channel: 'site', delivery: 'courier'}; }, FORM_FIELDS);
+    await tab.waitForFunction(() => document.querySelector('#form .sf-form-field[data-key="channel"]') && document.querySelector('#form .sf-form-field[data-key="urgency"] input[value="urgent"]') && document.querySelector('#form .sf-form-field[data-key="delivery"] input[value="pickup"]') && document.querySelectorAll('#narrow input[type="radio"]').length === 3, null, {timeout: 20_000}).catch(() => {});
     await tab.waitForTimeout(300);
     const read = () => tab.evaluate(() => {
       const field = (key) => document.querySelector(`#form .sf-form-field[data-key="${key}"]`);
@@ -148,6 +153,22 @@ for (const {width, theme} of CASES) {
         channelList: Boolean(field('channel')?.querySelector('sf-input-choice[appearance="list"]')),
         channelDropdown: Boolean(field('channel')?.querySelector('sf-dropdown, .sf-dropdown')),
         value: document.getElementById('form').value,
+        // FK-11: the row of a field, and of the narrow 10rem box: tops of the radios, the options box, the direction.
+        rows: Object.fromEntries([['urgency', field('urgency')], ['delivery', field('delivery')], ['narrow', document.getElementById('narrow')]].map(([key, host]) => {
+          const box = host?.querySelector('.sf-choice-options');
+          const rect = box?.getBoundingClientRect();
+          const tops = [...(host?.querySelectorAll('input[type="radio"]') ?? [])].map((input) => Math.round(input.getBoundingClientRect().top));
+          const rows = [...(box?.children ?? [])].map((row) => row.getBoundingClientRect());
+          return [key, {
+            count: tops.length,
+            lines: new Set(tops).size,
+            direction: box ? getComputedStyle(box).flexDirection : null,
+            box: rect ? Math.round(rect.width) : 0,
+            // The options' natural one-line width: their widths and the gaps between them.
+            need: rows.length ? Math.round(rows.reduce((sum, r) => sum + r.width, 0) + (rows.length - 1) * (parseFloat(getComputedStyle(box).columnGap) || 0)) : 0,
+            inside: rect ? rows.every((r) => r.left >= rect.left - 0.5 && r.right <= rect.right + 0.5) : false,
+          }];
+        })),
       };
     });
     const first = await read();
@@ -156,7 +177,14 @@ for (const {width, theme} of CASES) {
     const after = await read();
     if (SHOTS && load === 1) await tab.locator('main').screenshot({path: join(SHOTS, `form-choice-${width}-${theme}.png`)}).catch(() => {});
     ok(`${at}: two short options are the list of radios`, first.urgencyList, first);
-    ok(`${at}: ... in one row`, width < 768 ? true : first.urgencyRow, first);
+    ok(`${at}: ... in one row`, first.urgencyRow, first);
+    // FK-11 (owner ruling 2026-12-02): a short row stays one line wherever it fits, at every width.
+    for (const key of ['urgency', 'delivery']) {
+      const row = first.rows[key];
+      ok(`${at}: FK-11 ${key}: ${row.count} short options fit (${row.need} <= ${row.box}) and stand on one line, direction row`, row.count >= 2 && row.need <= row.box && row.lines === 1 && row.direction === 'row', row);
+    }
+    const narrow = first.rows.narrow;
+    ok(`${at}: FK-11 narrow: a row that does not fit (${narrow.need} > ${narrow.box}) wraps, stays a row, nothing outside the box`, narrow.count === 3 && narrow.need > narrow.box && narrow.lines >= 2 && narrow.direction === 'row' && narrow.inside, narrow);
     ok(`${at}: a press chooses «Срочно»`, after.urgencyChecked === 'urgent' && after.value?.urgency === 'urgent', after);
     ok(`${at}: four options are the dropdown, not a list`, !first.channelList && first.channelDropdown, first);
     ok(`${at}: console clean`, errors.length === 0, errors.join(' | '));

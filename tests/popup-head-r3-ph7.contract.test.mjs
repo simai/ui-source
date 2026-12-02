@@ -26,5 +26,5 @@ test('Variant B: a panel list gives the scrollbar its rows\' end padding; its se
   assert.match(sheet, /\[data-panel\]\[data-sf-choice-track\] \.sf-choice-search \{\s*padding-inline-end: max\(var\(--sf-choice--panel-inset\), var\(--sf-scroll-bg-width\)\);/u);
   assert.match(sheet, /\.sf-choice--list:not\(\[data-panel\]\)\[data-sf-choice-track\] \.sf-choice-search \{/u);
   assert.doesNotMatch(read('src/smart/field-renderers/filter-window.js'), /--sf-dropdown-band-end/u); // the choice sheet writes it (GB20 I1)
-  assert.equal(json('src/smart/input-choice/component.json').version, '1.12.2'); // GB23 F1: R51 panel avatar // GB20 integration I1: the kept scrollbar room // group build 17 F3/F4
+  assert.equal(json('src/smart/input-choice/component.json').version, '1.12.3'); // GB25 FK-11: the row stays one line where it fits // GB23 F1: R51 panel avatar // GB20 integration I1: the kept scrollbar room // group build 17 F3/F4
 });

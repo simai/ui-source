@@ -554,21 +554,13 @@ $choice-search-edge: calc(var(--sf-px) * 0);
 
 /* flow row (C165 (3)): side by side, the groups' gap between them (C105
    H6, --sf-space-1: 16, compact and phone 12); a row that does not fit
-   wraps. */
+   wraps. The row stays one line wherever it fits, a phone too (owner ruling
+   2026-12-02, FK-11): no narrow-field fold to a column. */
 .sf-choice--list[data-flow='row'] .sf-choice-options {
   flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-start;
   column-gap: var(--sf-space-1);
-}
-
-/* In a narrow field (a phone: below the container step g2, 24rem, 384 px)
-   a row is a column again (C165 (3)); a form's half column (28rem and up)
-   keeps the row. */
-@container sf-choice (inline-size < #{mq.container-step(g2)}) {
-  .sf-choice--list[data-flow='row'] .sf-choice-options {
-    flex-direction: column;
-  }
 }
 
 /* An option's visual in a row (FO-4): the picture and the colour circle

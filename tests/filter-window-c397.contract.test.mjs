@@ -45,7 +45,7 @@ test('PH-10: the condition band is one medium text «Условие: …», grey
 });
 
 test('C397 versions: the round-3 step of each part, with the journal records', () => {
-  assert.equal(json('src/smart/input-choice/component.json').version, '1.12.2'); // GB23 F1: R51 panel avatar // GB20 integration I1: the kept scrollbar room // group build 17 F3/F4: option badge row text and hue
+  assert.equal(json('src/smart/input-choice/component.json').version, '1.12.3'); // GB25 FK-11: the row stays one line where it fits // GB23 F1: R51 panel avatar // GB20 integration I1: the kept scrollbar room // group build 17 F3/F4: option badge row text and hue
   assert.equal(json('src/smart/dropdown/component.json').version, '1.25.3'); // GB17: fields F4 joined, 1.25.3; // group build 17 F4: option badge hue
   assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.32.1') // GB19 B: include view owns no lit DOM // GB18 L6; // FS-9 (feat/form-defects-fs, merged in GB17); // group build 17 F4: option badge hue; // GB16-3: the phone sheet // GB23 F2 (1.32.0, above F1 1.31.0): file list, colour names, include language, number locale
   const ids = new Set(json('contracts/changes/journal.json').records.map((one) => one.id));

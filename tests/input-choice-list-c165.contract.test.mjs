@@ -50,10 +50,12 @@ test('C165 (3): flow auto puts up to three short options in a row, more in a col
   assert.deepEqual(manifest['x-registry'].presentation.skeleton, {shape: 'none', while_loading: 'none'});
 });
 
-test('C165 (3): the row is the groups gap apart and a column in a narrow field; rows of the step', () => {
+test('C165 (3): the row is the groups gap apart, one line wherever it fits (FK-11: no narrow-field column); rows of the step', () => {
   const sheet = read('src/smart/input-choice/scss/_smart__choice.scss');
   assert.match(sheet, /\.sf-choice--list\[data-flow='row'\] \.sf-choice-options \{[^}]*column-gap: var\(--sf-space-1\);/u);
-  assert.match(sheet, /@container sf-choice \(inline-size < (?:24rem|#\{mq\.container-step\(g2\)\})\) \{\s*\.sf-choice--list\[data-flow='row'\] \.sf-choice-options \{\s*flex-direction: column;/u);
+  assert.match(sheet, /\.sf-choice--list\[data-flow='row'\] \.sf-choice-options \{[^}]*flex-wrap: wrap;/u);
+  // Owner ruling 2026-12-02 (FK-11): a short row stays one line wherever it fits, a phone too: no fold to a column.
+  assert.doesNotMatch(sheet, /\.sf-choice--list\[data-flow='row'\] \.sf-choice-options \{\s*flex-direction: column;/u);
   assert.match(sheet, /--sf-choice--row-pad: calc\(\(var\(--sf-ui-1--control-height\) - var\(--sf-text-height-1\)\) \/ 2\);/u);
   assert.match(sheet, /max\(var\(--sf-ui-1--control-height\), var\(--sf-d1\)\)/u);
 });
