@@ -592,7 +592,7 @@ try {
     await page.keyboard.type('New tag');
     await page.waitForTimeout(250);
     let rows = await rowsOf('cr');
-    check('C139 (2): no match offers «Create «…»» as the one row', rows.length === 1 && rows[0].endsWith('Create «New tag»'), {rows});
+    check('C139 (2): no match offers «Create «…»» as the one row', rows.length === 1 && rows[0].endsWith('Create "New tag"'), {rows});
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(250);

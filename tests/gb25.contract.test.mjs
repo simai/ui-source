@@ -102,3 +102,19 @@ test('8. the first-paint pages pin the platform with the clock', async () => {
   // The kit copy the sets run is the same file.
   assert.equal(read('src/core/js/composition/first-paint/lib.mjs').includes('export async function pinPlatform(page)'), true);
 });
+
+test('9. the built-in English words quote with plain quotes, never the Russian guillemets', async () => {
+  const {readdirSync, existsSync} = await import('node:fs');
+  const found = [];
+  for (const folder of readdirSync(new URL('src/smart/', root))) {
+    const relative = `src/smart/${folder}/lang/en.json`;
+    if (!existsSync(new URL(relative, root))) continue;
+    const walk = (node, path) => {
+      if (typeof node === 'string') { if (/[«»]/u.test(node)) found.push(`${folder} ${path}`); return; }
+      if (node && typeof node === 'object') for (const [key, value] of Object.entries(node)) walk(value, `${path}.${key}`);
+    };
+    walk(json(relative), 'en');
+  }
+  assert.deepEqual(found, []);
+  assert.equal(Object.values(json('src/smart/field-renderers/lang/en.json')).find((section) => section && section['template-number-stepper'])['template-number-stepper'], '"−" and "+" buttons');
+});
