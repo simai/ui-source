@@ -151,7 +151,7 @@ for (const {width, theme} of CASES) {
     await tab.locator('#form .sf-form-field[data-key="urgency"] label, #form .sf-form-field[data-key="urgency"] .sf-choice-row', {hasText: 'Срочно'}).first().click();
     await tab.waitForTimeout(200);
     const after = await read();
-    if (SHOTS && load === 1) await tab.locator('#form').screenshot({path: join(SHOTS, `form-choice-${width}-${theme}.png`)}).catch(() => {});
+    if (SHOTS && load === 1) await tab.locator('main').screenshot({path: join(SHOTS, `form-choice-${width}-${theme}.png`)}).catch(() => {});
     ok(`${at}: two short options are the list of radios`, first.urgencyList, first);
     ok(`${at}: ... in one row`, width < 768 ? true : first.urgencyRow, first);
     ok(`${at}: a press chooses «Срочно»`, after.urgencyChecked === 'urgent' && after.value?.urgency === 'urgent', after);
@@ -206,7 +206,7 @@ for (const {width, theme} of CASES) {
     await tab.locator('#bulk .sf-bulk-actions__offer > button').click();
     await tab.waitForTimeout(500);
     const all = await bulkRead(tab);
-    if (SHOTS && load === 1) await tab.locator('#bulk').screenshot({path: join(SHOTS, `bulk-row-all-${width}-${theme}.png`)}).catch(() => {});
+    if (SHOTS && load === 1) await tab.locator('main .sf-card').screenshot({path: join(SHOTS, `bulk-row-all-${width}-${theme}.png`)}).catch(() => {});
     ok(`${at}: a press on «Выбрать все 48» selects all`, /48/u.test(all.text || ''), all);
     ok(`${at}: the row never overflows its bar, before and after`, start.scrollWidth <= start.clientWidth && all.scrollWidth <= all.clientWidth && all.rightmost <= all.barRight, {start, all});
     if (width >= 768) ok(`${at}: one line at a desktop width`, all.lines === 1 && !all.wrap, all);
