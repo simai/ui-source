@@ -1,0 +1,36 @@
+{
+  "id": "reason-is-sent-only-with-the-capability",
+  "intent": "group.save",
+  "summary": "A host that announces change-reason receives the person's reason with the save; a host that does not never receives one.",
+  "given": {
+    "capabilities": [
+      "change-reason"
+    ],
+    "change_reason": {
+      "required": false,
+      "max_length": 500,
+      "hint": "Например: условия договора"
+    }
+  },
+  "when": {
+    "intent": "group.save",
+    "payload": {
+      "record_id": "client-12",
+      "collection": "clients",
+      "section": "main",
+      "group": "terms",
+      "values": {
+        "discount": "7"
+      },
+      "revision": "41",
+      "reason": "Скидка по договору от 1 декабря"
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "answer_must_include": [
+      "revision"
+    ],
+    "note": "The reason is stored with the change. Without change-reason in the host's capabilities the card draws no field and the payload carries no reason."
+  }
+}

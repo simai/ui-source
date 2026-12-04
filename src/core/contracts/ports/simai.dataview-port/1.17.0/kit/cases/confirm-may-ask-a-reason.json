@@ -1,0 +1,35 @@
+{
+  "id": "confirm-may-ask-a-reason",
+  "intent": "node.move",
+  "capability": "tree-move",
+  "summary": "A host that records why a move is made refuses it with confirm_required and a confirm that carries reason: offered, required, the limit and the hint.",
+  "given": {
+    "confirms": [
+      "node.move"
+    ],
+    "asks_reason": {
+      "required": true,
+      "max_length": 200,
+      "hint": "Например: реорганизация каталога"
+    }
+  },
+  "when": {
+    "intent": "node.move",
+    "payload": {
+      "id": 7,
+      "parent": 3,
+      "index": 0,
+      "revision": "r7"
+    }
+  },
+  "then": {
+    "answer": "refused",
+    "answer_must_include": [
+      "reason"
+    ],
+    "data_must_include": [
+      "confirm"
+    ],
+    "note": "reason is confirm_required; data.confirm is {\"summary\": \"Раздел «Склад» и 12 вложенных переместятся в «Архив».\", \"digest\": \"move-7-under-3\", \"reason\": {\"offered\": true, \"required\": true, \"max_length\": 200, \"hint\": \"Например: реорганизация каталога\"}}. Nothing is moved yet. The view draws the reason field with the hint and the limit in the confirmation."
+  }
+}
