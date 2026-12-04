@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.hide-show",
   "kind": "component",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "owner": "simai/ui-source",
   "files": [
     "src/component/hideShow/docs/docs.md",
@@ -14,7 +14,7 @@
     "src/component/hideShow/scss/_css__hide_show.scss",
     "src/component/hideShow/scss/index.scss"
   ],
-  "content_sha256": "024722e9ead3b2bdab36dff3d03c8f899aaca138cad9bc4d8b58ec9f900737ed",
+  "content_sha256": "71c3110f14f479529d463803c72328214ecb240060a9084a21367bbe85417a89",
   "dependencies": [
     {
       "id": "module.component-shared",

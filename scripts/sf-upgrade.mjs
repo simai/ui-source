@@ -170,6 +170,11 @@ const reversedLater = (record, item) => {
 };
 
 const STYLE_FILES = /\.(?:css|scss|sass|less)$/u;
+// Where a `match` item looks unless it names its own files: scripts, markup and
+// JSON. PHP arrays use the same keys (`'title' => ...`) for everything.
+const MATCH_FILES = /\.(?:m?js|cjs|ts|tsx|jsx|vue|html?|twig|json)$/u;
+const MATCH_REACH = 400;
+const JSON_SCHEMA = /"\$schema"\s*:/u;
 const SCRIPT_FILES = /\.(?:m?js|cjs|ts|tsx|jsx|vue|php)$/u;
 
 function rulesFor(record) {
@@ -193,7 +198,17 @@ function rulesFor(record) {
     if (moved && packageNow(moved[1]) !== moved[1]) item = {...item, to: `SF_BOOT_CONFIG.packages.${packageNow(moved[1])}`};
     const tag = item.component && item.component.startsWith('sf-') ? item.component : null;
     if (item.match) {
-      rules.push({item, mechanical: false, pattern: new RegExp(item.match, 'gu')});
+      // An object key (an option or a property record: `type: 'string'`,
+      // `key:`) is a common shape, so its match is scoped (GB26, Larena answers
+      // item 11a): only the files the item names (`files`, else scripts, markup
+      // and JSON, not PHP, whose arrays use the same keys for everything), never
+      // a JSON Schema document, and with `near`, only where that context stands
+      // within MATCH_REACH characters before the match. Other kinds (a token, a
+      // tag in a template) keep every file.
+      const keyed = record.kind === 'option' || record.kind === 'property';
+      rules.push({item, mechanical: false, pattern: new RegExp(item.match, 'gu'),
+        files: item.files ? new RegExp(item.files, 'u') : (keyed ? MATCH_FILES : null),
+        skipSchema: keyed, near: item.near ? new RegExp(item.near, 'u') : null});
       continue;
     }
     const mechanical = record.rewrite !== 'manual' && record.rewrite !== 'none' && item.to && !item.to.includes(' ') && !item.to.includes(',');
@@ -345,7 +360,9 @@ for (const file of files) {
     }
     for (const rule of rulesFor(record)) {
       if (rule.files && !rule.files.test(file)) continue;
+      if (rule.skipSchema && file.endsWith('.json') && JSON_SCHEMA.test(source)) continue;
       for (const match of source.matchAll(rule.pattern)) {
+        if (rule.near && !rule.near.test(source.slice(Math.max(0, match.index - MATCH_REACH), match.index + match[0].length))) continue;
         const line = source.slice(0, match.index).split('\n').length;
         report.push({file: relative(resolve(project), file), line, record: record.id, stage: record.stage, from: rule.item.from, to: rule.item.to ?? null, mechanical: rule.mechanical});
       }

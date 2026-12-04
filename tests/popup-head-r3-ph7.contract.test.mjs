@@ -15,7 +15,7 @@ test('PH-7: the filter window has one step, set once, for every part', () => {
   assert.match(shell, /const footSize = FILTER_WINDOW_STEP;/u);
   const source = read('src/smart/field-renderers/index.js');
   assert.match(source, /function windowStep\(\) \{\s*return FILTER_WINDOW_STEP;\s*\}/u);
-  assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.32.1') // GB19 B: include view owns no lit DOM // GB18 L6; // FS-9 (feat/form-defects-fs, merged in GB17); // group build 17 F4: option badge hue // group build 16 returns GB16-3: the phone sheet fills // GB23 F2 (1.32.0, above F1 1.31.0): file list, colour names, include language, number locale
+  assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.32.2') // GB19 B: include view owns no lit DOM // GB18 L6; // FS-9 (feat/form-defects-fs, merged in GB17); // group build 17 F4: option badge hue // group build 16 returns GB16-3: the phone sheet fills // GB23 F2 (1.32.0, above F1 1.31.0): file list, colour names, include language, number locale // GB26 item 3: the include value framed from its first frame
 });
 
 test('Variant B: a panel list gives the scrollbar its rows\' end padding; its search does not move', () => {

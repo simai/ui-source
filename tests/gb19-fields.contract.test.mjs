@@ -31,7 +31,7 @@ test('the include view draws its block through an element directive, not a lit t
   assert.match(directive, /code\.textContent = text;/u);
   assert.match(directive, /box\.replaceChildren\(pre\);/u);
   assert.match(source, /^import \{Directive, PartType, directive\} from "lit\/directive\.js";$/mu);
-  assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.32.1'); // GB23 F2 (1.32.0, above F1 1.31.0): file list, colour names, include language, number locale
+  assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.32.2'); // GB23 F2 (1.32.0, above F1 1.31.0): file list, colour names, include language, number locale // GB26 item 3: the include value framed from its first frame
 });
 
 test('the content-actions rows of a window weigh nothing', () => {
@@ -44,8 +44,8 @@ test('the content-actions rows of a window weigh nothing', () => {
   assert.match(body, /\n\s+#\{\$body\} \.sf-confirm--window > \* \+ \.sf-confirm__footer \{/u);
   for (const [path, version] of [['src/smart/drawer/component.json', '1.22.2'], ['src/smart/drawer/smart.manifest.json', '1.22.2'], // GB21 return R1: 1.22.2
    
-    ['src/smart/modal/component.json', '1.11.4'], ['src/smart/modal/smart.manifest.json', '1.11.4'], // GB23 r1: 1.11.3 (C447 end buttons in a bar); GB24: 1.11.4 (the minimise in a bar)
-    ['src/component/modal/passport.json', '1.9.1']]) {
+    ['src/smart/modal/component.json', '1.11.5'], ['src/smart/modal/smart.manifest.json', '1.11.4'], // GB23 r1: 1.11.3 (C447 end buttons in a bar); GB24: 1.11.4 (the minimise in a bar) // GB26: sf-modal--positon-* removed
+    ['src/component/modal/passport.json', '1.9.2']]) {
     assert.equal(json(path).version, version, path);
   }
 });

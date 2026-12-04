@@ -126,6 +126,14 @@
                 "type": "string",
                 "description": "A regular expression that finds the old form where the name alone is too common to search for."
               },
+              "files": {
+                "type": "string",
+                "description": "With match: a regular expression over the file path; only those files are searched (an option or property record otherwise searches scripts, markup and JSON, not PHP)."
+              },
+              "near": {
+                "type": "string",
+                "description": "With match: a regular expression that must stand within 400 characters before the match (the component's context: its tag, its items), or the match is not reported."
+              },
               "held": {
                 "type": "string",
                 "description": "Why the Framework keeps this item in its older form for now; sf-upgrade reports it and does not rewrite it."

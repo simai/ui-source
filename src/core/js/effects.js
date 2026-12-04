@@ -52,11 +52,6 @@ import {reducedMotion, watchMotion} from './motion.js';
 // version, with schema_version beside it (format-names-without-version). A
 // reader takes either form: schema-name.mjs.
 export const EFFECT_FORMAT = Object.freeze(schemaFields('simai.effect', 1));
-// The older label of the same format, which readers still take until the
-// journal retires it (global-effect-schema-constant). Its value stays: a
-// writer that put it alone in "schema" would otherwise emit a name with no
-// schema_version.
-export const EFFECT_SCHEMA = 'simai.effect.v1';
 const SETTING_TYPES = new Set(['choice', 'integer', 'number', 'boolean', 'string', 'text', 'color', 'file']);
 const ID = /^[a-z][a-z0-9-]{1,40}$/u;
 const VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/u;
@@ -1696,10 +1691,6 @@ if (typeof window !== 'undefined') {
     allowedModes, resolveTheme, pageScheme,
     mountEffect, mountWindows, loadEffect, placeEffect,
     EFFECT_FORMAT, SANDBOX_RUNNER_SHA256: FRAME_RUNNER_SHA256,
-    get EFFECT_SCHEMA() {
-      noteDeprecated({kind: 'global', from: 'SF.Effects.EFFECT_SCHEMA', to: 'SF.Effects.EFFECT_FORMAT'});
-      return EFFECT_SCHEMA;
-    },
   });
   // A dated getter: every read is noted, SF.package('effects') replaces it.
   Object.defineProperty(window.SF, 'Effects', {

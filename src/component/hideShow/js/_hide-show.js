@@ -3,7 +3,9 @@ import registerComponent from '../../register-helper';
 const ROOT_SELECTOR = '.sf-hide-show';
 const ACTION_SELECTOR = '[data-action], .sf-show, .sf-hide';
 const CONTENT_SELECTOR = '[data-content], .sf-hide-show-content, .hide-show-block';
-const LEGACY_HIDDEN_CLASSES = ['hidden', 'hidden>block', 'block>hidden'];
+// hidden>block and block>hidden, the pre-1.0 state classes, left on the sweep
+// of 2026-12-04 (journal class-hide-show-legacy); hidden is the state class.
+const LEGACY_HIDDEN_CLASSES = ['hidden'];
 const instances = new WeakMap();
 let contentId = 0;
 

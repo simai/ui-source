@@ -9,7 +9,7 @@
 // Geometry only, and only the declarations that size the frame, copied from
 // src/component/highlight/scss/_default.scss with the same selectors and the
 // same values (the Highlight sheet keeps them too; a change there is a change
-// here -- tests/gb26-code-surface.contract.test.mjs holds both). Nothing a
+// here -- tests/gb26.contract.test.mjs holds both). Nothing a
 // page does not mark as a code surface is touched: a bare pre code still waits
 // for Highlight to frame it.
 @layer sf.components {

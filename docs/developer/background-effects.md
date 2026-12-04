@@ -40,7 +40,6 @@ and the kit (`scripts/effect-kit.mjs`).
 | `pairIsForeign(manifest)` | `true` when the pair is an address, not a catalogue id |
 | `SANDBOX_RUNNER_SHA256` | the base64 SHA-256 of the sandbox frame's runner script |
 | `EFFECT_FORMAT` | `{schema: 'simai.effect', schema_version: 1}`: the fields a writer of an `effect.json` spreads into it |
-| `EFFECT_SCHEMA` | `'simai.effect.v1'`, the older label of the format; legacy until 2026-12-01 (journal `global-effect-schema-constant`), use `EFFECT_FORMAT` |
 | `foreignMode(value?)` | `'sandbox'` or `'refuse'`: how foreign effects are treated (`SF_BOOT_CONFIG.effects.foreign` without an argument) |
 
 ## Conditional settings
