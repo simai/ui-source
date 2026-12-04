@@ -54,7 +54,7 @@
       "deprecated_on": "2026-10-09",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-mail (1 places, e.g. probes/p6-choices.html:31). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-mail (1 places, e.g. probes/p6-choices.html:31). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "rename-attribute",
       "examples": {
         "before": "<sf-button type=\"outline\">",
@@ -106,7 +106,7 @@
       "deprecated_on": "2026-10-09",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: larena-ui (1 places, e.g. tests/Unit/AlertBarSmartTest.php:38). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): larena-ui (1 places, e.g. tests/Unit/AlertBarSmartTest.php:38). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "rename-attribute",
       "examples": {
         "before": "<sf-alert type=\"error\">",
@@ -239,7 +239,7 @@
       "deprecated_on": "2026-10-09",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-pro (4 places, e.g. components/src/smart/view-table/js/templates/default.js:98). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-pro (4 places, e.g. components/src/smart/view-table/js/templates/default.js:98). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "manual",
       "examples": {
         "before": "<sf-tag type=\"checkbox\"> / <sf-tag type=\"success\">",
@@ -263,7 +263,7 @@
       "deprecated_on": "2026-10-09",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-pro (3 places, e.g. components/src/smart/chat-message/static/default/document.html:2), ui-view (23 places, e.g. package/src/smart/view-board/js/templates/default.js:82). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-pro (3 places, e.g. components/src/smart/chat-message/static/default/document.html:2), ui-view (23 places, e.g. package/src/smart/view-board/js/templates/default.js:82). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "manual",
       "manual": "Move a status value (info, success, warning, error) from scheme= to status=; a colour scheme value stays where it is."
     },
@@ -834,7 +834,7 @@
       "deprecated_on": "2026-10-09",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-chart (4 places, e.g. package/src/smart/chart-metric/static/default/link.html:8), ui-editor (94 places, e.g. package/src/smart/editor/js/templates/default.js:94), ui-mail (6 places, e.g. package/src/smart/mail-inspector/static/default/reference.html:209), ui-pro (32 places, e.g. components/src/smart/chat-message/static/default/document.html:2), ui-view (20 places, e.g. package/src/smart/view-cards/static/default/reference.html:276). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-chart (4 places, e.g. package/src/smart/chart-metric/static/default/link.html:8), ui-editor (94 places, e.g. package/src/smart/editor/js/templates/default.js:94), ui-mail (6 places, e.g. package/src/smart/mail-inspector/static/default/reference.html:209), ui-pro (32 places, e.g. components/src/smart/chat-message/static/default/document.html:2), ui-view (20 places, e.g. package/src/smart/view-cards/static/default/reference.html:276). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "rename-value",
       "examples": {
         "before": "<sf-input size=\"3\">",
@@ -883,7 +883,7 @@
       "deprecated_on": "2026-10-09",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-chart (2 places, e.g. site/contracts/generated/documentation-source.json:11515), ui-view (4 places, e.g. package/src/smart/view-calendar/index.js:481). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-chart (2 places, e.g. site/contracts/generated/documentation-source.json:11515), ui-view (4 places, e.g. package/src/smart/view-calendar/index.js:481). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "rename-event",
       "examples": {
         "before": "el.addEventListener('sf-dropdown:change', …)",
@@ -997,7 +997,7 @@
       "deprecated_on": "2026-10-09",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-pro (8 places, e.g. components/tests/browser/table-intents.browser.mjs:265), ui-view (8 places, e.g. package/tests/browser/table-intents.browser.mjs:266). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-pro (8 places, e.g. components/tests/browser/table-intents.browser.mjs:265), ui-view (8 places, e.g. package/tests/browser/table-intents.browser.mjs:266). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "rename-option",
       "manual": "Replace the option with an addEventListener call for the event named in to.",
       "source": "src/core/js/loader.js createEventAliases"
@@ -1061,7 +1061,7 @@
       "deprecated_on": "2026-10-09",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-chart (17 places, e.g. docs/research/systems.md:568), ui-editor (2 places, e.g. docs/GAPS.md:15), ui-mail (4 places, e.g. docs/STATUS.md:274), ui-pro (15 places, e.g. components/src/smart/view-properties/component.json:1766), ui-view (46 places, e.g. package/docs/view/units.json:128). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-chart (17 places, e.g. docs/research/systems.md:568), ui-editor (2 places, e.g. docs/GAPS.md:15), ui-mail (4 places, e.g. docs/STATUS.md:274), ui-pro (15 places, e.g. components/src/smart/view-properties/component.json:1766), ui-view (46 places, e.g. package/docs/view/units.json:128). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "rename-class"
     },
     {
@@ -1184,7 +1184,7 @@
       "deprecated_on": "2026-10-09",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-chart (12 places, e.g. site/contracts/generated/documentation-source.json:18430), ui-view (12 places, e.g. site/contracts/generated/documentation-source.json:19399). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-chart (12 places, e.g. site/contracts/generated/documentation-source.json:18430), ui-view (12 places, e.g. site/contracts/generated/documentation-source.json:19399). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "rename-utility",
       "source": "src/core/contracts/utility-module-aliases.v1.json"
     },
@@ -1334,7 +1334,7 @@
       "deprecated_on": "2026-10-09",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: larena-ui (17 places, e.g. resources/contracts/smart.data-view.json:40), ui-chart (23 places, e.g. package/src/smart/chart-bar/component.json:54), ui-editor (1 places, e.g. examples/kit/sample-quote/editor.json:12), ui-mail (21 places, e.g. package/contracts/ports/simai.mail-port/1/port.json:682), ui-pro (135 places, e.g. components/src/smart/chat-message/smart.manifest.json:368), ui-view (148 places, e.g. package/src/smart/view/component.json:341). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): larena-ui (17 places, e.g. resources/contracts/smart.data-view.json:40), ui-chart (23 places, e.g. package/src/smart/chart-bar/component.json:54), ui-editor (1 places, e.g. examples/kit/sample-quote/editor.json:12), ui-mail (21 places, e.g. package/contracts/ports/simai.mail-port/1/port.json:682), ui-pro (135 places, e.g. components/src/smart/chat-message/smart.manifest.json:368), ui-view (148 places, e.g. package/src/smart/view/component.json:341). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "manual",
       "owner": "SIMAI Framework session",
       "source": "src/smart/field-renderers/index.js (field.filter?.control || field.propertyType || field.type || field.dataType)",
@@ -1536,7 +1536,7 @@
       "deprecated_on": "2026-10-13",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-chart (5 places, e.g. site/contracts/generated/documentation-source.json:932), ui-view (6 places, e.g. site/contracts/generated/documentation-source.json:933). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-chart (5 places, e.g. site/contracts/generated/documentation-source.json:932), ui-view (6 places, e.g. site/contracts/generated/documentation-source.json:933). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "rename-class",
       "examples": {
         "before": "<span class=\"sf-badge sf-badge--danger\">",
@@ -1585,7 +1585,7 @@
       "deprecated_on": "2026-10-13",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-chart (6 places, e.g. site/contracts/generated/documentation-source.json:1441), ui-view (3 places, e.g. site/contracts/generated/documentation-source.json:1478). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-chart (6 places, e.g. site/contracts/generated/documentation-source.json:1441), ui-view (3 places, e.g. site/contracts/generated/documentation-source.json:1478). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "rename-class",
       "examples": {
         "before": "<button class=\"sf-button sf-button--size-1 tightness-low\">",
@@ -1946,7 +1946,7 @@
       "deprecated_on": "2026-10-18",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: larena-ui (9 places, e.g. tests/JavaScript/registered-list-composition.test.mjs:13), ui-chart (39 places, e.g. package/scripts/overlay.mjs:44), ui-editor (7 places, e.g. package/scripts/overlay.mjs:47), ui-mail (14 places, e.g. package/contracts/ports/simai.mail-port/1/kit/manifest.json:2), ui-pro (37 places, e.g. components/scripts/overlay.mjs:46), ui-view (13 places, e.g. package/scripts/overlay.mjs:47). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): larena-ui (9 places, e.g. tests/JavaScript/registered-list-composition.test.mjs:13), ui-chart (39 places, e.g. package/scripts/overlay.mjs:44), ui-editor (7 places, e.g. package/scripts/overlay.mjs:47), ui-mail (14 places, e.g. package/contracts/ports/simai.mail-port/1/kit/manifest.json:2), ui-pro (37 places, e.g. components/scripts/overlay.mjs:46), ui-view (13 places, e.g. package/scripts/overlay.mjs:47). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "rename-format",
       "manual": "sf-upgrade --apply rewrites a declaration of a format: in a JSON file that keeps the standard layout (JSON.stringify with two or four spaces, or tabs), every \"schema\": \"simai.<name>.v<major>\" becomes \"schema\": \"simai.<name>\" with \"schema_version\": <major> right after it; in a script, a literal schema: 'simai.<name>.v<major>' (or 'schema' => '...' in PHP) gains schema_version beside it when the file names schema_version nowhere else. What it reports and leaves: a comparison against the label (a reader of your own: read both forms until remove_after with readSchema or isSchema from core/js/composition/schema-name.mjs), a JSON file in another layout, and every format an item marks held -- the Framework itself keeps those in the older form for the reason given, so leave them until the item is released.",
       "owner": "ui-control",
@@ -2032,7 +2032,7 @@
       "deprecated_on": "2026-10-18",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: larena-ui (1 places, e.g. tests/Unit/FrontendRuntimeLockTest.php:812). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): larena-ui (1 places, e.g. tests/Unit/FrontendRuntimeLockTest.php:812). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "manual",
       "manual": "Nothing a page needs is here: use the public API (core/contracts/public-js-api.json). Code of the Framework's own reads SF.__internal.<name>.",
       "source": "src/core/js/internal.js"
@@ -2053,7 +2053,7 @@
       "deprecated_on": "2026-10-18",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-mail (2 places, e.g. scripts/e2e-wp2.mjs:248). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-mail (2 places, e.g. scripts/e2e-wp2.mjs:248). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "manual",
       "examples": {
         "before": "<div data-sf-drawer-container>",
@@ -2127,7 +2127,7 @@
       "deprecated_on": "2026-10-19",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: larena-ui (1 places, e.g. docs/developer/composition-regions-routing.md:16), ui-pro (14 places, e.g. components/src/smart/view-table/component.json:1123), ui-view (17 places, e.g. package/src/smart/view-table/component.json:1624). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): larena-ui (1 places, e.g. docs/developer/composition-regions-routing.md:16), ui-pro (14 places, e.g. components/src/smart/view-table/component.json:1123), ui-view (17 places, e.g. package/src/smart/view-table/component.json:1624). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "manual",
       "examples": {
         "before": "effects: [{type: 'record-removed.v1', value: {collection: 'news', id: 5}}]",
@@ -2249,7 +2249,7 @@
       "deprecated_on": "2026-10-20",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-chart (2 places, e.g. site/contracts/generated/documentation-source.json:1471), ui-view (2 places, e.g. site/contracts/generated/documentation-source.json:1511). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-chart (2 places, e.g. site/contracts/generated/documentation-source.json:1471), ui-view (2 places, e.g. site/contracts/generated/documentation-source.json:1511). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "manual",
       "manual": "Delete the variable: a loading button shows the spinner, in the button's ink. To colour the spinner, set --sf-loader--color on the button or an ancestor.",
       "owner": "ui-source",
@@ -2290,7 +2290,7 @@
       "deprecated_on": "2026-10-27",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: larena-ui (2 places, e.g. resources/contracts/smart-component-contract-registry.json:69). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): larena-ui (2 places, e.g. resources/contracts/smart-component-contract-registry.json:69). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "manual",
       "manual": "Write smart/input/ for smart/inputs/ and input for inputs in the file names (js/input.js, js/input.min.js, css/input.css, css/input.min.css); in a product rule's relation write cl-input for cl-inputs, and in a manifest or a package contract smart.input for smart.inputs. A page that lets the Loader fetch sf-input needs no change.",
       "examples": {
@@ -2368,7 +2368,7 @@
       "deprecated_on": "2026-10-27",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: larena-ui (2 places, e.g. tests/Unit/FrameworkContractRegistryTest.php:25). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): larena-ui (2 places, e.g. tests/Unit/FrameworkContractRegistryTest.php:25). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "manual",
       "manual": "Write smart/button/ for smart/buttons/ and button for buttons in the file names (js/button.js, js/button.min.js); in a product rule's relation write cl-button for cl-buttons, and in a manifest or a package contract smart.button for smart.buttons. A page that lets the Loader fetch sf-button needs no change.",
       "examples": {
@@ -2413,7 +2413,7 @@
       "deprecated_on": "2026-10-27",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: larena-ui (2 places, e.g. resources/contracts/smart-component-contract-registry.json:73). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): larena-ui (2 places, e.g. resources/contracts/smart-component-contract-registry.json:73). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "manual",
       "manual": "Write smart/icon-button/ for smart/icon-buttons/ and icon-button for icon-buttons in the file names (js/icon-button.js, js/icon-button.min.js, css/icon-button.css, css/icon-button.min.css); in a product rule's relation write cl-icon-button for cl-icon-buttons, and in a manifest or a package contract smart.icon-button for smart.icon-buttons. A page that lets the Loader fetch sf-icon-button needs no change.",
       "examples": {
@@ -2497,7 +2497,7 @@
       "deprecated_on": "2026-10-27",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: larena-ui (2 places, e.g. resources/contracts/smart-component-contract-registry.json:72). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): larena-ui (2 places, e.g. resources/contracts/smart-component-contract-registry.json:72). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "manual",
       "manual": "Write smart/tag/ for smart/tags/ and tag for tags in the file names (js/tag.js, js/tag.min.js, css/tag.css, css/tag.min.css); in a product rule's relation write cl-tag for cl-tags, and in a manifest or a package contract smart.tag for smart.tags. A page that lets the Loader fetch sf-tag needs no change.",
       "examples": {
@@ -3107,7 +3107,7 @@
       "deprecated_on": "2026-10-27",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: larena-ui (4 places, e.g. resources/js/admin-ui-lab.js:171), ui-chart (60 places, e.g. docs/DECISIONS.md:489), ui-editor (6 places, e.g. package/src/smart/editor/component.json:379), ui-mail (14 places, e.g. docs/FRAMEWORK-FIT.md:42), ui-pro (62 places, e.g. components/src/smart/chat-composer/js/templates/parts.js:75), ui-view (86 places, e.g. package/src/smart/view/docs.md:371). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): larena-ui (4 places, e.g. resources/js/admin-ui-lab.js:171), ui-chart (60 places, e.g. docs/DECISIONS.md:489), ui-editor (6 places, e.g. package/src/smart/editor/component.json:379), ui-mail (14 places, e.g. docs/FRAMEWORK-FIT.md:42), ui-pro (62 places, e.g. components/src/smart/chat-composer/js/templates/parts.js:75), ui-view (86 places, e.g. package/src/smart/view/docs.md:371). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "rename-event",
       "examples": {
         "before": "el.addEventListener('sf-page-change', …)",
@@ -3125,7 +3125,7 @@
       "deprecated_on": "2026-10-28",
       "remove_after": "2026-12-01",
       "extended_to": "2026-12-31",
-      "extension_reason": "Consumers still use it at their released revisions: ui-pro (785 places, e.g. components/README.md:26). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
+      "extension_reason": "Consumers still name it at their released revisions (code, tests, docs or generated files; sf-upgrade 2026-12-04): ui-pro (785 places, e.g. components/README.md:26). Each moves with its next release; the code and the alias go in the sweep group before 2026-12-31.",
       "rewrite": "rename-event",
       "examples": {
         "before": "window.addEventListener('chat-port:send', …)",
