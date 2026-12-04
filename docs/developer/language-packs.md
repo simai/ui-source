@@ -273,10 +273,43 @@ A page language need not be the pack's code. The language registry
 `zh-CN` and `zh-SG` take `zh-hans`, `pt` takes `pt-br`. Case does not matter
 (`zh-Hans`, `ZH-cn`, `zh_CN`), and a region the registry does not name takes
 its base language's pack (`zh-TW` → `zh` → `zh-hans`, `pt-PT` → `pt` →
-`pt-br`). The lookup order for `zh-CN` is `zh-cn`, `zh-hans`, `zh`, English:
-a product's word registered for `zh-CN` itself still wins. Core fetches the
+`pt-br`). The lookup order for `zh-CN` is `zh-cn`, `zh-hans`, `zh`, English,
+Russian: a product's word registered for `zh-CN` itself still wins. Core fetches the
 pack's parts (never a `core/lang/zh-cn/` that does not exist), and the
 script form `core/lang/zh-hans.js` serves a `zh-CN` page too.
+
+## Fallback order
+
+A word missing in the page's language is looked up, in order, in the same
+language without its region, in English and then in Russian (SIMAI
+localization standard 1.0 §8): `it-CH`, `it`, `en`, `ru`. English comes first
+because more readers understand it; Russian last because SIMAI content is
+written in it, so a word a product registered only in Russian is still said
+rather than its key. A word said in English or Russian for want of one in the
+page's language is listed by `SF.language.missing()` and reported once per
+language in the console. Core does not fetch the Russian pack for this: a
+fallback reads the Russian words already on the page.
+
+## The registry for applications: SF.locales
+
+Core publishes the registry as `SF.locales` (standard §3, §7):
+
+- `SF.locales.list()`: every language in switcher order, each
+  `{locale, slug, name, direction, order, priority, plural, aliases, pack}`;
+- `SF.locales.get(code)`: the record of a locale, slug or alias, any case
+  (`zh-CN` gives `zh-Hans`), or `null`;
+- `SF.locales.fromSystem(languages)`: the «System language» option. It takes
+  the browser's languages (`navigator.languages` when none are given) in the
+  person's order and answers the first one the registry holds as
+  `{locale, exact, source}`. `de-AT` is `de`; `pt-PT` and `pt` are offered as
+  `pt-BR` with `exact: false`; `zh-CN`, `zh-SG` and `zh-Hans` are `zh-Hans`;
+  `zh-TW`, `zh-HK`, `zh-MO` and `zh-Hant` are never taken to `zh-Hans`. With
+  none the answer is `{locale: 'en', exact: false, source: null}`.
+
+An application prefers the language the person chose; `fromSystem()` is the
+step after it. The registry's schema is
+`src/core/contracts/language-registry.v1.schema.json`; both files ship in
+`distr/core/contracts/`.
 
 ## How a page gets a pack
 

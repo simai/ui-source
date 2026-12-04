@@ -20,6 +20,10 @@ setEditorWordsLoader(() => import(/* webpackChunkName: "core-editor-words" */ '.
 // that speaks it (owner decision C177, 2026-11-14): core/js/language-packs.js.
 import {installLanguagePacks} from './language-packs.js';
 installLanguagePacks();
+// The language registry for applications (SIMAI localization standard 1.0
+// §3, §7): SF.locales lists the languages and takes the system's language to
+// a registry code (core/js/locales.js).
+import './locales.js';
 import './assembly/index.mjs';
 import './position.js';
 import './preferences.js';
