@@ -41,6 +41,10 @@
     "html": "",
     "diagnostics": [
       {
+        "code": "schema_pattern",
+        "path": "$.root.slots.default[0].data.parties[0].signature.src"
+      },
+      {
         "code": "unsafe_url",
         "path": "$.root.slots.default[0].data.parties[0].signature.src"
       }

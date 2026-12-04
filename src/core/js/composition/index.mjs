@@ -237,6 +237,7 @@ function validateJsonSchema(value, schema, path, diagnostics) {
     if (schema.items) value.forEach((entry, index) => validateJsonSchema(entry, schema.items, `${path}[${index}]`, diagnostics));
   }
   if (isPlainObject(value)) {
+    if (schema.minProperties !== undefined && Object.keys(value).length < schema.minProperties) diagnostics.push(diagnostic('schema_min_properties', path, 'Object has too few fields'));
     for (const key of schema.required || []) {
       if (!(key in value)) diagnostics.push(diagnostic('schema_required', `${path}.${key}`, `Required field ${key} is missing`));
     }
@@ -357,6 +358,12 @@ function validateContentRules(root, diagnostics, { hostSources = false } = {}) {
     }
     if (node.type === 'content.file' && typeof node.data?.href === 'string' && !isMediaReference(node.data.href) && !validUrl(node.data.href)) {
       diagnostics.push(diagnostic('unsafe_url', `${path}.data.href`, 'File address protocol is not allowed'));
+    }
+    // Table widths (contract edition 1.1): one weight per column, the
+    // column count being the longest row's.
+    if (node.type === 'content.table' && Array.isArray(node.props?.widths) && Array.isArray(node.data?.rows)) {
+      const columns = Math.max(0, ...node.data.rows.map((row) => (Array.isArray(row) ? row.length : 0)));
+      if (node.props.widths.length !== columns) diagnostics.push(diagnostic('table_widths_count', `${path}.props.widths`, `A table of ${columns} columns takes ${columns} widths, one per column`));
     }
     // A signature or a seal is a picture: an address by the URL rule or a
     // media reference the host resolves (contract edition 1.1); never bytes.

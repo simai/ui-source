@@ -12,6 +12,7 @@ import { BUILTIN_TYPE_MANIFESTS } from '../src/core/js/composition/builtins.mjs'
 import { render, validate } from '../src/core/js/composition/index.mjs';
 import { fromMarkdown, toMarkdown } from '../src/core/js/composition/markdown.mjs';
 import { toHtml } from '../src/core/js/composition/html-value.mjs';
+import { toEditorJs } from '../src/core/js/composition/editorjs.mjs';
 import { INLINE_MODEL_VERSION, INLINE_OBJECT, inlineLength, isInlineField, normalizeInline, replaceRange, setLink, sliceInline, toggleMark } from '../src/core/js/composition/inline-model.mjs';
 
 const json = (relative) => JSON.parse(readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8'));
@@ -94,6 +95,8 @@ test('item 2: content.signatures holds parties with role, name, position, date, 
   const unsafe = await render(doc([block]), { media: async () => 'javascript:alert(1)' });
   assert.deepEqual(codes(unsafe.diagnostics), ['unsafe_url']);
   assert.doesNotMatch(unsafe.html, /javascript:/u);
+  // An empty party is refused, by the registry's schema itself.
+  assert.deepEqual(codes(validate(doc([{ id: 's', type: 'content.signatures', data: { parties: [{}] } }])).diagnostics), ['schema_min_properties']);
   // A link in a party's name follows the URL rule too.
   const badLink = { ...block, data: { parties: [{ role: 'A', name: [{ type: 'link', href: 'javascript:x()', children: [text('x')] }] }] } };
   assert.deepEqual(codes(validate(doc([badLink])).diagnostics), ['unsafe_url']);
@@ -118,6 +121,9 @@ test('item 4: content.table widths are relative weights 1-100, read by paged out
   assert.equal(table.version, '1.3.0');
   const rows = [[[text('a')], [text('b')]]];
   assert.deepEqual(validate(doc([{ id: 't', type: 'content.table', props: { widths: [70, 30] }, data: { rows } }])).diagnostics, []);
+  // One width per column: the longest row's cell count.
+  assert.deepEqual(codes(validate(doc([{ id: 't', type: 'content.table', props: { widths: [100] }, data: { rows } }])).diagnostics), ['table_widths_count']);
+  assert.deepEqual(codes(validate(doc([{ id: 't', type: 'content.table', props: { widths: [1, 2, 3] }, data: { rows } }])).diagnostics), ['table_widths_count']);
   for (const widths of [[0], [101], [1.5], [], Array(51).fill(1)]) {
     assert.equal(validate(doc([{ id: 't', type: 'content.table', props: { widths }, data: { rows } }])).valid, false, JSON.stringify(widths));
   }
@@ -129,7 +135,9 @@ test('item 5 and 6: no media bytes; media references resolved by the host; the f
   for (const block of [
     { id: 'f', type: 'content.figure', data: { src: 'data:image/png;base64,iVBORw0KGgo=', alt: '' } },
     { id: 's', type: 'content.signatures', data: { parties: [{ seal: { src: 'data:image/png;base64,iVBORw0KGgo=' } }] } },
-  ]) assert.deepEqual(codes(validate(doc([block])).diagnostics), ['unsafe_url'], block.type);
+  ]) assert.ok(codes(validate(doc([block])).diagnostics).includes('unsafe_url'), block.type);
+  // The signature's registry schema refuses it too (schema_pattern), beside the URL rule.
+  assert.deepEqual(codes(validate(doc([{ id: 's', type: 'content.signatures', data: { parties: [{ seal: { src: 'data:image/png;base64,iVBORw0KGgo=' } }] } }])).diagnostics).sort(), ['schema_pattern', 'unsafe_url']);
   const standard = json('contracts/standards/simai.composition/1.1.0/standard.json');
   assert.equal(standard.version, '1.1.0');
   const extension = standard.extensions['simai.composition'];
@@ -166,6 +174,14 @@ test('item 8: the type registry and the Document schema ship in the distribution
   const entries = new Map(registry.entries.map((entry) => [entry.type, entry]));
   for (const type of ['content.signatures', 'content.page-break']) assert.ok(entries.has(type), type);
   assert.deepEqual(entries.get('content.table').props_schema.properties.widths.items, { maximum: 100, minimum: 1, type: 'integer' });
+  // A host validating with the registry alone refuses data:, javascript: and vbscript: pictures in signatures.
+  const party = entries.get('content.signatures').data_schema.properties.parties.items;
+  assert.equal(party.minProperties, 1);
+  for (const key of ['signature', 'seal']) {
+    const pattern = new RegExp(party.properties[key].properties.src.pattern, 'u');
+    for (const bad of ['data:image/png;base64,AA', 'DATA:x', ' javascript:alert(1)', 'JavaScript:x', 'vbscript:x']) assert.equal(pattern.test(bad), false, bad);
+    for (const good of ['/sign/a.png', 'https://example.com/a.png', 'media:sig-1', './a.png']) assert.equal(pattern.test(good), true, good);
+  }
   assert.ok(entries.get('content.paragraph').data_schema.properties.content.items.oneOf.some((branch) => branch.properties?.type?.const === 'field'));
   const standard = json('contracts/standards/simai.composition/1.1.0/standard.json');
   assert.equal(standard.extensions['simai.composition'].registry.distribution, 'distr/core/contracts/composition-types.v1.json');
@@ -190,6 +206,11 @@ test('toMarkdown keeps in step: fields, page break, page settings, widths and si
     assert.ok(expressible.includes(what), what);
   }
   assert.ok(expressible.some((entry) => entry.startsWith('$.root.slots.default[3] signatures')));
+  // Without a media option a reference is still never silent (media-by-reference, must).
+  assert.deepEqual(by('media_unresolved'), ['$.root.slots.default[3].data.parties[0].signature.src media reference media:sig-1: no media option resolves it; written as the reference']);
+  const figure = await toMarkdown(doc([{ id: 'f', type: 'content.figure', data: { src: 'media:img-1', alt: 'a' } }]));
+  assert.equal(figure.value, '![a](media:img-1)\n');
+  assert.deepEqual(figure.losses.filter(({ code }) => code === 'media_unresolved').map(({ path }) => path), ['$.root.slots.default[0].data.src']);
   // With the host's media option a reference is written as its address, or reported.
   const resolved = await toMarkdown(document, { media: async () => '/files/sig-1.png' });
   assert.match(resolved.value, /!\[Signature\]\(\/files\/sig-1\.png\)/u);
@@ -206,4 +227,12 @@ test('the html@1 value has no place for a field: its text is written and the fie
   const { value, losses } = toHtml(doc([paragraph(text('a '), field('x', { value: 'v' }), text(' '), field('y'))]));
   assert.equal(value, '<p>a v ________</p>');
   assert.deepEqual(losses.map(({ code }) => code), ['not_expressible', 'field_missing']);
+});
+
+test('toEditorJs reports what the document holds outside its blocks: the title and the page settings', async () => {
+  const { losses } = await toEditorJs(doc([paragraph(text('a'))], { title: 'Act', page: { size: 'A4' } }));
+  assert.deepEqual(losses.filter(({ path }) => path.startsWith('$.root.data')).map(({ code, path, what }) => `${code} ${path} ${what}`), [
+    'not_expressible $.root.data.title document title',
+    'not_expressible $.root.data.page document page',
+  ]);
 });

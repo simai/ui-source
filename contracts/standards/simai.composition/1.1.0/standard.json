@@ -84,12 +84,12 @@
       "level": "must",
       "text": "A Document holds no media bytes: a picture or a file is an address by the Document's URL rule (never data:) or a media reference media:<id> that the host resolves. Every renderer and converter asks the host (option media(ref, {node, field})) and, without an address, keeps the reference's place and reports media_unresolved; what a converter must draw and the Document does not hold as an address (a diagram, a formula, an SVG's raster) it asks of the host's asset(node) and, without it, reports asset_unresolved. A missing picture is never silent.",
       "verification": "manual",
-      "guidance": "render(document, {media}) and toMarkdown(document, {media}); the reference fields: content.figure and content.media src, content.file href, content.signatures parties[].signature.src and parties[].seal.src."
+      "guidance": "render(document, {media}) and toMarkdown(document, {media}); the reference fields: content.figure and content.media src, content.file href, content.signatures parties[].signature.src and parties[].seal.src. The signature and seal sources also carry the ban in the registry's JSON Schema (a pattern refusing data:, javascript: and vbscript:), for a host that validates with the registry alone; the older URL fields keep their 1.0 schema and the URL rule of validate."
     },
     {
       "id": "business-document-parts",
       "level": "must",
-      "text": "A business document (a contract, an invoice, an act) is written with registered types: form values as inline fields, signatures and seals as content.signatures, page breaks as content.page-break, the page size, orientation and margins as content.document data.page, and the relative widths of a table's columns as content.table props.widths. Page settings, page breaks and widths act in the paged outputs only; the screen draws without them and writes no style. A field without a value is drawn as its label or a blank, marked missing, and a converter reports it (field_missing).",
+      "text": "A business document (a contract, an invoice, an act) is written with registered types: form values as inline fields, signatures and seals as content.signatures, page breaks as content.page-break, the page size, orientation and margins as content.document data.page, and the relative widths of a table's columns as content.table props.widths. Page settings, page breaks and widths act in the paged outputs only, and a table takes one width per column (table_widths_count otherwise); the screen draws without them and writes no style. A field without a value is drawn as its label or a blank, marked missing, and a converter reports it (field_missing).",
       "verification": "manual",
       "guidance": "Edition 1.1 (2026-12-04) from the Mirai24 server export request (DEV letter msg-f6a5eb0b25c24226a631, study ui-control control/studies/2026-12-01-composition-converters). Conformance kit 3.1.0 holds a case for each."
     },
@@ -167,7 +167,7 @@
       "id": "simai.composition.structured-content-conformance",
       "version": "3.1.0",
       "path": "../../pinned/structured-content-conformance-3.1.0.manifest.json",
-      "sha256": "9a1989fa8d98a8e597e39ee2dd2b552810d32d113b581d23ee746a621c428891",
+      "sha256": "b7376e25e2c09597bd4d1d2dae353117f614faddfa6fa8b339b8bf8de5ac1b1e",
       "description": "The conformance kit of structured content: its manifest names every case and converter fixture and the type versions it was written for."
     }
   ],
@@ -241,7 +241,7 @@
         },
         {
           "pair": "JSON <-> Markdown",
-          "guarantee": "content set and single text areas; lossless but for node ids of blocks without a directive, presentation, bindings, extensions, figure size, table header column/both/none and caption; a block the model cannot hold is content.foreign with its source text; since 1.1.0 a filled form field is written as its value (not_expressible), a missing one as its label or a blank (field_missing), content.signatures as paragraphs and pictures, content.page-break, page settings and table widths are not written (not_expressible), and with the media option an unresolved reference is media_unresolved",
+          "guarantee": "content set and single text areas; lossless but for node ids of blocks without a directive, presentation, bindings, extensions, figure size, table header column/both/none and caption; a block the model cannot hold is content.foreign with its source text; since 1.1.0 a filled form field is written as its value (not_expressible), a missing one as its label or a blank (field_missing), content.signatures as paragraphs and pictures, content.page-break, page settings and table widths are not written (not_expressible), and a media reference no media option resolves (or with no media option at all) is written as the reference and reported media_unresolved",
           "ids": "directive blocks {#id}",
           "unknown": ":::preserved {source=...} carrier (C75); others not_expressible"
         },
