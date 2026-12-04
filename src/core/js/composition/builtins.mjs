@@ -152,6 +152,12 @@ const closed = (properties, required = []) => ({
 // fragment, http(s), mailto, tel) is applied by validate on top of this.
 const urlSchema = { type: 'string', minLength: 1, maxLength: 2048 };
 const plainText = (maxLength) => ({ type: 'string', minLength: 1, maxLength });
+// A picture source that a host validating with the registry alone can hold
+// to the media rule (contract edition 1.1): no data:, javascript: or
+// vbscript: address, whatever the case or leading blanks. validate applies
+// the full URL rule on top. Older URL fields keep urlSchema (their schema
+// is unchanged; validate's rule refuses the same addresses).
+const pictureSource = { ...urlSchema, pattern: '^(?![\\s\\u0000-\\u001f]*(?:[Dd][Aa][Tt][Aa]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Vv][Bb][Ss][Cc][Rr][Ii][Pp][Tt]):)' };
 const sourceText = { type: 'string', maxLength: 200000 };
 const imageData = {
   src: urlSchema,
@@ -753,14 +759,15 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
         type: 'array',
         minItems: 1,
         maxItems: 20,
-        items: closed({
+        // A party says something: an empty one is refused.
+        items: { ...closed({
           role: plainText(200),
           name: inlineContentSchema,
           position: inlineContentSchema,
           date: inlineContentSchema,
-          signature: closed({ src: urlSchema, alt: { type: 'string', maxLength: 1000 } }, ['src']),
-          seal: closed({ src: urlSchema, alt: { type: 'string', maxLength: 1000 } }, ['src']),
-        }),
+          signature: closed({ src: pictureSource, alt: { type: 'string', maxLength: 1000 } }, ['src']),
+          seal: closed({ src: pictureSource, alt: { type: 'string', maxLength: 1000 } }, ['src']),
+        }), minProperties: 1 },
       },
     }, ['parties']),
     capabilities: ['html', 'rich-text'],

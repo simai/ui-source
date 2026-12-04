@@ -302,6 +302,11 @@ export async function toEditorJs(document) {
   const root = document?.root ?? document;
   const nodes = root?.type === 'content.document' ? root.slots?.default || [] : root ? [root] : [];
   const blocks = [];
+  // What the document holds outside its blocks (its title, since contract
+  // edition 1.1 its page settings) has no Editor.js place: reported by name.
+  if (root?.type === 'content.document' && isObject(root.data)) {
+    for (const key of Object.keys(root.data)) losses.push({ code: 'not_expressible', path: `$.root.data.${key}`, what: `document ${key}` });
+  }
   for (const [index, node] of nodes.entries()) {
     const path = root?.type === 'content.document' ? `$.root.slots.default[${index}]` : '$.root';
     if (!isObject(node) || typeof node.type !== 'string' || !node.type.startsWith('content.')) {

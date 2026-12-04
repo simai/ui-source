@@ -336,15 +336,17 @@ PDF (requested by Mirai24).
   `data-sf-field-missing` in `color-on-surface-variant`.
 - **`content.signatures`**. `parties` (1 to 20): `role` (plain text), `name`,
   `position`, `date` (inline, so a field can stand there), `signature` and
-  `seal` (`{src, alt}`; `src` an address or a media reference). A paged
-  output keeps the block on one page.
+  `seal` (`{src, alt}`; `src` an address or a media reference; the registry's
+  schema itself refuses `data:`, `javascript:` and `vbscript:` there). A party
+  holds at least one of these. A paged output keeps the block on one page.
 - **`content.page-break`** starts a new page in the paged outputs; the screen
   keeps an empty, hidden mark.
 - **Page settings**: `content.document` `data.page` = `{size: A3 | A4 | A5 |
   Letter | Legal, orientation: portrait | landscape, margins: {top, right,
   bottom, left}}`, whole millimetres 0 to 100. The screen ignores them.
 - **Column widths**: `content.table` `props.widths`, one relative weight
-  (1 to 100) per column, for the paged outputs; the screen table stays
+  (1 to 100) per column, exactly as many as the longest row has cells
+  (`table_widths_count` otherwise), for the paged outputs; the screen table stays
   automatic, since a renderer writes no `style`.
 - **No media bytes**: see [Media references](#media-references); a `data:`
   source is `unsafe_url` everywhere.
@@ -354,6 +356,8 @@ PDF (requested by Mirai24).
   `asset_unresolved` (a picture a paged output needs and the host's `asset`
   hook did not give) and `field_missing` (a field not filled). Markdown, the
   html@1 value and Editor.js write a field as its text and report it
+  (Editor.js also reports the document's `title` and `page`, which it has no
+  place for)
   (`not_expressible` when filled, `field_missing` when not); Markdown writes
   signatures as paragraphs and pictures and reports the page break, page
   settings and widths.
@@ -404,9 +408,9 @@ const {html, diagnostics} = await SF.Composition.render(document, {
   Each placeholder carries `data-sf-media-unresolved="<reference>"`. A
   reference is never written as an address.
 - `toMarkdown(document, {media})` takes the same option: a resolved reference
-  is written as its address; one with no address is written as the reference
-  and reported `media_unresolved`. Without the option a reference is written
-  as it is.
+  is written as its address; one with no address, and every reference when
+  the option is not given, is written as the reference and reported
+  `media_unresolved`.
 - `resolveSource(src, {node})` ([block author guide](block-author-guide.md))
   still resolves any picture source. For a reference, `media` is asked when
   both are given; `resolveSource` alone resolves pictures, not files.

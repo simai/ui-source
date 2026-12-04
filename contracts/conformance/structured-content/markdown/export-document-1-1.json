@@ -152,6 +152,11 @@
     "markdown": "Customer: **Romashka LLC**, INN INN, date \\_\\_\\_\\_\\_\\_\\_\\_\n\n| Item | Sum |\n| --- | --- |\n| Work | 100 |\n\nSignatures\n\n**Supplier**\\\nA. Ivanov\n\n![Signature](/sign/a.png)\n\n![Seal](media:seal-1)\n\n**Customer**\\\n\\_\\_\\_\\_\\_\\_\\_\\_\n",
     "losses": [
       {
+        "code": "media_unresolved",
+        "path": "$.root.slots.default[3].data.parties[0].seal.src",
+        "what": "media reference media:seal-1: no media option resolves it; written as the reference"
+      },
+      {
         "code": "not_expressible",
         "path": "$",
         "what": "block ids"

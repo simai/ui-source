@@ -357,6 +357,8 @@ bad('page-break-props', 'A page break has no props.', 'content.page-break', { id
 bad('document-page-size', 'A page size from the list.', 'content.document', { id: 'x', type: 'content.paragraph', data: { content: [] } });
 cases.at(-1).document.root.data = { page: { size: 'B5' } };
 bad('table-widths-range', 'A column weight is a whole number from 1 to 100.', 'content.table', { id: 't', type: 'content.table', data: { rows }, props: { widths: [0, 100] } });
+bad('table-widths-count', 'One width per column: two widths for a table of three columns.', 'content.table', { id: 't', type: 'content.table', data: { rows }, props: { widths: [50, 50] } });
+bad('signatures-party-empty', 'A party says something: an empty one is refused.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { parties: [{}] } });
 bad('signatures-parties-empty', 'Signatures need a party.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { parties: [] } });
 bad('signatures-src-data', 'A signature is an address or a media reference, never inline bytes.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { parties: [{ role: 'A', signature: { src: 'data:image/png;base64,iVBORw0KGgo=' } }] } });
 badInline('link-protocol-relative', 'A protocol-relative link.', link('//evil.example', text('x')));

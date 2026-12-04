@@ -3599,6 +3599,7 @@
           "parties": {
             "items": {
               "additionalProperties": false,
+              "minProperties": 1,
               "properties": {
                 "date": {
                   "items": {
@@ -4737,6 +4738,7 @@
                     "src": {
                       "maxLength": 2048,
                       "minLength": 1,
+                      "pattern": "^(?![\\s\\u0000-\\u001f]*(?:[Dd][Aa][Tt][Aa]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Vv][Bb][Ss][Cc][Rr][Ii][Pp][Tt]):)",
                       "type": "string"
                     }
                   },
@@ -4755,6 +4757,7 @@
                     "src": {
                       "maxLength": 2048,
                       "minLength": 1,
+                      "pattern": "^(?![\\s\\u0000-\\u001f]*(?:[Dd][Aa][Tt][Aa]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Vv][Bb][Ss][Cc][Rr][Ii][Pp][Tt]):)",
                       "type": "string"
                     }
                   },

@@ -1155,14 +1155,15 @@ function foreignMarkdown(node, found = []) {
  * reported as not expressible.
  */
 export async function toMarkdown(document, options = {}) {
-  // Media references (contract edition 1.1): with options.media(ref, {node,
-  // field}) the host gives the address each media:<id> is written with;
-  // one it does not give stays the reference and is reported
-  // (media_unresolved). Without the option a reference is written as it is.
-  if (typeof options.media === 'function') {
-    const resolved = await resolveMediaReferences(document, options.media);
+  // Media references (contract edition 1.1, requirement media-by-reference):
+  // with options.media(ref, {node, field}) the host gives the address each
+  // media:<id> is written with. One it does not give, and every reference
+  // when there is no media option, is written as the reference and reported
+  // (media_unresolved): a missing picture is never silent.
+  if (!options[RESOLVED]) {
+    const resolved = await resolveMediaReferences(document, typeof options.media === 'function' ? options.media : null);
     const { media, ...rest } = options;
-    const result = await toMarkdown(resolved.document, rest);
+    const result = await toMarkdown(resolved.document, { ...rest, [RESOLVED]: true });
     return { value: result.value, losses: [...resolved.losses, ...result.losses] };
   }
   const root = document?.root ?? document;
@@ -1210,6 +1211,8 @@ export async function toMarkdown(document, options = {}) {
 }
 
 const MEDIA_REFERENCE = /^media:[^\s<>"'`\\]{1,2042}$/u;
+// Marks the inner call of toMarkdown, whose references are already resolved or reported.
+const RESOLVED = Symbol('media-resolved');
 
 // A copy of the Document (or node) with each media reference the host
 // resolves replaced by its address, and a media_unresolved loss for each
@@ -1221,9 +1224,9 @@ async function resolveMediaReferences(document, media) {
   const resolve = async (holder, key, node, field, path) => {
     const reference = holder?.[key];
     if (typeof reference !== 'string' || !MEDIA_REFERENCE.test(reference)) return;
-    const address = await media(reference, { node, field });
+    const address = media ? await media(reference, { node, field }) : null;
     if (typeof address === 'string' && address && safeHref(address)) holder[key] = address;
-    else losses.push({ code: 'media_unresolved', path, what: `media reference ${reference}: the host gave no address; written as the reference` });
+    else losses.push({ code: 'media_unresolved', path, what: media ? `media reference ${reference}: the host gave no address; written as the reference` : `media reference ${reference}: no media option resolves it; written as the reference` });
   };
   const visit = async (node, path) => {
     if (!node || typeof node !== 'object') return;
