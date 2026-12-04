@@ -63,6 +63,16 @@
     border-radius: 0;
   }
 
+  // The code is a block in its scroller: inline, each line stood on the pre's
+  // 24 px strut and not the code's 20 px line, and the frame was 12 px taller
+  // before Highlight than after it.
+  .sf-code-surface__scroll code {
+    display: block;
+    min-inline-size: max-content;
+    padding: 0;
+    white-space: pre;
+  }
+
   :is(.sf-highlight, .source) code {
     font-family: var(--sf-code-font-family, var(--sf-code--font-family));
     font-size: var(--sf-text-size-1\/2);
