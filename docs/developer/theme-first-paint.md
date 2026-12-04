@@ -43,5 +43,48 @@ as before.
    A Content Security Policy that forbids inline scripts needs its hash or a
    nonce for it.
 
+## The site's default: `SF_BOOT_CONFIG.themeDefault`
+
+A site may choose the scheme a visitor with no saved choice sees:
+
+```html
+<script>window.SF_BOOT_CONFIG = {themeDefault: 'dark'};</script>
+```
+
+`'light'`, `'dark'` or `'system'` (the device's, as without the option); any
+other value is `'system'`. A visitor's choice wins over it: `sf-theme=light`
+or `sf-theme=dark`, and `sf-theme=system`, which `SF.Loader.setTheme('system')`
+writes on such a site so the device's theme stays the visitor's on the next
+page. `sf-theme-change` reports the default as the `preference` in force until
+the visitor chooses.
+
+Core writes the default's class on `html` as soon as `core.js` runs. A page
+that includes `core.js` in `<head>` without `defer` has it before the first
+paint. A deferred `core.js` paints once first, so the server or the head
+script writes it, cookie first:
+
+```php
+<?php
+$theme = $_COOKIE['sf-theme'] ?? '';
+$default = 'dark'; // the site's themeDefault
+$class = in_array($theme, ['light', 'dark'], true) ? $theme
+    : ($theme === 'system' ? '' : ($default === 'system' ? '' : $default));
+?>
+<html lang="ru"<?= $class ? ' class="theme-' . $class . '"' : '' ?>>
+```
+
+```html
+<script>
+  (function () {
+    var m = document.cookie.match(/(?:^|; )sf-theme=(light|dark|system)(?:;|$)/);
+    var d = (window.SF_BOOT_CONFIG || {}).themeDefault;
+    var t = m ? m[1] : d;
+    if (t === 'light' || t === 'dark') document.documentElement.classList.add('theme-' + t);
+  })();
+</script>
+```
+
+The script reads `SF_BOOT_CONFIG`, so it comes after the line that sets it.
+
 A page whose host owns the theme (`SF_BOOT_CONFIG.theme = false`) writes its
 own class the same way; the Loader then never touches it.
