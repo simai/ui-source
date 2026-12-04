@@ -30,13 +30,13 @@ for a parameter, the type uses it; elsewhere Docara's names stand.
 
 | Type | Data | Props | Slots | Draws with |
 |:---|:---|:---|:---|:---|
-| `content.document` | `title` | | `default` | `article`, the title an `h1` |
+| `content.document` | `title`, `page` (size, orientation, margins; paged outputs only) | | `default` | `article`, the title an `h1` |
 | `content.list` | | `ordered`, `start` | `items`: `content.list-item` | `ul` / `ol` |
 | `content.list-item` | `content` (inline) | | `default`: nested blocks | `li` |
 | `content.quote` | | | `default` | `blockquote` |
 | `content.code` | `code` | `lang`, `title`, `numbers` | | component `highlight` (`pre > code`, `data-lang`, `data-lines`) |
 | `content.divider` | | | | component `contentDivider` (`hr.sf-divider`) |
-| `content.table` | `rows` (cells inline), `caption` | `header` (row, column, both, none), `align` | | utility `table-frame` |
+| `content.table` | `rows` (cells inline), `caption` | `header` (row, column, both, none), `align`, `widths` (paged outputs only) | | utility `table-frame` |
 | `content.figure` | `src`, `alt`, `width`, `height`, `caption` | `ratio` (auto, 1/1, 4/3, 3/2, 16/9, 21/9), `fit` (cover, contain) | | component `figure` |
 | `content.alert` | `title` (inline) | `status` (neutral, info, success, warning, error), `appearance` (default, outlined, flat) | `default` | component `alerts` (sf-alert's classes) |
 | `content.details` | `summary` (inline) | `open`, `layout` (surface, lines) | `default` | native `details`: opens with no script |
@@ -52,11 +52,15 @@ for a parameter, the type uses it; elsewhere Docara's names stand.
 | `content.diagram` | `source` | `engine` (mermaid), `title` | | a renderer the host registers |
 | `content.math` | `source` (TeX) | `label` | | a renderer the host registers |
 | `content.outlet` | | | | where a layout draws the page's content |
+| `content.page-break` | | | | an empty, hidden `div[data-sf-page-break]`; a new page in the paged outputs |
+| `content.signatures` | `title` (inline), `parties` (role, name, position, date, signature, seal) | | | `grid` utilities, one column per party |
 
 Inline content (`content`, `title`, `summary`, `caption`, table cells) is the
-inline model of `content.paragraph` (inline model 1.2.0): text runs with
+inline model of `content.paragraph` (inline model 1.4.0): text runs with
 `strong`, `em`, `code`, `strike` (`<s>`), links of text runs and breaks, the
-soft line break `{"type": "break"}` (`<br>`) and the inline component atoms. Every link and every image
+soft line break `{"type": "break"}` (`<br>`), the inline component atoms and
+the form field `{"type": "field", "ref", "value"?, "label"?, "marks"?}` (see
+[Business documents](#business-documents-contract-edition-11)). Every link and every image
 source follows the Document's URL rule (relative, a fragment, http(s), mailto,
 tel); anything else is `unsafe_url`. A picture's `src` and a file's `href` may
 instead hold a media reference, `media:<id>` (see
@@ -312,12 +316,62 @@ requires has a field, so a parameters form drawn from the manifest alone is
 complete: `content.figure` and `content.media` offer `src` (a text field up to
 2048 characters; `validate` applies the Document's URL rule) beside `alt`.
 
+## Business documents (contract edition 1.1)
+
+Edition 1.1 of the Composition contract (`simai.composition` 1.1.0,
+2026-12-04) is additive: the Document stays `schema_version` 1, each changed
+type takes a minor version, and nothing valid before becomes invalid. It holds
+what a contract, an invoice or an act needs for a server export to DOCX and
+PDF (requested by Mirai24).
+
+- **Form field** (inline model 1.4.0). `{"type": "field", "ref":
+  "customer.name", "value": "Romashka LLC"}` is the value of the host form's
+  field `ref` written into the text; without `value` the field is not filled
+  and `label` (or the blank `________`) stands in its place. `ref` is letters,
+  digits and `. _ : / -`, up to 200 characters; `value` 1 to 10000
+  characters; `label` 1 to 200. It takes marks, never stands inside a link,
+  and is one caret stop in an editor, like an inline component. It replaces
+  the interim node extension `mirai:fields`. Render draws
+  `<span data-sf-field="<ref>">` with the value; one not filled also
+  `data-sf-field-missing` in `color-on-surface-variant`.
+- **`content.signatures`**. `parties` (1 to 20): `role` (plain text), `name`,
+  `position`, `date` (inline, so a field can stand there), `signature` and
+  `seal` (`{src, alt}`; `src` an address or a media reference). A paged
+  output keeps the block on one page.
+- **`content.page-break`** starts a new page in the paged outputs; the screen
+  keeps an empty, hidden mark.
+- **Page settings**: `content.document` `data.page` = `{size: A3 | A4 | A5 |
+  Letter | Legal, orientation: portrait | landscape, margins: {top, right,
+  bottom, left}}`, whole millimetres 0 to 100. The screen ignores them.
+- **Column widths**: `content.table` `props.widths`, one relative weight
+  (1 to 100) per column, for the paged outputs; the screen table stays
+  automatic, since a renderer writes no `style`.
+- **No media bytes**: see [Media references](#media-references); a `data:`
+  source is `unsafe_url` everywhere.
+- **Loss codes** of every converter: `not_expressible`, `form_normalized`,
+  `docara_alert_title_required`, `foreign_hash_mismatch`, and since 1.1
+  `media_unresolved` (a reference the host gave no address for),
+  `asset_unresolved` (a picture a paged output needs and the host's `asset`
+  hook did not give) and `field_missing` (a field not filled). Markdown, the
+  html@1 value and Editor.js write a field as its text and report it
+  (`not_expressible` when filled, `field_missing` when not); Markdown writes
+  signatures as paragraphs and pictures and reports the page break, page
+  settings and widths.
+- **The registry in the package**: every distribution carries
+  `distr/core/contracts/composition-types.v1.json` and
+  `distr/core/contracts/composition-document.v1.schema.json`; a host checks a
+  node's `data` and `props` against its type's `data_schema` and
+  `props_schema` there, with no JavaScript.
+
 ## Media references
 
 A host that stores its files itself (`simai.document-port`: a media
 reference is an opaque `media:<id>` string in data until the media edition)
 writes the reference where the address goes: `content.figure` and
-`content.media` `data.src`, `content.file` `data.href`. A reference is
+`content.media` `data.src`, `content.file` `data.href`, and since contract
+edition 1.1 `content.signatures` `data.parties[].signature.src` and
+`data.parties[].seal.src`. A Document never holds media bytes (`data:` is
+`unsafe_url`). A reference is
 `media:` and 1 to 2042 characters with no space, quote, `<`, `>`, backtick or
 backslash. `validate` accepts it there, so a stored Document never fails
 because of one. Anywhere else (a link, a button, a card's action) it is not an
@@ -349,12 +403,19 @@ const {html, diagnostics} = await SF.Composition.render(document, {
 
   Each placeholder carries `data-sf-media-unresolved="<reference>"`. A
   reference is never written as an address.
+- `toMarkdown(document, {media})` takes the same option: a resolved reference
+  is written as its address; one with no address is written as the reference
+  and reported `media_unresolved`. Without the option a reference is written
+  as it is.
 - `resolveSource(src, {node})` ([block author guide](block-author-guide.md))
   still resolves any picture source. For a reference, `media` is asked when
   both are given; `resolveSource` alone resolves pictures, not files.
 
 ## Checks
 
+- `tests/composition-contract-1-1.contract.test.mjs`: contract edition 1.1,
+  one test per item (field, signatures, page break and settings, widths,
+  media and loss codes, strike, the registry in the distribution, Markdown).
 - `tests/composition-content-types.contract.test.mjs`: every type positive and
   negative, every renderer's HTML pinned, html cleaning, native details, the
   outlet, diagram and math, the editor manifests, and every class a renderer

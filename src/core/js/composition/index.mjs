@@ -22,7 +22,7 @@ import {
 } from './fields.mjs';
 import { Recipe, parseRecipeJson, recipeDigest, recipeNodeId, resolveRecipe } from './recipe.mjs';
 import { REGION_ELEMENTS, describeRegions, validateRegionRules } from './regions.mjs';
-import { INLINE_MARKS, inlineComponentView, inlineText, marksIn, normalizeInline, replaceRange, setLink, toggleMark } from './inline-model.mjs';
+import { INLINE_MARKS, inlineComponentView, inlineText, isFieldFilled, isInlineField, marksIn, normalizeInline, replaceRange, setLink, toggleMark } from './inline-model.mjs';
 import {
   ENDPOINT_EXTENSION,
   VALUE_TYPES,
@@ -313,6 +313,13 @@ function inlineFields(node, path) {
       return at('summary');
     case 'content.figure':
       return at('caption');
+    case 'content.signatures':
+      return [
+        ...at('title'),
+        ...(Array.isArray(data.parties) ? data.parties : []).flatMap((party, index) => (isPlainObject(party)
+          ? ['name', 'position', 'date'].filter((key) => Array.isArray(party[key])).map((key) => [party[key], `${path}.data.parties[${index}].${key}`])
+          : [])),
+      ];
     case 'content.table':
       return [
         ...at('caption'),
@@ -350,6 +357,18 @@ function validateContentRules(root, diagnostics, { hostSources = false } = {}) {
     }
     if (node.type === 'content.file' && typeof node.data?.href === 'string' && !isMediaReference(node.data.href) && !validUrl(node.data.href)) {
       diagnostics.push(diagnostic('unsafe_url', `${path}.data.href`, 'File address protocol is not allowed'));
+    }
+    // A signature or a seal is a picture: an address by the URL rule or a
+    // media reference the host resolves (contract edition 1.1); never bytes.
+    if (node.type === 'content.signatures' && Array.isArray(node.data?.parties)) {
+      node.data.parties.forEach((party, index) => {
+        for (const key of SIGNATURE_PICTURES) {
+          const src = party?.[key]?.src;
+          if (typeof src === 'string' && !isMediaReference(src) && !validUrl(src)) {
+            diagnostics.push(diagnostic('unsafe_url', `${path}.data.parties[${index}].${key}.src`, 'Image source protocol is not allowed'));
+          }
+        }
+      });
     }
     const parent = CONTENT_ITEM_PARENTS[node.type];
     if (parent && parentType !== parent) diagnostics.push(diagnostic('content_parent_invalid', path, `${node.type} must be a direct child of ${parent}`));
@@ -682,6 +701,10 @@ function escapeHtml(value) {
 }
 
 const MARK_ELEMENTS = Object.freeze({ strong: 'strong', em: 'em', code: 'code', strike: 's' });
+// What a form field without a value and without a label draws: a blank line to fill in.
+export const FIELD_BLANK = '________';
+// The pictures of a party of content.signatures (contract edition 1.1).
+const SIGNATURE_PICTURES = Object.freeze(['signature', 'seal']);
 function renderInline(content) {
   return (content || []).map((inline) => {
     if (inline.type === 'link') return `<a href="${escapeHtml(inline.href)}">${renderInline(inline.children)}</a>`;
@@ -689,6 +712,18 @@ function renderInline(content) {
     // Its extension keys (inline model) draw nothing.
     if (inline.type === 'break' && (inline.marks === undefined || Array.isArray(inline.marks))) {
       return (inline.marks || []).reduce((output, mark) => (MARK_ELEMENTS[mark] ? `<${MARK_ELEMENTS[mark]}>${output}</${MARK_ELEMENTS[mark]}>` : output), '<br>');
+    }
+    // The form field (inline model 1.4.0): its value in its marks; a field
+    // not filled draws its label, else a blank line, marked missing, so a
+    // missing value is never silently blank.
+    if (inline.type === 'field') {
+      if (!isInlineField(inline)) return '';
+      const filled = isFieldFilled(inline);
+      let output = escapeHtml(filled ? inline.value : (inline.label ?? FIELD_BLANK));
+      for (const mark of inline.marks || []) output = MARK_ELEMENTS[mark] ? `<${MARK_ELEMENTS[mark]}>${output}</${MARK_ELEMENTS[mark]}>` : output;
+      return filled
+        ? `<span data-sf-field="${escapeHtml(inline.ref)}">${output}</span>`
+        : `<span class="color-on-surface-variant" data-sf-field="${escapeHtml(inline.ref)}" data-sf-field-missing="">${output}</span>`;
     }
     if (inline.type !== 'text') {
       // An atom draws its own element, its props escaped as text; anything
@@ -745,6 +780,27 @@ function renderFile(node, locale) {
   const sizeText = Number.isInteger(size) ? formatFileSize(size, fileSizeUnits(locale), locale) : '';
   const sizePart = sizeText ? `<span class="sf-download-file__size sf-download-file-file-size">${escapeHtml(sizeText)}</span>` : '';
   return `<a class="sf-download-file" href="${escapeHtml(href)}" download${type}${id(node)}><span class="sf-download-file__body sf-download-file-wrap"><span class="sf-download-file__main sf-download-file-container"><i class="sf-download-file__icon sf-icon" aria-hidden="true">${fileIcon(mime)}</i><span class="sf-download-file__name sf-download-file-file-name">${escapeHtml(name)}</span></span>${sizePart}</span></a>`;
+}
+
+// content.signatures (contract edition 1.1): the title, then one column per
+// party (two from md up): role, the signature and seal pictures, name,
+// position and date. A picture whose media reference the host did not
+// resolve keeps its place, marked unresolved, like a figure's.
+function renderSignatures(node) {
+  const data = node.data || {};
+  const line = (content, classes = '') => (Array.isArray(content) && content.length ? `<div${classes ? ` class="${classes}"` : ''}>${renderInline(content)}</div>` : '');
+  const picture = (entry, key) => {
+    if (!isPlainObject(entry) || typeof entry.src !== 'string') return '';
+    const alt = escapeHtml(entry.alt ?? '');
+    if (entry.unresolved) return `<span role="img" aria-label="${alt}" data-sf-signature-${key}="" data-sf-media-unresolved="${escapeHtml(entry.src)}"></span>`;
+    return `<img src="${escapeHtml(entry.src)}" alt="${alt}" height="64" loading="lazy" decoding="async" data-sf-signature-${key}="">`;
+  };
+  const parties = (Array.isArray(data.parties) ? data.parties : []).map((party) => {
+    const pictures = SIGNATURE_PICTURES.map((key) => picture(party[key], key)).join('');
+    return `<div class="flex flex-col gap-1 min-w-0" data-sf-signature-party="">${party.role ? `<div class="weight-5">${escapeHtml(party.role)}</div>` : ''}${pictures ? `<div class="flex gap-2 items-cross-center">${pictures}</div>` : ''}${line(party.name)}${line(party.position, 'color-on-surface-variant')}${line(party.date, 'color-on-surface-variant')}</div>`;
+  }).join('');
+  const title = Array.isArray(data.title) && data.title.length ? `<div class="weight-5">${renderInline(data.title)}</div>` : '';
+  return `<div class="flex flex-col gap-2" data-sf-signatures=""${id(node)}>${title}<div class="grid grid-col-1 md:grid-col-2 gap-3">${parties}</div></div>`;
 }
 
 function renderTable(node) {
@@ -1006,6 +1062,10 @@ const BUILTIN_RENDERERS = {
   'content.quote': ({ node, slots }) => `<blockquote${id(node)}>${slots.default || ''}</blockquote>`,
   'content.code': ({ node }) => renderCode(node),
   'content.divider': ({ node }) => `<hr class="sf-divider sf-divider-horizontal"${id(node)}>`,
+  // A page break (contract edition 1.1) is for the paged outputs: the screen
+  // keeps an empty, hidden mark where it stands.
+  'content.page-break': ({ node }) => `<div data-sf-page-break="" aria-hidden="true" hidden${id(node)}></div>`,
+  'content.signatures': ({ node }) => renderSignatures(node),
   'content.table': ({ node }) => renderTable(node),
   'content.figure': ({ node }) => {
     const fit = node.props?.fit === 'contain' ? ' sf-figure--contain' : '';
@@ -1151,6 +1211,30 @@ export async function render(document, context = {}) {
         return '';
       }
       node = { ...node, data: { ...node.data, src: address } };
+    }
+    // The signature and seal pictures (contract edition 1.1) follow the media
+    // rule of a figure: a media reference is resolved by the host or kept as
+    // an unresolved place, and reported; the block is drawn all the same.
+    if (node.type === 'content.signatures' && Array.isArray(node.data?.parties)) {
+      const parties = [];
+      for (const [index, party] of node.data.parties.entries()) {
+        const next = isPlainObject(party) ? { ...party } : party;
+        for (const key of SIGNATURE_PICTURES) {
+          const reference = next?.[key]?.src;
+          if (!isMediaReference(reference)) continue;
+          const at = `node:${node.id}.data.parties[${index}].${key}.src`;
+          const address = resolveMedia ? await resolveMedia(reference, { node, field: `parties[${index}].${key}.src` }) : undefined;
+          if (typeof address !== 'string' || !address) {
+            diagnostics.push(diagnostic('media_unresolved', at, resolveMedia ? `The host gave no address for ${reference}` : `A media reference is drawn from an address the render option media(ref) gives`, { reference }));
+            next[key] = { ...next[key], unresolved: true };
+          } else if (!(validUrl(address) || hostBlobUrl(address))) {
+            diagnostics.push(diagnostic('unsafe_url', at, 'The resolved image source is not allowed'));
+            delete next[key];
+          } else next[key] = { ...next[key], src: address };
+        }
+        parties.push(next);
+      }
+      node = { ...node, data: { ...node.data, parties } };
     }
     const manifest = registry.types.get(node.type);
     // Only reached under unknown: 'placeholder' (validate's notice says

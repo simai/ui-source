@@ -177,6 +177,22 @@ The cases pin each of these; the summaries here say where to look.
   then one space and the unit word: `B KB MB GB` in English, `Б КБ МБ ГБ` in
   Russian, the English words in any other language. Its icon follows the
   media type (the cases list each family).
+- **The form field** (3.1.0, inline model 1.4.0) `{type: field, ref, value?,
+  label?, marks?}` draws a `span` with `data-sf-field` (its ref): a filled one
+  its value inside its marks; one without a value its label, else the blank
+  `________`, with `data-sf-field-missing` and the class
+  `color-on-surface-variant`. It never stands inside a link; its extension
+  keys draw nothing.
+- **`content.page-break`** (3.1.0) draws an empty, hidden mark
+  `<div data-sf-page-break aria-hidden="true" hidden>`: it acts only in the
+  paged outputs. **`content.document`** page settings and **`content.table`**
+  widths draw nothing on the screen (no style attribute).
+- **`content.signatures`** (3.1.0) draws its title, then a grid of one column
+  (two from `md`) with one party each: role, the signature and seal pictures
+  (`img` with `height="64"`, `data-sf-signature-signature` or
+  `data-sf-signature-seal`), name, position and date. A media reference with
+  no address keeps its place as an empty `span role="img"` with
+  `data-sf-media-unresolved` and render reports `media_unresolved`.
 - **`content.outlet`** draws the page Document in its place; an invalid page
   draws nothing there and its diagnostics come under `$.content`.
 - **No inline style** (2.0.0): a renderer writes no `style` attribute. A
@@ -197,6 +213,7 @@ The cases pin each of these; the summaries here say where to look.
 | 2.1.0 | 2026-11-10: content.foreign and the converters |
 | 2.2.0 | 2026-11-11: extension keys on known inline entries (`inline-extension-keys`, four refusals); `inline-break-shape` now uses a break whose marks are not a list, since a break with an extension key is valid |
 | 3.0.0 | 2026-11-16: the badge atom's `icon-only`, `compact` its dated alias drawn as `icon-only` (C134; inline model 1.3.0, content.heading 1.4.0, content.paragraph 1.5.0, content.figure 1.3.0, content.list-item, content.table, content.alert, content.details and content.step 1.2.0). The expectation of `inline-atom-badge` changed (it writes `icon-only`), hence a major; new `inline-atom-badge-compact-alias` |
+| 3.1.0 | 2026-12-04: composition contract edition 1.1, additive: the form field (inline model 1.4.0: `inline-field-filled`, `inline-field-missing-label`, `inline-field-missing-blank`, `inline-field-marked`), `content.page-break`, `content.signatures` (`signatures`, `signatures-minimal`, `signatures-media-reference`), `content.table` widths (`table-widths`), `content.document` page settings (`document-page`, `document-page-landscape`), nine refusals, and the Markdown export `export-document-1-1`. Type versions: content.heading 1.5.0, content.paragraph 1.6.0, content.figure 1.4.0, content.document 1.1.0, content.card 1.2.0, content.table, content.list-item, content.alert, content.details and content.step 1.3.0, content.page-break and content.signatures 1.0.0. No expectation of an earlier case changed |
 | 2.0.0 | 2026-11-10: table alignment by class (`content.table` 1.0.1), `style` a forbidden key, one diagnostic for an unknown profile. Existing expectations changed (`table-align`, `table-align-short`, `invalid-profile`, `invalid-node-field`), hence a major |
 
 ## Keeping the kit current

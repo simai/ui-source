@@ -120,7 +120,10 @@ test('the registry carries the first edition, each type at 1.0.0 with a builtin 
     // 1.2.0 (content.figure 1.3.0, above a branch's 1.2.0): inline model
     // 1.3.0, the badge atom's icon-only (C134, 2026-11-16); content.media 1.1.0
     // (C230): the ratio 3/4; content.card 1.1.0 (C231): the header.
-    const inlineFields = {'content.table': '1.2.0', 'content.list-item': '1.2.0', 'content.figure': '1.3.0', 'content.alert': '1.2.0', 'content.details': '1.2.0', 'content.step': '1.2.0', 'content.media': '1.1.0', 'content.card': '1.1.0'};
+    // Contract edition 1.1 (2026-12-04): inline model 1.4.0, the form field,
+    // one minor more for each type with an inline field; content.table 1.3.0
+    // also takes widths, content.document 1.1.0 its page settings.
+    const inlineFields = {'content.document': '1.1.0', 'content.table': '1.3.0', 'content.list-item': '1.3.0', 'content.figure': '1.4.0', 'content.alert': '1.3.0', 'content.details': '1.3.0', 'content.step': '1.3.0', 'content.media': '1.1.0', 'content.card': '1.2.0'};
     assert.equal(manifest.version, inlineFields[type] ?? '1.0.0', type);
     assert.equal(manifest.category, 'content', type);
     assert.equal(manifest.renderer.kind, ['content.diagram', 'content.math'].includes(type) ? 'registered' : 'builtin', type);
@@ -128,8 +131,8 @@ test('the registry carries the first edition, each type at 1.0.0 with a builtin 
   }
   assert.deepEqual(types.get('content.outlet').profiles, ['ui-layout'], 'the outlet stands in a layout only');
   assert.deepEqual(types.get('content.document').profiles, ['structured-content'], 'the content root is no layout node');
-  assert.equal(types.get('content.heading').version, '1.4.0', 'content.heading 1.2.0 takes alignment and visibility, 1.3.0 inline model 1.2.0, 1.4.0 inline model 1.3.0 (badge icon-only)');
-  assert.equal(types.get('content.paragraph').version, '1.5.0', 'content.paragraph 1.2.0 prints its modifiers (G-39), 1.3.0 takes alignment and visibility, 1.4.0 inline model 1.2.0, 1.5.0 inline model 1.3.0 (badge icon-only)');
+  assert.equal(types.get('content.heading').version, '1.5.0', 'content.heading 1.2.0 takes alignment and visibility, 1.3.0 inline model 1.2.0, 1.4.0 inline model 1.3.0 (badge icon-only), 1.5.0 inline model 1.4.0 (form field)');
+  assert.equal(types.get('content.paragraph').version, '1.6.0', 'content.paragraph 1.2.0 prints its modifiers (G-39), 1.3.0 takes alignment and visibility, 1.4.0 inline model 1.2.0, 1.5.0 inline model 1.3.0 (badge icon-only), 1.6.0 inline model 1.4.0 (form field)');
   assert.equal(types.get('content.foreign').version, '1.0.0', 'content.foreign 1.0.0 (2026-11-10)');
 });
 

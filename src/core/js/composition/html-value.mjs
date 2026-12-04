@@ -25,7 +25,7 @@
 // server or a test gets the same Document as the browser.
 
 import { cleanTree, parseHtml, sanitizeRichText, serialize } from './html-subset.mjs';
-import { breakSegment, fromSegments, toSegments } from './inline-model.mjs';
+import { breakSegment, fieldLoss, fieldsAsText, fromSegments, toSegments } from './inline-model.mjs';
 
 const BREAK = (strong, em, href) => ({ kind: 'br', strong, em, href });
 
@@ -83,7 +83,9 @@ export function toHtml(document) {
   const lose = (path, what) => losses.push({ code: 'not_expressible', path, what });
   const leaves = (content, path) => {
     const out = [];
-    toSegments(content).forEach((segment, index) => {
+    // A form field (inline model 1.4.0) is written as its text, and reported.
+    fieldsAsText(toSegments(content)).forEach((segment, index) => {
+      if (segment.field) losses.push(fieldLoss(segment.field, `${path}[${index}]`));
       if (segment.node) {
         lose(`${path}[${index}]`, segment.node.type === 'component' ? `inline component ${segment.node.name}` : `inline ${segment.node.type}`);
         return;

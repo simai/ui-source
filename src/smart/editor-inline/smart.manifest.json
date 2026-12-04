@@ -422,7 +422,7 @@
       },
       {
         "path": "src/core/js/composition/inline-model.mjs",
-        "sha256": "0a053a350f183620ac7f44feb98a20fa53c988d4be7bb3d25bd24f59433c4ad1"
+        "sha256": "66a93b72cfffaee8a03fd8d6f391fc4fba7d712a573e3c8d41abe9418a769d70"
       }
     ],
     "generated_runtime": []

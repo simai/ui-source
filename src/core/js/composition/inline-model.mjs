@@ -21,17 +21,28 @@
 // extension data when its name matches INLINE_EXTENSION_KEY (lowercase,
 // not one of the model's own names, not on*, not a forbidden name such as
 // style or class); render never draws one.
+//
+// Inline model 1.4.0 (2026-12-04, composition contract edition 1.1): the
+// form field {type: 'field', ref, value?, label?, marks?}. A field is the
+// value of a form field written into the text: ref names the field in the
+// host's form (its key), value is what was filled in, and a field without a
+// value is not filled. label is the words shown in place of a missing value
+// (else a blank). It is an atom like an inline component: one caret stop,
+// never inside a link, its marks its own (an editor does not toggle them).
+// It replaces the interim node extension mirai:fields (marks by run index).
 
 export const INLINE_MARKS = Object.freeze(['strong', 'em', 'code', 'strike']);
-export const INLINE_MODEL_VERSION = '1.2.0';
+export const INLINE_MODEL_VERSION = '1.4.0';
 const MARK_ORDER = new Map(INLINE_MARKS.map((mark, index) => [mark, index]));
 const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 
 // The keys each known entry defines; any other key is extension data.
-const OWN_KEYS = Object.freeze({ text: ['type', 'value', 'marks'], break: ['type', 'marks'], link: ['type', 'href', 'children'], component: ['type', 'name', 'props'] });
+const OWN_KEYS = Object.freeze({ text: ['type', 'value', 'marks'], break: ['type', 'marks'], link: ['type', 'href', 'children'], component: ['type', 'name', 'props'], field: ['type', 'ref', 'value', 'label', 'marks'] });
 // Names an extension key may not take: the model's own (on any entry), an
 // event handler (on*), and the Document's forbidden names (validation's
 // FORBIDDEN_KEYS: executable, styling or secret data, F1.6).
+// The field's ref and label are not added here: that would refuse a key a
+// text run may already carry as extension data (the list is the 1.2.0 one).
 export const INLINE_RESERVED_KEYS = Object.freeze(['type', 'value', 'marks', 'href', 'children', 'name', 'props']);
 export const INLINE_FORBIDDEN_KEYS = Object.freeze([
   'html', 'innerhtml', 'script', 'javascript', 'php', 'eval', 'function',
@@ -119,6 +130,65 @@ export function inlineComponentSchemas() {
   }));
 }
 
+// The form field (inline model 1.4.0): ref is the host's field key, a
+// name of letters, digits and . _ : / - (no spaces), as a form names a field.
+export const INLINE_FIELD_REF = '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$';
+const FIELD_REF_PATTERN = new RegExp(INLINE_FIELD_REF, 'u');
+export const INLINE_FIELD_LIMITS = Object.freeze({ maxValueLength: 10000, maxLabelLength: 200 });
+
+/** JSON Schema of the form field entry, for the type manifests. */
+export function inlineFieldSchema() {
+  return {
+    type: 'object',
+    required: ['type', 'ref'],
+    additionalProperties: false,
+    patternProperties: { [INLINE_EXTENSION_KEY]: {} },
+    properties: {
+      type: { const: 'field' },
+      ref: { type: 'string', pattern: INLINE_FIELD_REF },
+      value: { type: 'string', minLength: 1, maxLength: INLINE_FIELD_LIMITS.maxValueLength },
+      label: { type: 'string', minLength: 1, maxLength: INLINE_FIELD_LIMITS.maxLabelLength },
+      marks: { type: 'array', uniqueItems: true, items: { enum: [...INLINE_MARKS] } },
+    },
+  };
+}
+
+/** True for a well-formed form field entry (inline model 1.4.0). */
+export function isInlineField(node) {
+  if (node?.type !== 'field' || typeof node.ref !== 'string' || !FIELD_REF_PATTERN.test(node.ref)) return false;
+  if (Object.keys(node).some((key) => !OWN_KEYS.field.includes(key) && !isInlineExtensionKey(key))) return false;
+  if (node.value !== undefined && !(typeof node.value === 'string' && node.value.length >= 1 && node.value.length <= INLINE_FIELD_LIMITS.maxValueLength)) return false;
+  if (node.label !== undefined && !(typeof node.label === 'string' && node.label.length >= 1 && node.label.length <= INLINE_FIELD_LIMITS.maxLabelLength)) return false;
+  return node.marks === undefined || (Array.isArray(node.marks) && node.marks.every((mark) => MARK_ORDER.has(mark)));
+}
+
+/** Whether a form field is filled: it has a value. */
+export const isFieldFilled = (node) => typeof node?.value === 'string' && node.value.length > 0;
+
+/** What a form field without a value and without a label is drawn and written as: a blank line to fill in. */
+export const INLINE_FIELD_BLANK = '________';
+
+/**
+ * For a converter whose format has no form field (Markdown, the html@1
+ * value, Editor.js): the segments with each well-formed field segment as a
+ * text segment of its value (else its label, else the blank) in the field's
+ * marks, carrying `field`; and the loss each field is: not_expressible for a
+ * filled one (its ref has no place), field_missing for one not filled.
+ */
+export function fieldsAsText(segments) {
+  return segments.map((segment) => {
+    if (segment.node?.type !== 'field' || !isInlineField(segment.node)) return segment;
+    const field = segment.node;
+    return { text: isFieldFilled(field) ? field.value : (field.label ?? INLINE_FIELD_BLANK), marks: sortMarks(field.marks || []), href: null, field };
+  });
+}
+/** The loss of one form field written as text (see fieldsAsText). */
+export function fieldLoss(field, path) {
+  return isFieldFilled(field)
+    ? { code: 'not_expressible', path, what: `form field ${field.ref}: written as its value` }
+    : { code: 'field_missing', path, what: `form field ${field.ref} is not filled: written as ${field.label === undefined ? 'a blank' : 'its label'}` };
+}
+
 /** True for an atom whose name is declared and whose props are all declared and well typed. */
 export function isInlineComponent(node) {
   const entry = node?.type === 'component' && Object.hasOwn(INLINE_COMPONENTS, node.name) ? INLINE_COMPONENTS[node.name] : null;
@@ -147,7 +217,7 @@ export function inlineComponentView(node) {
 }
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
-const isAtom = (entry) => entry?.type === 'component';
+const isAtom = (entry) => entry?.type === 'component' || entry?.type === 'field';
 const isObjectEntry = (entry) => entry !== null && typeof entry === 'object' && !Array.isArray(entry) && entry.type !== 'text' && entry.type !== 'link' && !isBreak(entry);
 // A break as the model knows it: type break, marks (if any) a list; any
 // other key is its extension data.
@@ -356,4 +426,4 @@ export function replaceRange(content, start, end, inserted) {
   return fromSegments([...before, ...inserted, ...after]);
 }
 
-export default { INLINE_EXTENSION_KEY, INLINE_FORBIDDEN_KEYS, INLINE_RESERVED_KEYS, inlineExtensions, isInlineExtensionKey, INLINE_COMPONENTS, INLINE_MARKS, INLINE_MODEL_VERSION, INLINE_OBJECT, breakSegment, fromSegments, inlineComponentSchemas, inlineComponentView, inlineLength, inlineText, isInlineComponent, marksIn, normalizeInline, objectAt, replaceRange, safeHref, setLink, sliceInline, toSegments, toggleMark };
+export default { INLINE_FIELD_BLANK, INLINE_FIELD_REF, fieldLoss, fieldsAsText, inlineFieldSchema, isInlineField, isFieldFilled, INLINE_EXTENSION_KEY, INLINE_FORBIDDEN_KEYS, INLINE_RESERVED_KEYS, inlineExtensions, isInlineExtensionKey, INLINE_COMPONENTS, INLINE_MARKS, INLINE_MODEL_VERSION, INLINE_OBJECT, breakSegment, fromSegments, inlineComponentSchemas, inlineComponentView, inlineLength, inlineText, isInlineComponent, marksIn, normalizeInline, objectAt, replaceRange, safeHref, setLink, sliceInline, toSegments, toggleMark };

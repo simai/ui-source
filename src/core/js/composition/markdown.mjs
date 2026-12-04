@@ -21,6 +21,15 @@
 //                                invented)
 //   foreign_hash_mismatch        a content.foreign whose hash does not match
 //                                its raw; it is not written
+//   field_missing                a form field with no value (inline model
+//                                1.4.0), written as its label or a blank
+//   media_unresolved             a media reference the host's media option
+//                                gave no address for, written as the reference
+//
+// Contract edition 1.1 (2026-12-04): a filled form field is written as its
+// value (its ref not_expressible), content.page-break is not written
+// (not_expressible), content.signatures as paragraphs and pictures, table
+// widths and the document's page settings are reported by name.
 //
 // Forms (2026-12-01, document export phase 2): content.media is written as
 // its picture and then its blocks, content.file as a link to the file; both
@@ -41,7 +50,7 @@
 // `data.title`; details `layout=outline` <-> no layout, its first heading <->
 // `data.summary`; steps hold one ordered list; tabs are `###` sections.
 
-import { breakSegment, fromSegments, INLINE_COMPONENTS, inlineExtensions, normalizeInline, safeHref, toSegments } from './inline-model.mjs';
+import { breakSegment, fieldLoss, fieldsAsText, fromSegments, INLINE_COMPONENTS, inlineExtensions, normalizeInline, safeHref, toSegments } from './inline-model.mjs';
 import { foreignNode, mismatchedForeign, normalizedTree, settleHashes, stable, withoutIds } from './foreign.mjs';
 
 class Unsupported extends Error {}
@@ -359,7 +368,11 @@ const MARK_DELIMITERS = { strike: '~~', strong: '**', em: '*' };
 const OPEN_ORDER = ['strike', 'strong', 'em'];
 
 function printInline(content, path, losses, { html = false, cell = false } = {}) {
-  const segments = toSegments(normalizeInline(Array.isArray(content) ? content : []));
+  // A form field (inline model 1.4.0) is written as its text in its marks:
+  // the value, else its label or a blank. The field itself (its ref) has no
+  // Markdown place: a filled field is not_expressible, a missing one
+  // field_missing, so a blank is never silent.
+  const segments = fieldsAsText(toSegments(normalizeInline(Array.isArray(content) ? content : [])));
   let out = '';
   let stack = [];
   let link = null;
@@ -386,6 +399,11 @@ function printInline(content, path, losses, { html = false, cell = false } = {})
       for (const key of Object.keys(segment.linkExtra)) losses.push({ code: 'not_expressible', path: at, what: `link extension ${key}` });
     }
     if (segment.node) for (const key of Object.keys(inlineExtensions(segment.node) || {})) losses.push({ code: 'not_expressible', path: at, what: `inline extension ${key}` });
+    if (segment.field) {
+      const { field } = segment;
+      losses.push(fieldLoss(field, at));
+      for (const key of Object.keys(inlineExtensions(field) || {})) losses.push({ code: 'not_expressible', path: at, what: `inline extension ${key}` });
+    }
     const href = segment.node ? null : segment.href;
     if (href !== link) {
       closeTo([]);
@@ -810,7 +828,30 @@ const WRITTEN = {
   'content.math': { data: ['source'], props: ['label'] },
   'content.html': { data: ['markup'] },
   'content.foreign': { data: ['source', 'raw', 'hash'] },
+  'content.page-break': {},
+  'content.signatures': { data: ['title', 'parties'] },
 };
+
+// content.signatures (contract edition 1.1) is written as blocks Markdown
+// has: its title as a paragraph, and per party a paragraph of its role
+// (strong), name, position and date on lines of their own, then the
+// signature and the seal as pictures. Reported: the block becomes those
+// blocks, and a party's layout beside the others is lost.
+function signatureBlocks(child) {
+  const data = child?.data || {};
+  const blocks = [];
+  if (Array.isArray(data.title) && data.title.length) blocks.push({ id: `${child.id}-title`, type: 'content.paragraph', data: { content: data.title } });
+  (Array.isArray(data.parties) ? data.parties : []).forEach((party, index) => {
+    const lines = [];
+    if (typeof party?.role === 'string' && party.role) lines.push([{ type: 'text', value: party.role, marks: ['strong'] }]);
+    for (const key of ['name', 'position', 'date']) if (Array.isArray(party?.[key]) && party[key].length) lines.push(party[key]);
+    if (lines.length) blocks.push({ id: `${child.id}-party-${index}`, type: 'content.paragraph', data: { content: lines.flatMap((line, at) => (at ? [{ type: 'break' }, ...line] : line)) }, party: index });
+    for (const key of ['signature', 'seal']) {
+      if (typeof party?.[key]?.src === 'string') blocks.push({ id: `${child.id}-${key}-${index}`, type: 'content.figure', data: { src: party[key].src, alt: String(party[key].alt ?? '') } });
+    }
+  });
+  return blocks;
+}
 
 // The inline content a content.file is written as: one link.
 const fileContent = (data) => [{ type: 'link', href: data.href, children: [{ type: 'text', value: String(data.label ?? data.href) }] }];
@@ -827,6 +868,8 @@ function projected(nodes) {
       return [{ id: child.id, type: 'content.figure', data: { src: child.data?.src, alt: String(child.data?.alt ?? '') } }, ...projected(child.slots?.default || [])];
     }
     if (child.type === 'content.file') return safeHref(child.data?.href) ? [{ id: child.id, type: 'content.paragraph', data: { content: fileContent(child.data) } }] : [];
+    if (child.type === 'content.page-break') return [];
+    if (child.type === 'content.signatures') return signatureBlocks(child).map(({ party, ...block }) => block);
     if (!child.slots || typeof child.slots !== 'object') return [child];
     return [{ ...child, slots: Object.fromEntries(Object.entries(child.slots).map(([name, children]) => [name, projected(children)])) }];
   });
@@ -938,6 +981,20 @@ function printNode(child, path, context) {
       lose('file: written as a link, not as a download');
       for (const key of ['mime', 'size', 'value']) if (data[key] !== undefined) lose(`file ${key}`, `${path}.data.${key}`);
       return escapeLineStarts(inline(fileContent(data), `${path}.data.label`));
+    }
+    case 'content.page-break':
+      // A page break has no Markdown place: nothing is written, it is reported.
+      lose('page break');
+      return null;
+    case 'content.signatures': {
+      lose('signatures: written as paragraphs and pictures, one party after another');
+      const blocks = signatureBlocks(child);
+      if (!blocks.length) return null;
+      return blocks.map((block) => {
+        if (block.type === 'content.figure') return `![${block.data.alt.replace(/[\\\]]/gu, '\\$&')}](${block.data.src})`;
+        const at = block.party === undefined ? `${path}.data.title` : `${path}.data.parties[${block.party}]`;
+        return escapeLineStarts(inline(block.data.content, at));
+      }).join('\n\n');
     }
     case 'content.diagram':
       if (parameters.engine !== undefined && parameters.engine !== 'mermaid') lose(`diagram engine ${parameters.engine}`, `${path}.props.engine`);
@@ -1098,6 +1155,16 @@ function foreignMarkdown(node, found = []) {
  * reported as not expressible.
  */
 export async function toMarkdown(document, options = {}) {
+  // Media references (contract edition 1.1): with options.media(ref, {node,
+  // field}) the host gives the address each media:<id> is written with;
+  // one it does not give stays the reference and is reported
+  // (media_unresolved). Without the option a reference is written as it is.
+  if (typeof options.media === 'function') {
+    const resolved = await resolveMediaReferences(document, options.media);
+    const { media, ...rest } = options;
+    const result = await toMarkdown(resolved.document, rest);
+    return { value: result.value, losses: [...resolved.losses, ...result.losses] };
+  }
   const root = document?.root ?? document;
   const nodes = root?.type === 'content.document' ? root.slots?.default || [] : root ? [root] : [];
   const single = root?.type !== 'content.document';
@@ -1140,6 +1207,39 @@ export async function toMarkdown(document, options = {}) {
     }
     return result;
   }
+}
+
+const MEDIA_REFERENCE = /^media:[^\s<>"'`\\]{1,2042}$/u;
+
+// A copy of the Document (or node) with each media reference the host
+// resolves replaced by its address, and a media_unresolved loss for each
+// one it does not.
+async function resolveMediaReferences(document, media) {
+  const copy = JSON.parse(JSON.stringify(document ?? null));
+  const losses = [];
+  const single = !copy?.root;
+  const resolve = async (holder, key, node, field, path) => {
+    const reference = holder?.[key];
+    if (typeof reference !== 'string' || !MEDIA_REFERENCE.test(reference)) return;
+    const address = await media(reference, { node, field });
+    if (typeof address === 'string' && address && safeHref(address)) holder[key] = address;
+    else losses.push({ code: 'media_unresolved', path, what: `media reference ${reference}: the host gave no address; written as the reference` });
+  };
+  const visit = async (node, path) => {
+    if (!node || typeof node !== 'object') return;
+    const field = { 'content.figure': 'src', 'content.media': 'src', 'content.file': 'href' }[node.type];
+    if (field) await resolve(node.data, field, node, field, `${path}.data.${field}`);
+    if (node.type === 'content.signatures' && Array.isArray(node.data?.parties)) {
+      for (const [index, party] of node.data.parties.entries()) {
+        for (const key of ['signature', 'seal']) await resolve(party?.[key], 'src', node, `parties[${index}].${key}.src`, `${path}.data.parties[${index}].${key}.src`);
+      }
+    }
+    for (const [name, children] of Object.entries(node.slots && typeof node.slots === 'object' ? node.slots : {})) {
+      for (const [index, child] of (Array.isArray(children) ? children : []).entries()) await visit(child, `${path}.slots.${name}[${index}]`);
+    }
+  };
+  await visit(single ? copy : copy.root, '$.root');
+  return { document: copy, losses };
 }
 
 function printDocument(root, nodes, pathOf, options) {
