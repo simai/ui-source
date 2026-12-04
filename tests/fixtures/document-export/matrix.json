@@ -48,7 +48,16 @@
       "pdf": "loss"
     },
     {
-      "part": "page size, margins, header, footer, page numbers",
+      "part": "page size, orientation, margins (content.document data.page, contract edition 1.1)",
+      "markdown": {
+        "status": "loss",
+        "what": "document page"
+      },
+      "docx": "exact: w:sectPr",
+      "pdf": "exact: @page"
+    },
+    {
+      "part": "header, footer, page numbers",
       "markdown": {
         "status": "not applicable"
       },
@@ -115,13 +124,13 @@
       "pdf": "exact"
     },
     "content.table": {
-      "part": "table (rows, caption, header, align)",
+      "part": "table (rows, caption, header, align, widths)",
       "markdown": {
         "status": "partial",
-        "what": "caption; header other than row"
+        "what": "caption; header other than row; widths"
       },
-      "docx": "exact",
-      "pdf": "exact"
+      "docx": "exact: widths as w:gridCol",
+      "pdf": "exact: widths as col"
     },
     "content.figure": {
       "part": "figure (src, alt, caption, size, fit, ratio)",
@@ -248,6 +257,24 @@
       },
       "docx": "hook",
       "pdf": "hook"
+    },
+    "content.page-break": {
+      "part": "page break",
+      "markdown": {
+        "status": "loss",
+        "what": "page break"
+      },
+      "docx": "exact: w:br w:type=page",
+      "pdf": "exact: break-before: page"
+    },
+    "content.signatures": {
+      "part": "signatures and seals (role, name, position, date, signature, seal)",
+      "markdown": {
+        "status": "form",
+        "what": "paragraphs and pictures, one party after another"
+      },
+      "docx": "form: borderless table kept on one page; pictures through media",
+      "pdf": "form: grid, break-inside: avoid; pictures through media"
     }
   },
   "inline": [
@@ -309,13 +336,22 @@
       "pdf": "form"
     },
     {
-      "part": "extension key on a run (form field mark, open question Q1)",
+      "part": "extension key on a run",
       "markdown": {
         "status": "loss",
         "what": "inline extension <key>; the value text is written"
       },
-      "docx": "plan after Q1",
-      "pdf": "plan after Q1"
+      "docx": "loss",
+      "pdf": "loss"
+    },
+    {
+      "part": "form field (inline model 1.4.0, contract edition 1.1)",
+      "markdown": {
+        "status": "form",
+        "what": "the value (not_expressible), else the label or a blank (field_missing)"
+      },
+      "docx": "value; missing: placeholder, field_missing; option content control",
+      "pdf": "value; missing: underlined blank, field_missing"
     }
   ],
   "f01": {
@@ -341,6 +377,8 @@
     "content.html": "html",
     "content.foreign": "foreign",
     "content.diagram": "diagram",
-    "content.math": "math"
+    "content.math": "math",
+    "content.page-break": "page-break",
+    "content.signatures": "signatures"
   }
 }

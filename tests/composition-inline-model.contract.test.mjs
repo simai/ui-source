@@ -167,10 +167,10 @@ test('the renderer draws atoms with every prop escaped as text', async () => {
     + '</p>');
 });
 
-test('content.heading is type version 1.4.0 and content.paragraph 1.5.0 (inline model 1.3.0: the badge atom\'s icon-only), the Document stays v1', () => {
-  assert.equal(BUILTIN_TYPE_MANIFESTS.find((entry) => entry.type === 'content.heading').version, '1.4.0');
-  assert.equal(BUILTIN_TYPE_MANIFESTS.find((entry) => entry.type === 'content.paragraph').version, '1.5.0');
-  assert.equal(BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'content.heading').type_version, '1.4.0');
+test('content.heading is type version 1.5.0 and content.paragraph 1.6.0 (inline model 1.4.0: the form field), the Document stays v1', () => {
+  assert.equal(BUILTIN_TYPE_MANIFESTS.find((entry) => entry.type === 'content.heading').version, '1.5.0');
+  assert.equal(BUILTIN_TYPE_MANIFESTS.find((entry) => entry.type === 'content.paragraph').version, '1.6.0');
+  assert.equal(BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'content.heading').type_version, '1.5.0');
   assert.deepEqual(Object.keys(INLINE_COMPONENTS), ['badge', 'kbd', 'icon', 'button']);
 });
 

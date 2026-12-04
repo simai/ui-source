@@ -31,7 +31,8 @@ function corpus() {
 }
 
 test('inline model 1.2.0: strike is a known mark and the break a known entry', () => {
-  assert.equal(INLINE_MODEL_VERSION, '1.2.0');
+  // 1.4.0 (contract edition 1.1, 2026-12-04) adds the form field; strike and the break stay.
+  assert.equal(INLINE_MODEL_VERSION, '1.4.0');
   assert.deepEqual(INLINE_MARKS, ['strong', 'em', 'code', 'strike']);
   const content = [text('a', ['strike']), br(), text('b'), { type: 'link', href: '/x', children: [text('c'), br(['strong']), text('d')] }, br(), br()];
   assert.deepEqual(validate(paragraph(content)), { valid: true, diagnostics: [] });

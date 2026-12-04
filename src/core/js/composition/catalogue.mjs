@@ -69,6 +69,10 @@ export const BUILTIN_CATALOGUE = Object.freeze({
   'content.quote': 'text',
   'content.code': 'text',
   'content.divider': 'elements',
+  // Contract edition 1.1 (2026-12-04): written by document producers (a
+  // contract, an invoice), not offered in the editor's catalogue yet.
+  'content.page-break': null,
+  'content.signatures': null,
   'content.alert': 'text',
   'content.math': 'text',
   'content.table': 'data',

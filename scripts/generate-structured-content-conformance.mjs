@@ -26,7 +26,7 @@ registerLanguageFile('ru');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const kit = resolve(root, 'contracts/conformance/structured-content');
-const KIT_VERSION = '3.0.0';
+const KIT_VERSION = '3.1.0';
 
 // ---------------------------------------------------------------------------
 // Building blocks
@@ -35,6 +35,8 @@ const text = (value, marks) => ({ type: 'text', value, ...(marks ? { marks } : {
 const link = (href, ...children) => ({ type: 'link', href, children });
 const br = (marks) => ({ type: 'break', ...(marks ? { marks } : {}) });
 const atom = (name, props) => ({ type: 'component', name, ...(props ? { props } : {}) });
+// Inline model 1.4.0 (kit 3.1.0): the form field.
+const field = (ref, extra = {}) => ({ type: 'field', ref, ...extra });
 const p = (id, ...content) => ({ id, type: 'content.paragraph', data: { content: content.length ? content.map((entry) => (typeof entry === 'string' ? text(entry) : entry)) : [text('Text.')] } });
 const item = (id, value, children) => ({ id, type: 'content.list-item', data: { content: [text(value)] }, ...(children ? { slots: { default: children } } : {}) });
 const content = (blocks, extra = {}) => ({
@@ -97,6 +99,7 @@ block('code-empty', 'Empty code is an empty pre.', 'content.code', { id: 'k', ty
 
 block('divider', 'A divider is the divider component\'s hr.', 'content.divider', { id: 'd', type: 'content.divider' });
 
+
 const rows = [[[text('Name')], [text('Size')], [text('Note')]], [[text('A')], [text('1')], [text('first', ['em'])]], [[text('B')], [text('2')], [link('/b', text('second'))]]];
 block('table-default', 'The first row is the header by default.', 'content.table', { id: 't', type: 'content.table', data: { rows } });
 for (const header of ['row', 'column', 'both', 'none']) block(`table-header-${header}`, `header ${header}.`, 'content.table', { id: 't', type: 'content.table', data: { rows }, props: { header } });
@@ -105,6 +108,20 @@ block('table-align', 'Alignment start writes nothing; center and end are styles 
 block('table-align-short', 'Columns past the alignment list take the start.', 'content.table', { id: 't', type: 'content.table', data: { rows }, props: { align: ['end'] } });
 block('table-header-only', 'A table of one header row has no body.', 'content.table', { id: 't', type: 'content.table', data: { rows: [[[text('Only')]]] } });
 block('table-empty-cell', 'A cell may be empty.', 'content.table', { id: 't', type: 'content.table', data: { rows: [[[text('a')], []]] }, props: { header: 'none' } });
+
+// Kit 3.1.0 (2026-12-04, composition contract edition 1.1): page settings,
+// the page break, table column widths, signatures and seals, the form field.
+add('document-page', 'Page settings (size, orientation, margins in mm) are for the paged outputs: the screen draws the article as without them.', ['content.document'], { ...content([p('a', 'Body.')]), root: { id: 'root', type: 'content.document', data: { title: 'Contract', page: { size: 'A4', orientation: 'portrait', margins: { top: 20, right: 15, bottom: 20, left: 30 } } }, slots: { default: [p('a', 'Body.')] } } });
+add('document-page-landscape', 'Every page size and both orientations are valid; margins may be left out.', ['content.document'], content(['A3', 'A5', 'Letter', 'Legal'].map((size, index) => p(`p${index}`, size))), {});
+cases.at(-1).document.root.data = { page: { size: 'Letter', orientation: 'landscape' } };
+block('page-break', 'A page break draws an empty, hidden mark: it acts only in the paged outputs.', 'content.page-break', { id: 'pb', type: 'content.page-break' });
+block('table-widths', 'Column widths are relative weights for the paged outputs: the screen table draws as without them (no style attribute).', 'content.table', { id: 't', type: 'content.table', data: { rows }, props: { widths: [50, 25, 25] } });
+block('signatures', 'Signatures and seals: a title, then a column per party with its role, the signature and seal pictures, name, position and date; a field stands in the name.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { title: [text('Signatures of the parties')], parties: [
+  { role: 'Supplier', name: [text('A. Ivanov')], position: [text('Director')], date: [text('04.12.2026')], signature: { src: '/sign/a.png', alt: 'Signature of A. Ivanov' }, seal: { src: '/sign/seal.png', alt: 'Seal' } },
+  { role: 'Customer', name: [field('customer.signer', { label: 'Full name' })], position: [field('customer.position')], date: [field('signed.date', { value: '04.12.2026' })] },
+] } });
+block('signatures-minimal', 'One party with a role alone.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { parties: [{ role: 'Party' }] } });
+block('signatures-media-reference', 'A signature given as a media reference: without the host\'s address its place stays, marked unresolved, and render reports media_unresolved.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { parties: [{ role: 'Supplier', signature: { src: 'media:sign-1', alt: 'Signature' } }] } });
 
 const image = { src: '/images/a.webp', alt: 'A scene' };
 block('figure-default', 'A figure without parameters: no ratio, cover.', 'content.figure', { id: 'f', type: 'content.figure', data: image });
@@ -194,6 +211,10 @@ inline('atom-badge', 'The badge atom draws sf-badge with its props; true is a ba
 // 2027-01-01, accepted and drawn as icon-only (the new prop wins).
 inline('atom-badge-compact-alias', 'The badge atom\'s compact is the dated alias of icon-only: it is drawn as icon-only, and icon-only written beside it wins.', atom('badge', { text: 'beta', icon: 'star', compact: true }), text(' '), atom('badge', { text: 'on', compact: false, 'icon-only': true }), text(' '), atom('badge', { text: 'off', compact: true, 'icon-only': false }));
 inline('atom-badge-bare', 'A badge without props.', atom('badge'));
+inline('field-filled', 'A filled form field draws its value in a span that names its ref.', text('Customer: '), field('customer.name', { value: 'Romashka LLC' }));
+inline('field-missing-label', 'A form field without a value draws its label, marked missing.', text('INN '), field('customer.inn', { label: 'INN' }));
+inline('field-missing-blank', 'A form field without a value or a label draws a blank line, marked missing.', text('Date: '), field('signed.date'));
+inline('field-marked', 'A field\'s marks wrap its value; an extension key draws nothing.', field('total', { value: '1 000,00', marks: ['strong', 'em'], source: 'invoice' }));
 inline('atom-kbd', 'The kbd atom draws its text as content, escaped.', atom('kbd', { text: 'Ctrl + <' }));
 inline('atom-icon', 'The icon atom.', atom('icon', { icon: 'home', label: 'Home "page"', size: '2', filled: true }));
 inline('atom-button', 'The button atom.', atom('button', { text: 'Open', icon: 'open_in_new', appearance: 'outlined', scheme: 'primary', size: '1' }));
@@ -328,6 +349,16 @@ bad('foreign-raw-length', 'raw holds at most 200000 characters.', 'content.forei
 bad('foreign-props', 'content.foreign has no props.', 'content.foreign', { id: 'fx', type: 'content.foreign', props: { look: 'x' }, data: { source: 'markdown', raw: 'x' } });
 badInline('link-javascript', 'A javascript: link.', link('javascript:alert(1)', text('x')));
 badInline('link-data', 'A data: link.', link('data:text/html,<script>x()</script>', text('x')));
+badInline('field-ref-missing', 'A form field needs its ref.', field(undefined, { value: 'x' }));
+badInline('field-ref-shape', 'A ref has no spaces.', field('two words'));
+badInline('field-value-empty', 'An empty value is no value: leave it out for a field not filled.', field('a', { value: '' }));
+badInline('field-in-link', 'A link holds text runs and breaks, never a field.', link('/a', field('a', { value: 'x' })));
+bad('page-break-props', 'A page break has no props.', 'content.page-break', { id: 'pb', type: 'content.page-break', props: { before: true } });
+bad('document-page-size', 'A page size from the list.', 'content.document', { id: 'x', type: 'content.paragraph', data: { content: [] } });
+cases.at(-1).document.root.data = { page: { size: 'B5' } };
+bad('table-widths-range', 'A column weight is a whole number from 1 to 100.', 'content.table', { id: 't', type: 'content.table', data: { rows }, props: { widths: [0, 100] } });
+bad('signatures-parties-empty', 'Signatures need a party.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { parties: [] } });
+bad('signatures-src-data', 'A signature is an address or a media reference, never inline bytes.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { parties: [{ role: 'A', signature: { src: 'data:image/png;base64,iVBORw0KGgo=' } }] } });
 badInline('link-protocol-relative', 'A protocol-relative link.', link('//evil.example', text('x')));
 badInline('link-backslash', 'A backslash path reads as protocol-relative.', link('/\\evil.example', text('x')));
 badInline('link-empty', 'A link holds at least one run.', link('/a'));
@@ -438,6 +469,12 @@ const MARKDOWN_EXPORTS = [
     { id: 't', type: 'content.table', props: { header: 'column' }, data: { caption: [text('cap')], rows } },
     { id: 'm', type: 'content.media', data: image, slots: { default: [p('mp', 'Side.')] } },
   ])],
+  ['export-document-1-1', 'Contract edition 1.1 in Markdown: a filled field is its value (not_expressible), a missing one its label or a blank (field_missing); the page settings, the table widths and the page break have no place; signatures become paragraphs and pictures.', { ...content([]), root: { id: 'root', type: 'content.document', data: { page: { size: 'A4' } }, slots: { default: [
+    p('a', text('Customer: '), field('customer.name', { value: 'Romashka LLC', marks: ['strong'] }), text(', INN '), field('customer.inn', { label: 'INN' }), text(', date '), field('signed.date')),
+    { id: 't', type: 'content.table', props: { widths: [70, 30] }, data: { rows: [[[text('Item')], [text('Sum')]], [[text('Work')], [field('total', { value: '100' })]]] } },
+    { id: 'pb', type: 'content.page-break' },
+    { id: 'sg', type: 'content.signatures', data: { title: [text('Signatures')], parties: [{ role: 'Supplier', name: [text('A. Ivanov')], signature: { src: '/sign/a.png', alt: 'Signature' }, seal: { src: 'media:seal-1', alt: 'Seal' } }, { role: 'Customer', name: [field('customer.signer')] }] } },
+  ] } } }],
   ['export-foreign', 'A foreign Markdown block is written back as it came; an Editor.js one in a carrier; one whose hash does not match is not written.', content([
     { id: 'm', type: 'content.foreign', data: { source: 'markdown', raw: ':::example\nx\n:::' } },
     { id: 'e', type: 'content.foreign', data: { source: 'editorjs', raw: '{"id":"e","type":"checklist","data":{"items":[]}}' } },

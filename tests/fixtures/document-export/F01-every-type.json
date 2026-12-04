@@ -446,6 +446,31 @@
               "data": {
                 "source": "E = mc^2"
               }
+            },
+            {
+              "id": "page-break",
+              "type": "content.page-break"
+            },
+            {
+              "id": "signatures",
+              "type": "content.signatures",
+              "data": {
+                "parties": [
+                  {
+                    "role": "Supplier",
+                    "name": [
+                      {
+                        "type": "text",
+                        "value": "A. Ivanov"
+                      }
+                    ],
+                    "signature": {
+                      "src": "/images/sign.png",
+                      "alt": "Signature"
+                    }
+                  }
+                ]
+              }
             }
           ]
         }
@@ -456,7 +481,7 @@
     "main": {
       "valid": true,
       "diagnostics": [],
-      "markdown": "## Heading\n\nParagraph.\n\n3. Item\n\n> Quoted.\n\n```js {title=a.js numbers=true}\nconst a = 1;\n```\n\n---\n\n| Name | Sum |\n| --- | ---: |\n| A | 1 |\n\n:::figure {ratio=4/3 fit=cover}\n![A picture](/images/a.png)\n\nFigure caption\n:::\n\n:::alert {type=warning variant=outlined}\n#### Mind\n\nAlert body.\n:::\n\n:::details {open=true layout=surface}\n## More\n\nHidden body.\n:::\n\n:::tabs\n### First\n\nTab body.\n:::\n\n:::steps {current=1 layout=timeline}\n1. Step one\n\n   Step body.\n:::\n\n::::grid {columns=2 gap=2}\nLeft.\n\nRight.\n::::\n\n:::card {variant=default}\nCard body.\n:::\n\n![Beside](/images/m.jpg)\n\nText beside the picture.\n\n[Price list](/files/price.xlsx)\n\n:::html\n```html\n<p>Markup <strong>kept</strong>.</p>\n```\n:::\n\n:::preserved {source=editorjs}\n```json\n{\"id\":\"x1\",\"type\":\"checklist\",\"data\":{\"items\":[]}}\n```\n:::\n\n:::diagram {title=Flow}\nflowchart LR\n  A --> B\n:::\n\n:::math {label=Energy}\nE = mc^2\n:::\n",
+      "markdown": "## Heading\n\nParagraph.\n\n3. Item\n\n> Quoted.\n\n```js {title=a.js numbers=true}\nconst a = 1;\n```\n\n---\n\n| Name | Sum |\n| --- | ---: |\n| A | 1 |\n\n:::figure {ratio=4/3 fit=cover}\n![A picture](/images/a.png)\n\nFigure caption\n:::\n\n:::alert {type=warning variant=outlined}\n#### Mind\n\nAlert body.\n:::\n\n:::details {open=true layout=surface}\n## More\n\nHidden body.\n:::\n\n:::tabs\n### First\n\nTab body.\n:::\n\n:::steps {current=1 layout=timeline}\n1. Step one\n\n   Step body.\n:::\n\n::::grid {columns=2 gap=2}\nLeft.\n\nRight.\n::::\n\n:::card {variant=default}\nCard body.\n:::\n\n![Beside](/images/m.jpg)\n\nText beside the picture.\n\n[Price list](/files/price.xlsx)\n\n:::html\n```html\n<p>Markup <strong>kept</strong>.</p>\n```\n:::\n\n:::preserved {source=editorjs}\n```json\n{\"id\":\"x1\",\"type\":\"checklist\",\"data\":{\"items\":[]}}\n```\n:::\n\n:::diagram {title=Flow}\nflowchart LR\n  A --> B\n:::\n\n:::math {label=Energy}\nE = mc^2\n:::\n\n**Supplier**\\\nA. Ivanov\n\n![Signature](/images/sign.png)\n",
       "losses": [
         {
           "code": "not_expressible",
@@ -542,6 +567,16 @@
           "code": "not_expressible",
           "path": "$.root.slots.default[17]",
           "what": "foreign editorjs block, written in a :::preserved carrier"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[20]",
+          "what": "page break"
+        },
+        {
+          "code": "not_expressible",
+          "path": "$.root.slots.default[21]",
+          "what": "signatures: written as paragraphs and pictures, one party after another"
         }
       ]
     }

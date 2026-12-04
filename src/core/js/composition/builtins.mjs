@@ -1,4 +1,4 @@
-import { INLINE_EXTENSION_KEY, inlineComponentSchemas } from './inline-model.mjs';
+import { INLINE_EXTENSION_KEY, inlineComponentSchemas, inlineFieldSchema } from './inline-model.mjs';
 import { REGION_ACCEPTS, REGION_LANDMARKS, REGION_PLACEMENTS } from './regions.mjs';
 import { schemaFields } from './schema-name.mjs';
 import { parameterSetFields } from './parameter-sets.mjs';
@@ -92,6 +92,8 @@ const inlineContentSchema = {
         },
       },
       ...inlineComponentSchemas(),
+      // Inline model 1.4.0 (2026-12-04, contract edition 1.1): the form field.
+      inlineFieldSchema(),
     ],
   },
 };
@@ -161,6 +163,10 @@ const imageData = {
 // One list for the figure, the media block and a card's picture (owner
 // decision C188 (6)); 3/4, the one vertical ratio, since content.figure and
 // content.media 1.2.0 (owner decision C230, 2026-11-16).
+// Page sizes of the paged outputs (contract edition 1.1): ISO A3-A5, US Letter and Legal.
+export const CONTENT_PAGE_SIZES = Object.freeze(['A3', 'A4', 'A5', 'Letter', 'Legal']);
+// A page margin in whole millimetres.
+const pageMargin = { type: 'integer', minimum: 0, maximum: 100 };
 export const CONTENT_RATIOS = Object.freeze(['1/1', '4/3', '3/2', '16/9', '21/9', '3/4']);
 export const CONTENT_ALERT_STATUSES = Object.freeze(['neutral', 'info', 'success', 'warning', 'error']);
 export const CONTENT_ALERT_APPEARANCES = Object.freeze(['default', 'outlined', 'flat']);
@@ -305,7 +311,8 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     // the SIMAI Framework sets a section takes (text-*, hidden/block).
     // 1.3.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
     // 1.4.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.4.0',
+    // 1.5.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.5.0',
     category: 'content',
     mode: 'leaf',
     profiles: ['ui-layout', 'structured-content'],
@@ -332,7 +339,8 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     // 1.3.0 (2026-11-04): alignment and visibility per screen, as the heading.
     // 1.4.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
     // 1.5.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.5.0',
+    // 1.6.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.6.0',
     category: 'content',
     mode: 'leaf',
     profiles: ['ui-layout', 'structured-content'],
@@ -666,10 +674,24 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // The root of a structured-content Document: the page's blocks in order,
   // under the page's title (the accepted content editor prototype writes
   // this root).
+  // 1.1.0 (2026-12-04, contract edition 1.1): page, the page settings of the
+  // paged outputs (DOCX, print, PDF): size, orientation and margins in
+  // millimetres. The screen ignores them; a converter without pages reports
+  // them (not_expressible).
   contentManifest('content.document', {
+    version: '1.1.0',
     mode: 'composite',
     profiles: ['structured-content'],
-    data_schema: closed({ title: { type: 'string', maxLength: 300 } }),
+    data_schema: closed({
+      title: { type: 'string', maxLength: 300 },
+      page: closed({
+        size: { enum: [...CONTENT_PAGE_SIZES] },
+        orientation: { enum: ['portrait', 'landscape'] },
+        margins: closed({
+          top: pageMargin, right: pageMargin, bottom: pageMargin, left: pageMargin,
+        }),
+      }),
+    }),
     slots: { default: contentSlot(0, 500) },
   }),
   contentManifest('content.list', {
@@ -683,7 +705,8 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   contentManifest('content.list-item', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.2.0',
+    // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.3.0',
     mode: 'composite',
     data_schema: closed({ content: inlineContentSchema }, ['content']),
     // A nested list, or more paragraphs and code under the item's own line.
@@ -708,12 +731,50 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     mode: 'leaf',
     assets: ['component/contentDivider'],
   }),
+  // Contract edition 1.1 (2026-12-04): a page break of the paged outputs
+  // (DOCX, print, PDF): what follows starts a new page. The screen draws an
+  // empty, hidden mark; Markdown has no place for it (not_expressible).
+  contentManifest('content.page-break', {
+    mode: 'leaf',
+    profiles: ['structured-content'],
+  }),
+  // Contract edition 1.1 (2026-12-04): the signatures and seals of a business
+  // document (a contract, an invoice, an act), one party each: its role
+  // (Supplier, Customer), the signer's name, position and date (inline, so a
+  // form field can stand there), and the pictures of the signature and the
+  // seal, an address or a media reference the host resolves (media:<id>).
+  // A paged output keeps the block on one page.
+  contentManifest('content.signatures', {
+    mode: 'leaf',
+    profiles: ['structured-content'],
+    data_schema: closed({
+      title: inlineContentSchema,
+      parties: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 20,
+        items: closed({
+          role: plainText(200),
+          name: inlineContentSchema,
+          position: inlineContentSchema,
+          date: inlineContentSchema,
+          signature: closed({ src: urlSchema, alt: { type: 'string', maxLength: 1000 } }, ['src']),
+          seal: closed({ src: urlSchema, alt: { type: 'string', maxLength: 1000 } }, ['src']),
+        }),
+      },
+    }, ['parties']),
+    capabilities: ['html', 'rich-text'],
+  }),
   // 1.0.1 (2026-11-10): a column's alignment is the text-align utility class on
   // its cells, not a style attribute; it looks the same. 1.1.0: inline model
   // 1.2.0 in its caption and cells (the break, the mark strike).
   contentManifest('content.table', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.2.0',
+    // 1.3.0 (2026-12-04, contract edition 1.1): inline model 1.4.0 (the form
+    // field), and widths: one relative weight per column (1-100), read by the
+    // paged outputs (DOCX, print); the screen table stays automatic, since a
+    // renderer writes no style attribute.
+    version: '1.3.0',
     mode: 'leaf',
     data_schema: closed({
       caption: inlineContentSchema,
@@ -727,6 +788,7 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     props_schema: closed({
       header: { enum: [...CONTENT_TABLE_HEADERS] },
       align: { type: 'array', maxItems: 50, items: { enum: ['start', 'center', 'end'] } },
+      widths: { type: 'array', minItems: 1, maxItems: 50, items: { type: 'integer', minimum: 1, maximum: 100 } },
     }),
     assets: ['utility/table-frame'],
     capabilities: ['html', 'rich-text'],
@@ -735,7 +797,8 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // 1.2.0 (2026-11-16, owner decision C230): ratio takes 3/4.
   contentManifest('content.figure', {
     // 1.3.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.3.0',
+    // 1.4.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.4.0',
     mode: 'leaf',
     data_schema: closed({ ...imageData, caption: inlineContentSchema }, ['src', 'alt']),
     props_schema: closed({
@@ -748,7 +811,8 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   contentManifest('content.alert', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.2.0',
+    // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.3.0',
     mode: 'composite',
     data_schema: closed({ title: inlineContentSchema }),
     props_schema: closed({
@@ -762,7 +826,8 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   contentManifest('content.details', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.2.0',
+    // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.3.0',
     mode: 'composite',
     data_schema: closed({ summary: inlineContentSchema }, ['summary']),
     props_schema: closed({
@@ -796,7 +861,8 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   contentManifest('content.step', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
-    version: '1.2.0',
+    // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    version: '1.3.0',
     mode: 'composite',
     data_schema: closed({ title: inlineContentSchema }),
     slots: { default: contentSlot(0, 100) },
@@ -816,8 +882,9 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // name for a screen reader action_label and action_href by the Document's
   // URL rule; it is drawn when all three are given. All optional; a card
   // without them is drawn as in 1.0.0.
+  // 1.2.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
   contentManifest('content.card', {
-    version: '1.1.0',
+    version: '1.2.0',
     mode: 'composite',
     data_schema: closed({
       title: inlineContentSchema,
@@ -1078,7 +1145,7 @@ export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
   {
     ...schemaFields('simai.composition.editor-manifest', 1),
     type: 'content.heading',
-    type_version: '1.4.0',
+    type_version: '1.5.0',
     fields: [
       {
         key: 'level',
@@ -1169,7 +1236,7 @@ export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
     contentField('layout.area', 'hidden', 'props', 'toggle', { default: false }),
   ]),
   // The layout and element types of the one block editor (2026-11-04).
-  { ...contentEditor('content.paragraph', parameterSetFields({ parameter_sets: TEXT_SETS })), type_version: '1.5.0' },
+  { ...contentEditor('content.paragraph', parameterSetFields({ parameter_sets: TEXT_SETS })), type_version: '1.6.0' },
   { ...contentEditor('layout.container', parameterSetFields({ parameter_sets: ['width', 'spacing', 'background', 'visibility'], parameter_defaults: CONTAINER_DEFAULTS })), type_version: '1.1.0' },
   { ...contentEditor('layout.grid', parameterSetFields({ parameter_sets: ['grid', 'visibility'], parameter_defaults: GRID_DEFAULTS })), type_version: '1.1.0' },
   contentEditor('layout.spacer', [
@@ -1265,7 +1332,7 @@ export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
   ]),
   { ...contentEditor('content.table', [
     contentField('content.table', 'header', 'props', 'choice', { choices: ['row', 'column', 'both', 'none'], default: 'row' }),
-  ]), type_version: '1.2.0' },
+  ]), type_version: '1.3.0' },
   // src is the one field the type requires besides alt: a host draws a
   // complete form from the manifest alone (simai/ui-source#64). The address
   // is a text field; validate applies the Document's URL rule on top.
@@ -1274,15 +1341,15 @@ export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
     contentField('content.figure', 'alt', 'data', 'text', { constraints: { min_length: 1, max_length: 1000 } }),
     contentField('content.figure', 'ratio', 'props', 'choice', { choices: ['auto', ...CONTENT_RATIOS], default: 'auto' }),
     contentField('content.figure', 'fit', 'props', 'choice', { choices: ['cover', 'contain'], default: 'cover' }),
-  ]), type_version: '1.3.0' },
+  ]), type_version: '1.4.0' },
   { ...contentEditor('content.alert', [
     contentField('content.alert', 'status', 'props', 'choice', { choices: ['neutral', 'info', 'success', 'warning', 'error'], default: 'neutral' }),
     contentField('content.alert', 'appearance', 'props', 'choice', { choices: ['default', 'outlined', 'flat'], default: 'default' }),
-  ]), type_version: '1.2.0' },
+  ]), type_version: '1.3.0' },
   { ...contentEditor('content.details', [
     contentField('content.details', 'open', 'props', 'toggle', { default: false }),
     contentField('content.details', 'layout', 'props', 'choice', { choices: ['surface', 'lines'], default: 'surface' }),
-  ]), type_version: '1.2.0' },
+  ]), type_version: '1.3.0' },
   contentEditor('content.tabs', [
     contentField('content.tabs', 'label', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 120 } }),
   ]),
@@ -1302,7 +1369,7 @@ export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
     contentField('content.card', 'action_icon', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 64 } }),
     contentField('content.card', 'action_label', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 120 } }),
     contentField('content.card', 'action_href', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 2048 } }),
-  ]), type_version: '1.1.0' },
+  ]), type_version: '1.2.0' },
   { ...contentEditor('content.media', [
     contentField('content.media', 'src', 'data', 'text', { constraints: { min_length: 1, max_length: 2048 } }),
     contentField('content.media', 'alt', 'data', 'text', { constraints: { min_length: 1, max_length: 1000 } }),

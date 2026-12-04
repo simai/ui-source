@@ -21,7 +21,8 @@ const folder = new URL('fixtures/document-export/', import.meta.url);
 const read = (name) => JSON.parse(readFileSync(new URL(name, folder), 'utf8'));
 const matrix = read('matrix.json');
 const fixtures = readdirSync(folder).filter((name) => /^F\d\d-.*\.json$/u.test(name)).sort().map(read);
-const LOSS_CODES = ['not_expressible', 'form_normalized', 'docara_alert_title_required', 'foreign_hash_mismatch'];
+// The loss codes of the guarantee table (simai.composition 1.1.0 adds media_unresolved, asset_unresolved, field_missing).
+const LOSS_CODES = JSON.parse(readFileSync(new URL('../contracts/standards/simai.composition/1.1.0/standard.json', import.meta.url), 'utf8')).extensions['simai.composition'].loss_codes;
 const under = (losses, path) => losses.filter((loss) => loss.path === path || loss.path.startsWith(`${path}.`));
 
 test('the fixtures are current: their generator writes the files committed', () => {
@@ -32,7 +33,8 @@ test('the fixtures are current: their generator writes the files committed', () 
 test('the set is F01-F13 and the matrix names every structured-content type', () => {
   assert.deepEqual(fixtures.map(({ id }) => id.slice(0, 3)), Array.from({ length: 13 }, (unused, index) => `F${String(index + 1).padStart(2, '0')}`));
   const types = BUILTIN_TYPE_MANIFESTS.filter(({ type, profiles }) => type.startsWith('content.') && profiles.includes('structured-content') && type !== 'content.outlet').map(({ type }) => type).sort();
-  assert.equal(types.length, 24);
+  // 24 types, and since contract edition 1.1 (2026-12-04) content.page-break and content.signatures.
+  assert.equal(types.length, 26);
   assert.deepEqual([...Object.keys(matrix.blocks), 'content.document'].sort(), types);
   for (const row of [...matrix.document, ...Object.values(matrix.blocks), ...matrix.inline]) {
     assert.ok(['exact', 'partial', 'form', 'loss', 'not applicable'].includes(row.markdown.status), row.part);

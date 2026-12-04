@@ -89,7 +89,8 @@ const MATRIX = {
     M('node id', { status: 'partial', what: 'block ids (directive blocks keep theirs with the ids option)' }, 'exact: bookmark per node', 'exact: element id'),
     M('extensions', { status: 'loss', what: 'extensions' }, 'option embedSource', 'loss'),
     M('presentation, bindings', { status: 'loss', what: 'presentation, bindings' }, 'loss', 'loss'),
-    M('page size, margins, header, footer, page numbers', { status: 'not applicable' }, 'converter options', 'converter options, @page'),
+    M('page size, orientation, margins (content.document data.page, contract edition 1.1)', { status: 'loss', what: 'document page' }, 'exact: w:sectPr', 'exact: @page'),
+    M('header, footer, page numbers', { status: 'not applicable' }, 'converter options', 'converter options, @page'),
   ],
   blocks: {
     'content.heading': M('heading 1-6', { status: 'exact' }, 'exact', 'exact'),
@@ -99,7 +100,7 @@ const MATRIX = {
     'content.quote': M('quote', { status: 'exact' }, 'form', 'exact'),
     'content.code': M('code (lang, title, numbers)', { status: 'exact' }, 'form', 'form'),
     'content.divider': M('divider', { status: 'exact' }, 'form', 'exact'),
-    'content.table': M('table (rows, caption, header, align)', { status: 'partial', what: 'caption; header other than row' }, 'exact', 'exact'),
+    'content.table': M('table (rows, caption, header, align, widths)', { status: 'partial', what: 'caption; header other than row; widths' }, 'exact: widths as w:gridCol', 'exact: widths as col'),
     'content.figure': M('figure (src, alt, caption, size, fit, ratio)', { status: 'partial', what: 'width, height' }, 'hook', 'hook'),
     'content.alert': M('alert (status, title)', { status: 'exact', what: 'an alert without a title is reported' }, 'form', 'form'),
     'content.details': M('details (summary, open)', { status: 'exact' }, 'form', 'form'),
@@ -115,6 +116,9 @@ const MATRIX = {
     'content.foreign': M('foreign (markdown, editorjs, html)', { status: 'partial', what: 'editorjs and html go in a :::preserved carrier, reported' }, 'form; editorjs loss', 'form; editorjs loss'),
     'content.diagram': M('diagram (mermaid source)', { status: 'exact' }, 'hook', 'hook'),
     'content.math': M('math (TeX)', { status: 'exact' }, 'hook', 'hook'),
+    // Contract edition 1.1 (2026-12-04).
+    'content.page-break': M('page break', { status: 'loss', what: 'page break' }, 'exact: w:br w:type=page', 'exact: break-before: page'),
+    'content.signatures': M('signatures and seals (role, name, position, date, signature, seal)', { status: 'form', what: 'paragraphs and pictures, one party after another' }, 'form: borderless table kept on one page; pictures through media', 'form: grid, break-inside: avoid; pictures through media'),
   },
   inline: [
     M('text, marks strong/em/code/strike', { status: 'exact' }, 'exact', 'exact'),
@@ -124,7 +128,8 @@ const MATRIX = {
     M('component badge', { status: 'exact' }, 'form', 'form'),
     M('component icon', { status: 'exact' }, 'loss without label', 'loss without label'),
     M('component button', { status: 'loss', what: 'inline component button' }, 'form', 'form'),
-    M('extension key on a run (form field mark, open question Q1)', { status: 'loss', what: 'inline extension <key>; the value text is written' }, 'plan after Q1', 'plan after Q1'),
+    M('extension key on a run', { status: 'loss', what: 'inline extension <key>; the value text is written' }, 'loss', 'loss'),
+    M('form field (inline model 1.4.0, contract edition 1.1)', { status: 'form', what: 'the value (not_expressible), else the label or a blank (field_missing)' }, 'value; missing: placeholder, field_missing; option content control', 'value; missing: underlined blank, field_missing'),
   ],
 };
 
@@ -135,8 +140,8 @@ const FIXTURES = [];
 const fixture = (id, summary, why, documents) => FIXTURES.push({ id, summary, why, documents });
 
 counter = 0;
-// F01: one node of each of the 24 structured-content types (the document is
-// the 24th), with their parameters, so every matrix row is tested.
+// F01: one node of each of the 26 structured-content types (the document is
+// the 26th; 24 before contract edition 1.1), with their parameters, so every matrix row is tested.
 const every = {};
 const everyNodes = [
   (every['content.heading'] = { id: 'heading', type: 'content.heading', data: { level: 2, content: [text('Heading')] } }),
@@ -159,6 +164,9 @@ const everyNodes = [
   (every['content.foreign'] = { id: 'foreign', type: 'content.foreign', data: { source: 'editorjs', raw: '{"id":"x1","type":"checklist","data":{"items":[]}}' } }),
   (every['content.diagram'] = { id: 'diagram', type: 'content.diagram', props: { title: 'Flow' }, data: { source: 'flowchart LR\n  A --> B' } }),
   (every['content.math'] = { id: 'math', type: 'content.math', props: { label: 'Energy' }, data: { source: 'E = mc^2' } }),
+  // Contract edition 1.1 (2026-12-04).
+  (every['content.page-break'] = { id: 'page-break', type: 'content.page-break' }),
+  (every['content.signatures'] = { id: 'signatures', type: 'content.signatures', data: { parties: [{ role: 'Supplier', name: [text('A. Ivanov')], signature: { src: '/images/sign.png', alt: 'Signature' } }] } }),
 ];
 fixture('F01-every-type', 'One node of each structured-content type, with its parameters.', 'matrix rows are tested, not claimed', { main: document('f01', everyNodes) });
 
