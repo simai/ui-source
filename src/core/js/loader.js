@@ -4127,12 +4127,21 @@ SFLoaderPlugin.prototype.ensureThemePreferenceListener = function () {
   return media;
 };
 
+// The site's theme for a visitor who has chosen none (Larena letter
+// msg-a4c03fd2, GB27): SF_BOOT_CONFIG.themeDefault, 'light', 'dark' or
+// 'system'. Any other value, or none, is 'system', as before the option.
+// core/js/index.js reads it the same way for the class it writes at boot.
+function themeDefaultPreference() {
+  const configured = globalThis.window?.SF_BOOT_CONFIG?.themeDefault;
+  return ['light', 'dark', 'system'].includes(configured) ? configured : 'system';
+}
+
 SFLoaderPlugin.prototype.setTheme = function (preference) {
   if (!this.themeEnabled) return false;
   const supported = ['system', 'light', 'dark'];
   if (!supported.includes(preference)) return false;
 
-  if (preference === 'system') {
+  if (preference === 'system' && themeDefaultPreference() === 'system') {
     try {
       document.cookie =
         'sf-theme=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax';
@@ -4141,6 +4150,9 @@ SFLoaderPlugin.prototype.setTheme = function (preference) {
     }
     this.themeSessionPreference = this.getCookie('sf-theme') ? 'system' : null;
   } else {
+    // A light or dark choice is saved; so is 'system' (sf-theme=system) when
+    // the site's default is not the device's, or the next page would fall
+    // back to the site's.
     const persisted =
       this.setCookie('sf-theme', preference) &&
       this.getCookie('sf-theme') === preference;
@@ -4166,11 +4178,13 @@ SFLoaderPlugin.prototype.checkTheme = function (body = null) {
   const classes = ['theme-dark', 'theme-light'];
   const savedTheme = this.getCookie('sf-theme');
   const sessionPreference = this.themeSessionPreference;
+  // The visitor's choice first (this session's, then the cookie's), then the
+  // site's default (SF_BOOT_CONFIG.themeDefault), then the device.
   const preference = ['system', 'light', 'dark'].includes(sessionPreference)
     ? sessionPreference
-    : ['light', 'dark'].includes(savedTheme)
+    : ['system', 'light', 'dark'].includes(savedTheme)
       ? savedTheme
-      : 'system';
+      : themeDefaultPreference();
   const media = this.ensureThemePreferenceListener();
   const isDark =
     preference === 'dark' || (preference === 'system' && media?.matches);

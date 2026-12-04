@@ -7,11 +7,17 @@ native `.sf-theme-button` control to the Loader-owned preference API.
 ## Preference contract
 
 - `SF.Loader.setTheme('system')` clears the explicit override and follows the
-  live `prefers-color-scheme` value.
+  live `prefers-color-scheme` value, whatever the site's default.
+- `SF_BOOT_CONFIG.themeDefault = 'light' | 'dark' | 'system'` is the site's
+  scheme for a visitor who has chosen none (`'system'` when absent or any
+  other value). Core writes its class at boot and the Loader keeps it; a
+  saved choice wins over it. With a default other than `'system'`, a
+  visitor's `setTheme('system')` is saved as `sf-theme=system`.
 - `SF.Loader.setTheme('light')` and `SF.Loader.setTheme('dark')` persist an
   explicit preference.
 - `SF.Loader.changeTheme()` retains the existing binary toggle behavior.
-- `sf-theme-change` exposes the effective `theme` and selected `preference`.
+- `sf-theme-change` exposes the effective `theme` and selected `preference`
+  (the site's default while the visitor has chosen none).
 
 A single theme button (no `data-theme`) is the two-theme cycle of
 `<sf-button-icon theme-cycle="light dark">` (owner decision C244, 2026-11-16):
