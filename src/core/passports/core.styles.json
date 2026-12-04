@@ -17,6 +17,7 @@
     "src/core/scss/_sf_css__actions.scss",
     "src/core/scss/_sf_css__bar.scss",
     "src/core/scss/_sf_css__code_palette.scss",
+    "src/core/scss/_sf_css__code_surface.scss",
     "src/core/scss/_sf_css__composition.scss",
     "src/core/scss/_sf_css__density.scss",
     "src/core/scss/_sf_css__display.scss",

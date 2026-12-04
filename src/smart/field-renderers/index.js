@@ -1898,10 +1898,26 @@ class IncludeBlock extends Directive {
         if (this.text === text && this.language === language && box.firstChild) return noChange;
         this.text = text;
         this.language = language;
-        const pre = box.ownerDocument.createElement('pre');
-        pre.className = 'sf-field-include';
+        // The frame sf-highlight builds round a pre code (head, wrap, scrolling
+        // pre) is built here, from the first frame (GB26, DEV msg-bc450271): the
+        // bare pre was 78 px and grew to the framed 94 px with its 40 px head when
+        // Highlight arrived one or two seconds later, moving the record under the
+        // reader. Highlight finds its root, head and wrap in place and fills the
+        // head; core.css sizes the frame until its sheet arrives
+        // (_sf_css__code_surface.scss).
+        const doc = box.ownerDocument;
+        const root = doc.createElement('div');
+        root.className = 'sf-highlight sf-code-surface';
+        const head = doc.createElement('div');
+        head.className = 'sf-highlight__head sf--highlight-head';
+        const wrap = doc.createElement('div');
+        wrap.className = 'sf-highlight__wrap sf--highlight-wrap sf-scrollbar';
+        wrap.dataset.sfScrollbar = 'overlay';
+        wrap.dataset.sfScrollbarAxis = 'horizontal';
+        const pre = doc.createElement('pre');
+        pre.className = 'sf-field-include sf-code-surface__scroll sf-scrollbar__viewport';
         if (language) pre.dataset.language = language;
-        const code = box.ownerDocument.createElement('code');
+        const code = doc.createElement('code');
         // The language is said where sf-highlight reads it, the code's
         // language-<id> class (FK-6, View round 22): on the pre alone it read
         // nothing and named the block «plaintext». Plain text names none, and
@@ -1909,7 +1925,9 @@ class IncludeBlock extends Directive {
         if (language) code.className = `language-${language.toLowerCase().replace(/[^a-z0-9+#_-]/gu, '')}`;
         code.textContent = text;
         pre.append(code);
-        box.replaceChildren(pre);
+        wrap.append(pre);
+        root.append(head, wrap);
+        box.replaceChildren(root);
         return noChange;
     }
 }

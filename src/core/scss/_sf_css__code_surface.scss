@@ -1,0 +1,82 @@
+// The code surface's frame before the Highlight sheet arrives (group build 26,
+// DEV msg-bc450271): a block printed already framed -- the record field
+// renderer's include value, which builds the frame sf-highlight would build
+// (head, wrap, scrolling pre) -- keeps the frame's box from its first frame.
+// The include value was drawn as a bare pre (78 px) and grew to the framed
+// block with its 40 px head (94 px) one to two seconds later, when Highlight
+// arrived: the whole record moved 12 px under the reader.
+//
+// Geometry only, and only the declarations that size the frame, copied from
+// src/component/highlight/scss/_default.scss with the same selectors and the
+// same values (the Highlight sheet keeps them too; a change there is a change
+// here -- tests/gb26-code-surface.contract.test.mjs holds both). Nothing a
+// page does not mark as a code surface is touched: a bare pre code still waits
+// for Highlight to frame it.
+@layer sf.components {
+  .sf-code-surface {
+    min-width: 0;
+    overflow: hidden;
+    margin: 0;
+    border-width: var(--sf-highlight-border-width, var(--sf-px));
+    border-style: solid;
+    border-radius: var(--sf-highlight-radius, var(--sf-radius--surface));
+  }
+
+  .sf-highlight:has(> .sf-highlight__wrap, > .sf--highlight-wrap) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :is(.sf-highlight__head, .sf--highlight-head) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--sf-gap--actions);
+    min-block-size: var(--sf-ui-1--control-height);
+  }
+
+  .sf-code-surface > :is(.sf-highlight__head, .sf--highlight-head) {
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--sf-space-1);
+    border-block-end-width: var(--sf-highlight-border-width, var(--sf-px));
+    border-block-end-style: solid;
+  }
+
+  .sf-highlight__wrap {
+    min-width: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .sf--highlight-wrap > .sf-scrollbar__viewport:not([class*='p-']) {
+    padding: var(--sf-space-1);
+  }
+
+  .sf-code-surface__scroll {
+    max-width: 100%;
+    margin: 0;
+    padding: var(--sf-space-1);
+    overflow: auto;
+    border: 0;
+    border-radius: 0;
+  }
+
+  :is(.sf-highlight, .source) code {
+    font-family: var(--sf-code-font-family, var(--sf-code--font-family));
+    font-size: var(--sf-text-size-1\/2);
+    line-height: var(--sf-text-height-1\/2);
+  }
+}
+
+@layer sf.paint {
+  .sf-code-surface {
+    background: var(--sf-highlight-background-color, var(--sf-place--fill-surface, var(--sf-surface-container)));
+    border-color: var(--sf-highlight-border-color, var(--sf-outline-variant));
+  }
+
+  .sf-code-surface > :is(.sf-highlight__head, .sf--highlight-head) {
+    border-block-end-color: var(--sf-highlight-border-color, var(--sf-outline-variant));
+  }
+}
