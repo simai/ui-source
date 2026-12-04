@@ -99,6 +99,8 @@ function event(context, item) {
         ? html`<sf-change class="sf-list-timeline-changes" layout="list" .changes=${item.changes}></sf-change>` : nothing}
       ${meta(context, item)}
       ${item.kind === 'comment' && item.text ? html`<p class="sf-list-timeline-comment">${item.text}</p>` : nothing}${
+        // A note (1.7, FO-2) in the same outline, on any kind.
+        item.note ? html`<p class="sf-list-timeline-comment sf-list-timeline-note">${item.note}</p>` : nothing}${
         // The host's content and the sub-events follow with no text between (C204): the first-paint markup of
         // an event without them stays what it was.
         item.slotted ? html`<div class="sf-list-timeline-slot">${context.component.getSlotContent(item.slot)}</div>` : nothing}${
@@ -150,17 +152,36 @@ function run(context, day) {
   </div>`;
 }
 
+// The first page on its way (1.7, FO-1): three event rows of placeholder
+// bars (core's sf-first-paint-bar, the skeleton's fill and pulse) under a
+// spoken «Загружаем…», never the empty line -- «Изменений пока нет» read
+// until the answer came.
+function placeholder(context) {
+  const word = context.loadingText;
+  const row = (at) => html`<li class="sf-list-timeline-item" data-placeholder=${String(at)}>
+    <span class="sf-list-timeline-rail"><span class="sf-list-timeline-marker sf-list-timeline-marker--dot sf-list-timeline-marker--neutral"><span
+      class="sf-list-timeline-dot"></span></span></span>
+    <div class="sf-list-timeline-body">
+      <p class="sf-list-timeline-head"><span class="sf-first-paint-bar">${at === 1 ? word : `${word} ${word}`}</span></p>
+      <p class="sf-list-timeline-meta"><span class="sf-first-paint-bar">${word}</span></p>
+    </div>
+  </li>`;
+  return html`<p class="sr-only" role="status">${word}</p><ol class="sf-list-timeline-list sf-list-timeline-list--placeholder"
+    aria-hidden="true">${[0, 1, 2].map(row)}</ol>`;
+}
+
 export function renderListTimelineTemplate(context) {
   const {size, count, hasMore, loading, component} = context;
   const classes = [
     'sf-list-timeline',
     `sf-list-timeline--size-${SIZE_CLASS[size] ?? '1'}`,
-    count === 0 ? 'sf-list-timeline--empty' : '',
+    count === 0 && !loading ? 'sf-list-timeline--empty' : '',
     context.rootClass,
   ].filter(Boolean).join(' ');
-  return html`<div class=${classes} style=${context.rootStyle || nothing} data-sf-density=${context.compact ? 'compact' : nothing}>
+  return html`<div class=${classes} style=${context.rootStyle || nothing} data-sf-density=${context.compact ? 'compact' : nothing}
+    aria-busy=${count === 0 && loading ? 'true' : nothing}>
     ${count === 0
-      ? html`<p class="sf-list-timeline-quiet">${context.emptyText}</p>`
+      ? (loading ? placeholder(context) : html`<p class="sf-list-timeline-quiet">${context.emptyText}</p>`)
       : context.runs.map((day) => run(context, day))}
     ${hasMore ? html`<div class="sf-list-timeline-more">
       <sf-button class="sf-list-timeline-more-button" size=${BELOW[size]} appearance="outline" scheme="on-surface"

@@ -110,6 +110,9 @@ export function normalizeItems(value, seen = new Set(), depth = 0) {
       state,
       at: toDate(typeof item.time === 'number' ? item.time : text(item.time)),
       text: text(item.text),
+      // A note (1.7, FO-2): the host's words on the event -- the reason a field
+      // was changed -- in the comment's outline under the meta line, on any kind.
+      note: text(item.note),
       actor: actorOf(item.actor),
       status: statusOf(item.status),
       icon: text(item.icon) || KIND_ICONS[kind] || '',
@@ -310,6 +313,7 @@ class SfListTimeline extends ListTimelineElement {
       count: list.length,
       hasMore: Boolean(this.hasMore),
       loading,
+      loadingText: this.sfWord('loading'),
       moreText: this.sfWord(loading ? 'loading' : 'more'),
       emptyText: this.emptyText,
       rootClass: this.getRootClass(),

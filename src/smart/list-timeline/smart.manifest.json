@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.list-timeline",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "title": "Timeline",
   "summary": "An activity timeline (C40): events on a vertical line, each a .sf-featured-icon marker toned by status (or a dot), the actor as sf-avatar and a bold name, the title, a field change through sf-change, one quiet line «sf-time · text», a comment in an outline; grouped by day under block list's heading, runs folded into «Ещё N», steps done/current/upcoming drawn with sf-steps' line, sub-events folded under a disclosure row, host content under an event (slot), a «Показать ещё» button and a quiet line when there are none. Density from the page, sizes 1/2, 1 and 2.",
   "kind": "smart",
@@ -139,7 +139,7 @@
       "loading": {
         "type": "boolean",
         "default": false,
-        "description": "The next page is on its way: the button shows it is busy and asks nothing more"
+        "description": "The next page is on its way: the button shows it is busy and asks nothing more. With no events yet (the first page), three placeholder event rows stand in the list and «Загружаем…» is said, never the empty line (1.7)"
       },
       "empty-text": {
         "type": "string",
@@ -148,7 +148,7 @@
       "items": {
         "type": "array",
         "default": [],
-        "description": "The events in the order to show them (newest first, as a history reads, or oldest first, as a log does), each {id, title, time?, text?, actor?, status?, icon?, href?, kind?, state?, change?, changes?, items?, summary?, slot?}. time is an ISO 8601 date-time (with its offset) or milliseconds, drawn by sf-time. actor is a name or {name, avatar?, hue?, system?}: sf-avatar line and the name in bold at the start of the sentence (a system actor: the name only). status (success, warning, error, info; neutral by default) tones the marker: error, warning and success colour it, info is said in words. icon is the glyph on the marker (.sf-featured-icon), else the kind's (comment chat_bubble, sms phone_iphone), else a dot. kind comment puts text in an outline under the meta line. state (done, current, upcoming) draws the events as steps, current is aria-current=step. change {label, before, after} (or changes, a list) is drawn by sf-change. href makes the title a link. items are the event's own sub-events (the same fields; ids unique across the list; up to three levels): folded under a quiet disclosure row that says summary, else «Ещё N событий», and drawn in place a rung smaller when pressed -- a route's stops, a parcel's moves, the middle of a long log. slot names a slot of the element: the host's content placed under the event's meta line (a courier card, buttons). A property, or the JSON island a server prints; the host appends the next page to it. An item without an id or a title, or with an id seen before, is left out"
+        "description": "The events in the order to show them (newest first, as a history reads, or oldest first, as a log does), each {id, title, time?, text?, note?, actor?, status?, icon?, href?, kind?, state?, change?, changes?, items?, summary?, slot?}. time is an ISO 8601 date-time (with its offset) or milliseconds, drawn by sf-time. actor is a name or {name, avatar?, hue?, system?}: sf-avatar line and the name in bold at the start of the sentence (a system actor: the name only). status (success, warning, error, info; neutral by default) tones the marker: error, warning and success colour it, info is said in words. icon is the glyph on the marker (.sf-featured-icon), else the kind's (comment chat_bubble, sms phone_iphone), else a dot. kind comment puts text in an outline under the meta line. note (1.7) is the host's words on any event -- the reason a field was changed -- drawn in the same outline under the meta line. state (done, current, upcoming) draws the events as steps, current is aria-current=step. change {label, before, after} (or changes, a list) is drawn by sf-change. href makes the title a link. items are the event's own sub-events (the same fields; ids unique across the list; up to three levels): folded under a quiet disclosure row that says summary, else «Ещё N событий», and drawn in place a rung smaller when pressed -- a route's stops, a parcel's moves, the middle of a long log. slot names a slot of the element: the host's content placed under the event's meta line (a courier card, buttons). A property, or the JSON island a server prints; the host appends the next page to it. An item without an id or a title, or with an id seen before, is left out"
       }
     },
     "additionalProperties": false
