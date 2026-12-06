@@ -1,0 +1,126 @@
+# Publishes one packed release of @simai-studio/ui to npm through npm trusted
+# publishing (GitHub Actions OIDC). No npm token is stored anywhere: npm
+# exchanges this job's OIDC identity for a short-lived publish token, which
+# works only after the package owner has trusted this repository and this
+# file on npmjs.com (package Settings -> Trusted publishing).
+#
+# The tarball is never built here. The release train packs it once, attaches
+# the exact bytes to a GitHub release of this repository as
+# npm-<scope>-<name>-<version>.tgz and dispatches this workflow with the
+# tarball's sha256; the job refuses anything that does not match.
+name: npm publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: GitHub release tag that carries the tarball asset
+        required: true
+        type: string
+      version:
+        description: Package version inside the tarball
+        required: true
+        type: string
+      sha256:
+        description: sha256 of the tarball asset (64 hex)
+        required: true
+        type: string
+      dry_run:
+        description: Run every check and npm publish --dry-run only
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PACKAGE: "@simai-studio/ui"
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      VERSION: ${{ inputs.version }}
+      SHA256: ${{ inputs.sha256 }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Validate inputs
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad release_tag"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::bad version"; exit 1; }
+          [[ "$SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::bad sha256 (64 lowercase hex)"; exit 1; }
+          asset="npm-$(printf '%s' "$PACKAGE" | sed 's/^@//; s#/#-#')-$VERSION.tgz"
+          echo "ASSET=$asset" >> "$GITHUB_ENV"
+          echo "package $PACKAGE@$VERSION from $GITHUB_REPOSITORY release $RELEASE_TAG asset $asset (dry_run=$DRY_RUN)"
+
+      - name: Set up Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Ensure npm >= 11.5.1 (trusted publishing)
+        run: |
+          set -euo pipefail
+          ok() { node -e 'const [a,b,c]=process.argv[1].split(".").map(Number);process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)"; }
+          ok || npm install -g npm@^11.5.1
+          ok || { echo "::error::npm $(npm --version) is older than 11.5.1"; exit 1; }
+          echo "node $(node --version), npm $(npm --version)"
+
+      - name: Download the tarball
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pkg"
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" -p "$ASSET" -D "$RUNNER_TEMP/pkg"
+          echo "TGZ=$RUNNER_TEMP/pkg/$ASSET" >> "$GITHUB_ENV"
+
+      - name: Verify sha256, name and version
+        run: |
+          set -euo pipefail
+          got="$(sha256sum "$TGZ" | cut -d' ' -f1)"
+          [ "$got" = "$SHA256" ] || { echo "::error::sha256 $got, expected $SHA256"; exit 1; }
+          tar -xOzf "$TGZ" package/package.json > "$RUNNER_TEMP/package.json"
+          read -r name version repo < <(node -e 'const p=require(process.argv[1]);const r=typeof p.repository==="string"?p.repository:(p.repository||{}).url||"";console.log(p.name,p.version,r||"-")' "$RUNNER_TEMP/package.json")
+          [ "$name" = "$PACKAGE" ] || { echo "::error::tarball name $name, expected $PACKAGE"; exit 1; }
+          [ "$version" = "$VERSION" ] || { echo "::error::tarball version $version, expected $VERSION"; exit 1; }
+          # npm provenance requires package.json repository.url to name the
+          # repository that publishes; a tarball that names another one is
+          # published without provenance instead of failing at the registry.
+          norm() { printf '%s' "$1" | sed -E 's#^git\+##; s#^git://#https://#; s#\.git$##; s#/$##' | tr '[:upper:]' '[:lower:]'; }
+          if [ "$(norm "$repo")" = "$(norm "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY")" ]; then
+            echo "PROVENANCE=--provenance" >> "$GITHUB_ENV"
+          else
+            echo "::warning::package.json repository is $repo, not $GITHUB_SERVER_URL/$GITHUB_REPOSITORY: publishing without provenance"
+            echo "PROVENANCE=--provenance=false" >> "$GITHUB_ENV"
+          fi
+          echo "verified $name@$version sha256 $got"
+
+      - name: Refuse a version that already exists
+        run: |
+          set -euo pipefail
+          if out="$(npm view "$PACKAGE@$VERSION" version 2>&1)"; then
+            if [ -n "$out" ]; then echo "::error::$PACKAGE@$VERSION is already on npm"; exit 1; fi
+          elif ! printf '%s' "$out" | grep -q E404; then
+            printf '%s\n' "$out"; echo "::error::npm view failed"; exit 1
+          fi
+          echo "$PACKAGE@$VERSION is not on npm yet"
+
+      - name: npm publish
+        run: |
+          set -euo pipefail
+          if [ "$DRY_RUN" = "true" ]; then
+            npm publish "$TGZ" --access public "$PROVENANCE" --dry-run
+          else
+            npm publish "$TGZ" --access public "$PROVENANCE"
+          fi
