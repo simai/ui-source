@@ -30,5 +30,8 @@ test('C461 (amending C205 (2)) and C447: every end button of every window header
   const klass=await read('src/component/modal/js/_modal.js');
   assert.match(klass,/'sf-icon-button sf-icon-button--size-1\/2 sf-icon-button--close/);
   assert.match(klass,/sf-close sf-close--size-1\/2 /);
-  assert.match(await read('src/smart/modal/static/default/inline.html'),/<sf-button-close size="1\/2" class="sf-modal-close"/);
+  // The inline window's first-paint snapshot (generated from the build): host and drawn button at 1/2.
+  const inline=await read('src/smart/modal/static/default/inline.html');
+  assert.match(inline,/<sf-button-close[^>]*\bsize="1\/2"[^>]*><button[^>]*sf-icon-button--size-1\/2/);
+  assert.doesNotMatch(inline,/size-1\/3/);
 });
