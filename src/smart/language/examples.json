@@ -369,16 +369,16 @@
         },
         {
           "id": "p8-url",
-          "title": "a language with an href is followed, not applied, and remember keeps the code",
+          "title": "a language with an href is a link row (href, hreflang, aria-current), followed, not applied, and remember keeps the code",
           "covers": "settings.href, settings.remember",
           "steps": [
             {
               "user": "click:#url sf-button button",
               "wait": 600,
-              "check": "document.querySelectorAll('#url sf-menu-context [role=\"menuitemradio\"]').length === 2"
+              "check": "(() => { const rows = [...document.querySelectorAll('#url sf-menu-context a[role=\"menuitem\"]')]; return rows.length === 2 && !document.querySelector('#url sf-menu-context [role=\"menuitemradio\"]') && rows.map((row) => `${row.getAttribute('href')} ${row.hreflang} ${row.lang} ${row.getAttribute('aria-current')}`).join('|') === '#/ru/ ru ru page|#/en/ en en null'; })()"
             },
             {
-              "user": "click:#url sf-menu-context [role=\"menuitemradio\"][lang=\"en\"]",
+              "user": "click:#url sf-menu-context a[role=\"menuitem\"][hreflang=\"en\"]",
               "wait": 600,
               "expect": {
                 "events": [
@@ -479,10 +479,10 @@
             {
               "user": "click:#missing sf-button button",
               "wait": 600,
-              "check": "(() => { const row = document.querySelector('#missing sf-menu-context [role=\"menuitemradio\"][lang=\"de\"]'); return Boolean(row) && row.textContent.includes('нет перевода — откроется главная') && !document.querySelector('#missing [role=\"menuitemradio\"][lang=\"en\"]').textContent.includes('нет перевода'); })()"
+              "check": "(() => { const row = document.querySelector('#missing sf-menu-context a[role=\"menuitem\"][hreflang=\"de\"]'); return Boolean(row) && row.getAttribute('href') === '#/de/' && row.textContent.includes('нет перевода — откроется главная') && !document.querySelector('#missing a[role=\"menuitem\"][hreflang=\"en\"]').textContent.includes('нет перевода'); })()"
             },
             {
-              "user": "click:#missing sf-menu-context [role=\"menuitemradio\"][lang=\"de\"]",
+              "user": "click:#missing sf-menu-context a[role=\"menuitem\"][hreflang=\"de\"]",
               "wait": 400,
               "expect": {
                 "events": [

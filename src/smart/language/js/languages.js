@@ -240,19 +240,97 @@ export function shortLabelIn(code, list) {
   return shortLabel(code);
 }
 
+const lower = (value) => String(value ?? '').trim().replace(/_/gu, '-').toLowerCase();
+const codesOf = (value) => (Array.isArray(value) ? value : text(value).split(/[\s,;]+/u)).map(lower).filter(Boolean);
+const recordNames = (record) => [record?.locale, record?.slug, ...(record?.aliases ?? [])].map(lower).filter(Boolean);
+
+// The registry's records (SF.locales.list(): localization standard §3) as a
+// list, in switcher order; [] when the page's core publishes none.
+const recordsOf = (registry) => (Array.isArray(registry) ? registry.slice().sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0)) : []);
+
+/**
+ * The published languages of a site (localization standard §6): of the codes
+ * written in `published` («en ru», a locale, a slug or an alias each), the
+ * ones the registry holds, in the registry's order, each named by the
+ * registry in itself, with its slug and its direction. A code the registry
+ * does not hold is left out: the registry says which languages exist (owner
+ * decision C278). null when nothing is written; without a registry (a core
+ * that publishes none) the codes as written, named as languages are.
+ */
+export function publishedLanguages(published, registry) {
+  const codes = codesOf(published);
+  if (!codes.length) return null;
+  const records = recordsOf(registry);
+  if (!records.length) return codes;
+  return records
+    .filter((record) => recordNames(record).some((name) => codes.includes(name)))
+    .map((record) => ({code: record.locale, label: record.name, native: record.name, slug: record.slug, dir: record.direction}));
+}
+
+/** The address segment of a language: the registry's slug (zh-Hans: zh-hans), else the code in lower case. */
+export function slugOf(code, registry) {
+  const wanted = lower(code);
+  const record = recordsOf(registry).find((one) => lower(one?.locale) === wanted) ?? recordsOf(registry).find((one) => recordNames(one).includes(wanted));
+  return text(record?.slug) || wanted;
+}
+
+const ESCAPE = /[.*+?^${}()|[\]\\]/gu;
+const NOWHERE = Object.freeze({path: '', search: '', hash: ''});
+
+/**
+ * What an address pattern with {path} keeps of the page's address
+ * (localization standard §6: the switcher swaps the language's segment and
+ * keeps the rest): {path, search, hash}. The pattern says where the language
+ * stands («/{slug}/{path}»: the first segment); the page's path is read
+ * against it, and what stands in {path}'s place is the rest. Nothing is kept
+ * -- the language's own main page -- when the pattern has no {path}, the
+ * page's path does not fit it, or the segment in the language's place is no
+ * language `known` (slugs and codes, lower case) names.
+ */
+export function pageRest(pattern, location, known = []) {
+  const [before, ...after] = text(pattern).split('{path}');
+  if (!after.length || !location) return NOWHERE;
+  const shape = before.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/iu, '').replace(/^\/\/[^/]*/u, '')
+    .split(/\{(?:slug|code|lang)\}/u).map((piece) => piece.replace(ESCAPE, '\\$&')).join('([^/]+)');
+  const found = new RegExp(`^${shape}(.*)$`, 'u').exec(String(location.pathname ?? ''));
+  if (!found) return NOWHERE;
+  const names = new Set(known.map(lower));
+  let decoded = found.slice(1, -1);
+  try {
+    decoded = decoded.map((segment) => decodeURIComponent(segment));
+  } catch {
+    return NOWHERE;
+  }
+  if (!decoded.every((segment) => names.has(lower(segment)))) return NOWHERE;
+  return {path: found[found.length - 1], search: String(location.search ?? ''), hash: String(location.hash ?? '')};
+}
+
+// A pattern's address for a language: {code} (and its older name {lang}) the
+// BCP 47 code, {slug} the address segment, {path} the rest of the page's
+// path, with the page's query and hash after it.
+function addressOf(pattern, code, slug, rest) {
+  if (!pattern) return '';
+  const address = pattern.replace(/\{(code|lang)\}/gu, code).replace(/\{slug\}/gu, slug).replace(/\{path\}/gu, rest.path);
+  return pattern.includes('{path}') ? `${address}${rest.search}${rest.hash}` : address;
+}
+
 /**
  * The languages as given: codes in a string («ru en de», commas allowed), or a
- * list of codes or of {code, label, short, href, missing}. `href` (a pattern
- * with {code}) gives each language without its own href one. A language this
- * page has no translation for -- written in `missing` («de fr») or an item's
- * missing: true -- stays in the list (C142 (6)); its address is `home` (a
- * pattern with {code}) when given, the site's main page in that language.
- * Unknown codes and repeats are left out.
+ * list of codes or of {code, label, short, href, missing}. `published` («en
+ * ru») takes the place of the codes: the site's published languages, in the
+ * registry's order and under the registry's names (publishedLanguages;
+ * localization standard §6). `href` (a pattern with {code}, {slug} and
+ * {path}) gives each language without its own href one; with {path} it keeps
+ * the rest of `location`'s path, its query and its hash (pageRest). A
+ * language this page has no translation for -- written in `missing` («de
+ * fr») or an item's missing: true -- stays in the list (C142 (6)); its
+ * address is `home` (a pattern with {code} or {slug}) when given, the site's
+ * main page in that language. Unknown codes and repeats are left out.
  */
-export function normalizeLanguages(languages, items, href = '', {missing = '', home = ''} = {}) {
+export function normalizeLanguages(languages, items, href = '', {missing = '', home = '', published = '', registry = null, location = null} = {}) {
   const source = Array.isArray(items) && items.length
     ? items
-    : (Array.isArray(languages) ? languages : text(languages).split(/[\s,;]+/u));
+    : (publishedLanguages(published, registry) ?? (Array.isArray(languages) ? languages : text(languages).split(/[\s,;]+/u)));
   const pattern = text(href);
   const homePattern = text(home);
   const absent = new Set(text(missing).split(/[\s,;]+/u).map((one) => canonicalCode(one).toLowerCase()).filter(Boolean));
@@ -267,21 +345,28 @@ export function normalizeLanguages(languages, items, href = '', {missing = '', h
     given.push([code, one]);
   }
   const codes = given.map(([code]) => code);
+  const slugs = new Map(given.map(([code, one]) => [code, text(one.slug) || slugOf(code, registry)]));
+  // The language's place in the page's address is read against every name a
+  // language has here: the list's slugs and codes and the registry's.
+  const known = [...codes, ...slugs.values(), ...recordsOf(registry).flatMap(recordNames)];
+  const rest = pageRest(pattern, location, known);
   return given.map(([code, one]) => {
     const own = nativeName(code);
+    const slug = slugs.get(code);
     const untranslated = one.missing === true || absent.has(code.toLowerCase());
     const address = untranslated && homePattern
-      ? homePattern.replace(/\{(code|lang)\}/gu, code)
-      : text(one.href) || (pattern ? pattern.replace(/\{(code|lang)\}/gu, code) : '');
+      ? addressOf(homePattern, code, slug, NOWHERE)
+      : text(one.href) || addressOf(pattern, code, slug, rest);
     return {
       code,
+      slug,
       label: text(one.label) || own,
-      native: own,
+      native: text(one.native) || own,
       english: englishName(code),
       short: text(one.short) || shortLabelIn(code, codes),
       href: address,
       missing: untranslated,
-      dir: dirOf(code),
+      dir: one.dir === 'rtl' || one.dir === 'ltr' ? one.dir : dirOf(code),
     };
   });
 }
@@ -355,9 +440,12 @@ export function matchLanguage(list, value) {
  * a language this page has no translation of, the line `missing` (C142 (6));
  * the radio mark on the chosen one; each row in its own language. A query
  * keeps the rows whose words it begins (research LG-8). `prefix` goes before
- * each row's id (an app menu's «language:»).
+ * each row's id (an app menu's «language:»). With `links`, a language with an
+ * address is a link row (1.10.0, localization standard §6): its href, and
+ * hreflang, the language the address is in; sf-menu-context draws it as an
+ * anchor and says aria-current="page" on the chosen one.
  */
-export function languageRows(list, current, {page = 'en', query = '', missing = '', prefix = ''} = {}) {
+export function languageRows(list, current, {page = 'en', query = '', missing = '', prefix = '', links = false} = {}) {
   const same = (a, b) => String(a).toLocaleLowerCase() === String(b).toLocaleLowerCase();
   return list
     .filter((language) => !query || matchesQuery(searchWords(language.label, language.native, language.english, nameIn(language.code, page), pageName(language.code, page), language.code), query))
@@ -371,6 +459,7 @@ export function languageRows(list, current, {page = 'en', query = '', missing = 
         kind: 'radio',
         checked: language.code === current?.code,
         lang: language.code,
+        ...(links && language.href ? {href: language.href, hreflang: language.code} : {}),
       };
     });
 }

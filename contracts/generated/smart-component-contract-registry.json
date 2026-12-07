@@ -1951,13 +1951,13 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/language/smart.manifest.json",
-      "manifest_sha256": "34fdf8d756cbabeabfc95a3ac623bd09ae0ffc9f577579bb270d10dd426fed85",
+      "manifest_sha256": "04e69e0dea1f4ed0c7eafe36740f9fd366690e6396bb706e6065b3b2e1de491e",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
         "ui_smart_revision": "0000000000000000000000000000000000000000"
       },
-      "summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu as wide as its rows (C449), each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
+      "summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu as wide as its rows (C449), each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. published=\"en ru\" with href=\"/{slug}/{path}\" is the switcher of localization standard §6: the registry's order and names, each menu row a real link to this page in that language (hreflang, aria-current on the current one). A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
       "tags": [
         "language",
         "locale",
@@ -2327,7 +2327,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/menu-context/smart.manifest.json",
-      "manifest_sha256": "80aeb88661486e9a9e5745e915b29e9e10bb1661323a306ece0aaa478bebe2e5",
+      "manifest_sha256": "d376c57f5604fdeb5906e6277d68e2476245969a403f7102e6b17834c8885cc0",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

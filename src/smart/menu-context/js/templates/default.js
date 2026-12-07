@@ -438,7 +438,13 @@ function renderEntry(entry, path, lead, context, query) {
         ${submenu ? icon("chevron_right", "sf-context-menu-item-chevron") : nothing}
     `;
     if (entry.href && !submenu && !entry.disabled) {
-        return html`<a class=${classes} href=${entry.href} role=${role} data-sf-entry=${path} lang=${entry.lang ?? nothing}>${body}</a>`;
+        // A link row goes somewhere: it is a menuitem whatever its kind (an
+        // anchor has no checked state to say), and the row of the page the
+        // person is on -- current, or the checked one of a pick-one list of
+        // links (sf-language's rows) -- says aria-current="page". hreflang
+        // names the language of the address it leads to (1.29.0).
+        const here = Boolean(entry.current) || chosen;
+        return html`<a class=${classes} href=${entry.href} role="menuitem" data-sf-entry=${path} lang=${entry.lang ?? nothing} hreflang=${entry.hreflang ?? nothing} aria-current=${here ? "page" : nothing}>${body}</a>`;
     }
     return html`<button
             type="button"

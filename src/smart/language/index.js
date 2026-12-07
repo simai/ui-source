@@ -15,6 +15,15 @@
 // the browser under sf-pref:sf-language/<name>); reading it back before the
 // first paint is the site's (docs.md).
 //
+//   <sf-language published="en ru ar" href="/{slug}/{path}"></sf-language>
+//
+// is the switcher of the SIMAI localization standard §6 (1.10.0): the site's
+// published languages in the registry's order and under the registry's names
+// (SF.locales, core), each row of the menu a real link to this page in that
+// language -- the language's segment swapped, the rest of the path, the query
+// and the hash kept -- with hreflang, and aria-current="page" on the one the
+// page is in. The trigger is the same (C142).
+//
 // It composes the Framework's parts and draws nothing of its own: the switch
 // is sf-segmented on its track, the trigger sf-button with
 // the Material Symbols «translate» glyph, the current code and expand_more, the list sf-menu-context with its
@@ -123,6 +132,11 @@ class SfLanguage extends FormField(LanguageElement) {
     // The switch's arrows move the focus only (C142 (4)): taken here, in
     // the capture phase, before sf-segmented's own keys choose.
     this.addEventListener('keydown', (event) => this.onTrackKeys(event), true);
+    // A link row of the menu (1.10.0) is pressed: noted here, before the
+    // menu says its select, so the choice can answer for where the press
+    // goes; a press that opens the link aside never reaches the menu.
+    this._rowPress = null;
+    this.addEventListener('click', (event) => this.onRowPress(event), true);
   }
 
   connectedCallback() {
@@ -136,7 +150,24 @@ class SfLanguage extends FormField(LanguageElement) {
 
   // The languages, made safe: each with its names, short label, href and dir.
   get languageList() {
-    return normalizeLanguages(this.languages, this.items, this.href, {missing: this.missing, home: this.home});
+    return normalizeLanguages(this.languages, this.items, this.href, {
+      missing: this.missing,
+      home: this.home,
+      published: this.published,
+      // The registry is core's (SF.locales, localization standard §3, L4):
+      // one copy on the shared global, never one per bundle.
+      registry: globalThis.SF?.locales?.list?.() ?? null,
+      location: this.ownerDocument?.defaultView?.location ?? null,
+    });
+  }
+
+  // The page's address the link rows were last drawn for: an address
+  // pattern with {path} keeps the page's path, query and hash, and the hash
+  // (or a router's path) may change while the page stays.
+  get pageAddress() {
+    if (!String(this.href ?? '').includes('{path}')) return '';
+    const location = this.ownerDocument?.defaultView?.location;
+    return location ? `${location.pathname}${location.search}${location.hash}` : '';
   }
 
   // The language shown as chosen: the value when it is one of the list, else
@@ -316,7 +347,38 @@ class SfLanguage extends FormField(LanguageElement) {
   onMenuSelect(event) {
     event.stopPropagation();
     const id = event.detail?.id;
-    if (id) this.choose(id, 'press');
+    const press = this._rowPress;
+    this._rowPress = null;
+    if (!id) return;
+    if (!press) {
+      this.choose(id, 'press');
+      return;
+    }
+    // A link row (1.10.0), pressed plainly: the choice is the same request
+    // (change, cancellable) and the element goes to the language's address
+    // itself. The press is not left to the anchor: the menu closes and its
+    // rows are drawn again (a search's rows go back to the whole list)
+    // before the browser would follow it, and the anchor pressed would by
+    // then hold another language's address. Refused -- cancelled, disabled,
+    // or the language the page is in -- the press goes nowhere.
+    press.event.preventDefault();
+    this.choose(id, 'press');
+  }
+
+  // A press on a link row of the menu, before the menu hears it. With a
+  // modifier key the browser opens the link aside (a new tab, a window, a
+  // download): the press stays the anchor's alone -- the menu does not hear
+  // it, so it stays open with its rows as they are, and this page sends no
+  // change and keeps its language.
+  onRowPress(event) {
+    this._rowPress = null;
+    const row = event.target?.closest?.('a.sf-context-menu-item[href]');
+    if (!row || !this.menu?.contains(row)) return;
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      event.stopPropagation();
+      return;
+    }
+    this._rowPress = {event};
   }
 
   get menu() {
@@ -361,7 +423,9 @@ class SfLanguage extends FormField(LanguageElement) {
     const host = this.triggerButton;
     if (!menu || !host || this.disabled) return;
     const anchor = host.querySelector('button') ?? host;
-    const reset = Boolean(this._query);
+    // The link rows keep the page's path, query and hash: drawn again when
+    // the page's address has moved since (a hash, a router).
+    const reset = Boolean(this._query) || this._drawnFor !== this.pageAddress;
     if (reset) {
       this._query = '';
       this.requestComponentUpdate('query');
@@ -386,7 +450,7 @@ class SfLanguage extends FormField(LanguageElement) {
   // does not move); focused in the menu look, where no field takes the focus.
   revealChosen(menu, focus) {
     if (!menu.isOpen) return;
-    const row = menu.querySelector('[role="menuitemradio"][aria-checked="true"]');
+    const row = menu.querySelector('[role="menuitemradio"][aria-checked="true"], a[role="menuitem"][aria-current="page"]');
     if (!row) return;
     if (focus && (this.look === 'menu' || this._sheet)) row.focus({preventScroll: true});
     let list = row.parentElement;
@@ -467,7 +531,7 @@ class SfLanguage extends FormField(LanguageElement) {
   // begin (research LG-8: a query matched inside words, «ит» found
   // литовский).
   menuEntries(list, current, query = '') {
-    return languageRows(list, current, {page: pageLocale(this), query, missing: this.sfWord('missing')});
+    return languageRows(list, current, {page: pageLocale(this), query, missing: this.sfWord('missing'), links: true});
   }
 
   // The field look's options (sf-dropdown): the name in itself, the code as
@@ -483,6 +547,7 @@ class SfLanguage extends FormField(LanguageElement) {
     const size = SIZES.includes(this.size) ? this.size : '1';
     this.sfHostState('data-look', look);
     this._shownLook = look;
+    this._drawnFor = this.pageAddress;
     const label = this.label;
     return this.createTemplateContext({
       ...this.getPropsContext(),
@@ -571,8 +636,8 @@ class SfLanguage extends FormField(LanguageElement) {
  *
  *   menu.entries = [themeRow, SfLanguage.menuEntry({languages: 'ru en de', value: 'ru'}), ...];
  */
-SfLanguage.menuEntry = function menuEntry({languages = '', items = [], value = '', page = '', label = '', missing = '', home = '', href = '', searchFrom = 8} = {}) {
-  const list = normalizeLanguages(languages, items, href, {missing, home});
+SfLanguage.menuEntry = function menuEntry({languages = '', items = [], value = '', page = '', label = '', missing = '', home = '', href = '', published = '', searchFrom = 8} = {}) {
+  const list = normalizeLanguages(languages, items, href, {missing, home, published, registry: globalThis.SF?.locales?.list?.() ?? null, location: globalThis.location ?? null});
   const doc = globalThis.document?.documentElement;
   const pageCode = page || doc?.getAttribute('lang') || 'en';
   // The page language's words: English built in, any other the words its
