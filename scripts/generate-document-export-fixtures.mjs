@@ -8,10 +8,11 @@
 // of behaviour shows as a drift of the fixtures.
 //
 // Only the existing public surface is used: validate() and toMarkdown(). The
-// Documents use the model as it is: a form value is a text run (its mark is an
-// open question, so F06 carries today's node-level mirai:fields extension and
-// F02 one inline extension key), signatures are a content.grid of paragraphs
-// and figures.
+// Documents use the model as it is: a form value is the inline form field of
+// contract edition 1.1 (F06 and F08 since edition 1.2; the interim node
+// extension mirai:fields is superseded, sunset 2027-03-31), F02 carries one
+// inline extension key, signatures are a content.grid of paragraphs and
+// figures.
 //
 //   node scripts/generate-document-export-fixtures.mjs          write
 //   node scripts/generate-document-export-fixtures.mjs --check  verify
@@ -51,14 +52,13 @@ const document = (id, nodes, { title, locale, extensions } = {}) => ({
   root: { id: 'root', type: 'content.document', ...(title ? { data: { title } } : {}), slots: { default: nodes } },
 });
 
-// A form value as the engine writes it today: plain text in the run, the
-// field marks in the node's mirai:fields extension by run index. A missing
-// value is visible placeholder text, never a blank.
+// A form value as the inline form field (inline model 1.4.0, contract
+// edition 1.1): a missing value has no value and is written as a blank,
+// reported field_missing, never silent.
 const field = (before, value, after, ref) => ({
   id: next('p'),
   type: 'content.paragraph',
-  data: { content: [before, value ?? '________', after].filter(Boolean).map((part) => text(part)) },
-  extensions: { 'mirai:fields': [{ run: before ? 1 : 0, ref, missing: value === null }] },
+  data: { content: [...(before ? [text(before)] : []), { type: 'field', ref, ...(value === null ? {} : { value }) }, ...(after ? [text(after)] : [])] },
 });
 
 // Signatures as the study proposes for v1 (Q2 B): a grid of paragraphs and

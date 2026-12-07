@@ -1,0 +1,120 @@
+{
+  "schema": "simai.composition.structured-content-conformance-markdown-export",
+  "schema_version": 1,
+  "id": "export-pointers-1-2",
+  "summary": "Contract edition 1.2 pointers: after a link of two runs the fourth segment is the third stored entry, so pointer and path differ; a signature party's field is pointed at by its name; a document-level loss has no node.",
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "a",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "a"
+                  },
+                  {
+                    "type": "link",
+                    "href": "https://simai.io",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "b"
+                      },
+                      {
+                        "type": "text",
+                        "value": "c",
+                        "marks": [
+                          "strong"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "d",
+                    "marks": [
+                      "underline"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "sg",
+              "type": "content.signatures",
+              "data": {
+                "parties": [
+                  {
+                    "role": "Customer",
+                    "name": [
+                      {
+                        "type": "text",
+                        "value": "B. Petrov "
+                      }
+                    ],
+                    "position": [
+                      {
+                        "type": "field",
+                        "ref": "customer.position"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "locale": "en"
+    }
+  },
+  "expect": {
+    "markdown": "a[b**c**](https://simai.io)d\n\n**Customer**\\\nB. Petrov \\\n\\_\\_\\_\\_\\_\\_\\_\\_\n",
+    "losses": [
+      {
+        "code": "not_expressible",
+        "pointer": "",
+        "path": "$",
+        "what": "block ids"
+      },
+      {
+        "code": "not_expressible",
+        "pointer": "/locale",
+        "path": "$.locale",
+        "what": "document locale"
+      },
+      {
+        "code": "not_expressible",
+        "pointer": "/root/slots/default/0/data/content/2",
+        "node": "a",
+        "path": "$.root.slots.default[0].data.content[3]",
+        "what": "mark underline"
+      },
+      {
+        "code": "not_expressible",
+        "pointer": "/root/slots/default/1",
+        "node": "sg",
+        "path": "$.root.slots.default[1]",
+        "what": "signatures: written as paragraphs and pictures, one party after another"
+      },
+      {
+        "code": "field_missing",
+        "pointer": "/root/slots/default/1/data/parties/0/position/0",
+        "node": "sg",
+        "path": "$.root.slots.default[1].data.parties[0][4]",
+        "what": "form field customer.position is not filled: written as a blank"
+      }
+    ]
+  }
+}

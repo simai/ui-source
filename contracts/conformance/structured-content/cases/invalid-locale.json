@@ -28,6 +28,7 @@
     "diagnostics": [
       {
         "code": "locale_invalid",
+        "pointer": "/locale",
         "path": "$.locale"
       }
     ],

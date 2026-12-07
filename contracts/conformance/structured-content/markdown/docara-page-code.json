@@ -1228,51 +1228,71 @@
     "losses": [
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/0",
+        "node": "m2",
         "path": "$.root.slots.default[0]",
         "what": "kept as content.foreign: setext heading"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/4",
+        "node": "m6",
         "path": "$.root.slots.default[4]",
         "what": "kept as content.foreign: directive example"
       },
       {
         "code": "form_normalized",
+        "pointer": "/root/slots/default/6",
+        "node": "m8",
         "path": "$.root.slots.default[6]",
         "what": "Markdown form"
       },
       {
         "code": "form_normalized",
+        "pointer": "/root/slots/default/8",
+        "node": "m16",
         "path": "$.root.slots.default[8]",
         "what": "Markdown form"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/13",
+        "node": "m21",
         "path": "$.root.slots.default[13]",
         "what": "kept as content.foreign: directive example"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/17",
+        "node": "m25",
         "path": "$.root.slots.default[17]",
         "what": "kept as content.foreign: directive example"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/21",
+        "node": "m29",
         "path": "$.root.slots.default[21]",
         "what": "kept as content.foreign: directive example"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/24",
+        "node": "m32",
         "path": "$.root.slots.default[24]",
         "what": "kept as content.foreign: directive example"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/36",
+        "node": "m56",
         "path": "$.root.slots.default[36]",
         "what": "kept as content.foreign: html block"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/38",
+        "node": "m58",
         "path": "$.root.slots.default[38]",
         "what": "kept as content.foreign: html block"
       }
@@ -1282,6 +1302,7 @@
     "print_losses": [
       {
         "code": "not_expressible",
+        "pointer": "",
         "path": "$",
         "what": "block ids"
       }

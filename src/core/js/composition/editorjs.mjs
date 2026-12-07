@@ -21,7 +21,8 @@
 // the adapter writes b, i, s, code class="inline-code", a href, br. Another
 // tag keeps its text and is reported.
 
-import { breakSegment, fieldLoss, fieldsAsText, fromSegments, normalizeInline, safeHref, toSegments } from './inline-model.mjs';
+import { breakSegment, fieldLoss, fieldsAsText, fromSegments, normalizeInline, safeHref, segmentOrigins, toSegments } from './inline-model.mjs';
+import { pointerOf, withPointers } from './tree.mjs';
 import { foreignNode, mismatchedForeign, settleHashes, stable } from './foreign.mjs';
 
 class Unsupported extends Error {}
@@ -92,6 +93,13 @@ const ORDER = ['strike', 'strong', 'em', 'code'];
 function writeInline(content, path, losses) {
   // A form field (inline model 1.4.0) is written as its text, and reported.
   const segments = fieldsAsText(toSegments(normalizeInline(Array.isArray(content) ? content : [])));
+  // Edition 1.2: a loss points at the stored entry; path keeps the segment index.
+  const origins = segmentOrigins(content);
+  const base = pointerOf(path);
+  const lose = (index, loss) => {
+    const [entry, child] = origins[index] || [0, null];
+    losses.push(base === null ? loss : { code: loss.code, pointer: `${base}/${entry}${child === null ? '' : `/children/${child}`}`, ...loss });
+  };
   let out = '';
   let stack = [];
   let link = null;
@@ -102,7 +110,7 @@ function writeInline(content, path, losses) {
     stack = stack.slice(0, index);
   };
   segments.forEach((segment, index) => {
-    if (segment.field) losses.push(fieldLoss(segment.field, `${path}[${index}]`));
+    if (segment.field) lose(index, fieldLoss(segment.field, `${path}[${index}]`));
     const href = segment.node ? null : segment.href;
     if (href !== link) {
       closeTo([]);
@@ -111,11 +119,11 @@ function writeInline(content, path, losses) {
       link = href;
     }
     if (segment.node) {
-      losses.push({ code: 'not_expressible', path: `${path}[${index}]`, what: segment.node.type === 'component' ? `inline component ${segment.node.name}` : `inline ${segment.node.type}` });
+      lose(index, { code: 'not_expressible', path: `${path}[${index}]`, what: segment.node.type === 'component' ? `inline component ${segment.node.name}` : `inline ${segment.node.type}` });
       return;
     }
     const known = segment.marks.filter((name) => ORDER.includes(name));
-    for (const name of segment.marks) if (!known.includes(name)) losses.push({ code: 'not_expressible', path: `${path}[${index}]`, what: `mark ${name}` });
+    for (const name of segment.marks) if (!known.includes(name)) lose(index, { code: 'not_expressible', path: `${path}[${index}]`, what: `mark ${name}` });
     closeTo(known);
     for (const name of ORDER) if (known.includes(name) && !stack.includes(name)) { out += OPEN[name]; stack.push(name); }
     out += segment.break ? '<br>' : escapeHtml(segment.text);
@@ -277,7 +285,10 @@ export async function fromEditorJs(output, { id = 'editorjs' } = {}) {
   });
   const root = { id: 'root', type: 'content.document', ...(nodes.length ? { slots: { default: nodes } } : {}) };
   await settleHashes(root);
-  return { value: { schema: 'simai.composition.document', schema_version: 1, id, profile: 'structured-content', root }, losses };
+  const value = { schema: 'simai.composition.document', schema_version: 1, id, profile: 'structured-content', root };
+  // Losses point into the Document read (edition 1.2); an Editor.js key
+  // outside blocks points into the output read (/time, /version).
+  return { value, losses: withPointers(losses, value) };
 }
 
 function toBlock(node, losses, path) {
@@ -331,7 +342,7 @@ export async function toEditorJs(document) {
     }
     blocks.push(toBlock(node, losses, path));
   }
-  return { value: { blocks }, losses };
+  return { value: { blocks }, losses: withPointers(losses, document?.root === undefined && document?.type !== undefined ? { root: document } : document) };
 }
 
 export default { fromEditorJs, toEditorJs };

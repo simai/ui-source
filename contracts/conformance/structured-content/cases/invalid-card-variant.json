@@ -35,6 +35,8 @@
     "diagnostics": [
       {
         "code": "schema_enum",
+        "pointer": "/root/slots/default/0/props/variant",
+        "node": "c",
         "path": "$.root.slots.default[0].props.variant"
       }
     ],

@@ -30,6 +30,7 @@
     "diagnostics": [
       {
         "code": "extension_name_invalid",
+        "pointer": "/extensions/plain",
         "path": "$.extensions.plain"
       }
     ],

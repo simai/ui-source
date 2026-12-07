@@ -1,0 +1,336 @@
+{
+  "format": "standard-contract",
+  "formatVersion": "1.0",
+  "id": "simai.composition",
+  "version": "1.2.0",
+  "title": "SIMAI Composition",
+  "appliesTo": [
+    "simai.composition.document",
+    "simai.composition.converter",
+    "simai.composition.renderer",
+    "simai.composition.editor"
+  ],
+  "requirements": [
+    {
+      "id": "json-is-canonical",
+      "level": "must",
+      "text": "A page and its content are one simai.composition.document (schema_version 1) in JSON. The JSON Document is the canonical form and the only reversible exchange form; HTML, Markdown and Editor.js are conversions of it.",
+      "verification": "manual",
+      "guidance": "One standard, one document format, one version and one conformance kit (owner decision 2026-11-10). Canonical form and digest: normalize() in src/core/js/composition/index.mjs."
+    },
+    {
+      "id": "three-type-sets",
+      "level": "must",
+      "text": "Types come in three sets. Layout is the set of the type registry; Content is the profile structured-content (the content.* types); Page is the profile ui-layout, which holds layout and content types together. The stored profile names stay ui-layout and structured-content in schema_version 1; a page profile named page waits for a schema_version 2.",
+      "verification": "manual",
+      "guidance": "Owner decision Q1 (2026-11-10): no migration; the reader name of ui-layout is the Page set."
+    },
+    {
+      "id": "unknown-profile-one-diagnostic",
+      "level": "must",
+      "text": "A Document of a profile the reader does not know gives one diagnostic, profile_unknown, whatever its size; checks of a node against its profile run only for a known profile.",
+      "verification": "manual"
+    },
+    {
+      "id": "model-is-the-source",
+      "level": "must",
+      "text": "While a Document is edited, the model is the source of truth: a view never removes what it cannot draw, and a node it cannot edit stays where it is, held by its id. The editing operations and the behaviour of such nodes (islands) are not part of this edition.",
+      "verification": "manual",
+      "guidance": "They are fixed after the sf-input-rich prototype (assessment section 7, Q4 and Q5; assignment F3)."
+    },
+    {
+      "id": "inline-entries",
+      "level": "must",
+      "text": "Inline content (inline model 1.4.0) is an array of entries: text runs with marks; links, which hold text runs and breaks; the break; inline components from a closed list (badge, kbd, icon, button); and the form field {type: field, ref, value?, label?, marks?}, the value of a host's form field written into the text, not filled while it has no value. Components and fields never stand inside a link. Marks are a closed list (strong, em, code, strike) in any combination and a canonical order; a mark is never a style.",
+      "verification": "manual",
+      "guidance": "Inline model 1.4.0 (edition 1.1, 2026-12-04): the form field replaces the interim node extension mirai:fields (marks by run index). strike has been in the schema of every inline field since inline model 1.2.0. inline-model.mjs inlineFieldSchema, isInlineField."
+    },
+    {
+      "id": "inline-normalisation",
+      "level": "must",
+      "text": "Normalising inline content merges equal neighbouring runs, sorts the known marks and keeps unknown ones after them, drops empty runs, joins neighbouring links of one address and splits a link around an inline component. The model never removes a break; the html@1 value projection applies the html@1 edge rule, which is idempotent.",
+      "verification": "manual",
+      "guidance": "inline-model.mjs normalizeInline; html-subset.mjs value mode (idempotent since 2026-11-10)."
+    },
+    {
+      "id": "unknown-survives",
+      "level": "must",
+      "text": "An unknown node, inline entry or mark survives every edit and every conversion: editing one part of a Document never changes another part, validation reports what it does not know, and a renderer draws nothing for it.",
+      "verification": "manual",
+      "guidance": "Assessment Q7; test plan items 2 and 2b."
+    },
+    {
+      "id": "soft-line-break",
+      "level": "must",
+      "text": "A break is a soft line break inside a block: {\"type\": \"break\", \"marks\"?: [...]}. HTML writes <br>; Markdown writes a backslash before the line end, and <br> in headings and table cells; an editor inserts one with Shift+Enter, declared in its keyboard map as the key effect break. A valid html@1 value converted to the model and back is the same bytes, and cleaning a stored html@1 value again leaves it unchanged.",
+      "verification": "manual",
+      "guidance": "html-value.mjs: toHtml(fromHtml(v).value).value === v for every valid stored value v."
+    },
+    {
+      "id": "foreign-block",
+      "level": "must",
+      "text": "A block of another source the model cannot hold is content.foreign {source: markdown|editorjs|html, raw, hash}. raw is the exact source slice for markdown and html and the block value for editorjs; hash is sha256: of raw as UTF-8, written by normalize and every adapter. It is kept, never dropped (C75): an editor shows it as an inert plate; a public page draws nothing of it and render returns the notice preserved_not_shown for it, so a site build warns; raw is never parsed into markup. It goes back only to its own source format, and there as it came only while it reads back as itself beside its neighbours; otherwise, and in any other format, in a reported carrier that nothing beside it can join (in Markdown :::preserved {source=...} around one fenced block, no other spelling); a block whose hash does not match (foreign_hash_mismatch) is kept, not drawn and not written.",
+      "verification": "manual",
+      "guidance": "The data schema of content.foreign is its entry in the type registry (distr/core/contracts/composition-types.v1.json, type content.foreign 1.0.0, data_schema {source, raw, hash}, additionalProperties false); a host validates it there with no JavaScript. Edition 1.2 says so (Mirai24 remark 5); a readable text of a block is not part of this edition."
+    },
+    {
+      "id": "losses-are-reported",
+      "level": "must",
+      "text": "Every converter returns {value, losses: [{code, pointer, node?, path, what}]}; nothing is lost silently. pointer is a JSON Pointer (RFC 6901) into the Document reported on (the Document written by a writer, the Document read by a reader; \"\" for the whole report) and addresses the stored entry: an inline entry by its index in the stored array (children/<n> inside a link), a signature party's field by its name. node is the id of the nearest node the pointer stands in, when there is one. path is the 1.1 location, kept byte for byte and deprecated. The guarantee table of this standard (extension simai.composition, conversions) is normative, and a loss validates against distr/core/contracts/composition-loss.v1.schema.json. Every diagnostic and notice of validate, normalize and render, like every loss, carries pointer (RFC 6901, from the Document reported on) and node (the nearest node's id, when there is one) beside its 1.1 path. The diagnostics of a layout's page content (content.outlet) point into the content Document and carry in: \"content\"; path keeps its $.content form. path is deprecated: it is removed only in edition 2.0.0, and not before 2027-06-30; a reader moves to pointer and node within that window.",
+      "verification": "manual",
+      "guidance": "Codes: not_expressible, form_normalized, docara_alert_title_required, foreign_hash_mismatch; since 1.1.0 media_unresolved, asset_unresolved and field_missing; since 1.2.0 losses_truncated (the report itself was cut: only as the last entry, pointer \"\", what the count of the rest; toMarkdown option maxLosses) and content_truncated (content cut by an output limit: at the node, what the limit), extension simai.composition, loss_codes and loss_code_meanings. Since 1.2.0 pointer and node (tree.mjs pointerOf, nodeAt, withPointers); path stays until edition 2.0.0, not before 2027-06-30. Edition 1.2 (2026-12-07), Mirai24 remark 1 (bus msg-c22c68d6bda24ecda050), owner decision 2026-12-07 on the coordinator's recommendation. pointer fixes two quirks of path, which keeps them so no reader sees a silent change: path indexes the segments of normalized inline content, and a signature party's fields by their joined paragraph. Kit 3.2.0 pins pointer and node for every case."
+    },
+    {
+      "id": "media-by-reference",
+      "level": "must",
+      "text": "A Document holds no media bytes: a picture or a file is an address by the Document's URL rule (never data:) or a media reference media:<id> that the host resolves. Every renderer and converter asks the host (option media(ref, {node, field})) and, without an address, keeps the reference's place and reports media_unresolved; what a converter must draw and the Document does not hold as an address (a diagram, a formula, an SVG's raster) it asks of the host's asset(node) and, without it, reports asset_unresolved. A missing picture is never silent. A server export takes its pictures with the Document, never from the network: the hand-off {composition, media, assets} of distr/core/contracts/composition-media-handoff.v1.schema.json. media is keyed by a media reference or by an address the Document holds, each entry an address {href} or a picture {base64, mime?, width?, height?, sha256?}; assets is keyed by node id. A picture is PNG or JPEG, read by its bytes whatever mime says; anything else is no picture. At most 100 entries. A converter given a hand-off resolves every picture from it and fetches nothing; what it does not hold is media_unresolved or asset_unresolved.",
+      "verification": "manual",
+      "guidance": "render(document, {media}) and toMarkdown(document, {media}); the reference fields: content.figure and content.media src, content.file href, content.signatures parties[].signature.src and parties[].seal.src. The signature and seal sources also carry the ban in the registry's JSON Schema (a pattern refusing data:, javascript: and vbscript:), for a host that validates with the registry alone; the older URL fields keep their 1.0 schema and the URL rule of validate. Since 1.2.0: hooksFromHandoff(handoff) -> {media(source, {node, field}), asset(node)} in src/core/js/composition/index.mjs: media gives an {href} entry's address and a {base64} entry's picture {bytes, mime, width?, height?, sha256?}; render and toMarkdown draw only an address, so a picture there stays media_unresolved; asset gives a node's picture. Mirai24 remark 2; owner decision 2026-12-07 (public names)."
+    },
+    {
+      "id": "business-document-parts",
+      "level": "must",
+      "text": "A business document (a contract, an invoice, an act) is written with registered types: form values as inline fields, signatures and seals as content.signatures, page breaks as content.page-break, the page size, orientation and margins as content.document data.page, and the relative widths of a table's columns as content.table props.widths. Page settings, page breaks and widths act in the paged outputs only, and a table takes one width per column (table_widths_count otherwise); the screen draws without them and writes no style. A field without a value is drawn as its label or a blank, marked missing, and a converter reports it (field_missing).",
+      "verification": "manual",
+      "guidance": "Edition 1.1 (2026-12-04) from the Mirai24 server export request (DEV letter msg-f6a5eb0b25c24226a631, study ui-control control/studies/2026-12-01-composition-converters). Conformance kit 3.1.0 holds a case for each."
+    },
+    {
+      "id": "registry-ships-with-the-package",
+      "level": "must",
+      "text": "The type registry ships in every Framework distribution as distr/core/contracts/composition-types.v1.json (the npm package and the release asset), beside the Document schema distr/core/contracts/composition-document.v1.schema.json; a host validates a node's data and props against its type's data_schema and props_schema there, with no JavaScript.",
+      "verification": "manual",
+      "guidance": "src/core/passports/core.runtime.json lists both files; tests/composition-contract-1-1.contract.test.mjs checks it."
+    },
+    {
+      "id": "markdown-is-a-projection",
+      "level": "must",
+      "text": "Markdown is a projection of structured content and of a single text area, not of a page: CommonMark with GFM tables and strike, and the Docara directives. Node ids are written only on directive blocks; elsewhere they belong to the source-preserving adapter's map. Layout has no standard Markdown form; a page is exchanged as JSON.",
+      "verification": "manual",
+      "guidance": "Owner decision Q2 (2026-11-10). Module: src/core/js/composition/markdown.mjs."
+    },
+    {
+      "id": "framework-vocabulary",
+      "level": "must",
+      "text": "A Document uses the Framework's names (status, appearance, neutral, error). A format with names of its own is mapped by its adapter, and what the other side requires and the Document lacks is reported, not invented.",
+      "verification": "manual",
+      "guidance": "Docara alert: type <-> status, variant <-> appearance, clear <-> neutral, danger <-> error, the first heading <-> data.title; a title-less alert is docara_alert_title_required."
+    },
+    {
+      "id": "props-and-presentation",
+      "level": "must",
+      "text": "props are the parameters a type declares; presentation is a view, a preset and modifiers from registered lists, printed as utility classes. No style and no class name stands anywhere in a Document.",
+      "verification": "manual",
+      "guidance": "style is a forbidden key since 2026-11-10 (kit 2.0.0)."
+    },
+    {
+      "id": "versioning",
+      "level": "must",
+      "text": "A Document carries schema_version; every type manifest carries its version. A minor version only adds; a breaking change is a new type name or a new schema_version. An extension the standard lists as superseded (extension simai.composition, superseded_extensions) stays valid and is kept like any namespaced extension; validate gives the notice extension_superseded at it, never a refusal. Producers stop writing it by its sunset; readers read it until then.",
+      "verification": "manual",
+      "guidance": "mirai:fields, the interim node extension of form-field marks, is superseded by the inline form field (inline model 1.4.0); sunset 2027-03-31 (mirai-documents stops writing it, Mirai24 stops reading it after). Mirai24 remark 4."
+    },
+    {
+      "id": "emit-to-knowing-hosts",
+      "level": "must",
+      "text": "A producer writes a new inline entry or type only to hosts whose Framework pair knows it; an older editor keeps it opaque and an older validator refuses it.",
+      "verification": "manual"
+    },
+    {
+      "id": "publishing-fails-closed",
+      "level": "must",
+      "text": "Publishing fails closed: by default a renderer refuses a Document it cannot fully validate and draws nothing, so a host keeps its last valid version; a placeholder for what it does not know is for an editor's canvas only.",
+      "verification": "manual",
+      "guidance": "render(document, {options: {unknown: 'refuse' | 'placeholder'}}); assessment Q7."
+    },
+    {
+      "id": "one-conformance-kit",
+      "level": "must",
+      "text": "A renderer of structured content passes the conformance kit (contracts/conformance/structured-content), its cases and its converter fixtures; a second renderer, in another language, passes the same kit.",
+      "verification": "manual",
+      "guidance": "Kit 3.2.0 is pinned by this edition: every diagnostic carries pointer and node, every loss too; export-pointers-1-2 and export-losses-truncated show the 1.2 rules, extension-superseded a superseded extension that stays valid."
+    }
+  ],
+  "uses": [
+    {
+      "id": "simai.framework.composition-recipe",
+      "version": "1.1.0",
+      "path": "../../pinned/composition-recipe-1.1.0.contract.lock.json",
+      "sha256": "271b0d8ac3f7eef42410269eb1ee1a64e7925610b591b425419f771d2e7768ed",
+      "description": "The Recipe contract: a page's layout, its regions and their inherit, replace and clear. Unchanged by this standard."
+    },
+    {
+      "id": "simai.framework.composition-type-manifest",
+      "version": "1.6.0",
+      "path": "../../pinned/composition-type-manifest-1.6.0.schema.json",
+      "sha256": "53f603377124a90a2340ce42453998f65642e0e28b046a4d9c7b5328024389b0",
+      "description": "The type manifest: a type's version, profiles, slots, data and props schemas, and presentation."
+    },
+    {
+      "id": "simai.composition.structured-content-conformance",
+      "version": "3.2.0",
+      "path": "../../pinned/structured-content-conformance-3.2.0.manifest.json",
+      "sha256": "cccca5986891c549389ac5e7d5e2bd0b229e087b61cf0a75127fa68efbaf9f0d",
+      "description": "The conformance kit of structured content: its manifest names every case and converter fixture and the type versions it was written for."
+    }
+  ],
+  "references": [
+    {
+      "id": "simai.composition.document",
+      "version": "1.0.0",
+      "description": "The Document format, schema_version 1: src/core/contracts/composition-document.v1.schema.json."
+    },
+    {
+      "id": "simai.linkage",
+      "version": "1.0.1",
+      "description": "How a consumer reads which Framework pair carries this edition."
+    }
+  ],
+  "specification": {
+    "id": "standard-contract.spec",
+    "version": "1.0.0",
+    "path": "../../standard-contract-1.0.schema.json",
+    "sha256": "ab535794e04b62cf10fca1915a91132b275fe121f3966a571b4882f927de2fb8",
+    "description": "Envelope schema, copied from ai-first standard-contract 1.0 at revision 8ed3d48efdb2435f1dd4142ab3339b00f5340fb1."
+  },
+  "extensions": {
+    "simai.ownership": {
+      "owner": "simai/ui-source",
+      "publication": "ui-doc",
+      "origin": "The external review of simai.composition (2026-11-10) and its assessment (ui-control control/research/2026-11-10-composition-review-assessment.md, sections 3 and 7), with the owner decisions of 2026-11-10.",
+      "scope_note": "The editing architecture (operations, history, islands, block clipboard) is not in 1.0.0; it follows the sf-input-rich prototype and the owner's yes.",
+      "edition_1_1": "Additive edition 1.1 (2026-12-04): the form field (inline model 1.4.0), content.signatures, content.page-break, content.document page settings, content.table widths, the media resolution rule, the loss codes media_unresolved, asset_unresolved and field_missing, and the registry in the package; strike was already in the schema. No breaking change: schema_version stays 1, every changed type takes a minor version, and the 1.0.0 edition keeps its bytes in history.",
+      "edition_1_2": "Additive edition 1.2 (2026-12-07) from five Mirai24 remarks (bus msg-c22c68d6bda24ecda050, study ui-control control/studies/2026-12-07-composition-1-2): pointer and node on every loss, diagnostic and notice beside the deprecated path (removed only in 2.0.0, not before 2027-06-30); the loss schema; the media hand-off with its schema and hooksFromHandoff; the loss codes losses_truncated and content_truncated; superseded_extensions with mirai:fields (sunset 2027-03-31, notice extension_superseded); content.foreign's data schema named. No Document change: schema_version 1, the Document schema and the Recipe lock byte-unchanged, no type version changed; the 1.1.0 edition keeps its bytes in history."
+    },
+    "simai.composition": {
+      "type_sets": {
+        "layout": "the type registry",
+        "content": "profile structured-content",
+        "page": "profile ui-layout"
+      },
+      "inline_model": "1.4.0",
+      "loss_codes": [
+        "not_expressible",
+        "form_normalized",
+        "docara_alert_title_required",
+        "foreign_hash_mismatch",
+        "media_unresolved",
+        "asset_unresolved",
+        "field_missing",
+        "losses_truncated",
+        "content_truncated"
+      ],
+      "conversions": [
+        {
+          "pair": "JSON <-> JSON",
+          "guarantee": "canonical form, lossless, digest stable",
+          "ids": "kept",
+          "unknown": "kept (opaque)"
+        },
+        {
+          "pair": "JSON -> HTML",
+          "guarantee": "render, one way",
+          "ids": "data-sf-composition-id",
+          "unknown": "placeholder or refused, by mode"
+        },
+        {
+          "pair": "HTML -> JSON",
+          "guarantee": "lossless for html@1; anything else cleaned away and reported",
+          "ids": "new",
+          "unknown": "none in html@1"
+        },
+        {
+          "pair": "html@1 value <-> JSON",
+          "guarantee": "toHtml(fromHtml(v)) === v for every valid value",
+          "ids": "not in an html value",
+          "unknown": "marks code and strike, inline components, other types: not_expressible"
+        },
+        {
+          "pair": "JSON <-> Markdown",
+          "guarantee": "content set and single text areas; lossless but for node ids of blocks without a directive, presentation, bindings, extensions, figure size, table header column/both/none and caption; a block the model cannot hold is content.foreign with its source text; since 1.1.0 a filled form field is written as its value (not_expressible), a missing one as its label or a blank (field_missing), content.signatures as paragraphs and pictures, content.page-break, page settings and table widths are not written (not_expressible), and a media reference no media option resolves (or with no media option at all) is written as the reference and reported media_unresolved; since 1.2.0 every loss carries pointer and node, and the option maxLosses cuts a longer list with one losses_truncated entry",
+          "ids": "directive blocks {#id}",
+          "unknown": ":::preserved {source=...} carrier (C75); others not_expressible"
+        },
+        {
+          "pair": "JSON <-> Editor.js",
+          "guarantee": "SIMAI -> Editor.js -> SIMAI equal including ids (sf-<type> tools); Editor.js -> SIMAI -> Editor.js the same value for the standard tools and foreign blocks; inline HTML outside the mapped tags reported",
+          "ids": "Editor.js block id",
+          "unknown": "content.foreign {source: editorjs}"
+        },
+        {
+          "pair": "JSON -> DOCX, print HTML and PDF (planned converters)",
+          "guarantee": "all content; interactive and decorative types change their look only; pictures, diagrams and formulas through the host media and asset hooks, else media_unresolved or asset_unresolved; missing fields field_missing; page settings, page breaks and widths applied",
+          "ids": "bookmarks and element ids",
+          "unknown": "not_expressible"
+        }
+      ],
+      "modules": [
+        "src/core/js/composition/html-value.mjs",
+        "src/core/js/composition/markdown.mjs",
+        "src/core/js/composition/editorjs.mjs"
+      ],
+      "loss_code_meanings": {
+        "not_expressible": "the other side has no place for it; what names it",
+        "form_normalized": "the source used another spelling of the same content",
+        "docara_alert_title_required": "a content.alert without a title, written without one",
+        "foreign_hash_mismatch": "a content.foreign whose hash does not match its raw; not written",
+        "media_unresolved": "a media reference the host gave no address for; its place is kept and the reference written as it is",
+        "asset_unresolved": "a picture the output needs and the Document does not hold (a diagram, a formula, an SVG raster), which the host asset hook did not give; the source is written as code",
+        "field_missing": "a form field with no value; written as its label or a blank, never silently blank",
+        "losses_truncated": "the loss report itself was cut at the writer's limit; only as the last entry, at pointer \"\", what the number of entries left out",
+        "content_truncated": "content was cut by an output limit (a text, a list, columns); at the node, what the limit"
+      },
+      "media": {
+        "stored": "an address by the URL rule or media:<id>; never data: or other inline bytes",
+        "resolver": "media(ref, {node, field}) -> address | null, given by the host to render and to every converter; since 1.2.0 a paged converter also takes a picture {bytes, mime, width?, height?, sha256?} from it (render and Markdown draw only an address)",
+        "asset": "asset(node) -> picture | null, given by the host to the paged converters for content.diagram, content.math and SVG rasters; a picture is {bytes, mime, width?, height?, sha256?}, PNG or JPEG by its bytes",
+        "fields": [
+          "content.figure.data.src",
+          "content.media.data.src",
+          "content.file.data.href",
+          "content.signatures.data.parties[].signature.src",
+          "content.signatures.data.parties[].seal.src"
+        ],
+        "handoff": {
+          "schema": "distr/core/contracts/composition-media-handoff.v1.schema.json",
+          "shape": "{composition, media?: {<media:id or address>: {href} | {base64, mime?, width?, height?, sha256?}}, assets?: {<node id>: {base64, ...}}}",
+          "helper": "hooksFromHandoff(handoff) -> {media, asset}",
+          "formats": [
+            "image/png",
+            "image/jpeg"
+          ],
+          "max_entries": 100,
+          "max_base64_length": 14000000,
+          "network": "never: a converter given a hand-off resolves every picture from it"
+        }
+      },
+      "registry": {
+        "distribution": "distr/core/contracts/composition-types.v1.json",
+        "document_schema": "distr/core/contracts/composition-document.v1.schema.json",
+        "source": "src/core/contracts/composition-types.v1.json",
+        "foreign_data_schema": "content.foreign's data_schema in the registry entry (source, raw, hash)"
+      },
+      "report": {
+        "shape": "{code, pointer, node?, path, what} for a loss; {code, pointer, node?, path, message, ...details} for a diagnostic or a notice; in: \"content\" when it points into a layout's page content",
+        "pointer": "RFC 6901 JSON Pointer from the Document reported on; \"\" the whole report",
+        "node": "the id of the nearest node the pointer stands in; left out when there is none",
+        "path": {
+          "status": "deprecated",
+          "since": "1.2.0",
+          "removal": "2.0.0",
+          "not_before": "2027-06-30",
+          "by": "pointer and node"
+        },
+        "loss_schema": "distr/core/contracts/composition-loss.v1.schema.json"
+      },
+      "superseded_extensions": [
+        {
+          "key": "mirai:fields",
+          "by": "the inline form field (inline model 1.4.0)",
+          "sunset": "2027-03-31",
+          "owner": "mirai-documents",
+          "notice": "extension_superseded"
+        }
+      ]
+    }
+  }
+}

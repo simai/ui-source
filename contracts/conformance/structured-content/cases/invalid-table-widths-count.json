@@ -111,6 +111,8 @@
     "diagnostics": [
       {
         "code": "table_widths_count",
+        "pointer": "/root/slots/default/0/props/widths",
+        "node": "t",
         "path": "$.root.slots.default[0].props.widths"
       }
     ],

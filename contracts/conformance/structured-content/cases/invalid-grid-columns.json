@@ -63,6 +63,8 @@
     "diagnostics": [
       {
         "code": "schema_maximum",
+        "pointer": "/root/slots/default/0/props/columns",
+        "node": "g",
         "path": "$.root.slots.default[0].props.columns"
       }
     ],

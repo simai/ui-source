@@ -32,6 +32,7 @@
     "diagnostics": [
       {
         "code": "extension_required_unknown",
+        "pointer": "/extensions/vendor.example:feature",
         "path": "$.extensions.vendor.example:feature"
       }
     ],

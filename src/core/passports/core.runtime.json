@@ -25,6 +25,8 @@
     "src/core/contracts/composition-editor-manifest.v1.schema.json",
     "src/core/contracts/composition-editor-manifests.v1.json",
     "src/core/contracts/composition-editor-words.v1.json",
+    "src/core/contracts/composition-loss.v1.schema.json",
+    "src/core/contracts/composition-media-handoff.v1.schema.json",
     "src/core/contracts/composition-operations-v1/README.md",
     "src/core/contracts/composition-port-manifest.v1.schema.json",
     "src/core/contracts/composition-ports.v1.json",

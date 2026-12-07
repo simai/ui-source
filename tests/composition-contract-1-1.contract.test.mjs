@@ -138,7 +138,7 @@ test('item 5 and 6: no media bytes; media references resolved by the host; the f
   ]) assert.ok(codes(validate(doc([block])).diagnostics).includes('unsafe_url'), block.type);
   // The signature's registry schema refuses it too (schema_pattern), beside the URL rule.
   assert.deepEqual(codes(validate(doc([{ id: 's', type: 'content.signatures', data: { parties: [{ seal: { src: 'data:image/png;base64,iVBORw0KGgo=' } }] } }])).diagnostics).sort(), ['schema_pattern', 'unsafe_url']);
-  const standard = json('contracts/standards/simai.composition/1.1.0/standard.json');
+  const standard = json('contracts/standards/history/simai.composition/1.1.0/standard.json');
   assert.equal(standard.version, '1.1.0');
   const extension = standard.extensions['simai.composition'];
   assert.equal(extension.inline_model, '1.4.0');
@@ -183,7 +183,7 @@ test('item 8: the type registry and the Document schema ship in the distribution
     for (const good of ['/sign/a.png', 'https://example.com/a.png', 'media:sig-1', './a.png']) assert.equal(pattern.test(good), true, good);
   }
   assert.ok(entries.get('content.paragraph').data_schema.properties.content.items.oneOf.some((branch) => branch.properties?.type?.const === 'field'));
-  const standard = json('contracts/standards/simai.composition/1.1.0/standard.json');
+  const standard = json('contracts/standards/history/simai.composition/1.1.0/standard.json');
   assert.equal(standard.extensions['simai.composition'].registry.distribution, 'distr/core/contracts/composition-types.v1.json');
 });
 

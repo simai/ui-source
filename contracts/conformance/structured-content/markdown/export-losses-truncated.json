@@ -1,0 +1,79 @@
+{
+  "schema": "simai.composition.structured-content-conformance-markdown-export",
+  "schema_version": 1,
+  "id": "export-losses-truncated",
+  "summary": "A loss list longer than the writer's limit (option maxLosses) is cut there and ends in one losses_truncated entry at the whole report (pointer \"\") that counts the rest.",
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "a",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "a",
+                    "marks": [
+                      "underline"
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": "b",
+                    "marks": [
+                      "overline"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "pb1",
+              "type": "content.page-break"
+            },
+            {
+              "id": "pb2",
+              "type": "content.page-break"
+            }
+          ]
+        }
+      }
+    },
+    "options": {
+      "maxLosses": 2
+    }
+  },
+  "expect": {
+    "markdown": "ab\n",
+    "losses": [
+      {
+        "code": "not_expressible",
+        "pointer": "",
+        "path": "$",
+        "what": "block ids"
+      },
+      {
+        "code": "not_expressible",
+        "pointer": "/root/slots/default/0/data/content/0",
+        "node": "a",
+        "path": "$.root.slots.default[0].data.content[0]",
+        "what": "mark underline"
+      },
+      {
+        "code": "losses_truncated",
+        "pointer": "",
+        "path": "$",
+        "what": "3 more losses"
+      }
+    ]
+  }
+}

@@ -40,6 +40,8 @@
     "diagnostics": [
       {
         "code": "schema_enum",
+        "pointer": "/root/data/page/size",
+        "node": "root",
         "path": "$.root.data.page.size"
       }
     ],

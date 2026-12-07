@@ -679,31 +679,43 @@
     "losses": [
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/0",
+        "node": "m2",
         "path": "$.root.slots.default[0]",
         "what": "kept as content.foreign: setext heading"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/4",
+        "node": "m6",
         "path": "$.root.slots.default[4]",
         "what": "kept as content.foreign: directive example"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/12",
+        "node": "m18",
         "path": "$.root.slots.default[12]",
         "what": "kept as content.foreign: directive example"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/16",
+        "node": "m22",
         "path": "$.root.slots.default[16]",
         "what": "kept as content.foreign: directive example"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/20",
+        "node": "m34",
         "path": "$.root.slots.default[20]",
         "what": "kept as content.foreign: html block"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/22",
+        "node": "m36",
         "path": "$.root.slots.default[22]",
         "what": "kept as content.foreign: html block"
       }
@@ -712,6 +724,7 @@
     "print_losses": [
       {
         "code": "not_expressible",
+        "pointer": "",
         "path": "$",
         "what": "block ids"
       }

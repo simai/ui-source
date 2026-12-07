@@ -52,6 +52,8 @@
     "diagnostics": [
       {
         "code": "node_id_duplicate",
+        "pointer": "/root/slots/default/1/id",
+        "node": "same",
         "path": "$.root.slots.default[1].id"
       }
     ],

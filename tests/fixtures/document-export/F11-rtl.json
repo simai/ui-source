@@ -124,11 +124,13 @@
       "losses": [
         {
           "code": "not_expressible",
+          "pointer": "",
           "path": "$",
           "what": "block ids"
         },
         {
           "code": "not_expressible",
+          "pointer": "/locale",
           "path": "$.locale",
           "what": "document locale"
         }

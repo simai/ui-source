@@ -36,6 +36,8 @@
     "diagnostics": [
       {
         "code": "schema_max_length",
+        "pointer": "/root/slots/default/0/data/raw",
+        "node": "fx",
         "path": "$.root.slots.default[0].data.raw"
       }
     ],

@@ -27,6 +27,7 @@
     "diagnostics": [
       {
         "code": "document_id_invalid",
+        "pointer": "/id",
         "path": "$.id"
       }
     ],

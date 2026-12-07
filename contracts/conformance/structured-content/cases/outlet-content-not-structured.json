@@ -45,7 +45,9 @@
     "diagnostics": [
       {
         "code": "outlet_content_invalid",
-        "path": "$.content"
+        "pointer": "",
+        "path": "$.content",
+        "in": "content"
       }
     ],
     "assets": []

@@ -307,6 +307,7 @@
       "losses": [
         {
           "code": "not_expressible",
+          "pointer": "",
           "path": "$",
           "what": "block ids"
         }

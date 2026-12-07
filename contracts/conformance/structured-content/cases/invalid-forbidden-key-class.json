@@ -35,10 +35,14 @@
     "diagnostics": [
       {
         "code": "executable_or_secret_field_forbidden",
+        "pointer": "/root/slots/default/0/props/class",
+        "node": "c",
         "path": "$.root.slots.default[0].props.class"
       },
       {
         "code": "schema_additional_property",
+        "pointer": "/root/slots/default/0/props/class",
+        "node": "c",
         "path": "$.root.slots.default[0].props.class"
       }
     ],

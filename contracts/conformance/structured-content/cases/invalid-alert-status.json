@@ -35,6 +35,8 @@
     "diagnostics": [
       {
         "code": "schema_enum",
+        "pointer": "/root/slots/default/0/props/status",
+        "node": "w",
         "path": "$.root.slots.default[0].props.status"
       }
     ],

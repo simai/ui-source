@@ -37,6 +37,8 @@
     "diagnostics": [
       {
         "code": "foreign_hash_mismatch",
+        "pointer": "/root/slots/default/0/data/hash",
+        "node": "fx",
         "path": "$.root.slots.default[0].data.hash"
       }
     ],

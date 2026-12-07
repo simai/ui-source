@@ -106,11 +106,11 @@ test('the mapping: breaks in marks and links, list lines, quotes, and what html@
   const out = toHtml(lossy);
   assert.equal(out.value, '<p>code gone</p><h2>Top</h2>');
   assert.deepEqual(out.losses, [
-    { code: 'not_expressible', path: '$.root.slots.default[0].data.content[0]', what: 'mark code' },
-    { code: 'not_expressible', path: '$.root.slots.default[0].data.content[1]', what: 'mark strike' },
-    { code: 'not_expressible', path: '$.root.slots.default[0].data.content[2]', what: 'inline component kbd' },
-    { code: 'not_expressible', path: '$.root.slots.default[1].data.level', what: 'heading level 1' },
-    { code: 'not_expressible', path: '$.root.slots.default[2]', what: 'type content.code' },
+    { code: 'not_expressible', pointer: '/root/slots/default/0/data/content/0', node: 'a', path: '$.root.slots.default[0].data.content[0]', what: 'mark code' },
+    { code: 'not_expressible', pointer: '/root/slots/default/0/data/content/1', node: 'a', path: '$.root.slots.default[0].data.content[1]', what: 'mark strike' },
+    { code: 'not_expressible', pointer: '/root/slots/default/0/data/content/2', node: 'a', path: '$.root.slots.default[0].data.content[2]', what: 'inline component kbd' },
+    { code: 'not_expressible', pointer: '/root/slots/default/1/data/level', node: 'b', path: '$.root.slots.default[1].data.level', what: 'heading level 1' },
+    { code: 'not_expressible', pointer: '/root/slots/default/2', node: 'c', path: '$.root.slots.default[2]', what: 'type content.code' },
   ]);
 });
 

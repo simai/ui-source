@@ -32,6 +32,8 @@
     "diagnostics": [
       {
         "code": "type_profile_unsupported",
+        "pointer": "/root/slots/default/0/type",
+        "node": "o",
         "path": "$.root.slots.default[0].type"
       }
     ],

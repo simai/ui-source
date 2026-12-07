@@ -110,6 +110,8 @@
     "diagnostics": [
       {
         "code": "schema_enum",
+        "pointer": "/root/slots/default/0/props/align/0",
+        "node": "t",
         "path": "$.root.slots.default[0].props.align[0]"
       }
     ],

@@ -36,6 +36,8 @@
     "diagnostics": [
       {
         "code": "outlet_duplicate",
+        "pointer": "/root/slots/default/1",
+        "node": "o2",
         "path": "$.root.slots.default[1]"
       }
     ],

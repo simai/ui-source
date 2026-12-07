@@ -33,10 +33,14 @@
     "diagnostics": [
       {
         "code": "executable_or_secret_field_forbidden",
+        "pointer": "/root/slots/default/0/style",
+        "node": "d",
         "path": "$.root.slots.default[0].style"
       },
       {
         "code": "unknown_field",
+        "pointer": "/root/slots/default/0/style",
+        "node": "d",
         "path": "$.root.slots.default[0].style"
       }
     ],

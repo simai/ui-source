@@ -163,41 +163,56 @@
     "losses": [
       {
         "code": "not_expressible",
+        "pointer": "",
         "path": "$",
         "what": "block ids"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/0/presentation",
+        "node": "a",
         "path": "$.root.slots.default[0].presentation",
         "what": "presentation"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/0/data/content/1",
+        "node": "a",
         "path": "$.root.slots.default[0].data.content[1]",
         "what": "inline footnote"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/1/data/width",
+        "node": "f",
         "path": "$.root.slots.default[1].data.width",
         "what": "figure width"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/1/data/height",
+        "node": "f",
         "path": "$.root.slots.default[1].data.height",
         "what": "figure height"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/2/props/header",
+        "node": "t",
         "path": "$.root.slots.default[2].props.header",
         "what": "table header column"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/2/data/caption",
+        "node": "t",
         "path": "$.root.slots.default[2].data.caption",
         "what": "table caption"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/3",
+        "node": "m",
         "path": "$.root.slots.default[3]",
         "what": "media: the picture is written above its blocks, not beside them"
       }

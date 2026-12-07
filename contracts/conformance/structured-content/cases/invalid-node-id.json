@@ -32,6 +32,8 @@
     "diagnostics": [
       {
         "code": "node_id_invalid",
+        "pointer": "/root/slots/default/0/id",
+        "node": "-x",
         "path": "$.root.slots.default[0].id"
       }
     ],

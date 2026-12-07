@@ -39,6 +39,8 @@
     "diagnostics": [
       {
         "code": "schema_enum",
+        "pointer": "/root/slots/default/0/props/side",
+        "node": "m",
         "path": "$.root.slots.default[0].props.side"
       }
     ],

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simai.io/contracts/composition-loss.v1.schema.json",
+  "title": "SIMAI Composition loss v1",
+  "description": "One entry of a converter's loss report (standard simai.composition 1.2.0, requirement losses-are-reported): every converter returns {value, losses: [loss]}; nothing is lost silently. The same location fields (pointer, node, path, in) stand on every diagnostic and notice of validate, normalize and render.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "pointer", "path", "what"],
+  "properties": {
+    "code": {
+      "enum": [
+        "not_expressible",
+        "form_normalized",
+        "docara_alert_title_required",
+        "foreign_hash_mismatch",
+        "media_unresolved",
+        "asset_unresolved",
+        "field_missing",
+        "losses_truncated",
+        "content_truncated"
+      ],
+      "description": "The closed list of the guarantee table (extension simai.composition, loss_codes and loss_code_meanings). losses_truncated stands only as the last entry, at pointer \"\"."
+    },
+    "pointer": {
+      "type": "string",
+      "pattern": "^(/([^~/]|~[01])*)*$",
+      "description": "A JSON Pointer (RFC 6901) into the Document reported on: the Document written by a writer, the Document read by a reader; \"\" is the whole report. An inline entry is addressed by its stored index (and children/<n> inside a link), a signature party's field by its name."
+    },
+    "node": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "The id of the nearest node the pointer stands in (the node itself or its closest ancestor); left out when there is none (the Document's locale, extensions, the whole report)."
+    },
+    "path": {
+      "type": "string",
+      "deprecated": true,
+      "description": "The 1.1 location, byte for byte as before (the $-form from the Document, or node:<id> for render); deprecated by pointer and node, removed only in edition 2.0.0 and not before 2027-06-30."
+    },
+    "what": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What was lost, in words; for losses_truncated the number of entries cut, for content_truncated the limit that cut it."
+    },
+    "in": {
+      "const": "content",
+      "description": "Set when the pointer is into the page's content Document of a layout's content.outlet rather than into the Document reported on."
+    }
+  }
+}

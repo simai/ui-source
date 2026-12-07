@@ -26,7 +26,7 @@ registerLanguageFile('ru');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const kit = resolve(root, 'contracts/conformance/structured-content');
-const KIT_VERSION = '3.1.0';
+const KIT_VERSION = '3.2.0';
 
 // ---------------------------------------------------------------------------
 // Building blocks
@@ -122,6 +122,11 @@ block('signatures', 'Signatures and seals: a title, then a column per party with
 ] } });
 block('signatures-minimal', 'One party with a role alone.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { parties: [{ role: 'Party' }] } });
 block('signatures-media-reference', 'A signature given as a media reference: without the host\'s address its place stays, marked unresolved, and render reports media_unresolved.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { parties: [{ role: 'Supplier', signature: { src: 'media:sign-1', alt: 'Signature' } }] } });
+
+// Kit 3.2.0 (2026-12-07, composition contract edition 1.2): a superseded
+// extension stays valid (validate gives the notice extension_superseded),
+// and content.foreign's data schema is its registry entry.
+block('extension-superseded', 'A node carrying the superseded interim extension mirai:fields (sunset 2027-03-31) stays valid and draws as without it; validate gives the notice extension_superseded.', 'content.paragraph', { id: 'a', type: 'content.paragraph', data: { content: [text('Customer: '), text('Romashka LLC')] }, extensions: { 'mirai:fields': [{ run: 1, ref: 'customer.name', missing: false }] } });
 
 const image = { src: '/images/a.webp', alt: 'A scene' };
 block('figure-default', 'A figure without parameters: no ratio, cover.', 'content.figure', { id: 'f', type: 'content.figure', data: image });
@@ -395,7 +400,9 @@ const NORMALIZATION = [
 // ---------------------------------------------------------------------------
 // Expectations, from the renderer
 
-const keys = (diagnostics) => diagnostics.map(({ code, path }) => ({ code, path }));
+// Kit 3.2.0 (contract edition 1.2): a diagnostic is named by its pointer
+// and node beside the 1.1 path (and in: content for an outlet's content).
+const keys = (diagnostics) => diagnostics.map(({ code, pointer, node, path, in: within }) => ({ code, pointer, ...(node === undefined ? {} : { node }), path, ...(within === undefined ? {} : { in: within }) }));
 async function expectation(entry) {
   const validation = validate(entry.document);
   const rendered = await render(entry.document, entry.content === undefined ? {} : { content: entry.content });
@@ -484,6 +491,17 @@ const MARKDOWN_EXPORTS = [
   ])],
 ];
 MARKDOWN_EXPORTS.push(
+  // Kit 3.2.0 (contract edition 1.2): a loss points at the stored entry
+  // (pointer, RFC 6901) and its node; path keeps the 1.1 segment index.
+  ['export-pointers-1-2', 'Contract edition 1.2 pointers: after a link of two runs the fourth segment is the third stored entry, so pointer and path differ; a signature party\'s field is pointed at by its name; a document-level loss has no node.', { ...content([]), locale: 'en', root: { id: 'root', type: 'content.document', slots: { default: [
+    p('a', text('a'), link('https://simai.io', text('b'), text('c', ['strong'])), text('d', ['underline'])),
+    { id: 'sg', type: 'content.signatures', data: { parties: [{ role: 'Customer', name: [text('B. Petrov ')], position: [field('customer.position')] }] } },
+  ] } } }],
+  ['export-losses-truncated', 'A loss list longer than the writer\'s limit (option maxLosses) is cut there and ends in one losses_truncated entry at the whole report (pointer "") that counts the rest.', content([
+    p('a', text('a', ['underline']), text('b', ['overline'])),
+    { id: 'pb1', type: 'content.page-break' },
+    { id: 'pb2', type: 'content.page-break' },
+  ]), { maxLosses: 2 }],
   ['export-foreign-neighbours', 'Foreign Markdown blocks beside what would join them once a paragraph between was deleted (2026-11-11 acceptance, H2): a list with an inline image before a list, an indented code block after a list. Written as they came they would merge; each goes in the :::foreign carrier and reads back as itself.', content([
     { id: 'f1', type: 'content.foreign', data: { source: 'markdown', raw: '- one ![img](/i.png)\n- two' } },
     { id: 'l1', type: 'content.list', slots: { items: [{ id: 'l1a', type: 'content.list-item', data: { content: [text('three')] } }] } },
@@ -496,15 +514,15 @@ MARKDOWN_EXPORTS.push(
     { id: 'f3', type: 'content.foreign', data: { source: 'html', raw: '<p>a</p>\r\n<p>b</p>' } },
   ])],
 );
-for (const [id, summary, document] of MARKDOWN_EXPORTS) {
+for (const [id, summary, document, options] of MARKDOWN_EXPORTS) {
   if (id.startsWith('export-foreign-')) {
     const printed = await toMarkdown(document);
     const back = await fromMarkdown(printed.value);
     const lostCr = (document.root.slots.default).some((node) => String(node.data?.raw).includes('\r'));
     if (!lostCr && stable(withoutIds(back.value.root.slots.default)) !== stable(withoutIds(document.root.slots.default))) throw new Error(`conformance_markdown_foreign_reads_back_otherwise:${id}`);
   }
-  const printed = await toMarkdown(document);
-  outputs.set(`markdown/${id}.json`, stringify({ schema: 'simai.composition.structured-content-conformance-markdown-export', schema_version: 1, id, summary, input: { document }, expect: { markdown: printed.value, losses: printed.losses } }));
+  const printed = await toMarkdown(document, options || {});
+  outputs.set(`markdown/${id}.json`, stringify({ schema: 'simai.composition.structured-content-conformance-markdown-export', schema_version: 1, id, summary, input: { document, ...(options ? { options } : {}) }, expect: { markdown: printed.value, losses: printed.losses } }));
 }
 
 // Editor.js: output of editor.save() in, a Document out, and back.
