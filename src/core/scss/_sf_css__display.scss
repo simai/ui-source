@@ -23,6 +23,12 @@
 //   data-sf-links          underline (an option the site's author turns on;
 //                          always on inside a scheme).
 //
+// data-sf-font and data-sf-links also work on any element (GB28): a part of
+// the page shown in another font, a preview of a site's look inside an admin.
+// The others stay root attributes: a scheme maps the theme families where
+// the roles are derived (the root and the theme classes), and text size and
+// spacing are the visitor's own overrides for the whole page.
+//
 // And what core answers on every site from the device itself:
 // prefers-contrast: more and prefers-reduced-transparency: reduce, beside the
 // forced-colors and prefers-reduced-motion rules the components carry.
@@ -341,8 +347,33 @@
     --sf-display--family: var(--sf-serif);
   }
 
+  // The font on a part of the page (GB28, Larena: the appearance preview of
+  // a settings screen shows the site's font beside the admin's own). The
+  // same three families, declared on the element: a heading, a field or a
+  // component that reads var(--sf-text--family) resolves it there. The
+  // element also takes the text family as its own font, because the body's
+  // font-family is inherited as a computed value and does not resolve the
+  // variable again below the root; whatever inherits the font (a button, a
+  // field) then follows. A part inside a part takes the nearest one.
+  [data-sf-font='sans']:not(:root) {
+    --sf-text--family: var(--sf-sans);
+    --sf-heading--family: var(--sf-sans);
+    --sf-display--family: var(--sf-sans);
+    font-family: var(--sf-text--family);
+  }
+
+  [data-sf-font='serif']:not(:root) {
+    --sf-text--family: var(--sf-serif);
+    --sf-heading--family: var(--sf-serif);
+    --sf-display--family: var(--sf-serif);
+    font-family: var(--sf-text--family);
+  }
+
   // A link that looks like a button, a tab or a menu entry keeps its look.
+  // data-sf-links on a part of the page underlines the links of that part
+  // (GB28), as on the root.
   :root[data-sf-links='underline'] #{$plain-links},
+  [data-sf-links='underline']:not(:root) #{$plain-links},
   #{$links} {
     text-decoration-line: underline;
   }
