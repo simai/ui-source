@@ -497,7 +497,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-color/index.js",
-        "sha256": "bf5d8df718a28ceab95a970841c29128a0b48357f47a4735fe82073a32724656"
+        "sha256": "d8e77aa77cbfa0f255eed866c780f4ba131af81f00f34d1c9127cde7389e45f9"
       },
       {
         "path": "src/smart/input-color/rule.js",

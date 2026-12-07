@@ -1580,7 +1580,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input-color/smart.manifest.json",
-      "manifest_sha256": "36b0250556a5858ce1c511069c1764bd3bf5094d89b036af4dc902541fc4f105",
+      "manifest_sha256": "58515f41197adc4741777befaccda0b3103969c428395d112f60b2f429158ff2",
       "reuse_mode": "both",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3590,7 +3590,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/tree/smart.manifest.json",
-      "manifest_sha256": "cee59b10b3cf6280618401801a9e0a4b096b2f29ee2c579ff2b2f29a08d10c90",
+      "manifest_sha256": "d7cab6fe13ae7481b81e2cb1954aac83133b40f79bf64db4f0c50d98c1b1aeaf",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3628,7 +3628,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/tree-item/smart.manifest.json",
-      "manifest_sha256": "169a201a2df62acd89ac3644f4f41c16f26bea03616a142d82d3727207b7f8f7",
+      "manifest_sha256": "c52bbc3a4e853ad3615ca19b18b488884e69514434e3198b1d5718c196d375ef",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
