@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.theme",
   "kind": "component",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "owner": "simai/ui-source",
   "files": [
     "src/component/theme/docs/docs.md",
@@ -24,7 +24,7 @@
     "src/component/theme/lang/zh-hans.json",
     "src/component/theme/rule.js"
   ],
-  "content_sha256": "fc125c2bdc625856e1efc941e55c7a8ec382b101599d5db0e661d75acd7b24e2",
+  "content_sha256": "0b737d3bf59998a92b7b0f2777550c76ef4e92b6ad64c522c612dbc82a8e5cd1",
   "dependencies": [
     {
       "id": "core.runtime",

@@ -22,7 +22,7 @@ test('C244: the single theme button shows the theme on screen, says the next, ha
   assert.match(js, /removeAttribute\('aria-pressed'\)/u);
   assert.doesNotMatch(js, /setAttribute\('aria-pressed'/u);
   assert.equal(json('src/component/theme/lang/ru.json').runtime['cycle-next'], '{name}. Нажмите — {next}');
-  assert.equal(json('src/component/theme/passport.json').version, '1.3.2'); // C282: 1.3.0 moved on by the language-file patch (Russian is a language file) // C278: 1.3.1 moved on by the language packs
+  assert.equal(json('src/component/theme/passport.json').version, '1.3.3'); // GB28: SF_BOOT_CONFIG.themeDefault docs // C282: 1.3.0 moved on by the language-file patch (Russian is a language file) // C278: 1.3.1 moved on by the language packs
 });
 
 test('OT 27: a hide-show pair shows one button before its script', () => {
