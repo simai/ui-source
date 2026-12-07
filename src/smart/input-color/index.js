@@ -68,8 +68,11 @@ const position = () => globalThis.SF?.Position || BundledPosition;
 // a form of sf-menu-context and the link editor of sf-input-rich are (C32).
 const onPhone = (doc) => !doc.defaultView?.getComputedStyle(doc.documentElement).getPropertyValue('--sf-breakpoint-md').trim();
 
-// How long a moving colour rests before the page theme follows it.
-const THEME_DEBOUNCE = 120;
+// How often the theme follows a moving colour: at most once in this many ms
+// while it moves, the newest colour each time (GB28, Larena: a debounce of
+// the same length restarted on every pointer move, so a preview stood still
+// for as long as the drag lasted and changed only when the pointer rested).
+const THEME_STEP = 120;
 // How long a key held on a strip or in a number field rests before it commits.
 const KEY_COMMIT = 400;
 // How long the copy action shows its check after the code is copied (C209 (4)).
@@ -212,7 +215,7 @@ class SfColor extends ShownValidity(FormField(ColorElement)) {
         this.syncInheritedState();
         this.sfSyncFormState();
         // A value written from code (a page restoring the colour it kept) takes
-        // the theme silently; a drag waits for its debounce.
+        // the theme silently; a drag waits for its next step.
         if (this.buildsTheme && this._themeTimer == null) this._applyTheme();
         if (this._open) this._placeWindow();
     }
@@ -385,8 +388,12 @@ class SfColor extends ShownValidity(FormField(ColorElement)) {
         this._appliedColor = color;
     }
 
+    // A step pending keeps its time: the moves inside it do not put it off,
+    // and it applies the value of the moment it runs, the newest. A commit
+    // (delay 0) applies at once and drops the pending step.
     _scheduleTheme(delay) {
         if (!this.buildsTheme) return;
+        if (delay && this._themeTimer != null) return;
         clearTimeout(this._themeTimer);
         this._themeTimer = null;
         if (!delay) {
@@ -479,7 +486,7 @@ class SfColor extends ShownValidity(FormField(ColorElement)) {
         this.requestComponentUpdate("value");
         this.sfSyncFormState();
         this._emit("input");
-        this._scheduleTheme(THEME_DEBOUNCE);
+        this._scheduleTheme(THEME_STEP);
         return true;
     }
 
