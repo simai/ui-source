@@ -62,7 +62,7 @@ test('sf-form start labels read the attribute through :where and the column from
   }
   assert.doesNotMatch(sheet, /^\s+\.sf-form\[data-labels="start"\] \.sf-form-field/mu, 'no start-label row at the attribute weight');
   const component = json('src/smart/form/component.json');
-  assert.equal(component.version, '1.17.0'); // GB25: a choice list only for up to three short options (C165 (3), FK-11) // pair GB24 cut: waiting read as open
+  assert.equal(component.version, '1.18.0'); // slot footer-action (C460, View round 31 order) // GB25: a choice list only for up to three short options (C165 (3), FK-11) // pair GB24 cut: waiting read as open
   assert.deepEqual(component['css-variables']['--sf-form-label-width'], {type: 'length', state: 'default'});
   const listed = json('src/core/contracts/public-variables.v1.json').components.find((one) => one.component === 'form');
   assert.ok(listed.variables.some((one) => one.name === '--sf-form-label-width' && one.role === 'inline-size'));

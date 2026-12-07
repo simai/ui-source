@@ -35,7 +35,7 @@ test('2. sf-form: a choice list only where sf-input-choice lays a row (C165 (3),
   assert.equal(listFlow('auto', options('А', 'Б', 'В', 'Г')), 'column', 'four is not a row: the form draws the dropdown');
   assert.equal(listFlow('auto', options('Очень длинный вариант ответа', 'Нет')), 'column');
   assert.equal(listFlow('auto', [{label: 'Да', caption: 'пояснение'}]), 'column');
-  assert.equal(json('src/smart/form/component.json').version, '1.17.0');
+  assert.equal(json('src/smart/form/component.json').version, '1.18.0'); // slot footer-action (C460, View round 31 order)
 });
 
 test('4. the Studio fixtures carry the types their manifests declare; bulk-actions and wizard-step declare every part', () => {

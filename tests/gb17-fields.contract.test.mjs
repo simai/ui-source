@@ -99,7 +99,7 @@ test('F5: sf-list-timeline takes time-zone for its times, day runs and midnight'
 
 test('F1-F5 versions: above every origin branch at the time of writing', () => {
   const version = (path) => json(path).version;
-  assert.equal(version('src/smart/form/component.json'), '1.17.0'); // GB25: a choice list only for up to three short options (C165 (3), FK-11) // pair GB24 cut: waiting read as open // GB17 F1b, then FS-6/FS-9 // group build 18: moved on by the merged branches or a GB15 assembly item
+  assert.equal(version('src/smart/form/component.json'), '1.18.0'); // slot footer-action (C460, View round 31 order) // GB25: a choice list only for up to three short options (C165 (3), FK-11) // pair GB24 cut: waiting read as open // GB17 F1b, then FS-6/FS-9 // group build 18: moved on by the merged branches or a GB15 assembly item
   assert.equal(version('src/smart/input-choice/component.json'), '1.12.3'); // GB25 FK-11: the row stays one line where it fits // GB23 F1: R51 panel avatar // GB20 integration I1
   assert.equal(version('src/smart/dropdown/component.json'), '1.25.3'); // GB17: joined with VL-43 and DSA-2
   assert.equal(version('src/smart/segmented/component.json'), '1.8.6'); // GB18 FL-1: one measure for the fold

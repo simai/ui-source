@@ -1327,6 +1327,9 @@ class SfForm extends FormElement {
       size: this.size === '1/2' ? '1/2' : '1',
       labels: this.labels === 'start' ? 'start' : 'top',
       footer: this.footer === 'sticky' ? 'sticky' : 'static',
+      // The slot footer-action (1.18.0): the page's node, only beside «Сохранить» and «Отмена».
+      footerAction: editing && !instant && !answer && !this.isReadOnly && this.hasSlotContent('footer-action')
+        ? this.getSlotContent('footer-action') : null,
       groups,
       requiredNote: editing && !instant && !(answer && answer.state !== 'open') && fields.some((field) => field.required === true && field.readonly !== true && !answeredByValue(field)),
       // From two errors, or one a hidden field holds (FO3-1), the summary.

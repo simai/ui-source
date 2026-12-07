@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.form",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "title": "Form",
   "summary": "A form drawn from field descriptions: the label row, «*», «?», hint and error around each control the Framework's field renderers draw, groups, one column that pairs fields from 44rem, an errors summary with links from two errors, the buttons under the fields with the main one first, a view mode with «Изменить», and apply submit, instant or answer (a questionnaire answered once, read-only with «Отправлено» after it) in one component.",
   "kind": "smart",
@@ -174,7 +174,17 @@
     "additionalProperties": false
   },
   "item_contract": {},
-  "contracts": {},
+  "contracts": {
+    "slots": {
+      "type": "object",
+      "description": "The named slots the consumer fills.",
+      "properties": {
+        "footer-action": {
+          "description": "One more action of the edit footer, at the far end of the row of «Сохранить» and «Отмена»; drawn only while editing under apply submit."
+        }
+      }
+    }
+  },
   "methods": {
     "checkValidity": {
       "summary": "Checks every field it shows and shows every error, as «Сохранить» does but without submit: applied when right, refused {reason: invalid} otherwise (§17.4). Moves no focus",
