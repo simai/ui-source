@@ -12,6 +12,11 @@ test('the Tab cycle runs through the panel and then its edge', () => {
   assert.match(body, /const edge = this\.getDrawerRoot\(\)\?\.querySelector\('\[data-sf-drawer-edge\]'\);/u);
   // The panel's stops, then the edge's, by the layer stack's one list.
   assert.match(body, /const focusable = focusablesIn\(panel, edge\);/u);
-  assert.match(body, /if \(!inside\(document\.activeElement\)\) \{/u);
+  // GB28 item 6 R1 (sf-drawer 1.22.5): every Tab is taken and moves along the list;
+  // none is left to the browser, whose WebKit order skips buttons and links.
+  assert.match(body, /const active = document\.activeElement;/u);
+  assert.match(body, /if \(!inside\(active\)\) \{/u);
+  assert.match(body, /event\.preventDefault\(\);\n    const active = document\.activeElement;/u);
+  assert.match(body, /stops\.at\(\(own \+ \(event\.shiftKey \? -1 : 1\)\) % stops\.length\)/u);
   assert.doesNotMatch(body, /!panel\?\.contains\(document\.activeElement\)/u);
 });
