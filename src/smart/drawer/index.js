@@ -1176,7 +1176,9 @@ class SfDrawer extends DrawerElement {
   template() {
     const context = this.templateContext();
     // The close is sf-button-close (owner decision C14: one close button, its
-    // own component), at the icon button's 1/3 step as before. Its button
+    // own component), at the head's step 1/2 (C205 (2) amended 2026-12-07 by
+    // C461: the head's icon buttons are 1/2 -- 32 with a 20 icon on a desktop,
+    // 28 with 16 in compact and on a phone; it was 1/3). Its button
     // carries sf-drawer-close (and close-class), the class a page and a theme
     // address; the host carries data-sf-drawer-close, which a press on the
     // button reaches as it bubbles (handleRootClick).
@@ -1187,7 +1189,7 @@ class SfDrawer extends DrawerElement {
     const outside = context.closePlacement === 'outside' && !this._edgeInHead;
     const closeButton = context.showClose
       ? html`<sf-button-close
-          size="1/3"
+          size="1/2"
           appearance=${outside ? 'media' : 'ghost'}
           root-class=${joinClasses(
             'sf-drawer-close m-0',
@@ -1230,7 +1232,7 @@ class SfDrawer extends DrawerElement {
                 ? html`
                   <header class=${joinClasses('sf-drawer-head', context.headerClass)}>
                     ${context.nested ? html`<sf-button-icon class="sf-drawer-back" icon="arrow_back" appearance="ghost"
-                        scheme="on-surface" size="1/3" aria-label=${context.backLabel} title=${context.backLabel}
+                        scheme="on-surface" size="1/2" aria-label=${context.backLabel} title=${context.backLabel}
                         data-sf-drawer-back></sf-button-icon>` : nothing}
                     ${context.closePlacement === 'inside' && context.closeAxis === 'start' ? closeButton : nothing}
                     ${context.title ? html`<div class="sf-drawer-title" id=${context.titleId}>${context.title}</div>` : nothing}

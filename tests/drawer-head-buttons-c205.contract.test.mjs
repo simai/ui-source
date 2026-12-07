@@ -8,7 +8,9 @@ import test from 'node:test';
 //     1.16.0, C157 (7)); (2) the base does not resize the buttons a page or a
 //     set puts into the head -- slot="header-action", and slot="edge", whose
 //     controls join the head's row when there is no room beside the panel --
-//     so they are written size="1/3", the close's step, and a gate holds it.
+//     so they are written at the close's step, and a gate holds it. C461
+//     (2026-12-07) amended the step: the head's buttons, the close and «Назад»
+//     included, are size 1/2 (it was 1/3).
 // This is the static half of the gate; tests/browser/drawer-head-buttons.browser.mjs
 // measures every head button against the close on the built bytes.
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -83,28 +85,29 @@ test('C205 (2): the scanner sees a head button of any step, sized or not, held o
   assert.deepEqual(headSlotButtons('<sf-button-icon icon="edit" size="1"></sf-button-icon><div slot="footer"><sf-button>Ок</sf-button></div>'), []);
 });
 
-test('C205 (2): every button the drawer\'s docs, examples and templates put into the head is size="1/3"', () => {
+test('C205 (2) / C461: every button the drawer\'s docs, examples and templates put into the head is size="1/2"', () => {
   let seen = 0;
   for (const {where, markup, docs: isDocs} of shipped()) {
     for (const button of headSlotButtons(markup)) {
       seen += 1;
       if (button.native) {
         // A native button has no step; the docs never show one there.
-        assert.ok(!isDocs, `${where}: a native <${button.tag}> in slot="${button.slot}" -- use sf-button-icon size="1/3"`);
+        assert.ok(!isDocs, `${where}: a native <${button.tag}> in slot="${button.slot}" -- use sf-button-icon size="1/2"`);
         continue;
       }
-      assert.equal(button.size, '1/3', `${where}: <${button.tag} slot="${button.slot}"> is size=${JSON.stringify(button.size)}, the head's buttons are size="1/3" (C205 (2))`);
+      assert.equal(button.size, '1/2', `${where}: <${button.tag} slot="${button.slot}"> is size=${JSON.stringify(button.size)}, the head's buttons are size="1/2" (C205 (2), C461)`);
     }
   }
   assert.ok(seen >= 3, `the docs show the head action and the edge controls (saw ${seen})`);
 });
 
 test('C205 (2): the rule is written where a page and a set read it', () => {
-  assert.match(prose, /Кнопки в шапке — размера `1\/3`, как крестик \(решение C205 \(2\)\)\./u);
-  assert.match(prose, /База их размер не меняет — `size="1\/3"` пишет страница или набор/u);
-  assert.match(prose, /Поэтому кнопки слота `edge` пишут `size="1\/3"`/u);
-  assert.match(manifest.slots['header-action'].summary, /size="1\/3" as the close \(owner decision C205 \(2\)/u);
-  assert.match(manifest.slots.edge.summary, /every button put here is written size="1\/3", the close's step; the base does not resize them/u);
+  assert.match(prose, /Кнопки в шапке — размера `1\/2`, как крестик \(решение C205 \(2\), изменено решением C461 от 2026-12-07/u);
+  assert.match(prose, /кнопка 32 и значок 20, в плотном режиме и на телефоне — кнопка 28 и значок 16/u);
+  assert.match(prose, /База их размер не меняет — `size="1\/2"` пишет страница или набор/u);
+  assert.match(prose, /Поэтому кнопки слота `edge` пишут `size="1\/2"`/u);
+  assert.match(manifest.slots['header-action'].summary, /size="1\/2" as the close \(owner decision C205 \(2\), amended by C461/u);
+  assert.match(manifest.slots.edge.summary, /every button put here is written size="1\/2", the close's step; the base does not resize them/u);
   // The base still leaves the page's buttons alone: no size rule on the edge
   // or the head's slotted buttons in the sheet.
   assert.doesNotMatch(sheet, /\.sf-drawer-(edge|action)[^{]*\{[^}]*--sf-button[^}]*size/u);
@@ -117,8 +120,17 @@ test('C205 (1): the content headings one rung below the title, all one size, con
   for (const level of [2, 3, 4]) assert.match(rule, new RegExp(`--sf-heading-${level}--size: var\\(--sf-heading-6--size\\);`, 'u'));
 });
 
+test('C461: the drawer draws its own head buttons, the close and «Назад», at step 1/2', () => {
+  const runtime = read(`${folder}/index.js`);
+  assert.match(runtime, /<sf-button-close\s+size="1\/2"/u);
+  assert.match(runtime, /class="sf-drawer-back"[^>]*size="1\/2"/u);
+  assert.doesNotMatch(runtime, /size="1\/3"/u);
+  assert.ok(JSON.stringify(manifest).includes('"from":"1.22.2","to":"1.22.3"'), 'a 1.22.2 -> 1.22.3 migration step');
+  assert.match(manifest['x-decisions'].at(-1), /^version 1\.22\.3 \(2026-12-07, owner decision C461/u);
+});
+
 test('C205: the version, its decision and its migration step', () => {
-  assert.equal(manifest.version, '1.22.2'); // GB21 return R1 // GB17 Y3: widths keep under compact // GB16 returns: data-sf-drawer-fill // LF-9: the panel follows the theme // group build 9: 1.16.1 moved on by the merged branches or a GB9 patch // C282: 1.16.4 moved on by the language-file patch (Russian is a language file) // group build 10: 1.17.1 moved on by the merged branches or a GB10 patch // group build 13: 1.17.4 moved on by the merged branches or a GB11 merge // group build 14: 1.18.0 moved on by the merged branches or the C278 language patch // group build 15: moved on by the merged branches or a GB15 assembly item
+  assert.equal(manifest.version, '1.22.3'); // GB21 return R1 // GB17 Y3: widths keep under compact // GB16 returns: data-sf-drawer-fill // LF-9: the panel follows the theme // group build 9: 1.16.1 moved on by the merged branches or a GB9 patch // C282: 1.16.4 moved on by the language-file patch (Russian is a language file) // group build 10: 1.17.1 moved on by the merged branches or a GB10 patch // group build 13: 1.17.4 moved on by the merged branches or a GB11 merge // group build 14: 1.18.0 moved on by the merged branches or the C278 language patch // group build 15: moved on by the merged branches or a GB15 assembly item
   assert.match(manifest['x-decisions'][0], /^version 1\.16\.1 \(2026-11-15, owner decision C205/u);
   const step = manifest.compatibility?.migrations?.find?.((entry) => entry.to === '1.17.0')
     ?? JSON.stringify(manifest).match(/"from":"1\.16\.0","to":"1\.16\.1"/u);

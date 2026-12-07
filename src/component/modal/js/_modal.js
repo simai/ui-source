@@ -605,8 +605,9 @@ class Modal extends ComponentObserver {
         closeButton.type = 'button';
         closeButton.className = joinClasses(
           // The close is sf-button-close, ghost (owner decision C14, RG-CL-3):
-          // the class markup of the Smart window's header close.
-          'sf-icon-button sf-icon-button--size-1/3 sf-icon-button--close sf-button-close sf-button-close--ghost sf-button-close--on-surface flex items-cross-center sf-modal-header-action sf-modal-close-button sf-modal-close-button--inline-end m-0',
+          // the class markup of the Smart window's header close, at the head's
+          // step 1/2 (C461, 2026-12-07, amending C205 (2); it was 1/3).
+          'sf-icon-button sf-icon-button--size-1/2 sf-icon-button--close sf-button-close sf-button-close--ghost sf-button-close--on-surface flex items-cross-center sf-modal-header-action sf-modal-close-button sf-modal-close-button--inline-end m-0',
           params.closeClass,
         );
         // The page language's word, as the Smart window has; the glyph inside is
@@ -614,7 +615,7 @@ class Modal extends ComponentObserver {
         closeButton.setAttribute('aria-label', pageText(UNTITLED, 'close', closeButton.isConnected ? closeButton : document.documentElement, 'sf-modal'));
         closeButton.setAttribute('data-sf-modal-close', this.modalId);
         closeButton.innerHTML = '            <span\n' +
-            '              class="sf-close sf-close--size-1/3 flex content-main-center items-center pointer-events-none"\n' +
+            '              class="sf-close sf-close--size-1/2 flex content-main-center items-center pointer-events-none"\n' +
             '              aria-hidden="true"\n' +
             '            >\n' +
             '              <span class="sf-close-icon"></span>\n' +
