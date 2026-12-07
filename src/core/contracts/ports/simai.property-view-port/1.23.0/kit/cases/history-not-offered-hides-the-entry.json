@@ -1,0 +1,26 @@
+{
+  "id": "history-not-offered-hides-the-entry",
+  "intent": "record.history",
+  "summary": "record.history answered unavailable with reason not-offered says this record has no history: the card removes the entry and closes an open history; history_unavailable is a failure it may retry.",
+  "given": {
+    "capabilities": [
+      "record-history"
+    ],
+    "history_offered": false
+  },
+  "when": {
+    "intent": "record.history",
+    "payload": {
+      "record_id": "client-12",
+      "collection": "clients",
+      "limit": 20
+    }
+  },
+  "then": {
+    "answer": "unavailable",
+    "answer_must_include": [
+      "reason"
+    ],
+    "note": "reason is not-offered. A record this person may not read is refused access_denied (or record_unknown, record_invalid, history_invalid); nothing is drawn as an empty history."
+  }
+}
