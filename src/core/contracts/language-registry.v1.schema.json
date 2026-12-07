@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simai.io/contracts/language-registry.v1.schema.json",
+  "title": "SIMAI language registry",
+  "description": "The shape of core/contracts/language-registry.v1.json (SIMAI localization standard 1.0 §3, decision L4): one record per language the SIMAI products may publish. The registry declares that a language exists; it holds no enabled flag, because a product publishes a language itself (§4). locale is the BCP 47 code, slug its lower-case form in an address, name the language's own name, order the switcher order, priority the translation order (null for ru, the language of writing), aliases the second names a page language may take. pack is the Framework's own delivery of its interface words (built-in or shipped). tests/language-registry-schema.contract.test.mjs validates the registry against this schema.",
+  "type": "object",
+  "required": ["schema", "schema_version", "languages"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "$comment": {"type": "string"},
+    "schema": {"const": "simai.language-registry"},
+    "schema_version": {"const": 1},
+    "languages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/language"}
+    }
+  },
+  "$defs": {
+    "language": {
+      "type": "object",
+      "required": ["locale", "slug", "name", "direction", "order", "priority", "plural", "aliases", "pack"],
+      "additionalProperties": false,
+      "properties": {
+        "locale": {
+          "description": "BCP 47: a language, then an optional script and region (zh-Hans, pt-BR). The codes cn, br, jp, kr and ua are not language codes and never appear (§2).",
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?$"
+        },
+        "slug": {
+          "description": "The locale in lower case, as the first segment of an address (/zh-hans/).",
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[a-z]{4})?(-[a-z]{2})?$"
+        },
+        "name": {
+          "description": "The language's name in that language (Italiano, not Italian).",
+          "type": "string",
+          "minLength": 1
+        },
+        "direction": {"enum": ["ltr", "rtl"]},
+        "order": {
+          "description": "Place in the language switcher, from 1.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "priority": {
+          "description": "Place in the translation order, from 1; null for the language of writing.",
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "plural": {
+          "description": "Where plural forms are chosen: intl is Intl.PluralRules of the language (§9).",
+          "enum": ["intl"]
+        },
+        "aliases": {
+          "description": "Second names of the language a page or a browser may use (zh-CN for zh-Hans).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?$"
+          }
+        },
+        "pack": {
+          "description": "How the Framework's interface words reach a page in that language: built-in (inside every bundle) or shipped (core/lang/<slug>.js and its parts).",
+          "enum": ["built-in", "shipped"]
+        }
+      }
+    }
+  }
+}

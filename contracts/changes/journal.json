@@ -22575,6 +22575,26 @@
       ],
       "manual": "Nothing to rewrite. A page that looked the toolbar up as a child of body finds it with document.querySelector('.sf-inline-editor-toolbar').",
       "source": "src/core/js/composition/inline-editor.mjs"
+    },
+    {
+      "recorded_on": "2026-12-04",
+      "stage": "compat",
+      "deprecated_on": "2026-12-04",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-page-language-falls-back-to-russian",
+      "kind": "behaviour",
+      "summary": "core.runtime 1.77.0 (SIMAI localization standard 1.0 §8, owner-approved 2026-12-01): a word missing in the page's language, its language without the region and English is looked up in Russian before the key is shown (requested, without region, en, ru). Before, the chain stopped at English and a word a product registered only in Russian showed its key. A word said in Russian for want of one in the page's language is reported as missing, as an English one is.",
+      "items": [
+        {
+          "component": "page-language (SF.language, SF.pageText, every component's words)",
+          "from": "requested, without region, en, then the key",
+          "to": "requested, without region, en, ru, then the key"
+        }
+      ],
+      "manual": "Nothing to rewrite.",
+      "source": "src/core/js/page-language.js"
     }
   ]
 }

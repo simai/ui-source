@@ -717,6 +717,22 @@
       ]
     },
     {
+      "name": "SF.locales",
+      "status": "public",
+      "layer": "core",
+      "audience": "public",
+      "author": "Lists the SIMAI languages and takes the system's language to one of them.",
+      "doc": "guide/functions/text/language",
+      "kind": "object",
+      "loaded_by": "core",
+      "summary": "The SIMAI language registry (localization standard 1.0 §3, core/contracts/language-registry.v1.json) for applications: list() every language in switcher order ({locale, slug, name, direction, order, priority, plural, aliases, pack}); get(code) the record of a locale, slug or alias, any case, or null; fromSystem(languages) the «System language» option (§7) -- the first of the browser's languages (navigator.languages by default) the registry answers, as {locale, exact, source}: pt-PT is offered as pt-BR with exact false, zh-TW, zh-HK, zh-MO and zh-Hant are never taken to zh-Hans, and with none the answer is {locale: 'en', exact: false, source: null}.",
+      "members": [
+        "list",
+        "get",
+        "fromSystem"
+      ]
+    },
+    {
       "name": "SF.pageLanguage",
       "status": "public",
       "layer": "core",
