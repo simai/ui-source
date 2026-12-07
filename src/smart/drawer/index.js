@@ -1723,15 +1723,31 @@ class SfDrawer extends DrawerElement {
     }
     const first = focusable[0];
     const last = focusable.at(-1);
+    const active = document.activeElement;
     if (!inside(document.activeElement)) {
       event.preventDefault();
       (event.shiftKey ? last : first).focus();
-    } else if (event.shiftKey && document.activeElement === first) {
+    } else if (event.shiftKey && active === first) {
       event.preventDefault();
       last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
+    } else if (!event.shiftKey && active === last) {
       event.preventDefault();
       first.focus();
+    } else if (!focusable.includes(active)) {
+      // The focus stands inside on something that is no Tab stop: the panel
+      // itself, which takes the first focus of a panel with nothing to fill
+      // in (focusFirst), or a node of tabindex -1. The browser then moves
+      // from its place in the page, and Shift+Tab from the panel left the
+      // window for the page behind it (GB28 item 6, Приёмка on a View card
+      // at 390). The stop is taken here, in the cycle's own order: the focus
+      // stands just before the first stop inside or after it, so Tab goes to
+      // that stop and Shift+Tab to the one before it, wrapping at the ends.
+      event.preventDefault();
+      const at = focusable.findIndex((node) => active.contains(node)
+        || Boolean(active.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING));
+      const index = at < 0 ? focusable.length : at;
+      const next = event.shiftKey ? focusable.at(index - 1) : focusable[index % focusable.length];
+      next.focus();
     }
     return false;
   }

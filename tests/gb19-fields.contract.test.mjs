@@ -42,7 +42,7 @@ test('the content-actions rows of a window weigh nothing', () => {
   assert.match(body, /:where\(#\{\$body\} #\{\$row\}\) \{\n\s+background-color: var\(--sf-surface-place\);/u);
   // The question's step above its answers keeps its weight (it is no default a composite replaces).
   assert.match(body, /\n\s+#\{\$body\} \.sf-confirm--window > \* \+ \.sf-confirm__footer \{/u);
-  for (const [path, version] of [['src/smart/drawer/component.json', '1.22.2'], ['src/smart/drawer/smart.manifest.json', '1.22.2'], // GB21 return R1: 1.22.2
+  for (const [path, version] of [['src/smart/drawer/component.json', '1.22.4'], ['src/smart/drawer/smart.manifest.json', '1.22.4'], // GB21 return R1: 1.22.2
    
     ['src/smart/modal/component.json', '1.11.5'], ['src/smart/modal/smart.manifest.json', '1.11.5'], // GB23 r1: 1.11.3 (C447 end buttons in a bar); GB24: 1.11.4 (the minimise in a bar) // GB26: sf-modal--positon-* removed
     ['src/component/modal/passport.json', '1.9.2']]) {
