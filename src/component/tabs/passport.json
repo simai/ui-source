@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.tabs",
   "kind": "component",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "owner": "simai/ui-source",
   "files": [
     "src/component/tabs/docs/docs.md",
@@ -26,7 +26,7 @@
     "src/component/tabs/scss/_css__tabs.scss",
     "src/component/tabs/scss/index.scss"
   ],
-  "content_sha256": "ae21554546bfad25c708e65cf9c29cfce3b87cc8afcc86373b28ec0b9fbbbf87",
+  "content_sha256": "ee01228ca6a4a8d3b327506513a8392965466cf28c31501a25df0e61377ac400",
   "dependencies": [
     {
       "id": "core.runtime",

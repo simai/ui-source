@@ -1241,6 +1241,7 @@ class SfTabs extends TabsElement {
   layoutOverflow() {
     this.layoutRow();
     this.syncRowTips();
+    this.followSelection();
     this.markRowEdges();
     // The sheet shares a narrow row of two to four tabs by itself, so the
     // printed first frame is the laid row (C96 item 7 by C181 (2)); a narrow
@@ -1569,11 +1570,15 @@ class SfTabs extends TabsElement {
     return list && list.getAttribute('aria-orientation') !== 'vertical' ? list : null;
   }
 
-  keepSelectedInView() {
+  keepSelectedInView({ instant = false } = {}) {
     const list = this.scrollRow();
-    if (!list || list.scrollWidth <= list.clientWidth + 1) return;
+    if (!list) return;
     const target = this.tabTargets[this.activeIndex];
     if (!target || !target.getClientRects().length) return;
+    // The selection this row has answered: followSelection asks once for each.
+    this._keptRow = list;
+    this._keptKey = this.selected;
+    if (list.scrollWidth <= list.clientWidth + 1) return;
     const style = getComputedStyle(list);
     const rtl = style.direction === 'rtl';
     const padStart = parseFloat(style.scrollPaddingInlineStart) || 0;
@@ -1588,8 +1593,26 @@ class SfTabs extends TabsElement {
     else if (box.left < left) delta = box.left - left;
     else if (box.right > right) delta = box.right - right;
     if (Math.abs(delta) < 0.5) return;
-    const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    list.scrollBy({left: delta, behavior: still ? 'auto' : 'smooth'});
+    const still = instant || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    // instant, not auto: auto follows the row's scroll-behavior.
+    list.scrollBy({left: delta, behavior: still ? 'instant' : 'smooth'});
+  }
+
+  // A selection the page wrote (active-index, selected, new items with their
+  // selection in the same write) is brought into view as one made by a press
+  // is (1.7.1, View round 28: only selectTab asked, so a written index left
+  // its tab past the row's edge). Asked after the row is laid out, when the
+  // tabs have their widths, and once for each selection: a row the person
+  // scrolled away from the selected tab stays where they left it. The first
+  // drawing stands there at once, without a movement.
+  followSelection() {
+    const list = this.scrollRow();
+    if (!list) {
+      this._keptRow = null;
+      return;
+    }
+    if (this._keptRow === list && this._keptKey === this.selected) return;
+    this.keepSelectedInView({ instant: !this._keptRow });
   }
 
   // The edges past which tabs are hidden (data-sf-tabs-edge: start, end or

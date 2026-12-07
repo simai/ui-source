@@ -53,8 +53,18 @@
     justify-content: center;
   }
 
+  /* A row that scrolls draws no scrollbar and keeps no room for one
+     (component.tabs 1.6.1, View round 28): with a mouse the row of
+     overflow="scroll" stood 14 px taller as soon as its tabs overflowed --
+     the room core keeps for every native bar (--sf-scroll-bg-width). The row
+     is moved by its selection, the keys, the wheel and a swipe. */
   .sf-tabs:not(.sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top {
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sf-tabs:not(.sf-tabs--vertical) > .sf-tabs-top-container > .sf-tabs-top::-webkit-scrollbar {
+    display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
