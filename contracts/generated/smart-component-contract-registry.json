@@ -809,7 +809,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/drawer/smart.manifest.json",
-      "manifest_sha256": "9cdf842f9ce4f1555df66af334dd6e804ff54c53a5bd0bbd3ffc0c9eeb1b2247",
+      "manifest_sha256": "041495f2c484eb78377fd99ffeefb9936a7e4a2f5018da91cde6b8bee69638f4",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
