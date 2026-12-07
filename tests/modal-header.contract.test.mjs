@@ -23,6 +23,9 @@ test('C461 (amending C205 (2)) and C447: every end button of every window header
   assert.ok(rule.length<text.length);
   assert.match(rule,/^[^}]*min-block-size: var\(--sf-ui-1\\\/2--control-height\);[^}]*min-inline-size: var\(--sf-ui-1\\\/2--control-height\);/);
   assert.doesNotMatch(text,/--sf-ui-1\\\/3--control-height/);
+  // The title centres on the close's line, so that line is the 1/2 step too.
+  const custom=await read('src/component/modal/scss/_css__modal_custom.scss');
+  assert.doesNotMatch(custom,/--sf-ui-1\\\/3--control-height/);
   assert.match(text,/\.sf-modal-header\.sf-bar \.sf-modal-hide-button \{\n\s+inset: auto;/);
   const smart=await read('src/smart/modal/js/templates/default.js');
   assert.match(smart,/const endSize = '1\/2';/);

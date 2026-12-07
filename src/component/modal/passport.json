@@ -30,7 +30,7 @@
     "src/component/modal/scss/_css__modal_custom.scss",
     "src/component/modal/scss/index.scss"
   ],
-  "content_sha256": "ddfaedf012dc242d7b4d30f97d1c397b53f8f377a178294758c551aa7c845a29",
+  "content_sha256": "08809934c6823ec63ed95a8a4bbf12df9d87d96c3f92bdd78d8ebc3b8948643c",
   "dependencies": [
     {
       "id": "component.close",
