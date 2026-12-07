@@ -33,6 +33,8 @@ import { html, nothing } from 'lit';
 //   tabStop                    the one row Tab reaches
 //   tipId                      a name cut to one line (TR-14): the id of the
 //                              Framework tooltip that holds the whole name
+//   hint                       what that tooltip says instead of the name
+//                              (GB28): a fuller name, a path; '' the name
 //   selection                  'none' leaves aria-selected out
 //   rootClass, itemClass, containerClass, nameClass, rootStyle
 //   content                    what a standalone item draws for its name
@@ -57,11 +59,13 @@ export function renderIcon(icon, className = '') {
 // tooltip surface (component.tooltip), hidden in the markup and shown by its
 // controller on hover and keyboard focus of the row, which names it with
 // data-tooltip. No tail (C59). The row's aria-label is the same name, so the
-// controller does not make the tooltip a description that repeats it.
+// controller does not make the tooltip a description that repeats it. A hint
+// the entry gives (GB28) is the tooltip's text instead: a fuller name, which
+// then describes the row beside its name.
 function renderTip(row) {
   if (!row.tipId || !row.label) return nothing;
   return html`<span class="sf-tooltip sf-tooltip--dark sf-tooltip--size-1/3 sf-tree-item-tip" id=${row.tipId} hidden><span
-      class="sf-tooltip-content"><span class="sf-tooltip-text">${row.label}</span></span></span>`;
+      class="sf-tooltip-content"><span class="sf-tooltip-text">${row.hint || row.label}</span></span></span>`;
 }
 
 function renderName(row) {

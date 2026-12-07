@@ -89,6 +89,10 @@ function normalizeEntry(item, place) {
     // A second text after the name, a highlighted line, the «…» line, a
     // hidden page, and a lazy branch whose children failed to load (C102).
     note: text(item.note),
+    // What the tooltip of a cut name says (GB28, Larena F8): a fuller name
+    // than the row shows -- a path, a technical name. Empty: the name itself.
+    // Shown only while the name is cut, as the name's tooltip is.
+    hint: text(item.hint),
     mark: Boolean(item.mark),
     more: Boolean(item.more),
     hidden: Boolean(item.hidden),
@@ -885,6 +889,7 @@ class SfTree extends TreeElement {
       // :has; the tree draws only the open rows, so it says it.
       itemClass: row.branch && !row.open && this.holdsCurrent(entry) ? 'sf-tree-item--holds-current' : '',
       tipId: this._cut.has(row.id) ? partId(this._tipPath, `tip-${idWord(row.id)}`) : '',
+      hint: entry.hint,
       selection: this.selection,
       onToggle: row.onToggle,
       onName: row.onName,

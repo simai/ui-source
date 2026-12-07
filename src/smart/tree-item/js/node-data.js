@@ -56,6 +56,7 @@ export function treeItemNodeToData(node) {
     // A name, or false for none (C102); absent or true: chosen.
     icon: readIcon(node.getAttribute('icon')),
     note: node.getAttribute('note') || '',
+    hint: node.getAttribute('hint') || '',
     mark: readFlag(node, 'mark'),
     more: readFlag(node, 'more'),
     hidden: readFlag(node, 'hidden'),
