@@ -653,7 +653,8 @@
 .sf-modal--size-question .sf-modal-header-content {
   display: flex;
   align-items: center;
-  min-block-size: var(--sf-ui-1\/3--control-height);
+  /* The close's line: the head's step 1/2 (C461, amending C205 (2)). */
+  min-block-size: var(--sf-ui-1\/2--control-height);
 }
 
 .sf-modal--size-question [data-sf-modal-body] {
@@ -674,7 +675,8 @@
 .sf-modal-header > .sf-modal-header-content:has(> .sf-modal-title) {
   display: flex;
   align-items: center;
-  min-block-size: var(--sf-ui-1\/3--control-height);
+  /* The close's line: the head's step 1/2 (C461, 2026-12-07; it was 1/3). */
+  min-block-size: var(--sf-ui-1\/2--control-height);
 }
 
 /* A long title breaks anywhere rather than widen the window. */

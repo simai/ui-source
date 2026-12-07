@@ -29,12 +29,12 @@ export function renderModalTemplate(context) {
         (context.mode === 'ajax' || context.mode === 'iframe');
     const showHeader = context.showHeader !== false;
     const hasHeaderSlot = context.hasHeaderContent;
-    // In a header bar (header-class="sf-bar", owner decision C447) the end
-    // buttons take the bar's control rung, size 1/2 -- the rung of the tabs
-    // and the end buttons of a popover's or a card's bar -- so they stand one
-    // gap (8) from the top and from the line; at 1/3 (28 in a 48 bar) they
-    // stood 10 from each. Elsewhere they stay 1/3.
-    const endSize = /(^|\s)sf-bar(\s|$)/.test(String(context.headerClass ?? '')) ? '1/2' : '1/3';
+    // The end buttons, close and minimise, stand at the head's step 1/2 (owner
+    // decision C461, 2026-12-07, amending C205 (2): 32 with a 20 icon on a
+    // desktop, 28 with 16 in compact and on a phone; they were 1/3). In a
+    // header bar (header-class="sf-bar", C447) that is the bar's control rung
+    // too, so they stand one gap (8) from the top and from the line.
+    const endSize = '1/2';
     // A path id (standard 1.3.8 §7.1.1), not the modal id: two windows with
     // one modal-id, or a page id equal to it, gave two elements one id (#41).
     const titleId = context.titleId || `${context.modalId}-title`;
@@ -137,7 +137,7 @@ export function renderModalTemplate(context) {
                                                         type="button"
                                                         class=${joinClasses(
                                                                 'sf-icon-button sf-icon-button--icon sf-modal-header-action sf-modal-hide-button sf-modal-hide-button--inline-end sf-icon-button--ghost sf-icon-button--on-surface m-0',
-                                                                endSize === '1/2' ? 'sf-icon-button--size-1/2' : 'sf-icon-button--size-1/3',
+                                                                `sf-icon-button--size-${endSize}`,
                                                                 context.hideModifier,
                                                         )}
                                                         aria-label=${context.minimizeText}

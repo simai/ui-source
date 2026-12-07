@@ -5,7 +5,10 @@
 // Owner decision C205 (prototype ui-control prototypes/drawer-headings-study.html):
 // (2) a button a page or a set puts into a drawer's head -- slot="header-action",
 //     or slot="edge" once the edge controls come into the head's row -- is
-//     size="1/3", the step of the sf-button-close beside it. The base does not
+//     size="1/2", the step of the sf-button-close beside it (C205 (2) amended
+//     2026-12-07 by C461: the head's step is 1/2, it was 1/3; the close is 32
+//     with a 20 icon at 1440 normal, 28 with 16 in compact and at 390, and this
+//     gate pins those numbers). The base does not
 //     resize the page's buttons, so this gate goes red when any button in the
 //     head (or on the edge beside it) is taller than the close, and proves it
 //     can: a page that wrote no size must be caught at every width;
@@ -43,12 +46,12 @@ const edge = (size) => `<sf-button-icon slot="edge" icon="open_in_full"${size ? 
 // Every case: whether the head must hold (ok) or the gate must catch it.
 const CASES = {
   // The documented header action, on the close's step.
-  action: {ok: true, drawer: `<sf-drawer id="d" heading="Заказ 1042" size="1">${action('1/3')}${BODY}</sf-drawer>`},
+  action: {ok: true, drawer: `<sf-drawer id="d" heading="Заказ 1042" size="1">${action('1/2')}${BODY}</sf-drawer>`},
   // A record window's edge controls: outside beside a panel with room
   // (1440), in the head's row where the panel fills the screen (390).
-  edge: {ok: true, drawer: `<sf-drawer id="d" heading="Заказ 1042" size="1" close-placement="outside">${edge('1/3')}${BODY}</sf-drawer>`},
+  edge: {ok: true, drawer: `<sf-drawer id="d" heading="Заказ 1042" size="1" close-placement="outside">${edge('1/2')}${BODY}</sf-drawer>`},
   // The whole screen: the edge controls are in the head at every width.
-  'edge-full': {ok: true, drawer: `<sf-drawer id="d" heading="Заказ 1042" size="full" close-placement="outside">${edge('1/3')}${BODY}</sf-drawer>`},
+  'edge-full': {ok: true, drawer: `<sf-drawer id="d" heading="Заказ 1042" size="full" close-placement="outside">${edge('1/2')}${BODY}</sf-drawer>`},
   // What the base leaves to the page: no size written -- the gate must see it.
   'action-unsized': {ok: false, drawer: `<sf-drawer id="d" heading="Заказ 1042" size="1">${action('')}${BODY}</sf-drawer>`},
   'edge-full-unsized': {ok: false, drawer: `<sf-drawer id="d" heading="Заказ 1042" size="full" close-placement="outside">${edge('')}${BODY}</sf-drawer>`},
@@ -114,6 +117,12 @@ const read = () => {
     open: Boolean(panel && root.classList.contains('is-open')),
     inHead: root?.hasAttribute('data-sf-drawer-edge-in-head') ?? false,
     close: closeBox ? Math.round(closeBox.height) : null,
+    // The cross the close draws, and the action's icon glyph (C461: 20 / 16).
+    closeIcon: close?.querySelector('.sf-close') ? Math.round(box(close.querySelector('.sf-close')).height) : null,
+    actionIcon: (() => {
+      const icon = head?.querySelector('[slot="header-action"] .sf-icon, [data-sf-drawer-action] .sf-icon');
+      return icon ? Math.round(parseFloat(getComputedStyle(icon).fontSize)) : null;
+    })(),
     buttons: buttons.map((node) => Math.round(box(node).height)),
     // Buttons standing in the head's row: their middle inside the title's row.
     inRow: titleBox ? buttons.filter((node) => { const r = box(node); return r.top + r.height / 2 > titleBox.top && r.top + r.height / 2 < titleBox.bottom; }).length : 0,
@@ -172,6 +181,18 @@ try {
 } finally {
   await browser.close();
   server.close();
+}
+// C461 (amending C205 (2)): the head's step is 1/2 -- the close 32 with a 20
+// icon at 1440 normal, 28 with 16 in compact and on a phone; the action the
+// same. In light and dark.
+const STEP = {'1440': [32, 20], '1440 compact': [28, 16], '390': [28, 16]};
+for (const [view, [button, icon]] of Object.entries(STEP)) {
+  for (const theme of ['light', 'dark']) {
+    const got = facts[`action ${view} ${theme}`];
+    check(got?.close === button, `action ${view} ${theme}: the close is ${got?.close}, the head's 1/2 step is ${button} (C461)`);
+    check(got?.closeIcon === icon, `action ${view} ${theme}: the close's cross is ${got?.closeIcon}, wanted ${icon} (C461)`);
+    check(got?.buttons?.[0] === button && got?.actionIcon === icon, `action ${view} ${theme}: the head action is ${got?.buttons?.[0]} / icon ${got?.actionIcon}, wanted ${button} / ${icon} (C461)`);
+  }
 }
 const wanted = {'1440': [20, 16], '1440 compact': [20, 16], '390': [16, 14]};
 for (const [view, [title, heading]] of Object.entries(wanted)) {

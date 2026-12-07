@@ -25,7 +25,7 @@ test('class window: sizes by name, the Smart surface, the focus scrim, sf-button
   assert.match(js, /this\.overlayPreset === 'focus' \? getBlurClass\('small'\)/u);
   assert.match(js, /this\.template\.toggleAttribute\('data-sf-modal-stacked', windows\.indexOf\(this\) > 0\);/u);
   // C14, C15: the close is sf-button-close's class markup.
-  assert.match(js, /'sf-icon-button sf-icon-button--size-1\/3 sf-icon-button--close sf-button-close sf-button-close--ghost sf-button-close--on-surface/u);
+  assert.match(js, /'sf-icon-button sf-icon-button--size-1\/2 sf-icon-button--close sf-button-close sf-button-close--ghost sf-button-close--on-surface/u);
   assert.doesNotMatch(js, /sf-icon-button--close sf-icon-button--link/u);
   // C159 (2): a phone sheet below sm, the whole screen for wide and full.
   assert.match(js, /breakpointMedia\('sm', \{ below: true \}\)/u);

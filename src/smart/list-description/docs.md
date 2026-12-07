@@ -78,7 +78,7 @@ Pro (`sf-view-properties`), он строится на тех же частях.
 
 ```html
 <sf-drawer id="file" heading="отчёт-2026.pdf" size="1">
-  <sf-button-icon slot="header-action" icon="download" size="1/3" appearance="ghost"
+  <sf-button-icon slot="header-action" icon="download" size="1/2" appearance="ghost"
     scheme="on-surface" aria-label="Скачать"></sf-button-icon>
   <sf-list-description label="Сведения о файле"></sf-list-description>
 </sf-drawer>

@@ -140,6 +140,13 @@ UI radius applies to these controls, not the surface radius. Custom content stil
 owns its internal layout. Ordinary Modal's `headerNodes` replaces the complete
 header and does not inject an additional close action.
 
+The header's end buttons, close and minimize, stand at the head's step `1/2`
+(owner decision C461, 2026-12-07, amending C205 (2); it was `1/3`): on a desktop
+at normal density the button is 32 with a 20 icon, in compact and on a phone 28
+with 16. A window with a header bar (`header-class="sf-bar"`, C447) has the same
+step, so every window's and drawer's head has one button size. Buttons a page
+puts into its own `header` slot take `size="1/2"` too.
+
 The dialog and embedded-document surfaces use the semantic large-surface radius
 `--sf-radius--surface`. Do not replace it with a numbered radius token. Projects
 may change the semantic token once to adapt all large surfaces; header actions
