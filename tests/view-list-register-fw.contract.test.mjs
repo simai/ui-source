@@ -66,7 +66,7 @@ test('VL-65: the not-set ink holds 4.5:1 and stays paler than the label on the n
 test('VL-65: sf-list-description draws the words of an empty value in the not-set ink', () => {
   const css = read('src/smart/list-description/scss/_smart__list-description.scss');
   assert.match(css, /\.sf-list-description-empty \{\s*color: var\(--sf-on-surface-not-set\);\s*\}/u);
-  assert.equal(json('src/smart/list-description/component.json').version, '1.4.1');
+  assert.equal(json('src/smart/list-description/component.json').version, '1.4.2');
 });
 
 test('VL-54: a cell\'s badge stands on the line of the row\'s text and keeps a word\'s room', () => {
