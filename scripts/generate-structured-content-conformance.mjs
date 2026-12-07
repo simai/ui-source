@@ -254,6 +254,10 @@ foreign('markdown', 'A Markdown block with CRLF, tabs, trailing spaces and text 
 foreign('editorjs', 'An Editor.js block, its JSON as raw: nothing drawn.', 'editorjs', '{"id":"x1","type":"checklist","data":{"items":[{"text":"a","checked":true}]}}');
 foreign('html-script', 'raw holding a script: nothing of it reaches the page.', 'html', '<script>window.pwned = 1</script><img src=x onerror="window.pwned = 1">');
 foreign('hash', 'A matching hash: nothing drawn.', 'markdown', 'a', { hash: 'sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb' });
+// content.foreign 1.1.0 (kit 3.2.0, contract edition 1.2): the producer's
+// plain text is drawn as escaped paragraphs (render notice form_normalized);
+// raw is still never drawn, and hash stays over raw.
+foreign('text', 'An Editor.js block with its plain text (content.foreign 1.1.0): the text is drawn as escaped paragraphs, a single line end as a break; raw is not drawn.', 'editorjs', '{"id":"x2","type":"paragraph","data":{"text":"A <b>bold</b> sentence &amp; more."}}', { text: 'A bold sentence & more.\n\nSecond <line>\nwith a break.' });
 foreign('hash-mismatch', 'A hash that does not match raw: foreign_hash_mismatch, the block kept and not drawn.', 'markdown', 'a', { hash: 'sha256:0000000000000000000000000000000000000000000000000000000000000000' });
 
 // ---------------------------------------------------------------------------
@@ -352,6 +356,7 @@ bad('foreign-source', 'source is markdown, editorjs or html.', 'content.foreign'
 bad('foreign-hash', 'A hash is sha256: and 64 lowercase hex digits.', 'content.foreign', { id: 'fx', type: 'content.foreign', data: { source: 'markdown', raw: 'x', hash: 'md5:x' } });
 bad('foreign-raw-length', 'raw holds at most 200000 characters.', 'content.foreign', { id: 'fx', type: 'content.foreign', data: { source: 'markdown', raw: 'x'.repeat(200001) } });
 bad('foreign-props', 'content.foreign has no props.', 'content.foreign', { id: 'fx', type: 'content.foreign', props: { look: 'x' }, data: { source: 'markdown', raw: 'x' } });
+bad('foreign-text-empty', 'text, when present, holds at least one character.', 'content.foreign', { id: 'fx', type: 'content.foreign', data: { source: 'editorjs', raw: '{}', text: '' } });
 badInline('link-javascript', 'A javascript: link.', link('javascript:alert(1)', text('x')));
 badInline('link-data', 'A data: link.', link('data:text/html,<script>x()</script>', text('x')));
 badInline('field-ref-missing', 'A form field needs its ref.', field(undefined, { value: 'x' }));
@@ -502,6 +507,10 @@ MARKDOWN_EXPORTS.push(
     { id: 'pb1', type: 'content.page-break' },
     { id: 'pb2', type: 'content.page-break' },
   ]), { maxLosses: 2 }],
+  ['export-text-of-foreign', 'content.foreign 1.1.0: an Editor.js block with its plain text is written as that text in paragraphs instead of the :::preserved carrier (form_normalized; raw is not written); a Markdown block keeps its raw (written as it came, else in the carrier).', content([
+    { id: 'e', type: 'content.foreign', data: { source: 'editorjs', raw: '{"id":"e","type":"paragraph","data":{"text":"A <b>bold</b> sentence."}}', text: 'A bold sentence.\n\nSecond paragraph\nwith a break.' } },
+    { id: 'm', type: 'content.foreign', data: { source: 'markdown', raw: ':::example\nx\n:::', text: 'x' } },
+  ])],
   ['export-foreign-neighbours', 'Foreign Markdown blocks beside what would join them once a paragraph between was deleted (2026-11-11 acceptance, H2): a list with an inline image before a list, an indented code block after a list. Written as they came they would merge; each goes in the :::foreign carrier and reads back as itself.', content([
     { id: 'f1', type: 'content.foreign', data: { source: 'markdown', raw: '- one ![img](/i.png)\n- two' } },
     { id: 'l1', type: 'content.list', slots: { items: [{ id: 'l1a', type: 'content.list-item', data: { content: [text('three')] } }] } },

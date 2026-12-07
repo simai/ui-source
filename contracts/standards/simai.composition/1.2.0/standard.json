@@ -69,9 +69,9 @@
     {
       "id": "foreign-block",
       "level": "must",
-      "text": "A block of another source the model cannot hold is content.foreign {source: markdown|editorjs|html, raw, hash}. raw is the exact source slice for markdown and html and the block value for editorjs; hash is sha256: of raw as UTF-8, written by normalize and every adapter. It is kept, never dropped (C75): an editor shows it as an inert plate; a public page draws nothing of it and render returns the notice preserved_not_shown for it, so a site build warns; raw is never parsed into markup. It goes back only to its own source format, and there as it came only while it reads back as itself beside its neighbours; otherwise, and in any other format, in a reported carrier that nothing beside it can join (in Markdown :::preserved {source=...} around one fenced block, no other spelling); a block whose hash does not match (foreign_hash_mismatch) is kept, not drawn and not written.",
+      "text": "A block of another source the model cannot hold is content.foreign {source: markdown|editorjs|html, raw, hash}. raw is the exact source slice for markdown and html and the block value for editorjs; hash is sha256: of raw as UTF-8, written by normalize and every adapter. It is kept, never dropped (C75): an editor shows it as an inert plate; a public page draws nothing of its raw and render returns the notice preserved_not_shown for it, so a site build warns; raw is never parsed into markup. Since content.foreign 1.1.0 it may carry text, the block's plain readable text written by its producer (paragraphs apart by one empty line, no markup): a reader that finds it prints it where raw cannot go (render draws it as escaped paragraphs with the notice form_normalized; Markdown writes an Editor.js or HTML block as that text instead of the carrier, loss form_normalized) and otherwise behaves as before; hash stays over raw alone, and a 1.0.0 block without text is valid as it was. It goes back only to its own source format, and there as it came only while it reads back as itself beside its neighbours; otherwise, and in any other format, in a reported carrier that nothing beside it can join (in Markdown :::preserved {source=...} around one fenced block, no other spelling); a block whose hash does not match (foreign_hash_mismatch) is kept, not drawn and not written.",
       "verification": "manual",
-      "guidance": "The data schema of content.foreign is its entry in the type registry (distr/core/contracts/composition-types.v1.json, type content.foreign 1.0.0, data_schema {source, raw, hash}, additionalProperties false); a host validates it there with no JavaScript. Edition 1.2 says so (Mirai24 remark 5); a readable text of a block is not part of this edition."
+      "guidance": "The data schema of content.foreign is its entry in the type registry (distr/core/contracts/composition-types.v1.json, type content.foreign, data_schema {source, raw, hash?, text?}, additionalProperties false); a host validates it there with no JavaScript. Edition 1.2: content.foreign 1.1.0 adds the optional text (Mirai24 remark 5 and its answer, bus msg-1af4a288ab0a4d17a868): the Word or PDF text of an Editor.js block whose raw is JSON."
     },
     {
       "id": "losses-are-reported",
@@ -169,7 +169,7 @@
       "id": "simai.composition.structured-content-conformance",
       "version": "3.2.0",
       "path": "../../pinned/structured-content-conformance-3.2.0.manifest.json",
-      "sha256": "cccca5986891c549389ac5e7d5e2bd0b229e087b61cf0a75127fa68efbaf9f0d",
+      "sha256": "0bde0a149921907bfc528413cf03a9a01213b598693af27ff7b56f38eec0ad22",
       "description": "The conformance kit of structured content: its manifest names every case and converter fixture and the type versions it was written for."
     }
   ],
@@ -199,7 +199,7 @@
       "origin": "The external review of simai.composition (2026-11-10) and its assessment (ui-control control/research/2026-11-10-composition-review-assessment.md, sections 3 and 7), with the owner decisions of 2026-11-10.",
       "scope_note": "The editing architecture (operations, history, islands, block clipboard) is not in 1.0.0; it follows the sf-input-rich prototype and the owner's yes.",
       "edition_1_1": "Additive edition 1.1 (2026-12-04): the form field (inline model 1.4.0), content.signatures, content.page-break, content.document page settings, content.table widths, the media resolution rule, the loss codes media_unresolved, asset_unresolved and field_missing, and the registry in the package; strike was already in the schema. No breaking change: schema_version stays 1, every changed type takes a minor version, and the 1.0.0 edition keeps its bytes in history.",
-      "edition_1_2": "Additive edition 1.2 (2026-12-07) from five Mirai24 remarks (bus msg-c22c68d6bda24ecda050, study ui-control control/studies/2026-12-07-composition-1-2): pointer and node on every loss, diagnostic and notice beside the deprecated path (removed only in 2.0.0, not before 2027-06-30); the loss schema; the media hand-off with its schema and hooksFromHandoff; the loss codes losses_truncated and content_truncated; superseded_extensions with mirai:fields (sunset 2027-03-31, notice extension_superseded); content.foreign's data schema named. No Document change: schema_version 1, the Document schema and the Recipe lock byte-unchanged, no type version changed; the 1.1.0 edition keeps its bytes in history."
+      "edition_1_2": "Additive edition 1.2 (2026-12-07) from five Mirai24 remarks (bus msg-c22c68d6bda24ecda050, study ui-control control/studies/2026-12-07-composition-1-2): pointer and node on every loss, diagnostic and notice beside the deprecated path (removed only in 2.0.0, not before 2027-06-30); the loss schema; the media hand-off with its schema and hooksFromHandoff; the loss codes losses_truncated and content_truncated; superseded_extensions with mirai:fields (sunset 2027-03-31, notice extension_superseded); content.foreign's data schema named and content.foreign 1.1.0 with the optional plain text. No Document change: schema_version 1, the Document schema and the Recipe lock byte-unchanged, content.foreign the only type to move (1.1.0, additive); the 1.1.0 edition keeps its bytes in history."
     },
     "simai.composition": {
       "type_sets": {
@@ -228,7 +228,7 @@
         },
         {
           "pair": "JSON -> HTML",
-          "guarantee": "render, one way",
+          "guarantee": "render, one way; a content.foreign with text (1.1.0) draws the text, notice form_normalized",
           "ids": "data-sf-composition-id",
           "unknown": "placeholder or refused, by mode"
         },
@@ -246,7 +246,7 @@
         },
         {
           "pair": "JSON <-> Markdown",
-          "guarantee": "content set and single text areas; lossless but for node ids of blocks without a directive, presentation, bindings, extensions, figure size, table header column/both/none and caption; a block the model cannot hold is content.foreign with its source text; since 1.1.0 a filled form field is written as its value (not_expressible), a missing one as its label or a blank (field_missing), content.signatures as paragraphs and pictures, content.page-break, page settings and table widths are not written (not_expressible), and a media reference no media option resolves (or with no media option at all) is written as the reference and reported media_unresolved; since 1.2.0 every loss carries pointer and node, and the option maxLosses cuts a longer list with one losses_truncated entry",
+          "guarantee": "content set and single text areas; lossless but for node ids of blocks without a directive, presentation, bindings, extensions, figure size, table header column/both/none and caption; a block the model cannot hold is content.foreign with its source text; since 1.1.0 a filled form field is written as its value (not_expressible), a missing one as its label or a blank (field_missing), content.signatures as paragraphs and pictures, content.page-break, page settings and table widths are not written (not_expressible), and a media reference no media option resolves (or with no media option at all) is written as the reference and reported media_unresolved; since 1.2.0 every loss carries pointer and node, and the option maxLosses cuts a longer list with one losses_truncated entry; a content.foreign of Editor.js or HTML with text (1.1.0) is written as that text, form_normalized",
           "ids": "directive blocks {#id}",
           "unknown": ":::preserved {source=...} carrier (C75); others not_expressible"
         },
@@ -270,7 +270,7 @@
       ],
       "loss_code_meanings": {
         "not_expressible": "the other side has no place for it; what names it",
-        "form_normalized": "the source used another spelling of the same content",
+        "form_normalized": "the source used another spelling of the same content; since 1.2.0 also a content.foreign written or drawn as its plain text",
         "docara_alert_title_required": "a content.alert without a title, written without one",
         "foreign_hash_mismatch": "a content.foreign whose hash does not match its raw; not written",
         "media_unresolved": "a media reference the host gave no address for; its place is kept and the reference written as it is",
@@ -307,7 +307,7 @@
         "distribution": "distr/core/contracts/composition-types.v1.json",
         "document_schema": "distr/core/contracts/composition-document.v1.schema.json",
         "source": "src/core/contracts/composition-types.v1.json",
-        "foreign_data_schema": "content.foreign's data_schema in the registry entry (source, raw, hash)"
+        "foreign_data_schema": "content.foreign's data_schema in the registry entry (source, raw, hash?, and since 1.1.0 text?)"
       },
       "report": {
         "shape": "{code, pointer, node?, path, what} for a loss; {code, pointer, node?, path, message, ...details} for a diagnostic or a notice; in: \"content\" when it points into a layout's page content",

@@ -840,7 +840,7 @@ const WRITTEN = {
   'content.diagram': { data: ['source'], props: ['title', 'engine'] },
   'content.math': { data: ['source'], props: ['label'] },
   'content.html': { data: ['markup'] },
-  'content.foreign': { data: ['source', 'raw', 'hash'] },
+  'content.foreign': { data: ['source', 'raw', 'hash', 'text'] },
   'content.page-break': {},
   'content.signatures': { data: ['title', 'parties'] },
 };
@@ -870,6 +870,18 @@ function signatureBlocks(child) {
   return blocks;
 }
 
+// content.foreign 1.1.0: the paragraphs its plain text is written as
+// (one empty line apart; a single line end a break), or null without text.
+function foreignParagraphs(child) {
+  const text = child?.data?.text;
+  if (typeof text !== 'string' || !text.trim()) return null;
+  return text.replaceAll('\r\n', '\n').split(/\n[ \t]*\n+/u).map((part) => part.trim()).filter(Boolean).map((part, index) => ({
+    id: `${child.id}-text-${index}`,
+    type: 'content.paragraph',
+    data: { content: part.split('\n').flatMap((line, at) => (at ? [{ type: 'break' }, { type: 'text', value: line }] : [{ type: 'text', value: line }])).filter((entry) => entry.type === 'break' || entry.value) },
+  }));
+}
+
 // The inline content a content.file is written as: one link.
 const fileContent = (data) => [{ type: 'link', href: data.href, children: [{ type: 'text', value: String(data.label ?? data.href) }] }];
 
@@ -886,6 +898,10 @@ function projected(nodes) {
     }
     if (child.type === 'content.file') return safeHref(child.data?.href) ? [{ id: child.id, type: 'content.paragraph', data: { content: fileContent(child.data) } }] : [];
     if (child.type === 'content.page-break') return [];
+    if (child.type === 'content.foreign' && child.data?.source !== 'markdown') {
+      const paragraphs = foreignParagraphs(child);
+      if (paragraphs) return paragraphs;
+    }
     if (child.type === 'content.signatures') return signatureBlocks(child).map(({ party, origins, ...block }) => block);
     if (!child.slots || typeof child.slots !== 'object') return [child];
     return [{ ...child, slots: Object.fromEntries(Object.entries(child.slots).map(([name, children]) => [name, projected(children)])) }];
@@ -1035,6 +1051,14 @@ function printNode(child, path, context) {
       // every other source, it goes in the :::preserved carrier, a fenced block
       // nothing next to it can join.
       if (data.source === 'markdown' && !context.carried?.has(child) && readsAsItself(raw)) return raw;
+      // content.foreign 1.1.0: an Editor.js or HTML block with the producer's
+      // plain text is written as that text in paragraphs instead of the
+      // carrier, reported form_normalized. A Markdown block keeps its raw.
+      const paragraphs = data.source === 'markdown' ? null : foreignParagraphs(child);
+      if (paragraphs) {
+        context.losses.push({ code: 'form_normalized', path: `${path}.data.text`, what: `foreign ${data.source} block, written as its plain text (raw is not written)` });
+        return paragraphs.map((block) => escapeLineStarts(printInline(block.data.content, `${path}.data.text`, [], {}))).join('\n\n');
+      }
       if (!context.reading) lose(`foreign ${data.source} block, written in a :::preserved carrier`);
       return directive('preserved', [['source', data.source]], fence(raw, { editorjs: 'json', html: 'html', markdown: 'markdown' }[data.source] || ''), context, child);
     }

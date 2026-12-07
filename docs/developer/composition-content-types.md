@@ -416,7 +416,18 @@ Edition 1.2 of the Composition contract (`simai.composition` 1.2.0,
   2027-03-31. A Document with it stays valid; `validate` gives the notice
   `extension_superseded` (with `by` and `sunset`).
 - **`content.foreign`'s data schema** is its registry entry in
-  `distr/core/contracts/composition-types.v1.json` (`source`, `raw`, `hash`).
+  `distr/core/contracts/composition-types.v1.json` (`source`, `raw`, `hash`,
+  and since `content.foreign` 1.1.0 an optional `text`). `text` is the block's
+  plain readable text, written by its producer: paragraphs apart by one empty
+  line, no markup. Render draws it as escaped paragraphs (a single line end a
+  `<br>`) with the notice `form_normalized`, where a block without it draws
+  nothing; `toMarkdown` writes an Editor.js or HTML block as that text in
+  place of the `:::preserved` carrier (`form_normalized`; raw is not written),
+  and a Markdown block keeps its raw. `hash` stays over `raw` alone.
+
+  ```json
+  {"id": "f1", "type": "content.foreign", "data": {"source": "editorjs", "raw": "{\"id\":\"f1\",\"type\":\"paragraph\",\"data\":{\"text\":\"A <b>bold</b> sentence.\"}}", "text": "A bold sentence."}}
+  ```
 
 ## Media references
 

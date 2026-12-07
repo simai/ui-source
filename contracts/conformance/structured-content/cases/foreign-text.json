@@ -1,0 +1,40 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "foreign-text",
+  "summary": "An Editor.js block with its plain text (content.foreign 1.1.0): the text is drawn as escaped paragraphs, a single line end as a break; raw is not drawn.",
+  "covers": [
+    "content.foreign"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "fx",
+              "type": "content.foreign",
+              "data": {
+                "source": "editorjs",
+                "raw": "{\"id\":\"x2\",\"type\":\"paragraph\",\"data\":{\"text\":\"A <b>bold</b> sentence &amp; more.\"}}",
+                "text": "A bold sentence & more.\n\nSecond <line>\nwith a break."
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": true,
+    "html": "<article data-sf-composition-id=\"root\"><div data-sf-foreign-text=\"editorjs\" data-sf-composition-id=\"fx\"><p>A bold sentence &amp; more.</p><p>Second &lt;line&gt;<br>with a break.</p></div></article>",
+    "diagnostics": [],
+    "assets": []
+  }
+}

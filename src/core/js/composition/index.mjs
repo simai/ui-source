@@ -730,6 +730,16 @@ async function settleForeignHashes(root) {
   return notices;
 }
 
+// content.foreign 1.1.0: the producer's plain text of the block, drawn as
+// escaped paragraphs (one empty line apart; a single line end a <br>). raw
+// is never drawn.
+const hasForeignText = (node) => typeof node?.data?.text === 'string' && node.data.text.trim() !== '';
+function foreignText(node) {
+  if (!hasForeignText(node)) return '';
+  const paragraphs = node.data.text.replaceAll('\r\n', '\n').split(/\n[ \t]*\n+/u).map((part) => part.trim()).filter(Boolean);
+  return `<div data-sf-foreign-text="${escapeHtml(node.data.source)}"${id(node)}>${paragraphs.map((part) => `<p>${part.split('\n').map(escapeHtml).join('<br>')}</p>`).join('')}</div>`;
+}
+
 const FOREIGN_SOURCE_NAMES = Object.freeze({ markdown: 'Markdown', editorjs: 'Editor.js', html: 'HTML' });
 // The editor's view of a foreign block: inert, its source and, for an
 // Editor.js block, the tool's name, as escaped text. raw is never markup.
@@ -1157,7 +1167,7 @@ const BUILTIN_RENDERERS = {
   'content.outlet': ({ node, outlet }) => `<div data-sf-outlet=""${id(node)}>${outlet || ''}</div>`,
   // Nothing on a public page; an editor (unknown: 'placeholder') draws the
   // inert placeholder.
-  'content.foreign': ({ node, context }) => (context?.options?.unknown === 'placeholder' ? foreignPlaceholder(node) : ''),
+  'content.foreign': ({ node, context }) => (context?.options?.unknown === 'placeholder' ? foreignPlaceholder(node) : foreignText(node)),
 };
 
 // context.resolveSource(src, {node}) → address: a host that keeps pictures
@@ -1298,7 +1308,11 @@ async function renderDocument(document, context = {}) {
     // C75 (owner 2026-11-11): a preserved block is kept, never dropped. An
     // editor (unknown: 'placeholder') shows its plate; a public page draws
     // nothing and the build is told, one notice per block.
-    if (node.type === 'content.foreign' && context.options?.unknown !== 'placeholder') notices.push(diagnostic('preserved_not_shown', `node:${node.id}`, `A preserved ${node.data.source} block is kept in the Document and not drawn on the page`, { source: node.data.source }));
+    if (node.type === 'content.foreign' && context.options?.unknown !== 'placeholder') {
+      // content.foreign 1.1.0: a block with its plain text draws the text, reported.
+      if (hasForeignText(node)) notices.push(diagnostic('form_normalized', `node:${node.id}.data.text`, `A preserved ${node.data.source} block is drawn as its plain text`, { source: node.data.source }));
+      else notices.push(diagnostic('preserved_not_shown', `node:${node.id}`, `A preserved ${node.data.source} block is kept in the Document and not drawn on the page`, { source: node.data.source }));
+    }
     // A site block draws its type's current tree with the instance's values
     // and texts (composed.mjs); the instance stays one node of the Document.
     if (isComposed(manifest)) {

@@ -4,7 +4,7 @@ import test from 'node:test';
 import './support/russian-language-file.mjs';
 
 import { BUILTIN_TYPE_MANIFESTS } from '../src/core/js/composition/builtins.mjs';
-import { hooksFromHandoff, render, validate } from '../src/core/js/composition/index.mjs';
+import { hooksFromHandoff, normalize, render, validate } from '../src/core/js/composition/index.mjs';
 import { fromEditorJs, toEditorJs } from '../src/core/js/composition/editorjs.mjs';
 import { toHtml } from '../src/core/js/composition/html-value.mjs';
 import { fromMarkdown, toMarkdown } from '../src/core/js/composition/markdown.mjs';
@@ -277,8 +277,10 @@ test('item 4, before/after: mirai:fields stays valid and gives the notice extens
 
 test('item 5 and the edition: content.foreign\'s data schema is its registry entry; 1.2.0 pins kit 3.2.0 and changes no Document contract', () => {
   const foreign = BUILTIN_TYPE_MANIFESTS.find(({ type }) => type === 'content.foreign');
-  assert.equal(foreign.version, '1.0.0');
+  assert.equal(foreign.version, '1.1.0');
   assert.deepEqual(foreign.data_schema.required, ['source', 'raw']);
+  assert.deepEqual(Object.keys(foreign.data_schema.properties), ['source', 'raw', 'hash', 'text']);
+  assert.ok(JSON.stringify(json('src/core/contracts/composition-types.v1.json')).includes('"text":{"maxLength":200000,"minLength":1,"type":"string"}'), 'the shipped registry carries text');
   assert.match(STANDARD.requirements.find(({ id }) => id === 'foreign-block').guidance, /composition-types\.v1\.json.*content\.foreign/u);
   assert.equal(STANDARD.version, '1.2.0');
   const said = (id) => STANDARD.requirements.find((entry) => entry.id === id).text;
@@ -296,4 +298,29 @@ test('item 5 and the edition: content.foreign\'s data schema is its registry ent
   const files = json('src/core/passports/core.runtime.json').files;
   for (const file of ['src/core/contracts/composition-loss.v1.schema.json', 'src/core/contracts/composition-media-handoff.v1.schema.json']) assert.ok(files.includes(file), file);
   assert.equal(STANDARD.extensions['simai.composition'].media.handoff.schema, 'distr/core/contracts/composition-media-handoff.v1.schema.json');
+});
+
+test('item 5 C, before/after: content.foreign 1.1.0 text is drawn and written in place of raw, reported form_normalized; 1.0.0 blocks behave as before', async () => {
+  const raw = '{"id":"f1","type":"paragraph","data":{"text":"A <b>bold</b> sentence."}}';
+  const page = (data) => ({ schema: 'simai.composition.document', schema_version: 1, id: 'd', profile: 'structured-content', root: { id: 'root', type: 'content.document', slots: { default: [{ id: 'f1', type: 'content.foreign', data: { source: 'editorjs', raw, ...data } }] } } });
+  // Before: no text, nothing drawn, the carrier in Markdown.
+  const plain = await render(page({}));
+  assert.equal(plain.html, '<article data-sf-composition-id="root"></article>');
+  assert.deepEqual(plain.notices.map(({ code }) => code), ['preserved_not_shown']);
+  assert.match((await toMarkdown(page({}))).value, /^:::preserved \{source=editorjs\}/u);
+  // After: the text, escaped; raw never reaches the page.
+  const text = 'A bold sentence <i>.\n\nSecond\nline.';
+  assert.deepEqual(validate(page({ text })), { valid: true, diagnostics: [] });
+  const drawn = await render(page({ text }));
+  assert.equal(drawn.html, '<article data-sf-composition-id="root"><div data-sf-foreign-text="editorjs" data-sf-composition-id="f1"><p>A bold sentence &lt;i&gt;.</p><p>Second<br>line.</p></div></article>');
+  assert.doesNotMatch(drawn.html, /<b>/u);
+  assert.deepEqual(drawn.notices.map(({ code, pointer, node }) => [code, pointer, node]), [['form_normalized', '/root/slots/default/0/data/text', 'f1']]);
+  const written = await toMarkdown(page({ text }));
+  assert.equal(written.value, 'A bold sentence \\<i>.\n\nSecond\\\nline.\n');
+  assert.deepEqual(written.losses.filter(({ code }) => code !== 'not_expressible').map(({ code, pointer }) => [code, pointer]), [['form_normalized', '/root/slots/default/0/data/text']]);
+  // hash stays over raw: the same with or without text.
+  assert.equal((await normalize(page({ text }))).document.root.slots.default[0].data.hash, (await normalize(page({}))).document.root.slots.default[0].data.hash);
+  // An editor still shows the inert plate; an empty text is refused.
+  assert.match((await render(page({ text }), { options: { unknown: 'placeholder' } })).html, /sf-composition-unknown/u);
+  assert.deepEqual(validate(page({ text: '' })).diagnostics.map(({ code, pointer }) => [code, pointer]), [['schema_min_length', '/root/slots/default/0/data/text']]);
 });
