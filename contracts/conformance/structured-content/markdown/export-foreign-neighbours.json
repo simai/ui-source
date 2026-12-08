@@ -95,16 +95,21 @@
     "losses": [
       {
         "code": "not_expressible",
+        "pointer": "",
         "path": "$",
         "what": "block ids"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/0",
+        "node": "f1",
         "path": "$.root.slots.default[0]",
         "what": "foreign markdown block, written in a :::preserved carrier"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/3",
+        "node": "f2",
         "path": "$.root.slots.default[3]",
         "what": "foreign markdown block, written in a :::preserved carrier"
       }

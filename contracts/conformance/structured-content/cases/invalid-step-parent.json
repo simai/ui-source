@@ -40,6 +40,8 @@
     "diagnostics": [
       {
         "code": "content_parent_invalid",
+        "pointer": "/root/slots/default/0",
+        "node": "s1",
         "path": "$.root.slots.default[0]"
       }
     ],

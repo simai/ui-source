@@ -35,6 +35,8 @@
     "diagnostics": [
       {
         "code": "schema_required",
+        "pointer": "/root/slots/default/0/data/href",
+        "node": "fl",
         "path": "$.root.slots.default[0].data.href"
       }
     ],

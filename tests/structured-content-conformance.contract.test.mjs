@@ -171,10 +171,13 @@ test('the kit holds the inline model, escaping, the html@1 cleaning, the outlet 
 
 // Kit 2.1.0 (2026-11-10, F2): content.foreign and the converters.
 test('content.foreign draws nothing of raw on a public page, and a hash mismatch is reported', async () => {
-  assert.equal(manifest.version, '3.1.0');
+  assert.equal(manifest.version, '3.2.0');
   const foreign = cases.filter(({ id }) => id.startsWith('foreign-'));
-  assert.deepEqual(foreign.map(({ id }) => id).sort(), ['foreign-editorjs', 'foreign-hash', 'foreign-hash-mismatch', 'foreign-html-script', 'foreign-markdown']);
-  for (const entry of foreign) {
+  assert.deepEqual(foreign.map(({ id }) => id).sort(), ['foreign-editorjs', 'foreign-hash', 'foreign-hash-mismatch', 'foreign-html-script', 'foreign-markdown', 'foreign-text']);
+  // content.foreign 1.1.0 (kit 3.2.0): a block with its plain text draws the text, never raw.
+  const withText = cases.find(({ id }) => id === 'foreign-text');
+  assert.equal(withText.expect.html, '<article data-sf-composition-id="root"><div data-sf-foreign-text="editorjs" data-sf-composition-id="fx"><p>A bold sentence &amp; more.</p><p>Second &lt;line&gt;<br>with a break.</p></div></article>');
+  for (const entry of foreign.filter(({ id }) => id !== 'foreign-text')) {
     assert.equal(entry.expect.valid, true, entry.id);
     assert.equal(entry.expect.html, '<article data-sf-composition-id="root"></article>', entry.id);
   }
@@ -210,7 +213,7 @@ test('Markdown: every fixture from the Docara site reads, prints back to its byt
   }
   for (const id of manifest.converters.markdown.filter((entry) => entry.startsWith('export-'))) {
     const entry = read(`markdown/${id}.json`);
-    assert.deepEqual(await toMarkdown(entry.input.document), { value: entry.expect.markdown, losses: entry.expect.losses }, id);
+    assert.deepEqual(await toMarkdown(entry.input.document, entry.input.options || {}), { value: entry.expect.markdown, losses: entry.expect.losses }, id);
   }
 });
 

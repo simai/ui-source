@@ -111,10 +111,14 @@
     "diagnostics": [
       {
         "code": "schema_minimum",
+        "pointer": "/root/slots/default/0/props/widths/0",
+        "node": "t",
         "path": "$.root.slots.default[0].props.widths[0]"
       },
       {
         "code": "table_widths_count",
+        "pointer": "/root/slots/default/0/props/widths",
+        "node": "t",
         "path": "$.root.slots.default[0].props.widths"
       }
     ],

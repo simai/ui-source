@@ -49,6 +49,8 @@
     "diagnostics": [
       {
         "code": "slot_unknown",
+        "pointer": "/root/slots/default/0/slots/aside",
+        "node": "q",
         "path": "$.root.slots.default[0].slots.aside"
       }
     ],

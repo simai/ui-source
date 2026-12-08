@@ -58,16 +58,21 @@
       "losses": [
         {
           "code": "not_expressible",
+          "pointer": "",
           "path": "$",
           "what": "block ids"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/1",
+          "node": "fe",
           "path": "$.root.slots.default[1]",
           "what": "foreign editorjs block, written in a :::preserved carrier"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/2",
+          "node": "fh",
           "path": "$.root.slots.default[2]",
           "what": "foreign html block, written in a :::preserved carrier"
         }

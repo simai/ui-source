@@ -1,0 +1,56 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "extension-superseded",
+  "summary": "A node carrying the superseded interim extension mirai:fields (sunset 2027-03-31) stays valid and draws as without it; validate gives the notice extension_superseded.",
+  "covers": [
+    "content.paragraph"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "a",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Customer: "
+                  },
+                  {
+                    "type": "text",
+                    "value": "Romashka LLC"
+                  }
+                ]
+              },
+              "extensions": {
+                "mirai:fields": [
+                  {
+                    "run": 1,
+                    "ref": "customer.name",
+                    "missing": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": true,
+    "html": "<article data-sf-composition-id=\"root\"><p data-sf-composition-id=\"a\">Customer: Romashka LLC</p></article>",
+    "diagnostics": [],
+    "assets": []
+  }
+}

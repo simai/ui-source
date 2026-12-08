@@ -39,6 +39,8 @@
     "diagnostics": [
       {
         "code": "renderer_unavailable",
+        "pointer": "/root/slots/default/0",
+        "node": "dg",
         "path": "node:dg"
       }
     ],

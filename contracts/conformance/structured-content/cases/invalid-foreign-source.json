@@ -36,6 +36,8 @@
     "diagnostics": [
       {
         "code": "schema_enum",
+        "pointer": "/root/slots/default/0/data/source",
+        "node": "fx",
         "path": "$.root.slots.default[0].data.source"
       }
     ],

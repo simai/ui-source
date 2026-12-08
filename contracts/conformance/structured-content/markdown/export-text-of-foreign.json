@@ -1,0 +1,65 @@
+{
+  "schema": "simai.composition.structured-content-conformance-markdown-export",
+  "schema_version": 1,
+  "id": "export-text-of-foreign",
+  "summary": "content.foreign 1.1.0: an Editor.js block with its plain text is written as that text in paragraphs instead of the :::preserved carrier (form_normalized; raw is not written); a Markdown block keeps its raw (written as it came, else in the carrier).",
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "e",
+              "type": "content.foreign",
+              "data": {
+                "source": "editorjs",
+                "raw": "{\"id\":\"e\",\"type\":\"paragraph\",\"data\":{\"text\":\"A <b>bold</b> sentence.\"}}",
+                "text": "A bold sentence.\n\nSecond paragraph\nwith a break."
+              }
+            },
+            {
+              "id": "m",
+              "type": "content.foreign",
+              "data": {
+                "source": "markdown",
+                "raw": ":::example\nx\n:::",
+                "text": "x"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "markdown": "A bold sentence.\n\nSecond paragraph\\\nwith a break.\n\n:::preserved {source=markdown}\n```markdown\n:::example\nx\n:::\n```\n:::\n",
+    "losses": [
+      {
+        "code": "not_expressible",
+        "pointer": "",
+        "path": "$",
+        "what": "block ids"
+      },
+      {
+        "code": "form_normalized",
+        "pointer": "/root/slots/default/0/data/text",
+        "node": "e",
+        "path": "$.root.slots.default[0].data.text",
+        "what": "foreign editorjs block, written as its plain text (raw is not written)"
+      },
+      {
+        "code": "not_expressible",
+        "pointer": "/root/slots/default/1",
+        "node": "m",
+        "path": "$.root.slots.default[1]",
+        "what": "foreign markdown block, written in a :::preserved carrier"
+      }
+    ]
+  }
+}

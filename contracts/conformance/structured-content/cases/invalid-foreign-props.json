@@ -39,6 +39,8 @@
     "diagnostics": [
       {
         "code": "schema_additional_property",
+        "pointer": "/root/slots/default/0/props/look",
+        "node": "fx",
         "path": "$.root.slots.default[0].props.look"
       }
     ],

@@ -485,96 +485,133 @@
       "losses": [
         {
           "code": "not_expressible",
+          "pointer": "",
           "path": "$",
           "what": "block ids"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/6/props/header",
+          "node": "table",
           "path": "$.root.slots.default[6].props.header",
           "what": "table header both"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/6/data/caption",
+          "node": "table",
           "path": "$.root.slots.default[6].data.caption",
           "what": "table caption"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/7/data/width",
+          "node": "figure",
           "path": "$.root.slots.default[7].data.width",
           "what": "figure width"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/7/data/height",
+          "node": "figure",
           "path": "$.root.slots.default[7].data.height",
           "what": "figure height"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/13/data/title",
+          "node": "card",
           "path": "$.root.slots.default[13].data.title",
           "what": "card title"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/13/data/action_href",
+          "node": "card",
           "path": "$.root.slots.default[13].data.action_href",
           "what": "card action_href"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/13/data/action_label",
+          "node": "card",
           "path": "$.root.slots.default[13].data.action_label",
           "what": "card action_label"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/14",
+          "node": "media",
           "path": "$.root.slots.default[14]",
           "what": "media: the picture is written above its blocks, not beside them"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/14/data/width",
+          "node": "media",
           "path": "$.root.slots.default[14].data.width",
           "what": "media width"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/14/data/height",
+          "node": "media",
           "path": "$.root.slots.default[14].data.height",
           "what": "media height"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/14/props/side",
+          "node": "media",
           "path": "$.root.slots.default[14].props.side",
           "what": "media side"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/14/props/ratio",
+          "node": "media",
           "path": "$.root.slots.default[14].props.ratio",
           "what": "media ratio"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/15",
+          "node": "file",
           "path": "$.root.slots.default[15]",
           "what": "file: written as a link, not as a download"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/15/data/mime",
+          "node": "file",
           "path": "$.root.slots.default[15].data.mime",
           "what": "file mime"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/15/data/size",
+          "node": "file",
           "path": "$.root.slots.default[15].data.size",
           "what": "file size"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/17",
+          "node": "foreign",
           "path": "$.root.slots.default[17]",
           "what": "foreign editorjs block, written in a :::preserved carrier"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/20",
+          "node": "page-break",
           "path": "$.root.slots.default[20]",
           "what": "page break"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/21",
+          "node": "signatures",
           "path": "$.root.slots.default[21]",
           "what": "signatures: written as paragraphs and pictures, one party after another"
         }

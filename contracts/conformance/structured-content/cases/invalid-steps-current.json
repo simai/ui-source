@@ -51,6 +51,8 @@
     "diagnostics": [
       {
         "code": "schema_minimum",
+        "pointer": "/root/slots/default/0/props/current",
+        "node": "s",
         "path": "$.root.slots.default[0].props.current"
       }
     ],

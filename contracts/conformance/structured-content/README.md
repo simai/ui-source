@@ -194,7 +194,13 @@ The cases pin each of these; the summaries here say where to look.
   no address keeps its place as an empty `span role="img"` with
   `data-sf-media-unresolved` and render reports `media_unresolved`.
 - **`content.outlet`** draws the page Document in its place; an invalid page
-  draws nothing there and its diagnostics come under `$.content`.
+  draws nothing there and its diagnostics come under `$.content`
+  (path), point into the page Document (pointer) and carry `in: "content"`.
+- **Report locations** (3.2.0): an expected diagnostic is `{code, pointer,
+  node?, path, in?}` and a loss `{code, pointer, node?, path, what}`. A
+  renderer in another language compares `code`, `pointer` and `node`; `path`
+  is deprecated (removed in edition 2.0.0, not before 2027-06-30). A loss
+  validates against `src/core/contracts/composition-loss.v1.schema.json`.
 - **No inline style** (2.0.0): a renderer writes no `style` attribute. A
   `content.table` column aligned `center` or `end` carries the text-align
   utility class `text-center` or `text-end` on each of its cells; `start`, the
@@ -214,6 +220,7 @@ The cases pin each of these; the summaries here say where to look.
 | 2.2.0 | 2026-11-11: extension keys on known inline entries (`inline-extension-keys`, four refusals); `inline-break-shape` now uses a break whose marks are not a list, since a break with an extension key is valid |
 | 3.0.0 | 2026-11-16: the badge atom's `icon-only`, `compact` its dated alias drawn as `icon-only` (C134; inline model 1.3.0, content.heading 1.4.0, content.paragraph 1.5.0, content.figure 1.3.0, content.list-item, content.table, content.alert, content.details and content.step 1.2.0). The expectation of `inline-atom-badge` changed (it writes `icon-only`), hence a major; new `inline-atom-badge-compact-alias` |
 | 3.1.0 | 2026-12-04: composition contract edition 1.1, additive: the form field (inline model 1.4.0: `inline-field-filled`, `inline-field-missing-label`, `inline-field-missing-blank`, `inline-field-marked`), `content.page-break`, `content.signatures` (`signatures`, `signatures-minimal`, `signatures-media-reference`), `content.table` widths (`table-widths`), `content.document` page settings (`document-page`, `document-page-landscape`), eleven refusals (among them `invalid-table-widths-count` and `invalid-signatures-party-empty`), and the Markdown export `export-document-1-1`. Type versions: content.heading 1.5.0, content.paragraph 1.6.0, content.figure 1.4.0, content.document 1.1.0, content.card 1.2.0, content.table, content.list-item, content.alert, content.details and content.step 1.3.0, content.page-break and content.signatures 1.0.0. No expectation of an earlier case changed |
+| 3.2.0 | 2026-12-07: composition contract edition 1.2, additive: every expected diagnostic and every loss carries `pointer` (RFC 6901, into the Document reported on) and `node` (the nearest node's id, when there is one) beside the unchanged `path`, and `in: "content"` for an outlet's page content (`outlet-content-invalid`); new case `extension-superseded` (a superseded extension stays valid); new Markdown exports `export-pointers-1-2` (pointer by stored entry and by a signature party's field name, where `path` keeps its 1.1 index) and `export-losses-truncated` (input `options.maxLosses`, one `losses_truncated` entry). `content.foreign` 1.1.0 with the optional plain `text`: `foreign-text` (the text drawn as escaped paragraphs, never raw), the refusal `invalid-foreign-text-empty` and the export `export-text-of-foreign` (an Editor.js block written as its text, `form_normalized`). F06 and F08 of the document export fixtures use the inline field. No earlier `code`, `path`, HTML or Markdown changed |
 | 2.0.0 | 2026-11-10: table alignment by class (`content.table` 1.0.1), `style` a forbidden key, one diagnostic for an unknown profile. Existing expectations changed (`table-align`, `table-align-short`, `invalid-profile`, `invalid-node-field`), hence a major |
 
 ## Keeping the kit current

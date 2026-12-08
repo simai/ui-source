@@ -25,6 +25,8 @@
     "src/core/contracts/composition-editor-manifest.v1.schema.json",
     "src/core/contracts/composition-editor-manifests.v1.json",
     "src/core/contracts/composition-editor-words.v1.json",
+    "src/core/contracts/composition-loss.v1.schema.json",
+    "src/core/contracts/composition-media-handoff.v1.schema.json",
     "src/core/contracts/composition-operations-v1/README.md",
     "src/core/contracts/composition-port-manifest.v1.schema.json",
     "src/core/contracts/composition-ports.v1.json",
@@ -1067,7 +1069,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "1168263867e353b22e5043eb0fcc758747afe579b948a1377411b1ecc68be114",
+  "content_sha256": "b0805d077296a0a9c30d2e6b25b4d75391a8b47417aaa86e193052c33f7548de",
   "dependencies": [
     {
       "id": "core.styles",

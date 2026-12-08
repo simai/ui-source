@@ -32,6 +32,8 @@
     "diagnostics": [
       {
         "code": "slot_required",
+        "pointer": "/root/slots/default/0/slots/default",
+        "node": "q",
         "path": "$.root.slots.default[0].slots.default"
       }
     ],

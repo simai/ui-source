@@ -33,6 +33,8 @@
     "diagnostics": [
       {
         "code": "type_unknown",
+        "pointer": "/root/slots/default/0/type",
+        "node": "x",
         "path": "$.root.slots.default[0].type"
       }
     ],

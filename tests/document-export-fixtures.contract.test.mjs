@@ -21,8 +21,8 @@ const folder = new URL('fixtures/document-export/', import.meta.url);
 const read = (name) => JSON.parse(readFileSync(new URL(name, folder), 'utf8'));
 const matrix = read('matrix.json');
 const fixtures = readdirSync(folder).filter((name) => /^F\d\d-.*\.json$/u.test(name)).sort().map(read);
-// The loss codes of the guarantee table (simai.composition 1.1.0 adds media_unresolved, asset_unresolved, field_missing).
-const LOSS_CODES = JSON.parse(readFileSync(new URL('../contracts/standards/simai.composition/1.1.0/standard.json', import.meta.url), 'utf8')).extensions['simai.composition'].loss_codes;
+// The loss codes of the guarantee table (simai.composition 1.1.0 adds media_unresolved, asset_unresolved, field_missing; 1.2.0 losses_truncated, content_truncated).
+const LOSS_CODES = JSON.parse(readFileSync(new URL('../contracts/standards/simai.composition/1.2.0/standard.json', import.meta.url), 'utf8')).extensions['simai.composition'].loss_codes;
 const under = (losses, path) => losses.filter((loss) => loss.path === path || loss.path.startsWith(`${path}.`));
 
 test('the fixtures are current: their generator writes the files committed', () => {
@@ -125,8 +125,9 @@ test('F06-F08: business documents keep every word; field marks and signatures ar
   for (const id of ['F06-contract', 'F07-invoice', 'F08-act']) {
     const fixture = fixtures.find((entry) => entry.id === id);
     const { value, losses } = await toMarkdown(fixture.documents.main);
-    // Every loss is a node extension (the interim mirai:fields marks) or the block ids.
-    for (const loss of losses) assert.ok(loss.path === '$' || /\.extensions$/u.test(loss.path), `${id}: ${loss.path} ${loss.what}`);
+    // Every loss is a form field written as text (edition 1.1 inline field) or the block ids.
+    for (const loss of losses) assert.ok(loss.path === '$' || (/^form field /u.test(loss.what) && /\/data\/content\/\d+$/u.test(loss.pointer)), `${id}: ${loss.path} ${loss.what}`);
+    assert.equal(JSON.stringify(fixture.documents.main).includes('mirai:fields'), false, `${id}: no superseded mirai:fields`);
     assert.match(value, /!\[Signature: [^\]]+\]\(\/signatures\//u, id);
   }
   const contract = (await toMarkdown(fixtures.find(({ id }) => id === 'F06-contract').documents.main)).value;

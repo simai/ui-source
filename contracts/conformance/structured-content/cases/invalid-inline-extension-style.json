@@ -41,10 +41,14 @@
     "diagnostics": [
       {
         "code": "executable_or_secret_field_forbidden",
+        "pointer": "/root/slots/default/0/data/content/0/style",
+        "node": "p",
         "path": "$.root.slots.default[0].data.content[0].style"
       },
       {
         "code": "schema_one_of",
+        "pointer": "/root/slots/default/0/data/content/0",
+        "node": "p",
         "path": "$.root.slots.default[0].data.content[0]"
       }
     ],

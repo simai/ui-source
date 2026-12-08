@@ -332,6 +332,35 @@ export function normalizeInline(content) {
   return fromSegments(toSegments(content));
 }
 
+/**
+ * Where each segment of the normalized content stands in the stored array
+ * (contract edition 1.2): [entry, child] per segment of
+ * toSegments(normalizeInline(content)) (of toSegments(content) when
+ * normalized is false), child the index inside a link or null. Normalising merges runs and flattens links, so a segment's index is
+ * not an entry's; offsets are kept, and a segment belongs to the stored
+ * entry (or link child) its first offset falls in.
+ */
+export function segmentOrigins(content, { normalized = true } = {}) {
+  const list = Array.isArray(content) ? content : [];
+  const spans = [];
+  let offset = 0;
+  const span = (entry, child, parts) => {
+    const length = inlineLength(parts);
+    if (length) spans.push([offset, offset + length, entry, child]);
+    offset += length;
+  };
+  list.forEach((entry, index) => {
+    if (entry?.type === 'link' && Array.isArray(entry.children)) entry.children.forEach((child, at) => span(index, at, [{ ...entry, children: [child] }]));
+    else span(index, null, [entry]);
+  });
+  let at = 0;
+  return toSegments(normalized ? normalizeInline(list) : list).map(({ text }) => {
+    const found = spans.find(([start, end]) => at >= start && at < end) || spans.at(-1) || [0, 0, 0, null];
+    at += text.length;
+    return [found[2], found[3]];
+  });
+}
+
 /** The text of the text runs, a line feed for each break; atoms and opaque nodes add nothing. */
 export function inlineText(content) {
   return toSegments(content).filter(({ node }) => !node).map((segment) => (segment.break ? '\n' : segment.text)).join('');
@@ -426,4 +455,4 @@ export function replaceRange(content, start, end, inserted) {
   return fromSegments([...before, ...inserted, ...after]);
 }
 
-export default { INLINE_FIELD_BLANK, INLINE_FIELD_REF, fieldLoss, fieldsAsText, inlineFieldSchema, isInlineField, isFieldFilled, INLINE_EXTENSION_KEY, INLINE_FORBIDDEN_KEYS, INLINE_RESERVED_KEYS, inlineExtensions, isInlineExtensionKey, INLINE_COMPONENTS, INLINE_MARKS, INLINE_MODEL_VERSION, INLINE_OBJECT, breakSegment, fromSegments, inlineComponentSchemas, inlineComponentView, inlineLength, inlineText, isInlineComponent, marksIn, normalizeInline, objectAt, replaceRange, safeHref, setLink, sliceInline, toSegments, toggleMark };
+export default { INLINE_FIELD_BLANK, INLINE_FIELD_REF, fieldLoss, fieldsAsText, inlineFieldSchema, isInlineField, isFieldFilled, INLINE_EXTENSION_KEY, INLINE_FORBIDDEN_KEYS, INLINE_RESERVED_KEYS, inlineExtensions, isInlineExtensionKey, INLINE_COMPONENTS, INLINE_MARKS, INLINE_MODEL_VERSION, INLINE_OBJECT, breakSegment, fromSegments, inlineComponentSchemas, inlineComponentView, inlineLength, inlineText, isInlineComponent, marksIn, normalizeInline, objectAt, replaceRange, safeHref, setLink, segmentOrigins, sliceInline, toSegments, toggleMark };

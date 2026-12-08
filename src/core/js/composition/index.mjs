@@ -9,6 +9,7 @@ import { EDITOR_FIELD_WORDS_LIVE, EDITOR_WORDS_OWNER, editorFieldMessages as run
 import { sanitizeRichText } from './html-subset.mjs';
 import { fileIcon, fileNameFromAddress, fileSizeUnits, formatFileSize } from './file-size.mjs';
 import { canonical, isPlainObject, stableStringify } from './canonical.mjs';
+import { withPointers } from './tree.mjs';
 import { isSchema, schemaFields } from './schema-name.mjs';
 import { projectDocumentEditorFields, projectEditorFields, validateEditorManifest } from './editor.mjs';
 import {
@@ -191,6 +192,21 @@ function validateExtensions(value, path, diagnostics, supported = new Set()) {
     if (isPlainObject(value[key]) && value[key].required === true && !supported.has(key)) {
       diagnostics.push(diagnostic('extension_required_unknown', `${path}.${key}`, `Required extension ${key} is not supported`));
     }
+  }
+}
+
+// Superseded extensions (contract edition 1.2, extension
+// superseded_extensions of the standard): still valid and kept, never a
+// refusal; validate gives the notice extension_superseded, so a producer
+// moves to what replaces it before the sunset.
+const SUPERSEDED_EXTENSIONS = Object.freeze({
+  'mirai:fields': Object.freeze({ by: 'the inline form field (inline model 1.4.0)', sunset: '2027-03-31' }),
+});
+function supersededExtensions(extensions, path, notices) {
+  if (!isPlainObject(extensions)) return;
+  for (const key of Object.keys(extensions)) {
+    const entry = Object.hasOwn(SUPERSEDED_EXTENSIONS, key) ? SUPERSEDED_EXTENSIONS[key] : null;
+    if (entry) notices.push(diagnostic('extension_superseded', `${path}.${key}`, `${key} is superseded by ${entry.by}; producers stop writing it by ${entry.sunset}`, { by: entry.by, sunset: entry.sunset }));
   }
 }
 
@@ -496,7 +512,27 @@ function renderEmbedded(options) {
 // text, its id kept for the editor's selection, nothing of its data or slots.
 const unknownPlaceholder = (node) => `<div class="sf-composition-unknown" role="note" data-sf-composition-type="${escapeHtml(node.type)}" data-sf-composition-id="${escapeHtml(node.id)}">${escapeHtml(node.type)}</div>`;
 
+/**
+ * Validates a Document: {valid, diagnostics, notices?}. Each diagnostic and
+ * notice carries {code, pointer, node?, path, message}: pointer a JSON
+ * Pointer (RFC 6901) into the Document, node the nearest node's id, path the
+ * 1.1 form (deprecated, kept until edition 2.0.0).
+ */
 export function validate(document, registry = undefined, options = {}) {
+  return located(checkDocument(document, registry, options), document);
+}
+
+// A report with pointers (edition 1.2): diagnostics and notices.
+function located(result, document) {
+  if (!isPlainObject(result)) return result;
+  return {
+    ...result,
+    ...(Array.isArray(result.diagnostics) ? { diagnostics: withPointers(result.diagnostics, document) } : {}),
+    ...(Array.isArray(result.notices) ? { notices: withPointers(result.notices, document) } : {}),
+  };
+}
+
+function checkDocument(document, registry = undefined, options = {}) {
   const diagnostics = [];
   const notices = [];
   const resolvedRegistry = normalizeRegistry(registry);
@@ -517,6 +553,7 @@ export function validate(document, registry = undefined, options = {}) {
   if (!knownProfile) diagnostics.push(diagnostic('profile_unknown', '$.profile', 'Profile is not supported'));
   if (document.locale !== undefined && (typeof document.locale !== 'string' || !/^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/u.test(document.locale))) diagnostics.push(diagnostic('locale_invalid', '$.locale', 'Locale is invalid'));
   if (document.extensions !== undefined) validateExtensions(document.extensions, '$.extensions', diagnostics, supportedExtensions);
+  supersededExtensions(document.extensions, '$.extensions', notices);
   scanForbiddenKeys(document, '$', diagnostics);
 
   const ids = new Set();
@@ -563,7 +600,7 @@ export function validate(document, registry = undefined, options = {}) {
       const depth = (options.composedDepth || 0) + 1;
       if (depth > MAX_COMPOSED_DEPTH) diagnostics.push(diagnostic('composed_depth_limit', path, 'Site blocks are nested too deeply'));
       else {
-        const expanded = validate({ ...document, root: expandComposed(node, manifest) }, resolvedRegistry, { ...options, composedDepth: depth });
+        const expanded = checkDocument({ ...document, root: expandComposed(node, manifest) }, resolvedRegistry, { ...options, composedDepth: depth });
         // The Document's own profile diagnostic is already reported once.
         diagnostics.push(...expanded.diagnostics.filter(({ code }) => code !== 'profile_unknown').map((entry) => ({ ...entry, path: `${path}.composed${entry.path.replace(/^\$\.root/u, '').replace(/^\$/u, '')}` })));
         notices.push(...(expanded.notices || []));
@@ -583,6 +620,7 @@ export function validate(document, registry = undefined, options = {}) {
       }
     }
     if (node.extensions !== undefined) validateExtensions(node.extensions, `${path}.extensions`, diagnostics, supportedExtensions);
+    supersededExtensions(node.extensions, `${path}.extensions`, notices);
     if (node.bindings !== undefined) {
       if (!Array.isArray(node.bindings)) diagnostics.push(diagnostic('bindings_invalid', `${path}.bindings`, 'Bindings must be an array'));
       else node.bindings.forEach((binding, index) => {
@@ -641,8 +679,12 @@ function collectDependencies(node, manifest, output) {
 }
 
 export async function normalize(document, registry = undefined, options = {}) {
+  return located(await normalizeDocument(document, registry, options), document);
+}
+
+async function normalizeDocument(document, registry = undefined, options = {}) {
   const resolvedRegistry = normalizeRegistry(registry);
-  const result = validate(document, resolvedRegistry, options);
+  const result = checkDocument(document, resolvedRegistry, options);
   if (!result.valid) return { document: null, digest: null, dependencies: { assets: [], bindings: [] }, diagnostics: result.diagnostics };
   const normalized = canonical(JSON.parse(JSON.stringify(document)));
   const dependencies = { assets: new Set(), bindings: new Map() };
@@ -686,6 +728,16 @@ async function settleForeignHashes(root) {
   };
   await visit(root, '$.root');
   return notices;
+}
+
+// content.foreign 1.1.0: the producer's plain text of the block, drawn as
+// escaped paragraphs (one empty line apart; a single line end a <br>). raw
+// is never drawn.
+const hasForeignText = (node) => typeof node?.data?.text === 'string' && node.data.text.trim() !== '';
+function foreignText(node) {
+  if (!hasForeignText(node)) return '';
+  const paragraphs = node.data.text.replaceAll('\r\n', '\n').split(/\n[ \t]*\n+/u).map((part) => part.trim()).filter(Boolean);
+  return `<div data-sf-foreign-text="${escapeHtml(node.data.source)}"${id(node)}>${paragraphs.map((part) => `<p>${part.split('\n').map(escapeHtml).join('<br>')}</p>`).join('')}</div>`;
 }
 
 const FOREIGN_SOURCE_NAMES = Object.freeze({ markdown: 'Markdown', editorjs: 'Editor.js', html: 'HTML' });
@@ -1115,7 +1167,7 @@ const BUILTIN_RENDERERS = {
   'content.outlet': ({ node, outlet }) => `<div data-sf-outlet=""${id(node)}>${outlet || ''}</div>`,
   // Nothing on a public page; an editor (unknown: 'placeholder') draws the
   // inert placeholder.
-  'content.foreign': ({ node, context }) => (context?.options?.unknown === 'placeholder' ? foreignPlaceholder(node) : ''),
+  'content.foreign': ({ node, context }) => (context?.options?.unknown === 'placeholder' ? foreignPlaceholder(node) : foreignText(node)),
 };
 
 // context.resolveSource(src, {node}) → address: a host that keeps pictures
@@ -1157,6 +1209,10 @@ function unresolvedMedia(node, slots) {
 }
 
 export async function render(document, context = {}) {
+  return located(await renderDocument(document, context), document);
+}
+
+async function renderDocument(document, context = {}) {
   const registry = normalizeRegistry(context.registry);
   renderEmbedded(context.options);
   const resolveSource = typeof context.resolveSource === 'function' ? context.resolveSource : null;
@@ -1181,14 +1237,15 @@ export async function render(document, context = {}) {
   const outletAssets = [];
   if (context.content !== undefined) {
     if (context.content?.profile !== 'structured-content') {
-      diagnostics.push(diagnostic('outlet_content_invalid', '$.content', 'The page content must be a structured-content Document'));
+      diagnostics.push({ code: 'outlet_content_invalid', pointer: '', path: '$.content', message: 'The page content must be a structured-content Document', in: 'content' });
     } else {
       const { content, ...rest } = context;
       const page = await render(content, rest);
       outlet = page.html;
       outletAssets.push(...page.assets);
       hydration.push(...page.hydration);
-      diagnostics.push(...page.diagnostics.map((entry) => ({ ...entry, path: `$.content${entry.path.startsWith('$') ? entry.path.slice(1) : `:${entry.path}`}` })));
+      // Edition 1.2: the pointer stays in the content Document, marked in: content.
+      diagnostics.push(...page.diagnostics.map((entry) => ({ ...entry, path: `$.content${entry.path.startsWith('$') ? entry.path.slice(1) : `:${entry.path}`}`, in: 'content' })));
     }
   }
   // `inside`: an ancestor already stands in a centred container (its frame
@@ -1251,7 +1308,11 @@ export async function render(document, context = {}) {
     // C75 (owner 2026-11-11): a preserved block is kept, never dropped. An
     // editor (unknown: 'placeholder') shows its plate; a public page draws
     // nothing and the build is told, one notice per block.
-    if (node.type === 'content.foreign' && context.options?.unknown !== 'placeholder') notices.push(diagnostic('preserved_not_shown', `node:${node.id}`, `A preserved ${node.data.source} block is kept in the Document and not drawn on the page`, { source: node.data.source }));
+    if (node.type === 'content.foreign' && context.options?.unknown !== 'placeholder') {
+      // content.foreign 1.1.0: a block with its plain text draws the text, reported.
+      if (hasForeignText(node)) notices.push(diagnostic('form_normalized', `node:${node.id}.data.text`, `A preserved ${node.data.source} block is drawn as its plain text`, { source: node.data.source }));
+      else notices.push(diagnostic('preserved_not_shown', `node:${node.id}`, `A preserved ${node.data.source} block is kept in the Document and not drawn on the page`, { source: node.data.source }));
+    }
     // A site block draws its type's current tree with the instance's values
     // and texts (composed.mjs); the instance stays one node of the Document.
     if (isComposed(manifest)) {
@@ -1340,6 +1401,78 @@ export async function render(document, context = {}) {
   };
 }
 
+// ------------------------------------------- media hand-off (edition 1.2)
+
+// A server export gets the pictures with the Document, never from the
+// network: {composition, media, assets} (contract
+// composition-media-handoff.v1.schema.json). media is keyed by a media
+// reference (media:<id>) or by an address the Document holds, each entry
+// {href} (an address by the URL rule) or {base64, mime?, width?, height?,
+// sha256?}; assets is keyed by node id (a diagram, a formula, an SVG's
+// raster), each a {base64, ...} entry. A picture is {bytes, mime, width?,
+// height?, sha256?}; its type is read from its bytes (PNG or JPEG) whatever
+// mime says, and anything else is no picture (an SVG asks for an asset).
+const HANDOFF_MAX_PICTURES = 100;
+const HANDOFF_MAX_BASE64 = 14_000_000;
+const PICTURE_SIGNATURES = [['image/png', [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]], ['image/jpeg', [0xff, 0xd8, 0xff]]];
+
+function handoffBytes(base64) {
+  if (typeof base64 !== 'string' || !base64 || base64.length > HANDOFF_MAX_BASE64 || !/^[A-Za-z0-9+/]*={0,2}$/u.test(base64) || base64.length % 4 !== 0) return null;
+  try {
+    const binary = globalThis.atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+function handoffPicture(entry) {
+  if (!isPlainObject(entry)) return null;
+  const bytes = handoffBytes(entry.base64);
+  if (!bytes) return null;
+  const found = PICTURE_SIGNATURES.find(([, magic]) => magic.every((byte, index) => bytes[index] === byte));
+  if (!found) return null;
+  const size = (key) => (Number.isInteger(entry[key]) && entry[key] > 0 ? { [key]: entry[key] } : {});
+  return { bytes, mime: found[0], ...size('width'), ...size('height'), ...(typeof entry.sha256 === 'string' ? { sha256: entry.sha256 } : {}) };
+}
+
+/**
+ * The host hooks of a media hand-off {composition, media, assets}:
+ * {media(source, {node, field}), asset(node)}, for render, toMarkdown and
+ * the paged converters. media gives the address of an {href} entry and the
+ * picture of a {base64} entry (render and Markdown draw only an address, so
+ * a picture there stays media_unresolved); asset gives a node's picture.
+ * Whatever the hand-off does not hold is null: nothing is fetched.
+ */
+export function hooksFromHandoff(handoff) {
+  if (!isPlainObject(handoff) || !isPlainObject(handoff.composition)) throw new TypeError('composition_handoff_invalid: a hand-off is {composition, media?, assets?}');
+  const media = handoff.media === undefined ? {} : handoff.media;
+  const assets = handoff.assets === undefined ? {} : handoff.assets;
+  if (!isPlainObject(media) || !isPlainObject(assets)) throw new TypeError('composition_handoff_invalid: media and assets are objects');
+  if (Object.keys(media).length + Object.keys(assets).length > HANDOFF_MAX_PICTURES) throw new TypeError(`composition_handoff_invalid: at most ${HANDOFF_MAX_PICTURES} entries`);
+  const pictures = new Map();
+  const picture = (table, key) => {
+    if (typeof key !== 'string' || !Object.hasOwn(table, key)) return null;
+    if (!pictures.has(table)) pictures.set(table, new Map());
+    const cache = pictures.get(table);
+    if (!cache.has(key)) cache.set(key, handoffPicture(table[key]));
+    return cache.get(key);
+  };
+  return Object.freeze({
+    media(source) {
+      if (typeof source !== 'string' || !Object.hasOwn(media, source)) return null;
+      const entry = media[source];
+      if (isPlainObject(entry) && typeof entry.href === 'string') return entry.base64 === undefined && validUrl(entry.href) ? entry.href : null;
+      return picture(media, source);
+    },
+    asset(node) {
+      return picture(assets, typeof node === 'string' ? node : node?.id);
+    },
+  });
+}
+
 // ------------------------------------------------- one block editor (2026-11-03)
 
 const fits = (value, schema) => {
@@ -1371,7 +1504,7 @@ export function validateTypeManifest(manifest, registry = undefined, options = {
     resolved = { types: new Map([...others, expandParameterSets(manifest)].map((entry) => [entry.type, entry])), renderers: resolved.renderers };
   }
   if (isComposed(manifest)) {
-    const again = defineComposed({ ...manifest, root: manifest.composed.root }, resolved, (document, current) => validate(document, current, options));
+    const again = defineComposed({ ...manifest, root: manifest.composed.root }, resolved, (document, current) => checkDocument(document, current, options));
     diagnostics.push(...again.diagnostics.map((entry) => ({ ...entry, path: entry.path.startsWith('$.root') ? `$.composed${entry.path.slice(1)}` : entry.path })));
     if (again.manifest && stableStringify(again.manifest.props_schema) !== stableStringify(manifest.props_schema)) diagnostics.push(diagnostic('composed_schema_drift', '$.props_schema', 'The exposed parameters do not match the tree: make the manifest with defineComposedType'));
     if (manifest.renderer?.kind !== 'builtin' || manifest.renderer?.name !== 'composed') diagnostics.push(diagnostic('composed_renderer_invalid', '$.renderer', 'A site block is drawn by the builtin renderer composed'));
@@ -1379,11 +1512,12 @@ export function validateTypeManifest(manifest, registry = undefined, options = {
   if (Array.isArray(manifest.variants) && !diagnostics.some((entry) => entry.code.startsWith('variant'))) {
     for (const variant of manifest.variants) {
       const node = instantiateVariant(manifest, variant.id, { id: `variant-${variant.id}` });
-      const checked = validate({ ...schemaFields('simai.composition.document', 1), id: 'variant-probe', profile: manifest.profiles[0], root: node }, resolved, options);
+      const checked = checkDocument({ ...schemaFields('simai.composition.document', 1), id: 'variant-probe', profile: manifest.profiles[0], root: node }, resolved, options);
       diagnostics.push(...checked.diagnostics.map((entry) => ({ ...entry, path: `$.variants.${variant.id}${entry.path.replace(/^\$\.root/u, '')}` })));
     }
   }
-  return { valid: diagnostics.length === 0, diagnostics };
+  // Pointers into the manifest, from the path (edition 1.2).
+  return { valid: diagnostics.length === 0, diagnostics: withPointers(diagnostics) };
 }
 
 // presentation.modifier_utilities (type manifest 1.5.0, G-39 2026-11-04): the
@@ -1410,7 +1544,7 @@ function validateModifierUtilities(manifest) {
 
 /** A site block's type manifest from what the block builder saved (composed.mjs). */
 export function defineComposedType(definition, registry = undefined, options = {}) {
-  return defineComposed(definition, normalizeRegistry(registry), (document, current) => validate(document, current, options));
+  return located(defineComposed(definition, normalizeRegistry(registry), (document, current) => checkDocument(document, current, options)));
 }
 
 /**
@@ -1505,6 +1639,7 @@ export const Composition = Object.freeze({
   compositionTypeFromSmartManifest,
   describeRegions,
   normalize,
+  hooksFromHandoff,
   projectDocumentEditorFields,
   projectEditorFields,
   render,

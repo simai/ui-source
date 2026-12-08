@@ -50,7 +50,8 @@
 // `data.title`; details `layout=outline` <-> no layout, its first heading <->
 // `data.summary`; steps hold one ordered list; tabs are `###` sections.
 
-import { breakSegment, fieldLoss, fieldsAsText, fromSegments, INLINE_COMPONENTS, inlineExtensions, normalizeInline, safeHref, toSegments } from './inline-model.mjs';
+import { breakSegment, fieldLoss, fieldsAsText, fromSegments, INLINE_COMPONENTS, inlineExtensions, normalizeInline, safeHref, segmentOrigins, toSegments } from './inline-model.mjs';
+import { pointerOf, withPointers } from './tree.mjs';
 import { foreignNode, mismatchedForeign, normalizedTree, settleHashes, stable, withoutIds } from './foreign.mjs';
 
 class Unsupported extends Error {}
@@ -367,12 +368,23 @@ function escapeLineStarts(text) {
 const MARK_DELIMITERS = { strike: '~~', strong: '**', em: '*' };
 const OPEN_ORDER = ['strike', 'strong', 'em'];
 
-function printInline(content, path, losses, { html = false, cell = false } = {}) {
+function printInline(content, path, losses, { html = false, cell = false, origin = null } = {}) {
   // A form field (inline model 1.4.0) is written as its text in its marks:
   // the value, else its label or a blank. The field itself (its ref) has no
   // Markdown place: a filled field is not_expressible, a missing one
   // field_missing, so a blank is never silent.
   const segments = fieldsAsText(toSegments(normalizeInline(Array.isArray(content) ? content : [])));
+  // A loss names the stored entry (edition 1.2 pointer); path keeps the
+  // segment index of 1.1. origin(entry, child) maps a joined content back.
+  const origins = segmentOrigins(content);
+  const base = pointerOf(path);
+  const pointerOfEntry = (entry, child) => (origin ? origin(entry, child) : base === null ? null : `${base}/${entry}${child === null ? '' : `/children/${child}`}`);
+  const sinkAt = (index) => {
+    const [entry, child] = origins[index] || [0, null];
+    const sink = (pointer) => ({ push: (...entries) => losses.push(...entries.map((loss) => (pointer === null ? loss : { code: loss.code, pointer, ...loss }))) });
+    // A link's own keys are the link entry's, not its child's.
+    return { ...sink(pointerOfEntry(entry, child)), link: sink(pointerOfEntry(entry, null)) };
+  };
   let out = '';
   let stack = [];
   let link = null;
@@ -391,18 +403,19 @@ function printInline(content, path, losses, { html = false, cell = false } = {})
   let linkReported = null;
   segments.forEach((segment, index) => {
     const at = `${path}[${index}]`;
+    const sink = sinkAt(index);
     // Extension keys (a form-field mark, a producer's own data) have no
     // Markdown place: the text is written, each key is reported.
-    for (const key of Object.keys(segment.extra || {})) losses.push({ code: 'not_expressible', path: at, what: `inline extension ${key}` });
+    for (const key of Object.keys(segment.extra || {})) sink.push({ code: 'not_expressible', path: at, what: `inline extension ${key}` });
     if (segment.linkExtra && segment.href && linkReported !== segment.linkExtra) {
       linkReported = segment.linkExtra;
-      for (const key of Object.keys(segment.linkExtra)) losses.push({ code: 'not_expressible', path: at, what: `link extension ${key}` });
+      for (const key of Object.keys(segment.linkExtra)) sink.link.push({ code: 'not_expressible', path: at, what: `link extension ${key}` });
     }
-    if (segment.node) for (const key of Object.keys(inlineExtensions(segment.node) || {})) losses.push({ code: 'not_expressible', path: at, what: `inline extension ${key}` });
+    if (segment.node) for (const key of Object.keys(inlineExtensions(segment.node) || {})) sink.push({ code: 'not_expressible', path: at, what: `inline extension ${key}` });
     if (segment.field) {
       const { field } = segment;
-      losses.push(fieldLoss(field, at));
-      for (const key of Object.keys(inlineExtensions(field) || {})) losses.push({ code: 'not_expressible', path: at, what: `inline extension ${key}` });
+      sink.push(fieldLoss(field, at));
+      for (const key of Object.keys(inlineExtensions(field) || {})) sink.push({ code: 'not_expressible', path: at, what: `inline extension ${key}` });
     }
     const href = segment.node ? null : segment.href;
     if (href !== link) {
@@ -413,12 +426,12 @@ function printInline(content, path, losses, { html = false, cell = false } = {})
     }
     if (segment.node) {
       closeTo([]);
-      if (segment.node.type === 'component') out += printAtom(segment.node, at, losses);
-      else losses.push({ code: 'not_expressible', path: at, what: `inline ${segment.node.type}` });
+      if (segment.node.type === 'component') out += printAtom(segment.node, at, sink);
+      else sink.push({ code: 'not_expressible', path: at, what: `inline ${segment.node.type}` });
       return;
     }
     const known = segment.marks.filter((name) => name in MARK_DELIMITERS || name === 'code');
-    for (const name of segment.marks) if (!known.includes(name)) losses.push({ code: 'not_expressible', path: at, what: `mark ${name}` });
+    for (const name of segment.marks) if (!known.includes(name)) sink.push({ code: 'not_expressible', path: at, what: `mark ${name}` });
     closeTo(known);
     open(known);
     if (segment.break) {
@@ -827,7 +840,7 @@ const WRITTEN = {
   'content.diagram': { data: ['source'], props: ['title', 'engine'] },
   'content.math': { data: ['source'], props: ['label'] },
   'content.html': { data: ['markup'] },
-  'content.foreign': { data: ['source', 'raw', 'hash'] },
+  'content.foreign': { data: ['source', 'raw', 'hash', 'text'] },
   'content.page-break': {},
   'content.signatures': { data: ['title', 'parties'] },
 };
@@ -843,14 +856,30 @@ function signatureBlocks(child) {
   if (Array.isArray(data.title) && data.title.length) blocks.push({ id: `${child.id}-title`, type: 'content.paragraph', data: { content: data.title } });
   (Array.isArray(data.parties) ? data.parties : []).forEach((party, index) => {
     const lines = [];
-    if (typeof party?.role === 'string' && party.role) lines.push([{ type: 'text', value: party.role, marks: ['strong'] }]);
-    for (const key of ['name', 'position', 'date']) if (Array.isArray(party?.[key]) && party[key].length) lines.push(party[key]);
-    if (lines.length) blocks.push({ id: `${child.id}-party-${index}`, type: 'content.paragraph', data: { content: lines.flatMap((line, at) => (at ? [{ type: 'break' }, ...line] : line)) }, party: index });
+    // origins: where each entry of the joined paragraph is stored (edition 1.2 pointer).
+    if (typeof party?.role === 'string' && party.role) lines.push([[{ type: 'text', value: party.role, marks: ['strong'] }], [`/data/parties/${index}/role`]]);
+    for (const key of ['name', 'position', 'date']) if (Array.isArray(party?.[key]) && party[key].length) lines.push([party[key], party[key].map((_, at) => `/data/parties/${index}/${key}/${at}`)]);
+    if (lines.length) {
+      const joined = lines.flatMap(([line, origins], at) => (at ? [[{ type: 'break' }, `/data/parties/${index}`], ...line.map((entry, k) => [entry, origins[k] ?? origins[0]])] : line.map((entry, k) => [entry, origins[k] ?? origins[0]])));
+      blocks.push({ id: `${child.id}-party-${index}`, type: 'content.paragraph', data: { content: joined.map(([entry]) => entry) }, party: index, origins: joined.map(([, origin]) => origin) });
+    }
     for (const key of ['signature', 'seal']) {
       if (typeof party?.[key]?.src === 'string') blocks.push({ id: `${child.id}-${key}-${index}`, type: 'content.figure', data: { src: party[key].src, alt: String(party[key].alt ?? '') } });
     }
   });
   return blocks;
+}
+
+// content.foreign 1.1.0: the paragraphs its plain text is written as
+// (one empty line apart; a single line end a break), or null without text.
+function foreignParagraphs(child) {
+  const text = child?.data?.text;
+  if (typeof text !== 'string' || !text.trim()) return null;
+  return text.replaceAll('\r\n', '\n').split(/\n[ \t]*\n+/u).map((part) => part.trim()).filter(Boolean).map((part, index) => ({
+    id: `${child.id}-text-${index}`,
+    type: 'content.paragraph',
+    data: { content: part.split('\n').flatMap((line, at) => (at ? [{ type: 'break' }, { type: 'text', value: line }] : [{ type: 'text', value: line }])).filter((entry) => entry.type === 'break' || entry.value) },
+  }));
 }
 
 // The inline content a content.file is written as: one link.
@@ -869,7 +898,11 @@ function projected(nodes) {
     }
     if (child.type === 'content.file') return safeHref(child.data?.href) ? [{ id: child.id, type: 'content.paragraph', data: { content: fileContent(child.data) } }] : [];
     if (child.type === 'content.page-break') return [];
-    if (child.type === 'content.signatures') return signatureBlocks(child).map(({ party, ...block }) => block);
+    if (child.type === 'content.foreign' && child.data?.source !== 'markdown') {
+      const paragraphs = foreignParagraphs(child);
+      if (paragraphs) return paragraphs;
+    }
+    if (child.type === 'content.signatures') return signatureBlocks(child).map(({ party, origins, ...block }) => block);
     if (!child.slots || typeof child.slots !== 'object') return [child];
     return [{ ...child, slots: Object.fromEntries(Object.entries(child.slots).map(([name, children]) => [name, projected(children)])) }];
   });
@@ -993,7 +1026,9 @@ function printNode(child, path, context) {
       return blocks.map((block) => {
         if (block.type === 'content.figure') return `![${block.data.alt.replace(/[\\\]]/gu, '\\$&')}](${block.data.src})`;
         const at = block.party === undefined ? `${path}.data.title` : `${path}.data.parties[${block.party}]`;
-        return escapeLineStarts(inline(block.data.content, at));
+        const node = pointerOf(path);
+        const origin = block.origins && node !== null ? (entry, linked) => `${node}${block.origins[entry] ?? `/data/parties/${block.party}`}${linked === null || !/\/\d+$/u.test(block.origins[entry] ?? '') ? '' : `/children/${linked}`}` : null;
+        return escapeLineStarts(inline(block.data.content, at, origin ? { origin } : undefined));
       }).join('\n\n');
     }
     case 'content.diagram':
@@ -1016,6 +1051,14 @@ function printNode(child, path, context) {
       // every other source, it goes in the :::preserved carrier, a fenced block
       // nothing next to it can join.
       if (data.source === 'markdown' && !context.carried?.has(child) && readsAsItself(raw)) return raw;
+      // content.foreign 1.1.0: an Editor.js or HTML block with the producer's
+      // plain text is written as that text in paragraphs instead of the
+      // carrier, reported form_normalized. A Markdown block keeps its raw.
+      const paragraphs = data.source === 'markdown' ? null : foreignParagraphs(child);
+      if (paragraphs) {
+        context.losses.push({ code: 'form_normalized', path: `${path}.data.text`, what: `foreign ${data.source} block, written as its plain text (raw is not written)` });
+        return paragraphs.map((block) => escapeLineStarts(printInline(block.data.content, `${path}.data.text`, [], {}))).join('\n\n');
+      }
       if (!context.reading) lose(`foreign ${data.source} block, written in a :::preserved carrier`);
       return directive('preserved', [['source', data.source]], fence(raw, { editorjs: 'json', html: 'html', markdown: 'markdown' }[data.source] || ''), context, child);
     }
@@ -1078,10 +1121,12 @@ function printContext(options = {}) {
  * printer writes otherwise is reported as form_normalized.
  */
 export async function fromMarkdown(markdown, { id = 'markdown' } = {}) {
-  const { nodes, losses } = readMarkdown(typeof markdown === 'string' ? markdown : '');
+  const { nodes, losses: read } = readMarkdown(typeof markdown === 'string' ? markdown : '');
   const root = { id: 'root', type: 'content.document', ...(nodes.length ? { slots: { default: nodes } } : {}) };
   await settleHashes(root);
-  return { value: { schema: 'simai.composition.document', schema_version: 1, id, profile: 'structured-content', root }, losses };
+  const value = { schema: 'simai.composition.document', schema_version: 1, id, profile: 'structured-content', root };
+  // Losses point into the Document read (edition 1.2).
+  return { value, losses: withPointers(read, value) };
 }
 
 // The blocks of a Markdown text and what reading them lost; every block is
@@ -1155,6 +1200,22 @@ function foreignMarkdown(node, found = []) {
  * reported as not expressible.
  */
 export async function toMarkdown(document, options = {}) {
+  const result = await writeMarkdown(document, options);
+  return { value: result.value, losses: reportOf(result.losses, document, options) };
+}
+
+// The losses of a writer as the report (edition 1.2): each with its pointer
+// and node in the Document written; with options.maxLosses a longer list is
+// cut there and ends in one losses_truncated entry that counts the rest.
+function reportOf(losses, document, options = {}) {
+  const located = withPointers(losses, document?.root === undefined && document?.type !== undefined ? { root: document } : document);
+  const limit = options.maxLosses;
+  if (!Number.isInteger(limit) || limit < 0 || located.length <= limit) return located;
+  const rest = located.length - limit;
+  return [...located.slice(0, limit), { code: 'losses_truncated', pointer: '', path: '$', what: `${rest} more loss${rest === 1 ? '' : 'es'}` }];
+}
+
+async function writeMarkdown(document, options = {}) {
   // Media references (contract edition 1.1, requirement media-by-reference):
   // with options.media(ref, {node, field}) the host gives the address each
   // media:<id> is written with. One it does not give, and every reference
@@ -1163,7 +1224,7 @@ export async function toMarkdown(document, options = {}) {
   if (!options[RESOLVED]) {
     const resolved = await resolveMediaReferences(document, typeof options.media === 'function' ? options.media : null);
     const { media, ...rest } = options;
-    const result = await toMarkdown(resolved.document, { ...rest, [RESOLVED]: true });
+    const result = await writeMarkdown(resolved.document, { ...rest, [RESOLVED]: true });
     return { value: result.value, losses: [...resolved.losses, ...result.losses] };
   }
   const root = document?.root ?? document;

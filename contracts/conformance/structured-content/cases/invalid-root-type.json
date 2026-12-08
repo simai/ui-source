@@ -24,6 +24,8 @@
     "diagnostics": [
       {
         "code": "type_profile_unsupported",
+        "pointer": "/root/type",
+        "node": "root",
         "path": "$.root.type"
       }
     ],

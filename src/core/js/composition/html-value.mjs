@@ -25,7 +25,8 @@
 // server or a test gets the same Document as the browser.
 
 import { cleanTree, parseHtml, sanitizeRichText, serialize } from './html-subset.mjs';
-import { breakSegment, fieldLoss, fieldsAsText, fromSegments, toSegments } from './inline-model.mjs';
+import { breakSegment, fieldLoss, fieldsAsText, fromSegments, segmentOrigins, toSegments } from './inline-model.mjs';
+import { pointerOf, withPointers } from './tree.mjs';
 
 const BREAK = (strong, em, href) => ({ kind: 'br', strong, em, href });
 
@@ -83,14 +84,21 @@ export function toHtml(document) {
   const lose = (path, what) => losses.push({ code: 'not_expressible', path, what });
   const leaves = (content, path) => {
     const out = [];
+    // Edition 1.2: a loss points at the stored entry; path keeps the segment index.
+    const origins = segmentOrigins(content, { normalized: false });
+    const base = pointerOf(path);
+    const at = (index, loss) => {
+      const [entry, child] = origins[index] || [0, null];
+      losses.push(base === null ? loss : { code: loss.code, pointer: `${base}/${entry}${child === null ? '' : `/children/${child}`}`, ...loss });
+    };
     // A form field (inline model 1.4.0) is written as its text, and reported.
     fieldsAsText(toSegments(content)).forEach((segment, index) => {
-      if (segment.field) losses.push(fieldLoss(segment.field, `${path}[${index}]`));
+      if (segment.field) at(index, fieldLoss(segment.field, `${path}[${index}]`));
       if (segment.node) {
-        lose(`${path}[${index}]`, segment.node.type === 'component' ? `inline component ${segment.node.name}` : `inline ${segment.node.type}`);
+        at(index, { code: 'not_expressible', path: `${path}[${index}]`, what: segment.node.type === 'component' ? `inline component ${segment.node.name}` : `inline ${segment.node.type}` });
         return;
       }
-      for (const mark of segment.marks) if (mark !== 'strong' && mark !== 'em') lose(`${path}[${index}]`, `mark ${mark}`);
+      for (const mark of segment.marks) if (mark !== 'strong' && mark !== 'em') at(index, { code: 'not_expressible', path: `${path}[${index}]`, what: `mark ${mark}` });
       const strong = segment.marks.includes('strong');
       const em = segment.marks.includes('em');
       out.push(segment.break ? BREAK(strong, em, segment.href) : { kind: 'text', value: segment.text, strong, em, href: segment.href });
@@ -147,7 +155,13 @@ export function toHtml(document) {
   const root = document?.root;
   const top = root?.type === 'content.document' ? blocks(root.slots?.default, '$.root.slots.default') : blocks(root ? [root] : [], '$.root');
   // The value projection: the html@1 edge rule, as the cleaner's value mode.
-  return { value: sanitizeRichText(serialize(top), { mode: 'value', document: null }), losses };
+  // A single node is reported at $.root[0] (1.1 path); its pointer is /root.
+  const single = root?.type !== 'content.document';
+  const pointed = single ? losses.map((loss) => {
+    const pointer = loss.pointer ?? pointerOf(loss.path);
+    return pointer === null ? loss : { code: loss.code, pointer: pointer.replace(/^\/root\/0(?=\/|$)/u, '/root'), ...loss, ...(loss.pointer === undefined ? {} : { pointer: loss.pointer.replace(/^\/root\/0(?=\/|$)/u, '/root') }) };
+  }) : losses;
+  return { value: sanitizeRichText(serialize(top), { mode: 'value', document: null }), losses: withPointers(pointed, document) };
 }
 
 export default { toHtml, fromHtml };

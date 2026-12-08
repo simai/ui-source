@@ -37,17 +37,9 @@
                     "value": "г. Москва, "
                   },
                   {
-                    "type": "text",
-                    "value": "1 декабря 2026 г."
-                  }
-                ]
-              },
-              "extensions": {
-                "mirai:fields": [
-                  {
-                    "run": 1,
+                    "type": "field",
                     "ref": "contract.date",
-                    "missing": false
+                    "value": "1 декабря 2026 г."
                   }
                 ]
               }
@@ -58,21 +50,13 @@
               "data": {
                 "content": [
                   {
-                    "type": "text",
+                    "type": "field",
+                    "ref": "supplier.name",
                     "value": "ООО «Ромашка»"
                   },
                   {
                     "type": "text",
                     "value": ", именуемое в дальнейшем «Поставщик», и ООО «Лютик», именуемое в дальнейшем «Покупатель», заключили настоящий договор."
-                  }
-                ]
-              },
-              "extensions": {
-                "mirai:fields": [
-                  {
-                    "run": 0,
-                    "ref": "supplier.name",
-                    "missing": false
                   }
                 ]
               }
@@ -148,21 +132,13 @@
                     "value": "Цена договора составляет "
                   },
                   {
-                    "type": "text",
+                    "type": "field",
+                    "ref": "contract.amount",
                     "value": "120 000,00 руб."
                   },
                   {
                     "type": "text",
                     "value": ", в том числе НДС."
-                  }
-                ]
-              },
-              "extensions": {
-                "mirai:fields": [
-                  {
-                    "run": 1,
-                    "ref": "contract.amount",
-                    "missing": false
                   }
                 ]
               }
@@ -177,21 +153,12 @@
                     "value": "Срок оплаты: "
                   },
                   {
-                    "type": "text",
-                    "value": "________"
+                    "type": "field",
+                    "ref": "contract.payment_days"
                   },
                   {
                     "type": "text",
                     "value": " банковских дней."
-                  }
-                ]
-              },
-              "extensions": {
-                "mirai:fields": [
-                  {
-                    "run": 1,
-                    "ref": "contract.payment_days",
-                    "missing": true
                   }
                 ]
               }
@@ -456,28 +423,37 @@
       "losses": [
         {
           "code": "not_expressible",
+          "pointer": "",
           "path": "$",
           "what": "block ids"
         },
         {
           "code": "not_expressible",
-          "path": "$.root.slots.default[1].extensions",
-          "what": "extensions"
+          "pointer": "/root/slots/default/1/data/content/1",
+          "node": "p2",
+          "path": "$.root.slots.default[1].data.content[1]",
+          "what": "form field contract.date: written as its value"
         },
         {
           "code": "not_expressible",
-          "path": "$.root.slots.default[2].extensions",
-          "what": "extensions"
+          "pointer": "/root/slots/default/2/data/content/0",
+          "node": "p3",
+          "path": "$.root.slots.default[2].data.content[0]",
+          "what": "form field supplier.name: written as its value"
         },
         {
           "code": "not_expressible",
-          "path": "$.root.slots.default[6].extensions",
-          "what": "extensions"
+          "pointer": "/root/slots/default/6/data/content/1",
+          "node": "p9",
+          "path": "$.root.slots.default[6].data.content[1]",
+          "what": "form field contract.amount: written as its value"
         },
         {
-          "code": "not_expressible",
-          "path": "$.root.slots.default[7].extensions",
-          "what": "extensions"
+          "code": "field_missing",
+          "pointer": "/root/slots/default/7/data/content/1",
+          "node": "p10",
+          "path": "$.root.slots.default[7].data.content[1]",
+          "what": "form field contract.payment_days is not filled: written as a blank"
         }
       ]
     }

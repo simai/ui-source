@@ -250,6 +250,8 @@
     "losses": [
       {
         "code": "form_normalized",
+        "pointer": "/root/slots/default/4",
+        "node": "m9",
         "path": "$.root.slots.default[4]",
         "what": "Markdown form"
       }
@@ -259,6 +261,7 @@
     "print_losses": [
       {
         "code": "not_expressible",
+        "pointer": "",
         "path": "$",
         "what": "block ids"
       }

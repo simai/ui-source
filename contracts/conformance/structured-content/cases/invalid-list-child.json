@@ -48,6 +48,8 @@
     "diagnostics": [
       {
         "code": "slot_child_type_forbidden",
+        "pointer": "/root/slots/default/0/slots/items/0",
+        "node": "i",
         "path": "$.root.slots.default[0].slots.items[0]"
       }
     ],

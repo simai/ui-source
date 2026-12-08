@@ -288,6 +288,8 @@
     "diagnostics": [
       {
         "code": "depth_limit",
+        "pointer": "/root/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0/slots/default/0",
+        "node": "deep",
         "path": "$.root.slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0].slots.default[0]"
       }
     ],

@@ -51,6 +51,8 @@
     "diagnostics": [
       {
         "code": "schema_type",
+        "pointer": "/root/slots/default/0/props/ordered",
+        "node": "l",
         "path": "$.root.slots.default[0].props.ordered"
       }
     ],

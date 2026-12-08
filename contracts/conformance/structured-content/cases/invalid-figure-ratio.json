@@ -39,6 +39,8 @@
     "diagnostics": [
       {
         "code": "schema_enum",
+        "pointer": "/root/slots/default/0/props/ratio",
+        "node": "f",
         "path": "$.root.slots.default[0].props.ratio"
       }
     ],

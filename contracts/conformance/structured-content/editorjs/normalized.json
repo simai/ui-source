@@ -101,11 +101,15 @@
     "losses": [
       {
         "code": "form_normalized",
+        "pointer": "/root/slots/default/0",
+        "node": "n1",
         "path": "$.root.slots.default[0]",
         "what": "Editor.js form"
       },
       {
         "code": "form_normalized",
+        "pointer": "/root/slots/default/1",
+        "node": "n2",
         "path": "$.root.slots.default[1]",
         "what": "Editor.js form"
       }

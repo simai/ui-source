@@ -35,10 +35,14 @@
     "diagnostics": [
       {
         "code": "leaf_slots_forbidden",
+        "pointer": "/root/slots/default/0/slots",
+        "node": "d",
         "path": "$.root.slots.default[0].slots"
       },
       {
         "code": "slot_unknown",
+        "pointer": "/root/slots/default/0/slots/default",
+        "node": "d",
         "path": "$.root.slots.default[0].slots.default"
       }
     ],

@@ -946,12 +946,19 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // sha256:<hex> of raw as UTF-8: validate checks its form, normalize
   // recomputes it, and a mismatch keeps the block and draws nothing
   // (foreign_hash_mismatch). It goes back only to its own source format.
+  // 1.1.0 (contract edition 1.2, Mirai24 remark 5): an optional text, the
+  // block's plain readable text written by its producer (paragraphs apart by
+  // one empty line, no markup). A reader that finds it prints it where raw
+  // cannot go (render, Markdown outside the block's own format) and reports
+  // form_normalized; hash stays over raw alone.
   contentManifest('content.foreign', {
+    version: '1.1.0',
     mode: 'leaf',
     data_schema: closed({
       source: { enum: [...CONTENT_FOREIGN_SOURCES] },
       raw: { type: 'string', maxLength: 200000 },
       hash: { type: 'string', pattern: '^sha256:[0-9a-f]{64}$' },
+      text: { type: 'string', minLength: 1, maxLength: 200000 },
     }, ['source', 'raw']),
   }),
   // Diagram and math draw with a runtime the SIMAI Framework does not carry

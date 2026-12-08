@@ -27,6 +27,7 @@
     "diagnostics": [
       {
         "code": "schema_unknown",
+        "pointer": "/schema",
         "path": "$.schema"
       }
     ],

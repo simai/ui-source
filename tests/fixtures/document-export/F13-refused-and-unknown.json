@@ -69,6 +69,7 @@
       "losses": [
         {
           "code": "not_expressible",
+          "pointer": "/root",
           "path": "$.root",
           "what": "type undefined"
         }
@@ -86,11 +87,14 @@
       "losses": [
         {
           "code": "not_expressible",
+          "pointer": "",
           "path": "$",
           "what": "block ids"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/1",
+          "node": "poll",
           "path": "$.root.slots.default[1]",
           "what": "type vendor.poll"
         }

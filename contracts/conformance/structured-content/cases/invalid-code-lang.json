@@ -38,6 +38,8 @@
     "diagnostics": [
       {
         "code": "schema_pattern",
+        "pointer": "/root/slots/default/0/props/lang",
+        "node": "k",
         "path": "$.root.slots.default[0].props.lang"
       }
     ],

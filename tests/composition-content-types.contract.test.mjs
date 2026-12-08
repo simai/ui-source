@@ -122,8 +122,9 @@ test('the registry carries the first edition, each type at 1.0.0 with a builtin 
     // (C230): the ratio 3/4; content.card 1.1.0 (C231): the header.
     // Contract edition 1.1 (2026-12-04): inline model 1.4.0, the form field,
     // one minor more for each type with an inline field; content.table 1.3.0
-    // also takes widths, content.document 1.1.0 its page settings.
-    const inlineFields = {'content.document': '1.1.0', 'content.table': '1.3.0', 'content.list-item': '1.3.0', 'content.figure': '1.4.0', 'content.alert': '1.3.0', 'content.details': '1.3.0', 'content.step': '1.3.0', 'content.media': '1.1.0', 'content.card': '1.2.0'};
+    // also takes widths, content.document 1.1.0 its page settings. Contract
+    // edition 1.2 (2026-12-07): content.foreign 1.1.0, the optional text.
+    const inlineFields = {'content.foreign': '1.1.0', 'content.document': '1.1.0', 'content.table': '1.3.0', 'content.list-item': '1.3.0', 'content.figure': '1.4.0', 'content.alert': '1.3.0', 'content.details': '1.3.0', 'content.step': '1.3.0', 'content.media': '1.1.0', 'content.card': '1.2.0'};
     assert.equal(manifest.version, inlineFields[type] ?? '1.0.0', type);
     assert.equal(manifest.category, 'content', type);
     assert.equal(manifest.renderer.kind, ['content.diagram', 'content.math'].includes(type) ? 'registered' : 'builtin', type);
@@ -133,7 +134,7 @@ test('the registry carries the first edition, each type at 1.0.0 with a builtin 
   assert.deepEqual(types.get('content.document').profiles, ['structured-content'], 'the content root is no layout node');
   assert.equal(types.get('content.heading').version, '1.5.0', 'content.heading 1.2.0 takes alignment and visibility, 1.3.0 inline model 1.2.0, 1.4.0 inline model 1.3.0 (badge icon-only), 1.5.0 inline model 1.4.0 (form field)');
   assert.equal(types.get('content.paragraph').version, '1.6.0', 'content.paragraph 1.2.0 prints its modifiers (G-39), 1.3.0 takes alignment and visibility, 1.4.0 inline model 1.2.0, 1.5.0 inline model 1.3.0 (badge icon-only), 1.6.0 inline model 1.4.0 (form field)');
-  assert.equal(types.get('content.foreign').version, '1.0.0', 'content.foreign 1.0.0 (2026-11-10)');
+  assert.equal(types.get('content.foreign').version, '1.1.0', 'content.foreign 1.0.0 (2026-11-10), 1.1.0 the optional plain text (contract edition 1.2, 2026-12-07)');
 });
 
 test('the generated registry file is the builtins', async () => {

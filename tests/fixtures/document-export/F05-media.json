@@ -91,21 +91,28 @@
       "losses": [
         {
           "code": "not_expressible",
+          "pointer": "",
           "path": "$",
           "what": "block ids"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/2/data/width",
+          "node": "f3",
           "path": "$.root.slots.default[2].data.width",
           "what": "figure width"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/2/data/height",
+          "node": "f3",
           "path": "$.root.slots.default[2].data.height",
           "what": "figure height"
         },
         {
           "code": "not_expressible",
+          "pointer": "/root/slots/default/4",
+          "node": "media",
           "path": "$.root.slots.default[4]",
           "what": "media: the picture is written above its blocks, not beside them"
         }

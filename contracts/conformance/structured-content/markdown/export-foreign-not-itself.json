@@ -48,26 +48,35 @@
     "losses": [
       {
         "code": "not_expressible",
+        "pointer": "",
         "path": "$",
         "what": "block ids"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/0",
+        "node": "f1",
         "path": "$.root.slots.default[0]",
         "what": "foreign markdown block, written in a :::preserved carrier"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/1",
+        "node": "f2",
         "path": "$.root.slots.default[1]",
         "what": "foreign markdown block, written in a :::preserved carrier"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/2/data/raw",
+        "node": "f3",
         "path": "$.root.slots.default[2].data.raw",
         "what": "a carriage return in a foreign block: Markdown line ends are LF"
       },
       {
         "code": "not_expressible",
+        "pointer": "/root/slots/default/2",
+        "node": "f3",
         "path": "$.root.slots.default[2]",
         "what": "foreign html block, written in a :::preserved carrier"
       }

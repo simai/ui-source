@@ -38,6 +38,8 @@
     "diagnostics": [
       {
         "code": "schema_enum",
+        "pointer": "/root/slots/default/0/props/engine",
+        "node": "dg",
         "path": "$.root.slots.default[0].props.engine"
       }
     ],

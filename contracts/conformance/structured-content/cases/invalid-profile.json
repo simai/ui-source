@@ -27,6 +27,7 @@
     "diagnostics": [
       {
         "code": "profile_unknown",
+        "pointer": "/profile",
         "path": "$.profile"
       }
     ],

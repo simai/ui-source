@@ -40,10 +40,14 @@
     "diagnostics": [
       {
         "code": "slot_child_category_forbidden",
+        "pointer": "/root/slots/default/0/slots/default/0",
+        "node": "r",
         "path": "$.root.slots.default[0].slots.default[0]"
       },
       {
         "code": "type_profile_unsupported",
+        "pointer": "/root/slots/default/0/slots/default/0/type",
+        "node": "r",
         "path": "$.root.slots.default[0].slots.default[0].type"
       }
     ],

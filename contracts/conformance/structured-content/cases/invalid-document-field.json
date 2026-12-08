@@ -28,6 +28,7 @@
     "diagnostics": [
       {
         "code": "unknown_field",
+        "pointer": "/title",
         "path": "$.title"
       }
     ],

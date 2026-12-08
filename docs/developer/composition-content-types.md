@@ -367,6 +367,68 @@ PDF (requested by Mirai24).
   node's `data` and `props` against its type's `data_schema` and
   `props_schema` there, with no JavaScript.
 
+## Report locations, hand-off and superseded extensions (contract edition 1.2)
+
+Edition 1.2 of the Composition contract (`simai.composition` 1.2.0,
+2026-12-07) is additive and changes no Document, schema or type version
+(requested by Mirai24).
+
+- **Where a report points.** Every loss of every converter and every
+  diagnostic and notice of `validate`, `normalize` and `render` carries
+  `pointer`, a JSON Pointer (RFC 6901) into the Document reported on (`""` is
+  the whole report), and `node`, the id of the nearest node, beside the 1.1
+  `path`:
+
+  ```json
+  {"code": "field_missing", "pointer": "/root/slots/default/1/data/parties/0/position/0", "node": "sg", "path": "$.root.slots.default[1].data.parties[0][4]", "what": "form field customer.position is not filled: written as a blank"}
+  ```
+
+  `pointer` names the stored entry: an inline entry by its index in the
+  stored array (`children/<n>` inside a link), a signature party's field by
+  its name. `path` keeps its 1.1 bytes (it counts the segments of normalized
+  inline content and a party's joined paragraph), is deprecated, and goes
+  only in edition 2.0.0, not before 2027-06-30. A layout's page-content
+  diagnostics point into the content Document and carry `in: "content"`. A
+  loss validates against `distr/core/contracts/composition-loss.v1.schema.json`.
+- **Loss codes** `losses_truncated` (the report itself was cut: the last
+  entry, at `pointer: ""`, counting the rest; `toMarkdown(document,
+  {maxLosses})` cuts there) and `content_truncated` (content cut by an output
+  limit, at its node; no Framework converter has such a limit yet).
+- **Media hand-off.** A server export takes its pictures with the Document
+  and fetches nothing: `{composition, media, assets}`
+  (`distr/core/contracts/composition-media-handoff.v1.schema.json`). `media`
+  is keyed by a media reference or by an address the Document holds, each
+  entry `{href}` or `{base64, mime?, width?, height?, sha256?}`; `assets` by
+  node id. A picture is PNG or JPEG, read by its bytes; at most 100 entries.
+
+  ```js
+  const hooks = SF.Composition.hooksFromHandoff(request); // {media, asset}
+  await SF.Composition.render(request.composition, {media: hooks.media});
+  hooks.asset({id: 'chart'}); // {bytes, mime, width?, height?} or null
+  ```
+
+  `media` answers an `{href}` entry with its address and a `{base64}` entry
+  with its picture; render and Markdown draw only an address, so a picture
+  there stays `media_unresolved`. Whatever the hand-off does not hold is
+  `null`.
+- **Superseded extensions.** `mirai:fields`, the interim node extension of
+  form-field marks, is superseded by the inline form field; its sunset is
+  2027-03-31. A Document with it stays valid; `validate` gives the notice
+  `extension_superseded` (with `by` and `sunset`).
+- **`content.foreign`'s data schema** is its registry entry in
+  `distr/core/contracts/composition-types.v1.json` (`source`, `raw`, `hash`,
+  and since `content.foreign` 1.1.0 an optional `text`). `text` is the block's
+  plain readable text, written by its producer: paragraphs apart by one empty
+  line, no markup. Render draws it as escaped paragraphs (a single line end a
+  `<br>`) with the notice `form_normalized`, where a block without it draws
+  nothing; `toMarkdown` writes an Editor.js or HTML block as that text in
+  place of the `:::preserved` carrier (`form_normalized`; raw is not written),
+  and a Markdown block keeps its raw. `hash` stays over `raw` alone.
+
+  ```json
+  {"id": "f1", "type": "content.foreign", "data": {"source": "editorjs", "raw": "{\"id\":\"f1\",\"type\":\"paragraph\",\"data\":{\"text\":\"A <b>bold</b> sentence.\"}}", "text": "A bold sentence."}}
+  ```
+
 ## Media references
 
 A host that stores its files itself (`simai.document-port`: a media

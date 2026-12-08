@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simai.io/contracts/composition-media-handoff.v1.schema.json",
+  "title": "SIMAI Composition media hand-off v1",
+  "description": "What a host gives a server export with a Document (standard simai.composition 1.2.0, extension media.handoff): the Document and the bytes of its pictures, so that nothing is fetched. A converter given a hand-off resolves every picture from it, never from the network. hooksFromHandoff(handoff) in the Framework turns it into the media and asset hooks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["composition"],
+  "properties": {
+    "composition": {
+      "type": "object",
+      "description": "The Document: composition-document.v1.schema.json (schema_version 1)."
+    },
+    "media": {
+      "type": "object",
+      "maxProperties": 100,
+      "description": "Keyed by a media reference the Document holds (media:<id>) or by an address it holds (a picture the export must not fetch).",
+      "propertyNames": {"minLength": 1, "maxLength": 2048},
+      "additionalProperties": {"oneOf": [{"$ref": "#/$defs/picture"}, {"$ref": "#/$defs/address"}]}
+    },
+    "assets": {
+      "type": "object",
+      "maxProperties": 100,
+      "description": "Keyed by node id: what a paged output must draw and the Document does not hold as a picture (content.diagram, content.math, an SVG's raster).",
+      "propertyNames": {"pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,119}$"},
+      "additionalProperties": {"$ref": "#/$defs/picture"}
+    }
+  },
+  "$defs": {
+    "picture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base64"],
+      "description": "A raster picture. Its type is read from its bytes (PNG or JPEG) whatever mime says; other bytes (an SVG) are no picture and leave media_unresolved or asset_unresolved.",
+      "properties": {
+        "base64": {"type": "string", "minLength": 4, "maxLength": 14000000, "pattern": "^[A-Za-z0-9+/]*={0,2}$", "description": "The bytes, standard base64 with padding; at most about 10 MB of bytes."},
+        "mime": {"enum": ["image/png", "image/jpeg"]},
+        "width": {"type": "integer", "minimum": 1, "maximum": 20000, "description": "Pixels, when the host knows them."},
+        "height": {"type": "integer", "minimum": 1, "maximum": 20000},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of the bytes, for a cache."}
+      }
+    },
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["href"],
+      "description": "An address for the reference (a file, or a picture the output links to): http, https, mailto, tel or a relative address by the Document's URL rule; never data:.",
+      "properties": {
+        "href": {"type": "string", "minLength": 1, "maxLength": 2048, "not": {"pattern": "^\\s*(?:[dD][aA][tT][aA]|[jJ][aA][vV][aA][sS][cC][rR][iI][pP][tT]|[vV][bB][sS][cC][rR][iI][pP][tT]):"}}
+      }
+    }
+  }
+}

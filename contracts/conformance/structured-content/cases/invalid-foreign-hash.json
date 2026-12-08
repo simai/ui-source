@@ -37,6 +37,8 @@
     "diagnostics": [
       {
         "code": "schema_pattern",
+        "pointer": "/root/slots/default/0/data/hash",
+        "node": "fx",
         "path": "$.root.slots.default[0].data.hash"
       }
     ],
