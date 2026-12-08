@@ -13,11 +13,22 @@ import {localeText} from '../../../core/js/page-language.js';
 export const MODES = ['auto', 'inline', 'menu', 'search', 'field'];
 export const SIZES = ['1/3', '1/2', '1', '2', '3'];
 
-// The languages written right to left, by their primary subtag, where the
-// browser cannot say it itself (Intl.Locale textInfo); and the scripts that
-// make any language right to left (ku-Arab, pa-Arab, ms-Arab).
+// The scripts written right to left: a script the code names itself (ku-Arab,
+// pa-Arab, ms-Arab) decides the direction, whatever the language and whatever
+// the browser says -- an engine of the Node 20 generation reads ku-Arab as
+// left to right -- so the answer is one on every engine. The list is every
+// script the engine calls right to left (Intl.Locale textInfo of und-Xxxx;
+// tests/language.contract.test.mjs asks the engine about every four-letter
+// code and compares), and RTL_SCRIPT_VARIANTS beside it: Aran, the Nastaliq
+// variant of the Arabic script, which the engine does not know and reads as
+// left to right. And the languages written right to left, by their primary
+// subtag, for a code that names no script where the browser cannot say it
+// itself.
+export const RTL_SCRIPT_VARIANTS = ['aran'];
+export const RTL_SCRIPTS = new Set(['adlm', 'arab', 'armi', 'avst', 'chrs', 'cprt', 'elym', 'gara', 'hatr', 'hebr', 'hung', 'khar', 'lydi', 'mand', 'mani', 'mend', 'merc', 'mero', 'narb', 'nbat', 'nkoo', 'orkh', 'ougr', 'palm', 'phli', 'phlp', 'phnx', 'prti', 'rohg', 'samr', 'sarb', 'sidt', 'sogd', 'sogo', 'syrc', 'thaa', 'yezi', ...RTL_SCRIPT_VARIANTS]);
 const RTL_LANGUAGES = new Set(['ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'iw', 'ks', 'lrc', 'mzn', 'nqo', 'ps', 'sd', 'syr', 'ug', 'ur', 'yi']);
-const RTL_SCRIPTS = new Set(['adlm', 'arab', 'hebr', 'mand', 'nkoo', 'rohg', 'syrc', 'thaa']);
+// The script of a canonical code: its second subtag when that is four letters.
+const SCRIPT = /^[a-z]{2,8}-([a-z]{4})(?:-|$)/iu;
 
 const text = (value) => (value === undefined || value === null ? '' : String(value).trim());
 
@@ -32,10 +43,15 @@ export function canonicalCode(value) {
   }
 }
 
-/** ltr or rtl: how a language is written. */
+/**
+ * ltr or rtl: how a language is written. A script in the code decides; without
+ * one the browser does, and where it cannot, the language.
+ */
 export function dirOf(code) {
   const canonical = canonicalCode(code);
   if (!canonical) return 'ltr';
+  const script = SCRIPT.exec(canonical)?.[1];
+  if (script) return RTL_SCRIPTS.has(script.toLowerCase()) ? 'rtl' : 'ltr';
   try {
     const locale = new Intl.Locale(canonical);
     const info = typeof locale.getTextInfo === 'function' ? locale.getTextInfo() : locale.textInfo;
@@ -43,10 +59,7 @@ export function dirOf(code) {
   } catch {
     // Read below.
   }
-  const [primary, ...rest] = canonical.toLowerCase().split('-');
-  const script = rest.find((part) => part.length === 4);
-  if (script) return RTL_SCRIPTS.has(script) ? 'rtl' : 'ltr';
-  return RTL_LANGUAGES.has(primary) ? 'rtl' : 'ltr';
+  return RTL_LANGUAGES.has(canonical.toLowerCase().split('-')[0]) ? 'rtl' : 'ltr';
 }
 
 // The shipped names, by canonical code in lower case.
