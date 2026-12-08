@@ -763,7 +763,7 @@
       "doc": "guide/smart-components/data",
       "kind": "object",
       "loaded_by": "core",
-      "summary": "Ports declared on elements (a <script type=\"application/json\" data-sf-port> island: port, version, url, capabilities, first {intent, payload}): Core sends the first call when it runs, before any component's code, and hands the element the port with connect-port when it is defined; the port's first matching call takes that answer (one request). register(id, adapter) is the page's port registry for an island without a url; start and take are the adoption contract for a product's own adapter (one early answer per port, taken once, matched by port, version, intent and canonical payload, younger than 10 s). docs/developer/early-port.md.",
+      "summary": "Ports declared on elements (a <script type=\"application/json\" data-sf-port> island: port, version, url, capabilities, first {intent, payload}, describe): Core sends the first call when it runs, before any component's code, and hands the element the port with connect-port when it is defined; the port's first matching call takes that answer (one request). describe in the island gives the port its describe(): an object is returned as printed, \"intent\" asks the host once with the intent describe and keeps the answer's data. register(id, adapter) is the page's port registry for an island without a url; start and take are the adoption contract for a product's own adapter (one early answer per port, taken once, matched by port, version, intent and canonical payload, younger than 10 s). docs/developer/early-port.md.",
       "members": [
         "start",
         "take",

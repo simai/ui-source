@@ -288,6 +288,115 @@ test('connect: false starts the call only; the page\'s own adapter takes it; fir
   assert.equal(api.take({port: DECLARED.port, version: DECLARED.version, url: DECLARED.url, intent: 'query.change', payload: {query: QUERY}}), null, 'taken once');
 });
 
+const DESCRIBED = {
+  fields: [{key: 'title', label: 'Title', type: 'text'}, {key: 'status', label: 'Status', type: 'enum'}],
+  layouts: ['table', 'list'],
+  permissions: {export: true, share: false},
+};
+
+const ROWS = (sent) => ({answer: 'applied', sequence: sent.payload.sequence, data: {records: []}});
+
+async function connectedPort(world, declared) {
+  const element = listElement(world, declared);
+  installEarlyPort(world.win);
+  world.define('sf-view');
+  await tick();
+  return element.connected[0];
+}
+
+test('an island without describe gives the port it gave before: no describe(), no call for it', async () => {
+  const world = fakeWindow();
+  const port = await connectedPort(world, DECLARED);
+  assert.deepEqual(Object.keys(port).sort(), ['capabilities', 'port', 'raise', 'version']);
+  assert.equal('describe' in port, false);
+  assert.equal(world.calls.length, 1);
+  assert.deepEqual(world.warnings, []);
+});
+
+test('describe printed in the island: describe() returns it at once, nothing is asked', async () => {
+  const world = fakeWindow();
+  const port = await connectedPort(world, {...DECLARED, describe: DESCRIBED});
+  assert.equal(typeof port.describe, 'function');
+  const described = port.describe();
+  assert.deepEqual(described, DESCRIBED, 'a value, not a promise');
+  assert.deepEqual(await port.describe(), DESCRIBED);
+  assert.equal(world.calls.length, 1, 'only the first query');
+  assert.deepEqual(world.warnings, []);
+});
+
+test('describe: "intent" asks the host once on the same wire and keeps the answer', async () => {
+  const world = fakeWindow();
+  world.win.document.querySelector = (selector) => (selector === 'meta[name="csrf-token"]' ? {getAttribute: () => 'tok-1'} : null);
+  world.answers.push(ROWS, () => ({answer: 'applied', data: DESCRIBED}));
+  const port = await connectedPort(world, {...DECLARED, csrf: 'meta:csrf-token', describe: 'intent'});
+  assert.equal(world.calls.length, 1, 'describe is not asked until someone asks for it');
+  const [first, second] = await Promise.all([port.describe(), port.describe()]);
+  assert.deepEqual(first, DESCRIBED);
+  assert.equal(second, first);
+  assert.deepEqual(await port.describe(), DESCRIBED);
+  assert.equal(world.calls.length, 2, 'asked once');
+  const call = world.calls[1];
+  assert.equal(call.url, DECLARED.url);
+  assert.deepEqual(call.body, {intent: 'describe', payload: {}, page: '/admin/catalog'});
+  assert.equal(call.init.headers['x-csrf-token'], 'tok-1');
+  assert.equal(call.init.credentials, 'same-origin');
+  // Asked before the first query, describe did not take the early answer.
+  const rows = await port.raise('query.change', {sequence: 1, query: {...QUERY}});
+  assert.equal(rows.answer, 'applied');
+  assert.equal(rows.sequence, 1);
+  assert.equal(world.calls.length, 2);
+  assert.equal(world.calls[0].aborted, undefined);
+});
+
+test('a host that refuses describe: describe() gives null, once; a host out of reach is asked again', async () => {
+  const world = fakeWindow();
+  world.answers.push(ROWS, () => ({answer: 'refused', reason: 'unknown_intent'}));
+  const port = await connectedPort(world, {...DECLARED, describe: 'intent'});
+  assert.equal(await port.describe(), null);
+  assert.equal(await port.describe(), null);
+  assert.equal(world.calls.length, 2, 'a refusal is not asked again');
+  assert.ok(world.win.SF.EarlyPort.log.some((entry) => entry.what === 'describe-refused' && entry.reason === 'unknown_intent'));
+
+  const offline = fakeWindow();
+  offline.answers.push(ROWS, () => new Error('offline'), () => ({answer: 'applied', data: DESCRIBED}));
+  const again = await connectedPort(offline, {...DECLARED, describe: 'intent'});
+  assert.equal(await again.describe(), null);
+  assert.deepEqual(await again.describe(), DESCRIBED);
+  assert.equal(offline.calls.length, 3);
+});
+
+test('a describe that is neither an object nor "intent" is warned about; the port is declared without it', async () => {
+  for (const describe of [true, 'ask', ['fields'], null, 7]) {
+    const world = fakeWindow();
+    const port = await connectedPort(world, {...DECLARED, describe});
+    assert.equal('describe' in port, false, JSON.stringify(describe));
+    assert.equal(world.warnings.length, 1);
+    assert.match(world.warnings[0], /describe/u);
+    assert.equal(world.calls.length, 1);
+  }
+});
+
+test('a registered adapter\'s own describe() is passed on; the island\'s printed one comes first', async () => {
+  const own = {port: 'simai.dataview-port', version: '1.12.0', capabilities: [], raise: async () => ({answer: 'applied'}), describe: async () => ({fields: [], layouts: ['table']})};
+  const noUrl = {...DECLARED};
+  delete noUrl.url;
+  const world = fakeWindow();
+  installEarlyPort(world.win).register('simai.dataview-port', own);
+  const element = listElement(world, noUrl);
+  world.win.SF.EarlyPort.scan();
+  world.define('sf-view');
+  await tick();
+  assert.deepEqual(await element.connected[0].describe(), {fields: [], layouts: ['table']});
+
+  const printed = fakeWindow();
+  installEarlyPort(printed.win).register('simai.dataview-port', own);
+  const other = listElement(printed, {...noUrl, describe: DESCRIBED});
+  printed.win.SF.EarlyPort.scan();
+  printed.define('sf-view');
+  await tick();
+  assert.deepEqual(other.connected[0].describe(), DESCRIBED);
+});
+
 test('installed once: a second copy finds the first', () => {
   const world = fakeWindow();
   listElement(world);
