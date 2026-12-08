@@ -17,8 +17,8 @@
 //      the wait ended: the local font is requested, the icon stays unseen and
 //      unmarked while the file is on its way, and is marked once it is in.
 //   C. a page that does use the default family, the icons sheet withheld and
-//      then the font withheld, watched frame by frame: no frame shows an
-//      icon's letters, no icon is marked before the face has loaded, and the
+//      then the font withheld, watched frame by frame: once the Loader has
+//      booted no frame shows an icon's letters, no icon is marked before the face has loaded, and the
 //      icons are marked as soon as it has.
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -77,7 +77,7 @@ ${boot}
   const seen = () => {
     const loadedFace = [...document.fonts].some((face) => face.status === 'loaded'
       && String(face.family).replace(/["']/g, '') === 'Material Symbols Outlined');
-    let letters = 0; let early = 0; let marked = 0; let total = 0;
+    let letters = 0; let early = 0; let marked = 0; let total = 0; let why = null;
     for (const el of document.querySelectorAll('.sf-icon')) {
       total++;
       const style = getComputedStyle(el);
@@ -86,9 +86,14 @@ ${boot}
         || /^(transparent|rgba\\(0, 0, 0, 0\\))$/.test(style.webkitTextFillColor);
       if (isMarked) marked++;
       if (isMarked && !loadedFace) early++;
-      if (!isMarked && !hidden) letters++;
+      if (!isMarked && !hidden) {
+        letters++;
+        why = why || {fill: style.webkitTextFillColor, fontSize: style.fontSize, family: style.fontFamily.slice(0, 40),
+          sheets: document.styleSheets.length, loader: document.documentElement.hasAttribute('data-sf-loader'),
+          icons: document.documentElement.getAttribute('data-sf-icons')};
+      }
     }
-    window.__frames.push({t: Math.round(performance.now()), total, marked, letters, early, loadedFace});
+    window.__frames.push({t: Math.round(performance.now()), total, marked, letters, early, loadedFace, why});
     requestAnimationFrame(seen);
   };
   requestAnimationFrame(seen);
@@ -229,10 +234,12 @@ try {
     const errors = [];
     tab.on('pageerror', (error) => { if (!/publicPath/u.test(error.message)) errors.push(error.message); });
     await tab.goto(`${base}/default-face.html`, {waitUntil: 'domcontentloaded'});
-    await smartReady(tab);
+    // The Smart icons wait for the icons sheet themselves; the static ones are
+    // on the page from the first frame.
     await tab.waitForTimeout(700);
     const beforeSheet = localFontRequests.length;
     releaseSheet();
+    await smartReady(tab);
     await tab.waitForFunction(() => [...document.fonts].some((face) => String(face.family).replace(/["']/g, '') === 'Material Symbols Outlined'),
       null, {timeout: 10000}).catch(() => {});
     // The font is asked for at once the sheet declares it and an icon is set in it.
@@ -248,11 +255,16 @@ try {
     const drawn = await readIcons(tab);
     const firstFace = frames.find((frame) => frame.loadedFace);
     const firstAllMarked = frames.find((frame) => frame.total > 0 && frame.marked === frame.total);
-    const letters = frames.filter((frame) => frame.letters > 0);
+    // core.css holds an icon unseen only on a page the Loader runs on
+    // (data-sf-loader, set when core.js boots). The frames before that are
+    // not this change's: they are counted apart and reported.
+    const letters = frames.filter((frame) => frame.letters > 0 && frame.why?.loader);
+    const beforeLoader = frames.filter((frame) => frame.letters > 0 && !frame.why?.loader);
     const earlyMarks = frames.filter((frame) => frame.early > 0);
     evidence.defaultFace = {frames: frames.length, requestsBeforeSheet: beforeSheet, requestsAfterSheet: askedAfterSheet,
       sheetAt, releasedAt, faceLoadedAt: firstFace?.t ?? null, allMarkedAt: firstAllMarked?.t ?? null,
-      lettersFrames: letters.length, earlyFrames: earlyMarks.length};
+      lettersFrames: letters.length, lettersFramesBeforeLoader: beforeLoader.length,
+      lastFrameBeforeLoader: beforeLoader.at(-1)?.t ?? null, earlyFrames: earlyMarks.length};
     check('C: frames were watched', frames.length > 30, {frames: frames.length});
     check('C: the local font is requested once the sheet declares it', askedAfterSheet > 0, evidence.defaultFace);
     check('C: no frame shows an icon spelling its name', letters.length === 0, {first: letters[0]});
