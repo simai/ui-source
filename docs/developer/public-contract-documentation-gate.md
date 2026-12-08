@@ -38,10 +38,14 @@ contract. The `ui-doc` check independently applies the same tuple boundary and
 fails closed when its projection and visible guide diverge.
 
 The mandatory automation contour is GitHub Actions
-(`.github/workflows/validation.yml`). It uses Node 20.19.5, runs the ordinary
-Framework test entrypoint, checks out the exact immutable `ui-doc` revision in
-detached state, verifies its clean status, and then runs the direct projection
-validator. It contains no publish, SSH, release or deploy operation. A pinned
+(`.github/workflows/validation.yml`). It uses Node 24.21.0, installs the
+declared packages and runs `scripts/run-content-spacing-ci-gate.sh`: the unit
+suite with a TAP report (`test:unit:report`), then
+`scripts/check-known-docs-drift.mjs`, which is green only when the report is
+whole, agrees with the suite's exit code and fails exactly where
+`tests/known-docs-drift.json` says. The gate checks out the exact immutable
+`ui-doc` revision in detached state, verifies its clean status, and then runs
+the direct projection validator. It contains no publish, SSH, release or deploy operation. A pinned
 revision is not considered available to hosted CI until it is reachable from
 the configured GitHub repository; local repository overrides are evidence for
 local reproduction only.

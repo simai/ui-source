@@ -1,10 +1,17 @@
 {
-  "note": "Documentation contracts of this repository that the published ui-doc main no longer meets. Each one still runs and still reports; the gate passes only while exactly these fail. An entry leaves when its test passes: update the contract to the page as published, or restore the page. Nothing is added here without moving the count in tests/known-docs-drift.contract.test.mjs.",
+  "note": "Documentation contracts of this repository that the published ui-doc main no longer meets. Each one still runs and still reports; the gate passes only while exactly these fail, each once and each with the error text its entry pins (the message of the one assertion that waits for ui-doc). An entry leaves when its test passes: update the contract to the page as published, or restore the page. Nothing is added here without moving the count in tests/known-docs-drift.contract.test.mjs.",
   "entries": [
     {
       "file": "tests/badges-owner.contract.test.mjs",
-      "test": "Badge error class is in the class reference and its retired alias in the former-names guide",
-      "reason": "Waits for two page changes in ui-doc: the former-names guide (content/ru/guide/smart-components/names.md, section <sf-badge>) has no class row sf-badge--danger -> sf-badge--error, and the Modifiers row of the badge page lacks sf-badge--error. The badge page dropped its row of retired names by D03 (ui-doc a0c99b2c and 33199fc6, 2026-11-15), so the alias the stylesheet still draws is described nowhere. If the Framework removes the alias instead (its own date, 2026-12-01, has passed), the alias half of the test goes with it."
+      "test": "Badge retired class alias is in the former-names guide",
+      "error": "former names: sf-badge--danger -> sf-badge--error",
+      "reason": "Waits for a page change in ui-doc: the former-names guide (content/ru/guide/smart-components/names.md, section <sf-badge>) has no class row sf-badge--danger -> sf-badge--error. The badge page dropped its row of retired names by D03 (ui-doc a0c99b2c and 33199fc6, 2026-11-15), so the alias the stylesheet still draws is described nowhere. If the Framework removes the alias instead (its own date, 2026-12-01, has passed), this test goes with it."
+    },
+    {
+      "file": "tests/badges-owner.contract.test.mjs",
+      "test": "Badge class reference names the four status classes",
+      "error": "class reference names sf-badge--error",
+      "reason": "Waits for a page change in ui-doc: the Modifiers row of the badge page (content/ru/components/feedback/badges.md) lacks sf-badge--error since the row of retired names went by D03 (ui-doc a0c99b2c and 33199fc6, 2026-11-15). One drift with the entry above, listed apart so that the row is read while the guide still fails."
     }
   ]
 }
