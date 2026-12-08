@@ -104,6 +104,25 @@ function focusHeading(heading) {
   heading.focus({preventScroll: true});
 }
 
+// The custom elements of the moved parts, the parts themselves among them:
+// what may still draw a heading after the swap.
+export function undrawnParts(nodes) {
+  return nodes.flatMap((node) => [node, ...node.querySelectorAll('*')]).filter((node) => node.localName.includes('-'));
+}
+
+// Resolves when a moved custom element has drawn: once it is defined
+// (customElements.whenDefined, its code may arrive after the swap), then
+// through what the element itself offers -- the Smart base's whenRendered(),
+// which resolves on its first sf-after-render, or another library's
+// updateComplete promise. An element that offers neither has drawn in its
+// connectedCallback, which has run by then.
+export async function drawnPart(element) {
+  const registry = globalThis.customElements;
+  if (registry && !registry.get(element.localName)) await registry.whenDefined(element.localName);
+  if (typeof element.whenRendered === 'function') await element.whenRendered();
+  else if (typeof element.updateComplete?.then === 'function') await element.updateComplete;
+}
+
 function shellRevision() {
   return globalThis.document.querySelector(`meta[name="${config.revisionMeta}"]`)?.getAttribute('content') ?? null;
 }
@@ -259,22 +278,31 @@ export async function navigate(url, {history = 'push', scroll = 0} = {}) {
   for (const asset of assets.filter((entry) => entry.kind === 'javascript')) await loadAsset(asset);
   globalThis.scrollTo(0, history === 'none' ? scroll : 0);
   // The heading of the new page: in a part moved to the slot host (a page
-  // head) before the root. A moved component that has not drawn its heading
-  // yet is waited for through its own updateComplete, never a timer, and only
-  // while this navigation is still the last one; one that offers none leaves
-  // focus where it is, as a page without a heading always did.
+  // head) before the root. A moved part that has not drawn its heading yet is
+  // waited for (drawnPart above), never with a timer: without a view
+  // transition the swap is synchronous and a Smart component draws a
+  // microtask later, and a part whose code is not on the page yet draws when
+  // it is defined. Focus then moves to the part's heading, while this
+  // navigation is still the last one and the person has not moved focus:
+  // focus that stayed where the swap left it, or fell to the body because the
+  // element holding it was redrawn (a menu marking its new current link), is
+  // not a person's move.
   const headingIn = (nodes) => nodes.map((node) => (node.matches('h1') ? node : node.querySelector('h1'))).find(Boolean) ?? null;
-  const heading = headingIn(slotted) ?? root.querySelector('h1');
-  if (heading) {
-    focusHeading(heading);
-  } else {
-    const pending = slotted.map((node) => node.updateComplete).filter((wait) => typeof wait?.then === 'function');
-    if (pending.length) {
-      Promise.all(pending).then(() => {
-        const late = mine === sequence ? headingIn(slotted) : null;
-        if (late) focusHeading(late);
-      }, () => {});
-    }
+  const slotHeading = headingIn(slotted);
+  const heading = slotHeading ?? root.querySelector('h1');
+  if (heading) focusHeading(heading);
+  if (!slotHeading && slotted.length) {
+    const held = globalThis.document.activeElement;
+    let moved = false;
+    const late = () => {
+      const active = globalThis.document.activeElement;
+      if (moved || mine !== sequence || (active !== held && active && active !== globalThis.document.body)) return;
+      const drawn = headingIn(slotted);
+      if (!drawn) return;
+      moved = true;
+      focusHeading(drawn);
+    };
+    for (const part of undrawnParts(slotted)) drawnPart(part).then(late, () => {});
   }
   globalThis.document.dispatchEvent(new CustomEvent('sf-region-load', {
     detail: {url: address, region: config.region, title: globalThis.document.title},

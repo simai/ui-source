@@ -72,16 +72,36 @@ The answer contract does not change: these parts travel inside `html`.
 ## Focus
 
 Focus goes to the `h1` of the new page: first one inside a part moved to the
-slot host, then one inside the root. A moved component that has not drawn its
-heading by then is waited for through its own `updateComplete` promise (every
-Smart component has one), and focus moves when it resolves, if no newer
-navigation has started. No timer is used. A moved element that offers no
-`updateComplete` (its code is not on the page yet) leaves focus where it was,
-which is what a page without an `h1` always did.
+slot host, then one inside the root.
+
+A moved part often has no heading yet when the swap ends. With a view
+transition the browser lets a Smart component draw before the swap is reported;
+without one (the device's reduced motion, the site's own stop-motion, a browser
+without view transitions) the swap is synchronous and the component draws a
+microtask later; and a component whose code is not on the page yet (the first
+page had no head) draws only when it is defined. So every custom element among
+the moved parts is waited for, never with a timer:
+
+1. `customElements.whenDefined(tag)`, when the tag is not defined yet;
+2. then what the element itself offers: the Smart base's `whenRendered()`
+   (it resolves on the element's first `sf-after-render`), or another
+   library's `updateComplete` promise. A Smart component has no
+   `updateComplete`.
+
+When a waited element has drawn and a moved part now holds an `h1`, focus moves
+to it, provided no newer navigation has started and focus is still where the
+swap left it or has fallen to the body (the element that held it was redrawn,
+as a menu does with its current link); a person who has already moved to
+another element is not pulled back. Until
+then focus is on the root's `h1` when the region has one, otherwise where it
+was. A page with no `h1` in a moved part or in the root leaves focus where it
+was, as it always did.
 
 ## Tests
 
 - `tests/region-navigation.contract.test.mjs`: which elements are moved, which
   are removed, what is left alone.
 - `tests/browser/region-navigation.browser.mjs`: the swap on the built Core, a
-  slot host that moves its children like the admin frame among the cases.
+  slot host that moves its children like the admin frame among the cases; its
+  head is an element on the real Smart base, with and without reduced motion,
+  defined before the swap and after it.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {REGION_SLOT, placeRegionSlots, regionSlotNodes} from '../src/core/js/region-navigation.js';
+import {REGION_SLOT, drawnPart, placeRegionSlots, regionSlotNodes, undrawnParts} from '../src/core/js/region-navigation.js';
 
 // Region navigation, the page's parts outside the region (enable({slotHost}),
 // docs/developer/region-navigation.md): what is decided without a page -- which
@@ -129,6 +129,83 @@ test('several parts keep the order written', () => {
   assert.deepEqual(names(host.children), ['frame', 'first', 'second']);
 });
 
+// Focus on a heading drawn after the swap (acceptance return R1, 2026-12-08):
+// what is waited for. A Smart component has whenRendered() and no
+// updateComplete; an element whose code is not on the page is waited for
+// through customElements.whenDefined first.
+const part = (localName, extra = {}, inner = []) => ({localName, querySelectorAll: () => inner, ...extra});
+
+test('the custom elements of the moved parts are the ones waited for', () => {
+  const crumbs = part('sf-breadcrumbs');
+  const plain = part('span');
+  const headPart = part('sf-header-page', {}, [plain, crumbs]);
+  assert.deepEqual(undrawnParts([headPart, part('div', {}, [])]), [headPart, crumbs]);
+  assert.deepEqual(undrawnParts([]), []);
+});
+
+test('a defined Smart element is waited for through whenRendered, never updateComplete', async () => {
+  const before = globalThis.customElements;
+  const order = [];
+  globalThis.customElements = {get: () => class {}, whenDefined: () => { order.push('whenDefined'); return Promise.resolve(); }};
+  try {
+    let drawn;
+    const element = part('sf-header-page', {whenRendered: () => { order.push('whenRendered'); return new Promise((done) => { drawn = done; }); }});
+    let settled = false;
+    const wait = drawnPart(element).then(() => { settled = true; });
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(settled, false, 'not before the element has drawn');
+    drawn();
+    await wait;
+    assert.deepEqual(order, ['whenRendered']);
+  } finally {
+    globalThis.customElements = before;
+  }
+});
+
+test('an element not defined yet is waited for until it is defined, then until it has drawn', async () => {
+  const before = globalThis.customElements;
+  const order = [];
+  let define;
+  const element = part('sf-header-page');
+  globalThis.customElements = {get: () => undefined, whenDefined: (name) => { order.push(`whenDefined ${name}`); return new Promise((done) => { define = done; }); }};
+  try {
+    let settled = false;
+    const wait = drawnPart(element).then(() => { settled = true; });
+    await Promise.resolve();
+    assert.equal(settled, false);
+    // The definition upgrades the element: only now does it offer whenRendered.
+    element.whenRendered = () => { order.push('whenRendered'); return Promise.resolve(); };
+    define();
+    await wait;
+    assert.deepEqual(order, ['whenDefined sf-header-page', 'whenRendered']);
+  } finally {
+    globalThis.customElements = before;
+  }
+});
+
+test('another library\'s updateComplete is honoured, and an element that offers nothing has drawn', async () => {
+  const before = globalThis.customElements;
+  globalThis.customElements = {get: () => class {}, whenDefined: () => Promise.resolve()};
+  try {
+    let read = 0;
+    await drawnPart(part('x-lit', {get updateComplete() { read += 1; return Promise.resolve(); }}));
+    assert.ok(read > 0);
+    await drawnPart(part('x-plain'));
+  } finally {
+    globalThis.customElements = before;
+  }
+});
+
+test('the wait is written without a timer and without a product name', () => {
+  const source = read('src/core/js/region-navigation.js');
+  const from = source.indexOf('const headingIn');
+  const focus = source.slice(from, source.indexOf("new CustomEvent('sf-region-load'"));
+  assert.doesNotMatch(focus, /setTimeout|requestAnimationFrame/u);
+  assert.match(focus, /mine !== sequence/u, 'a newer navigation keeps focus');
+  assert.match(focus, /active !== held && active && active !== globalThis\.document\.body/u, 'a person who moved focus is not pulled back; focus lost to the body is not a move');
+});
+
 test('the option is opt-in, and the page documents the rule', () => {
   const source = read('src/core/js/region-navigation.js');
   assert.match(source, /slotHost: options\.slotHost \?\? null/u);
@@ -136,7 +213,7 @@ test('the option is opt-in, and the page documents the rule', () => {
   assert.match(source, /const slotted = slotHost \? regionSlotNodes\(parsed\.content\) : \[\];/u);
   assert.doesNotMatch(source, /sf-admin-shell|sf-header-page/u, 'Core names no set component');
   const doc = read('docs/developer/region-navigation.md');
-  for (const word of ['slotHost', 'data-sf-region-slot', 'never touched', 'updateComplete']) assert.ok(doc.includes(word), word);
+  for (const word of ['slotHost', 'data-sf-region-slot', 'never touched', 'whenRendered', 'customElements.whenDefined']) assert.ok(doc.includes(word), word);
   const api = JSON.parse(read('src/core/contracts/public-js-api.json'));
   const entry = (api.globals ?? api.entries ?? Object.values(api).find(Array.isArray)).find((item) => item.name === 'SF.RegionNavigation');
   assert.deepEqual(entry.members, ['enable', 'disable', 'navigate', 'enabled']);
