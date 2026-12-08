@@ -48,7 +48,7 @@ const LOOKS = ['bordered', 'filled'];
 const field = (tag, look, extra = '') => {
   const look_ = `appearance="${look}"`;
   if (tag === 'sf-input') return `<sf-input data-field="input|${look}" ${look_} label="Название" value="Договор"${extra}></sf-input>`;
-  if (tag === 'sf-input-number') return `<sf-input data-field="number|${look}" ${look_} type="number" label="Сумма" value="1200"${extra}></sf-input>`;
+  if (tag === 'sf-input-number') return `<sf-input data-field="number|${look}" ${look_} input-type="number" label="Сумма" value="1200"${extra}></sf-input>`;
   if (tag === 'sf-input-textarea') return `<sf-input-textarea data-field="textarea|${look}" ${look_} label="Описание" rows="2" value="Текст"${extra}></sf-input-textarea>`;
   if (tag === 'sf-dropdown') return `<sf-dropdown data-field="dropdown|${look}" ${look_} label="Статус" placeholder="Выберите" options='[{"value":"new","label":"Новая"},{"value":"done","label":"Готова"}]'${extra}></sf-dropdown>`;
   if (tag === 'sf-input-date') return `<sf-input-date data-field="date|${look}" ${look_} label="Срок" value="2026-11-17"${extra}></sf-input-date>`;

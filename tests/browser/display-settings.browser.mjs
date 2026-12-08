@@ -106,7 +106,7 @@ const PAGES = {
   <h1>Заявка на подключение</h1>
   <form onsubmit="return false">
     <sf-input label="Ваше имя" placeholder="Иван Петров"></sf-input>
-    <sf-input label="Электронная почта" type="email" placeholder="ivan@example.ru"></sf-input>
+    <sf-input label="Электронная почта" input-type="email" placeholder="ivan@example.ru"></sf-input>
     <sf-input-textarea label="Что нужно сделать"></sf-input-textarea>
     <sf-checkbox label="Согласен на обработку данных"></sf-checkbox>
     <sf-button text="Отправить" scheme="primary"></sf-button>
