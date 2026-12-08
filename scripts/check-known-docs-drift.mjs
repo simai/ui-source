@@ -5,15 +5,22 @@
 //     code: a suite that died midway left no plan line or summary, or a code
 //     other than the one its own failures call for;
 //   - the failed tests are exactly the listed ones, each once, each with the
-//     error text its entry pins.
+//     error text its entry pins;
+//   - every listed file, run alone, finishes its own report and runs as many
+//     tests as the list holds entries for it.
 // An unlisted failure is a real one, and a listed test that passes must leave
 // the list, so the list can only shrink.
+import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import process from 'node:process';
 import {fileURLToPath} from 'node:url';
 
-const [tapPath, exitCode] = process.argv.slice(2);
+// The third argument is for the contract test, which holds stand-ins of the
+// listed files in a directory of its own; the gate gives two.
+const [tapPath, exitCode, listedRoot = fileURLToPath(new URL('../', import.meta.url))] = process.argv.slice(2);
 if (!tapPath || exitCode === undefined) {
-  console.error('usage: check-known-docs-drift.mjs <unit.tap> <exit code of the suite>');
+  console.error('usage: check-known-docs-drift.mjs <unit.tap> <exit code of the suite> [checkout that holds the listed files]');
   process.exit(2);
 }
 
@@ -131,6 +138,42 @@ for (const entry of known) {
     if (result.error !== entry.error) {
       problems.push(`a listed test failed for another reason than its entry pins: ${entry.test} (${entry.file}); wanted «${entry.error}», the report says «${String(result.error).split('\n')[0]}»`);
     }
+  }
+}
+
+// A listed file holds listed tests only: the runner does not report the death
+// of a file's process once the file has a failed test of its own, so a test
+// standing behind a listed failure could be lost while the report above stays
+// whole. The report of the suite cannot say how many tests a file ran (a
+// passing result carries no file), and reading the source sees a test only
+// under the names it is looked for (acceptance remark 1, 2026-12-08: an alias
+// of the runner, a computed member, an imported file are not seen). So each
+// listed file is run here, alone and without the runner in between: node
+// itself runs the file, the report is the file's own and so is the exit code.
+// A process that dies writes no plan line and no summary, and whatever way a
+// test was added, it is one more in the count.
+// Without UI_DOC_ROOT, so that the run reads no documentation and counts the
+// same whatever the pages say; and without the mark of an outer runner, under
+// which the file would report to that runner instead.
+const aloneEnv = {...process.env};
+delete aloneEnv.NODE_TEST_CONTEXT;
+delete aloneEnv.UI_DOC_ROOT;
+for (const file of [...new Set(known.map((entry) => entry.file))]) {
+  const listed = known.filter((entry) => entry.file === file).length;
+  const alone = spawnSync(process.execPath, ['--test-reporter=tap', join(listedRoot, file)], {env: aloneEnv, encoding: 'utf8', timeout: 300000});
+  const read = (pattern) => [...(alone.stdout ?? '').matchAll(pattern)].map((match) => Number(match[1]));
+  const [plan, ran, fail, cancelled] = [/^1\.\.(\d+)$/gmu, /^# tests (\d+)$/gmu, /^# fail (\d+)$/gmu, /^# cancelled (\d+)$/gmu].map(read);
+  const left = alone.error ? alone.error.message : alone.signal ? `signal ${alone.signal}` : `code ${alone.status}`;
+  if ([plan, ran, fail, cancelled].some((found) => found.length !== 1)) {
+    problems.push(`the listed file ${file}, run alone, did not finish its report (${left}; ${plan.length} plan lines, ${ran.length} summary lines "# tests"): its process died or the file is not there`);
+    continue;
+  }
+  if (ran[0] !== listed || plan[0] !== listed) {
+    problems.push(`the listed file ${file}, run alone, ran ${ran[0]} tests in ${plan[0]} top-level results and the list holds ${listed} entries for it: a test that is not listed moves to another file`);
+  }
+  const wanted = fail[0] + cancelled[0] > 0 ? 1 : 0;
+  if (alone.status !== wanted) {
+    problems.push(`the listed file ${file}, run alone, left with ${left}, and its own report with ${fail[0] + cancelled[0]} failed tests calls for ${wanted}: something failed outside its tests`);
   }
 }
 

@@ -216,7 +216,14 @@ test('every test of a listed file is listed', () => {
   }
 });
 
-test('a test added to a listed file in any form is seen', {skip: entries.length === 0}, () => {
+// What the reader above sees and what it does not (acceptance remark 1,
+// 2026-12-08). It reads the source of one file and finds a test by the name
+// it is called under: test, it, describe, suite, with or without a member.
+// A test declared any other way is not seen here: under another name for the
+// runner (`const add = test`, `import {test as check}`), through a computed
+// member (`test['skip']`), in a file the listed file imports. Those are held
+// by the count of the real run, further down.
+test('a test added to a listed file under one of the runner\'s own names is seen by the reader of its source', {skip: entries.length === 0}, () => {
   const [file] = listedFiles;
   const source = read(file);
   assert.deepEqual(strays(source, listedIn(file)), []);
@@ -259,8 +266,10 @@ const realRun = (changedFiles = {}) => {
     // the mark of the outer runner.
     const env = {...process.env};
     delete env.NODE_TEST_CONTEXT;
-    const suite = spawnSync(process.execPath, ['--test', '--test-reporter=tap', `--test-reporter-destination=${tap}`, ...Object.keys(files)], {cwd: directory, env, encoding: 'utf8'});
-    const result = spawnSync(process.execPath, [checker, tap, String(suite.status)], {encoding: 'utf8'});
+    const suite = spawnSync(process.execPath, ['--test', '--test-reporter=tap', `--test-reporter-destination=${tap}`, ...Object.keys(files).filter((name) => name.endsWith('.test.mjs'))], {cwd: directory, env, encoding: 'utf8'});
+    // The checker runs each listed file alone: here the stand-ins, not the
+    // files of this checkout.
+    const result = spawnSync(process.execPath, [checker, tap, String(suite.status), directory], {encoding: 'utf8'});
     return {suite: suite.status, code: result.status, output: `${result.stdout}${result.stderr}`};
   } finally {
     rmSync(directory, {recursive: true, force: true});
@@ -285,3 +294,70 @@ for (const [how, death] of [['leaves with process.exit(3)', 'process.exit(3);'],
     assert.doesNotMatch(output, /KNOWN_DOCS_DRIFT_PASS/u);
   });
 }
+
+// ---- acceptance remark 1 (2026-12-08): the count of the listed file run alone ----
+// The checker runs each listed file alone and compares the number of tests it
+// ran with the number of its entries. Each form below adds one passing test
+// that the reader of the source does not see; the report of the suite stays
+// whole and holds exactly the listed failures, so the count is the one check
+// that answers.
+const COUNTED = /KNOWN_DOCS_DRIFT_FAIL the listed file \S+, run alone, ran \d+ tests in \d+ top-level results and the list holds \d+ entries for it/u;
+const lastListed = listedFiles.at(-1);
+const added = (file, {before = '', after = '', inside = ''}) => {
+  const body = standIn(file).replace("import test from 'node:test';\n", `import test from 'node:test';\n${before}`).replace('async () => {', inside ? `async (t) => { ${inside}` : 'async () => {');
+  return `${body}${after}`;
+};
+const helper = "import test from 'node:test';\ntest('a later test in a helper', () => {});\n";
+for (const [form, change, extra = {}] of [
+  ['under another name for the runner (const add = test)', {after: "const add = test;\nadd('a later test', () => {});\n"}],
+  ['under an imported name (import {test as check})', {before: "import {test as check} from 'node:test';\n", after: "check('a later test', () => {});\n"}],
+  ["through a computed member (test['skip'])", {after: "test['skip']('a later test', () => {});\n"}],
+  ['through a call that is not by name ((0, test)(...))', {after: "(0, test)('a later test', () => {});\n"}],
+  ['in a helper file the listed file imports', {before: "import './later-helper.mjs';\n"}, {'tests/later-helper.mjs': helper}],
+  ['in a helper file imported at the end (await import)', {after: "await import('./later-helper.mjs');\n"}, {'tests/later-helper.mjs': helper}],
+  ['in another test file the listed file imports', {before: "import './green.test.mjs';\n"}],
+  ['as a subtest of a listed test', {inside: "await t.test('inner', () => {});"}],
+  ['as an empty suite (describe)', {before: "import {describe} from 'node:test';\n", after: "describe('a later suite', () => {});\n"}],
+]) {
+  test(`real run: a test added to a listed file ${form} is one more in the count, and the gate is red`, {skip: entries.length === 0}, () => {
+    const body = added(lastListed, change);
+    assert.notEqual(body, standIn(lastListed), form);
+    const {code, output} = realRun({[lastListed]: body, ...extra});
+    assert.equal(code, 1, output);
+    assert.match(output, COUNTED, form);
+    assert.doesNotMatch(output, /KNOWN_DOCS_DRIFT_PASS/u);
+  });
+}
+
+// The shape the count is for: a test the reader does not see waits until the
+// listed results are written, then takes the process with it. The runner says
+// nothing (the file has failed tests of its own) and the report of the suite
+// is whole; run alone, the file writes no summary.
+test('real run: an unseen test that takes the process of a listed file with it leaves the file without a report of its own, and the gate is red', {skip: entries.length === 0}, () => {
+  const {suite, code, output} = realRun({[lastListed]: added(lastListed, {after: "const add = test;\nadd('leaves', async () => { await new Promise((resolve) => setTimeout(resolve, 2000)); process.exit(3); });\n"})});
+  assert.equal(suite, 1, output);
+  assert.equal(code, 1, output);
+  assert.match(output, /KNOWN_DOCS_DRIFT_FAIL the listed file \S+, run alone, did not finish its report \(code 3; 0 plan lines/u);
+  assert.equal(failLines(output).length, 1, `the report of the suite is whole, only the file run alone answers: ${output}`);
+});
+
+test('real run: a listed file that is not where the checker looks for it is red', {skip: entries.length === 0}, () => {
+  const directory = mkdtempSync(join(tmpdir(), 'known-docs-drift-empty-'));
+  try {
+    const path = join(directory, 'unit.tap');
+    writeFileSync(path, report(honest()));
+    const result = spawnSync(process.execPath, [checker, path, String(honestExit), directory], {encoding: 'utf8'});
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /run alone, did not finish its report/u);
+  } finally {
+    rmSync(directory, {recursive: true, force: true});
+  }
+});
+
+// The exit code of the file run alone is its own, with no runner in between:
+// a code its report does not call for is a failure outside the tests.
+test('real run: a listed file whose exit code disagrees with its own report is red', {skip: entries.length === 0}, () => {
+  const {code, output} = realRun({[lastListed]: added(lastListed, {after: "process.on('exit', () => { process.exitCode = 0; });\n"})});
+  assert.equal(code, 1, output);
+  assert.match(output, /run alone, left with code 0, and its own report with \d+ failed tests calls for 1/u);
+});
