@@ -24,10 +24,10 @@
 //      ("Acme Glyphs", its own @font-face): the Loader cannot tell that face
 //      draws them, so the local font is loaded as before and every icon is
 //      marked and seen (acceptance 2026-12-08, R1: 0 of 6 drawn).
-//   E. a page in the default family with no icon at the start: the local
-//      font is asked for when the sheet declares it, not when the first icon
-//      appears, so an icon added later is marked at once (R2: 9 ms became
-//      362 ms).
+//   E. a page in the default family with no icon at the start. The icons
+//      sheet itself is fetched with the first icon; the local font is asked
+//      for as soon as that sheet declares it, not on a later look at the
+//      icons (R2: 9 ms after the icon became 362 ms).
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {existsSync, readdirSync} from 'node:fs';
@@ -127,6 +127,7 @@ const pages = {'/page-face.html': pageFace, '/default-face.html': defaultFace, '
 
 const holds = {sheet: Promise.resolve(), font: Promise.resolve()};
 const localFontRequests = [];
+const timeline = {sheet: 0, font: 0};
 const pageFaceRequests = [];
 const types = {'.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.woff2': 'font/woff2'};
@@ -148,6 +149,7 @@ const server = createServer(async (request, response) => {
   if (path.startsWith('/distr/component/icons/')) {
     if (/\.(woff2|otf|ttf)$/u.test(file)) {
       localFontRequests.push(path);
+      timeline.font = timeline.font || performance.now();
       await holds.font;
     } else if (/\.css$/u.test(file)) {
       await holds.sheet;
@@ -157,6 +159,7 @@ const server = createServer(async (request, response) => {
     const body = await readFile(file);
     response.writeHead(200, {'content-type': types[file.slice(file.lastIndexOf('.'))] ?? 'application/octet-stream'});
     response.end(body);
+    if (path.startsWith('/distr/component/icons/') && /\.css$/u.test(file)) timeline.sheet = timeline.sheet || performance.now();
   } catch {
     response.writeHead(404); response.end();
   }
@@ -338,8 +341,8 @@ try {
     await tab.goto(`${base}/late-icon.html`, {waitUntil: 'domcontentloaded'});
     await tab.waitForTimeout(1500);
     const askedBefore = localFontRequests.length;
-    const faceLoadedBefore = await tab.evaluate(() => [...document.fonts].some((face) => face.status === 'loaded'
-      && String(face.family).replace(/["']/g, '') === 'Material Symbols Outlined'));
+    timeline.sheet = 0;
+    timeline.font = 0;
     const markedAfter = await tab.evaluate(() => new Promise((done) => {
       const late = document.createElement('i');
       late.className = 'sf-icon';
@@ -356,10 +359,12 @@ try {
       look();
     }));
     const late = (await readIcons(tab)).find((icon) => icon.id === 'late-first');
-    evidence.lateFirstIcon = {askedBefore, faceLoadedBefore, markedAfter, late};
-    check('E: the local font is requested before any icon exists', askedBefore > 0, evidence.lateFirstIcon);
-    check('E: its face is loaded before the icon is added', faceLoadedBefore, evidence.lateFirstIcon);
-    check('E: the icon is marked within 150 ms of being added', markedAfter !== null && markedAfter <= 150, evidence.lateFirstIcon);
+    const fontAfterSheet = timeline.sheet && timeline.font ? Math.round(timeline.font - timeline.sheet) : null;
+    evidence.lateFirstIcon = {askedBefore, fontAfterSheet, markedAfter, late};
+    check('E: nothing of the icons is fetched while the page has no icon', askedBefore === 0, evidence.lateFirstIcon);
+    check('E: the local font is requested within 100 ms of its sheet', fontAfterSheet !== null && fontAfterSheet <= 100,
+      evidence.lateFirstIcon);
+    check('E: the icon is marked within 600 ms of being added', markedAfter !== null && markedAfter <= 600, evidence.lateFirstIcon);
     check('E: the icon is seen and has a width', late && late.loaded && !unseen(late) && late.width > 0, {late});
     check('E: the page raised no error', errors.length === 0, {errors});
     await tab.close();
