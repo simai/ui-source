@@ -256,6 +256,28 @@ export function installIconSubsetRuntime(
     return false;
   };
 
+  // The page declares an icon face of its own: a family of the icon fonts
+  // that is neither the Loader's local family nor one of its subset families,
+  // in any state but failed. Only such a page can leave the local face
+  // unasked (acceptance 2026-12-08, R1 and R2): a page in a family the Loader
+  // does not know ("Acme Glyphs") and a page in the default family both get
+  // the face at once, and a page whose own face answered 404 falls back to it.
+  SFLoaderPlugin.prototype.hasDeclaredPageIconFace = function () {
+    const fonts = globalThis.document?.fonts;
+    if (!fonts?.forEach) return false;
+    const own = this.getLoaderIconSubsetFamilies();
+    const local = new Set(Object.values(localIconFontFamilies));
+    let declared = false;
+    fonts.forEach((face) => {
+      if (declared || face.status === "error") return;
+      const family = iconFamilyName(face.family);
+      if (iconFacePattern.test(family) && !own.has(family) && !local.has(family)) {
+        declared = true;
+      }
+    });
+    return declared;
+  };
+
   // An icon set in the local family after the wait was left unasked (added
   // later, or its stylesheet came late): the face is asked for now.
   SFLoaderPlugin.prototype.demandLocalIconFont = function (type = "", el = null) {
@@ -453,7 +475,9 @@ export function installIconSubsetRuntime(
         if (!demand.has(normalizedType)) {
           if (this.isLocalIconFaceWanted(normalizedType)) {
             demand.add(normalizedType);
-          } else {
+          } else if (this.hasDeclaredPageIconFace()) {
+            // Held only while the page declares icon faces of its own; once
+            // one of them is loaded the wait ends with the face unasked.
             this.pageIconFaceFamilies = null;
             if (this.getPageIconFaceFamilies().size) {
               unasked = true;
@@ -461,6 +485,10 @@ export function installIconSubsetRuntime(
             }
             return;
           }
+          // No icon face of the page's own: the face is asked for as soon as
+          // the sheet declares it, as before 1.76.1 -- an icon added later
+          // (a dialog, a script) finds it loaded, and an icon in a family the
+          // Loader does not know is still marked once this face settles.
         }
         // An icon at font-size 0 may not make the browser fetch the face, so
         // the face is asked for as soon as a stylesheet declares it.
@@ -479,7 +507,9 @@ export function installIconSubsetRuntime(
       timer = setTimeout(() => {
         // No icon ever wanted the face: it stays unasked, so an icon set in
         // the family later still waits for it instead of spelling its name.
-        if (!demand.has(normalizedType)) unasked = true;
+        if (!demand.has(normalizedType) && this.hasDeclaredPageIconFace()) {
+          unasked = true;
+        }
         finish();
       }, 6000);
       check();

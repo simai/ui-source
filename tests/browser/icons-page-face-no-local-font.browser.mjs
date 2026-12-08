@@ -20,6 +20,14 @@
 //      then the font withheld, watched frame by frame: once the Loader has
 //      booted no frame shows an icon's letters, no icon is marked before the face has loaded, and the
 //      icons are marked as soon as it has.
+//   D. a page whose icons are set in a family the Loader does not know
+//      ("Acme Glyphs", its own @font-face): the Loader cannot tell that face
+//      draws them, so the local font is loaded as before and every icon is
+//      marked and seen (acceptance 2026-12-08, R1: 0 of 6 drawn).
+//   E. a page in the default family with no icon at the start: the local
+//      font is asked for when the sheet declares it, not when the first icon
+//      appears, so an icon added later is marked at once (R2: 9 ms became
+//      362 ms).
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {existsSync, readdirSync} from 'node:fs';
@@ -100,6 +108,23 @@ ${boot}
 </script></head><body style="margin:16px">${icons}
 <script src="/distr/core/js/core.js"></script></body></html>`;
 
+const foreignFace = `<!doctype html><html lang="ru" class="theme-light"><head><meta charset="utf-8"><title>icons in a family the Loader does not know</title>
+<link rel="stylesheet" href="/distr/core/css/core.css">
+<style>
+  @font-face { font-family: 'Acme Glyphs'; font-style: normal; font-weight: 100 700; font-display: block;
+    src: url('/page-face.woff2') format('woff2'); }
+  :root { --sf-icon--font-family: 'Acme Glyphs'; }
+  html body .sf-icon { font-family: 'Acme Glyphs' !important; }
+</style>
+${boot}</head><body style="margin:16px">${icons}
+<script src="/distr/core/js/core.js"></script></body></html>`;
+const lateIcon = `<!doctype html><html lang="ru" class="theme-light"><head><meta charset="utf-8"><title>the first icon comes later</title>
+<link rel="stylesheet" href="/distr/core/css/core.css">
+${boot}</head><body style="margin:16px"><p>Текст без значков.</p><div id="after"></div>
+<script src="/distr/core/js/core.js"></script></body></html>`;
+const pages = {'/page-face.html': pageFace, '/default-face.html': defaultFace, '/foreign-face.html': foreignFace,
+  '/late-icon.html': lateIcon};
+
 const holds = {sheet: Promise.resolve(), font: Promise.resolve()};
 const localFontRequests = [];
 const pageFaceRequests = [];
@@ -107,9 +132,9 @@ const types = {'.js': 'text/javascript; charset=utf-8', '.css': 'text/css; chars
   '.woff2': 'font/woff2'};
 const server = createServer(async (request, response) => {
   const path = decodeURIComponent(new URL(request.url, 'http://x').pathname);
-  if (path === '/page-face.html' || path === '/default-face.html') {
+  if (pages[path]) {
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
-    return response.end(path === '/page-face.html' ? pageFace : defaultFace);
+    return response.end(pages[path]);
   }
   if (path === '/page-face.woff2') {
     pageFaceRequests.push(path);
@@ -277,6 +302,66 @@ try {
       check('C: every icon is marked loaded and has a width', icon.loaded && icon.width > 0, icon);
     }
     check('C: the page raised no error', errors.length === 0, {errors});
+    await tab.close();
+  }
+
+  // D. A family the Loader does not know.
+  {
+    localFontRequests.length = 0;
+    holds.sheet = Promise.resolve();
+    holds.font = Promise.resolve();
+    const tab = await browser.newPage({viewport: {width: 1000, height: 600}});
+    const errors = [];
+    tab.on('pageerror', (error) => { if (!/publicPath/u.test(error.message)) errors.push(error.message); });
+    await tab.goto(`${base}/foreign-face.html`, {waitUntil: 'domcontentloaded'});
+    await smartReady(tab);
+    const markedIn = await tab.waitForFunction(() => [...document.querySelectorAll('.sf-icon')].every((el) => el.classList.contains('sf-icon-loaded'))
+      && Math.round(performance.now()), null, {timeout: 4000}).then((handle) => handle.jsonValue()).catch(() => null);
+    const drawn = await readIcons(tab);
+    evidence.foreignFace = {icons: drawn.length, markedIn, localFontRequests: localFontRequests.length};
+    check('D: every icon is marked within 4 s', markedIn !== null, {drawn});
+    check('D: the page holds its four icons', drawn.length === 4, {found: drawn.length});
+    for (const icon of drawn) {
+      check('D: every icon is set in the foreign family', icon.family === 'Acme Glyphs', icon);
+      check('D: every icon is marked, seen and has a width', icon.loaded && !unseen(icon) && icon.width > 0, icon);
+    }
+    check('D: the page raised no error', errors.length === 0, {errors});
+    await tab.close();
+  }
+
+  // E. The default family, the first icon added after the page settled.
+  {
+    localFontRequests.length = 0;
+    const tab = await browser.newPage({viewport: {width: 1000, height: 600}});
+    const errors = [];
+    tab.on('pageerror', (error) => { if (!/publicPath/u.test(error.message)) errors.push(error.message); });
+    await tab.goto(`${base}/late-icon.html`, {waitUntil: 'domcontentloaded'});
+    await tab.waitForTimeout(1500);
+    const askedBefore = localFontRequests.length;
+    const faceLoadedBefore = await tab.evaluate(() => [...document.fonts].some((face) => face.status === 'loaded'
+      && String(face.family).replace(/["']/g, '') === 'Material Symbols Outlined'));
+    const markedAfter = await tab.evaluate(() => new Promise((done) => {
+      const late = document.createElement('i');
+      late.className = 'sf-icon';
+      late.id = 'late-first';
+      late.setAttribute('aria-hidden', 'true');
+      late.textContent = 'star';
+      const started = performance.now();
+      document.getElementById('after').append(late);
+      const look = () => {
+        if (late.classList.contains('sf-icon-loaded')) return done(Math.round(performance.now() - started));
+        if (performance.now() - started > 3000) return done(null);
+        requestAnimationFrame(look);
+      };
+      look();
+    }));
+    const late = (await readIcons(tab)).find((icon) => icon.id === 'late-first');
+    evidence.lateFirstIcon = {askedBefore, faceLoadedBefore, markedAfter, late};
+    check('E: the local font is requested before any icon exists', askedBefore > 0, evidence.lateFirstIcon);
+    check('E: its face is loaded before the icon is added', faceLoadedBefore, evidence.lateFirstIcon);
+    check('E: the icon is marked within 150 ms of being added', markedAfter !== null && markedAfter <= 150, evidence.lateFirstIcon);
+    check('E: the icon is seen and has a width', late && late.loaded && !unseen(late) && late.width > 0, {late});
+    check('E: the page raised no error', errors.length === 0, {errors});
     await tab.close();
   }
 } finally {
