@@ -368,7 +368,6 @@ function ensureStructure(block) {
     if (!wrap || wrap.closest(ROOT_SELECTOR) !== root) {
       wrap = block.ownerDocument.createElement('div');
       wrap.className = 'sf-highlight__wrap sf--highlight-wrap sf-scrollbar';
-      wrap.dataset.sfScrollbar = 'overlay';
       wrap.dataset.sfScrollbarAxis = 'horizontal';
       pre.replaceWith(wrap);
       wrap.append(pre);

@@ -31,7 +31,10 @@ text utility on the label (`sf-text-1/2`) brought its flow margin to the next
 part, and a header with a button after the label drew 48. A page that writes
 its own header needs no margin reset. The label's weight is written as `weight-medium`
 (1.11.2; `weight-5` before, a retired name of the same weight, so a strict page noted
-every highlighted block). `data-chrome="none"` omits the header. `data-chrome="static"` lets the host own
+every highlighted block). The scroll area is written with no scrollbar mode
+(1.11.3; `data-sf-scrollbar="overlay"` before, a retired attribute and a retired word
+for the default mode, two notes on a strict page; `data-sf-scrollbar-axis` stays).
+`data-chrome="none"` omits the header. `data-chrome="static"` lets the host own
 the existing header without duplication. The historical
 `data-sf-highlight-chrome="static"` input remains compatible. Generated copy
 labels follow the document language and may be overridden by `data-copy-label`
