@@ -296,7 +296,7 @@ export function Search(e = {modal:'[sf-modal]'}, param)
         // Модификаторы подложки модального окна
         overlay : 'sf-modal-overlay fixed w-full h-full top-0 inline-end-0 bottom-0 inline-start-0 items-cross-center content-main-center bg-scrim',
         'overlay-close': false,
-        area                : 'sf-modal-area relative w-10/12 sm:w-10/12 w-2/3 lg:w-1/2 xl:w-1/2', // Модификаторы контейнера контентной части
+        area                : 'sf-modal-area relative w-5/6 sm:w-5/6 w-2/3 lg:w-1/2 xl:w-1/2', // Модификаторы контейнера контентной части
         // Модификаторы контентной части
         content             : 'sf-modal-content overflow-auto border-0 bg-surface-popup p-6',
         html : false,

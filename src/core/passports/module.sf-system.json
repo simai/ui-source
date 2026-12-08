@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "module.sf-system",
   "kind": "module",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "owner": "simai/ui-source",
   "summary": "The SF4-era system scripts, internal: the ready and event files core imports, SF.Ajax, SF.Param and SF.Search, and the engine the special module imports. No rule loads it; nothing documented leans on it.",
   "includes": [
@@ -37,7 +37,7 @@
     "src/component/sf-system/js/search/_search.js",
     "src/component/sf-system/js/topZIndex/topZIndex.js"
   ],
-  "content_sha256": "4786c11a5df197b4b9a6500bd97609ee2dc7692896f9687dc42a613a4d4fe797",
+  "content_sha256": "618940de2bef94d09f9417c1cab26585347dbf2be1ac6666982001edd4893dcb",
   "dependencies": [
     {
       "id": "core.runtime",
