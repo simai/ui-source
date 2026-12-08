@@ -856,9 +856,9 @@ function renderSignatures(node) {
   };
   const parties = (Array.isArray(data.parties) ? data.parties : []).map((party) => {
     const pictures = SIGNATURE_PICTURES.map((key) => picture(party[key], key)).join('');
-    return `<div class="flex flex-col gap-1 min-w-0" data-sf-signature-party="">${party.role ? `<div class="weight-5">${escapeHtml(party.role)}</div>` : ''}${pictures ? `<div class="flex gap-2 items-cross-center">${pictures}</div>` : ''}${line(party.name)}${line(party.position, 'color-on-surface-variant')}${line(party.date, 'color-on-surface-variant')}</div>`;
+    return `<div class="flex flex-col gap-1 min-w-0" data-sf-signature-party="">${party.role ? `<div class="weight-medium">${escapeHtml(party.role)}</div>` : ''}${pictures ? `<div class="flex gap-2 items-cross-center">${pictures}</div>` : ''}${line(party.name)}${line(party.position, 'color-on-surface-variant')}${line(party.date, 'color-on-surface-variant')}</div>`;
   }).join('');
-  const title = Array.isArray(data.title) && data.title.length ? `<div class="weight-5">${renderInline(data.title)}</div>` : '';
+  const title = Array.isArray(data.title) && data.title.length ? `<div class="weight-medium">${renderInline(data.title)}</div>` : '';
   return `<div class="flex flex-col gap-2" data-sf-signatures=""${id(node)}>${title}<div class="grid grid-col-1 md:grid-col-2 gap-3">${parties}</div></div>`;
 }
 
@@ -888,7 +888,7 @@ function renderCode(node) {
   const lines = node.props?.numbers === true ? ' data-lines' : '';
   const code = `<div class="sf-highlight"${node.props?.title ? '' : id(node)}><pre><code${language}${lines}>${escapeHtml(node.data.code)}</code></pre></div>`;
   if (!node.props?.title) return code;
-  return `<figure class="flex flex-col gap-1/2 m-0"${id(node)}><figcaption class="text-1/2 weight-5 color-on-surface-variant">${escapeHtml(node.props.title)}</figcaption>${code}</figure>`;
+  return `<figure class="flex flex-col gap-1/2 m-0"${id(node)}><figcaption class="text-1/2 weight-medium color-on-surface-variant">${escapeHtml(node.props.title)}</figcaption>${code}</figure>`;
 }
 
 function renderTabs(node, slots) {
@@ -1141,8 +1141,8 @@ const BUILTIN_RENDERERS = {
   // Native details: it opens and closes with no script.
   'content.details': ({ node, slots }) => {
     const lines = node.props?.layout === 'lines';
-    const frame = lines ? 'border-bottom-1 border-bottom-solid border-outline-variant p-y-1' : 'bg-surface-0 border-1 border-solid border-outline-variant radius-2 p-2';
-    return `<details class="${frame}"${id(node)}${node.props?.open === true ? ' open' : ''}><summary class="weight-5 cursor-pointer">${renderInline(node.data.summary)}</summary><div class="p-top-1">${slots.default || ''}</div></details>`;
+    const frame = lines ? 'border-bottom-1 border-bottom-solid border-outline-variant p-y-1' : 'bg-surface-page border-1 border-solid border-outline-variant radius-2 p-2';
+    return `<details class="${frame}"${id(node)}${node.props?.open === true ? ' open' : ''}><summary class="weight-medium cursor-pointer">${renderInline(node.data.summary)}</summary><div class="p-top-1">${slots.default || ''}</div></details>`;
   },
   'content.tabs': ({ node, slots }) => renderTabs(node, slots),
   // A tab is drawn by its tabs: the panel is theirs, the content its own.

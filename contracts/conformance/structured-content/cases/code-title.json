@@ -34,7 +34,7 @@
   },
   "expect": {
     "valid": true,
-    "html": "<article data-sf-composition-id=\"root\"><figure class=\"flex flex-col gap-1/2 m-0\" data-sf-composition-id=\"k\"><figcaption class=\"text-1/2 weight-5 color-on-surface-variant\">a &lt;b&gt; &amp; &quot;c&quot;</figcaption><div class=\"sf-highlight\"><pre><code>x</code></pre></div></figure></article>",
+    "html": "<article data-sf-composition-id=\"root\"><figure class=\"flex flex-col gap-1/2 m-0\" data-sf-composition-id=\"k\"><figcaption class=\"text-1/2 weight-medium color-on-surface-variant\">a &lt;b&gt; &amp; &quot;c&quot;</figcaption><div class=\"sf-highlight\"><pre><code>x</code></pre></div></figure></article>",
     "diagnostics": [],
     "assets": [
       "component/highlight"

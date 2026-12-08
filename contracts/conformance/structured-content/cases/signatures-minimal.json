@@ -35,7 +35,7 @@
   },
   "expect": {
     "valid": true,
-    "html": "<article data-sf-composition-id=\"root\"><div class=\"flex flex-col gap-2\" data-sf-signatures=\"\" data-sf-composition-id=\"sg\"><div class=\"grid grid-col-1 md:grid-col-2 gap-3\"><div class=\"flex flex-col gap-1 min-w-0\" data-sf-signature-party=\"\"><div class=\"weight-5\">Party</div></div></div></div></article>",
+    "html": "<article data-sf-composition-id=\"root\"><div class=\"flex flex-col gap-2\" data-sf-signatures=\"\" data-sf-composition-id=\"sg\"><div class=\"grid grid-col-1 md:grid-col-2 gap-3\"><div class=\"flex flex-col gap-1 min-w-0\" data-sf-signature-party=\"\"><div class=\"weight-medium\">Party</div></div></div></div></article>",
     "diagnostics": [],
     "assets": []
   }
