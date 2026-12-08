@@ -32,7 +32,8 @@ test('the breakout reaches out with logical margins only, from the page width', 
 test('the page width is the root\'s content box, measured once and inherited as a length', () => {
   assert.match(sheet, /@property --sf-container-breakout--page \{\s*syntax: "<length>";\s*inherits: true;\s*initial-value: 100vw;\s*\}/u);
   assert.match(block('html:has(.container-breakout)'), /container-type:\s*inline-size;/u);
-  assert.match(block('html:has(.container-breakout) body'), /--sf-container-breakout--page:\s*100cqi;/u);
+  assert.match(sheet, /(?:^|[\s}])body \{\s*--sf-container-breakout--page:\s*100cqi;/u);
+  assert.doesNotMatch(sheet, /:has\([^)]*\)\s+body\b/u, 'no :has() ahead of body: every inserted element would send the whole page through a style pass (utility.container 1.2.1)');
   assert.doesNotMatch(sheet, /contain:\s*(?:layout|strict|content)|overflow-x:\s*(?:hidden|clip)/u, 'no layout containment and no clipping of the page');
 });
 
