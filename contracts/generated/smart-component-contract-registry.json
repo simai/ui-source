@@ -3261,7 +3261,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/tabs/smart.manifest.json",
-      "manifest_sha256": "c9edc99245d129f686c19e1db4dd9491f59e20eb764d245f966f74c4c833ef5d",
+      "manifest_sha256": "a630a649b2cfc3684ba61bdbca768f2d58277102cafca5e0baca8e861b7fffbe",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

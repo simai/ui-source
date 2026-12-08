@@ -42,7 +42,7 @@ test('D1: the old path smart/copy-button/ is a forward, not a second contract', 
 
 test('D2: sf-tabs declares how panel content is given, as the element reads it', () => {
   const component = json('src/smart/tabs/component.json');
-  assert.equal(component.version, '1.7.0'); // GB23 F3: C447 header bar, scroll row keeps the selected tab in view // GB20 integration: 1.6.2 (I3 device marks, I4 gear) over 1.6.1 (area A devices) and render 1.6.0 (panel labels) // GB19 integration: 1.5.4 (D2) moved on by area C (1.5.5) and touch size (1.5.6) // GB20 A: devices (1.6.0)
+  assert.equal(component.version, '1.7.1'); // tabs-gaps (View r28): the scroll row draws no scrollbar, a written selection is kept in view // GB23 F3: C447 header bar, scroll row keeps the selected tab in view // GB20 integration: 1.6.2 (I3 device marks, I4 gear) over 1.6.1 (area A devices) and render 1.6.0 (panel labels) // GB19 integration: 1.5.4 (D2) moved on by area C (1.5.5) and touch size (1.5.6) // GB20 A: devices (1.6.0)
   const {slots} = component;
   assert.deepEqual(Object.keys(slots), ['panels', 'panel-<n>', 'tab-<n>']);
   assert.equal(slots.panels.default, true);
