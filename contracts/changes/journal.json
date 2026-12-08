@@ -22620,6 +22620,26 @@
       ],
       "manual": "Nothing to rewrite. A script or a test that looked a language row up by [role=\"menuitemradio\"] finds a row with an address as a[role=\"menuitem\"][hreflang], the current one by [aria-current=\"page\"].",
       "source": "src/smart/language/index.js"
+    },
+    {
+      "recorded_on": "2026-12-08",
+      "stage": "compat",
+      "deprecated_on": "2026-12-08",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-early-port-first-call-sequence-1",
+      "kind": "behaviour",
+      "summary": "core.runtime 1.79.0 (group build 28; Larena): the early call of a port island (script[type=\"application/json\"][data-sf-port] with first) is sent with sequence 1, the first sequence an element sends and the smallest a port's query intents take (simai.dataview-port: an integer from 1). Before, it was sent with sequence 0, which a host that validates the port's schema refuses. The matching rule is unchanged (sequence and reason are left out of the comparison) and the answer still carries the asker's sequence. A first.body is sent as is: the page prints the sequence its own wire needs.",
+      "items": [
+        {
+          "component": "early port (data-sf-port island, first)",
+          "from": "the early call carries sequence 0",
+          "to": "the early call carries sequence 1"
+        }
+      ],
+      "manual": "Nothing to rewrite in a page. A host that answered the early call only when its sequence was 0, or took sequence 0 for the mark of the early call, reads 1 now.",
+      "source": "src/core/js/early-port.js"
     }
   ]
 }
