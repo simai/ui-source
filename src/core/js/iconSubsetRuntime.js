@@ -285,7 +285,20 @@ export function installIconSubsetRuntime(
     if (!this.localIconFontIdle?.has(this.normalizeIconType(type))) return false;
     if (!el || typeof globalThis.getComputedStyle !== "function") return false;
     const family = iconFamilyName(globalThis.getComputedStyle(el).fontFamily);
-    return Boolean(family) && !iconFacePattern.test(family);
+    if (!family || iconFacePattern.test(family)) return false;
+    // A face of that family on its way: the icon is marked when it settles,
+    // not before -- marked early it would show its name until then.
+    let pending = false;
+    globalThis.document?.fonts?.forEach?.((face) => {
+      if (face.status !== "loading" || iconFamilyName(face.family) !== family) return;
+      pending = true;
+      if (!this.foreignIconFaceWaits) this.foreignIconFaceWaits = new WeakSet();
+      if (this.foreignIconFaceWaits.has(face)) return;
+      this.foreignIconFaceWaits.add(face);
+      const again = () => this.markPageFaceIcons();
+      face.loaded.then(again, again);
+    });
+    return !pending;
   };
 
   // An icon set in the local family after the wait was left unasked (added
@@ -427,7 +440,13 @@ export function installIconSubsetRuntime(
       if (el.classList.contains("sf-icon-loaded")) continue;
       if (el.tagName?.toLowerCase?.() === "sf-icon" || el.closest?.("sf-icon")) continue;
       const tracked = this.getTrackedStaticIconAttrs(el);
-      if (tracked && this.isIconDrawnByPageFace(el)) shown.push(el);
+      if (!tracked) continue;
+      if (
+        this.isIconDrawnByPageFace(el) ||
+        this.isIconOutsideIconFaces(this.getIconLoadAttrs(tracked.attrs).type, el)
+      ) {
+        shown.push(el);
+      }
     }
     shown.forEach((el) => {
       el.classList.add("sf-icon-loaded");
