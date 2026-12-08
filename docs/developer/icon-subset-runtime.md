@@ -233,11 +233,14 @@ local one, the face is loaded as before; when none is and a face of the page
 has loaded, the wait ends there -- the ready event is sent, the family stays
 unasked -- and the first icon set in the local family later (added to the
 page, or given the family by a stylesheet that came late) starts it again and
-waits unseen for the face. Every other page is unchanged: without an icon face
+waits unseen for the face. While the family stays unasked, an icon set in a
+family that is not an icon font at all (`Acme Glyphs` beside the page's own
+face) is marked at once: no face the Loader watches will settle for it. Every
+other page is unchanged: without an icon face
 of its own -- the default family, with or without an icon at the start, a
 family the Loader does not know, a page whose own face failed -- the local
 font is asked for when the sheet declares it (probe
-`tests/browser/icons-page-face-no-local-font.browser.mjs`, cases A-E).
+`tests/browser/icons-page-face-no-local-font.browser.mjs`, cases A-F).
 
 ## A page without the Loader
 

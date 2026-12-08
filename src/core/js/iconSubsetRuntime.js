@@ -278,6 +278,16 @@ export function installIconSubsetRuntime(
     return declared;
   };
 
+  // While the local face is left unasked: an icon whose own first family is
+  // not a family of the icon fonts at all. A family of the icon fonts still
+  // loading keeps waiting for its face (watchPageIconFaces).
+  SFLoaderPlugin.prototype.isIconOutsideIconFaces = function (type = "", el = null) {
+    if (!this.localIconFontIdle?.has(this.normalizeIconType(type))) return false;
+    if (!el || typeof globalThis.getComputedStyle !== "function") return false;
+    const family = iconFamilyName(globalThis.getComputedStyle(el).fontFamily);
+    return Boolean(family) && !iconFacePattern.test(family);
+  };
+
   // An icon set in the local family after the wait was left unasked (added
   // later, or its stylesheet came late): the face is asked for now.
   SFLoaderPlugin.prototype.demandLocalIconFont = function (type = "", el = null) {
@@ -1224,6 +1234,12 @@ export function installIconSubsetRuntime(
       if (this.isLocalIconFontReady(loadAttrs.type)) return true;
       if (!el) return false;
       if (this.isIconDrawnByPageFace(el)) return true;
+      // The local face was left unasked and this icon is set in a family
+      // that is not an icon font the Loader can watch ("Acme Glyphs" beside
+      // the page's own icon face): nothing more will settle for it, so it is
+      // marked now, as it was when the local face settled (acceptance
+      // 2026-12-08, round 2).
+      if (this.isIconOutsideIconFaces(loadAttrs.type, el)) return true;
       this.demandLocalIconFont(loadAttrs.type, el);
       this.watchPageIconFaces();
       return false;

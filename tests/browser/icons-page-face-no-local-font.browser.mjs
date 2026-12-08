@@ -118,12 +118,24 @@ const foreignFace = `<!doctype html><html lang="ru" class="theme-light"><head><m
 </style>
 ${boot}</head><body style="margin:16px">${icons}
 <script src="/distr/core/js/core.js"></script></body></html>`;
+const mixedFace = `<!doctype html><html lang="ru" class="theme-light"><head><meta charset="utf-8"><title>a page face and an icon in a foreign family</title>
+<link rel="stylesheet" href="/distr/core/css/core.css">
+<style>
+  @font-face { font-family: 'Page Symbols Outlined Subset'; font-style: normal; font-weight: 100 700; font-display: block;
+    src: url('/page-face.woff2') format('woff2'); }
+  @font-face { font-family: 'Acme Glyphs'; font-style: normal; font-weight: 100 700; font-display: block;
+    src: url('/page-face.woff2') format('woff2'); }
+  html body #before .sf-icon { font-family: 'Page Symbols Outlined Subset' !important; }
+</style>
+${boot}</head><body style="margin:16px">${icons}
+<div style="margin-top:16px"><i class="sf-icon" id="acme" style="--sf-icon--font-family:'Acme Glyphs'" aria-hidden="true">star</i></div>
+<script src="/distr/core/js/core.js"></script></body></html>`;
 const lateIcon = `<!doctype html><html lang="ru" class="theme-light"><head><meta charset="utf-8"><title>the first icon comes later</title>
 <link rel="stylesheet" href="/distr/core/css/core.css">
 ${boot}</head><body style="margin:16px"><p>Текст без значков.</p><div id="after"></div>
 <script src="/distr/core/js/core.js"></script></body></html>`;
 const pages = {'/page-face.html': pageFace, '/default-face.html': defaultFace, '/foreign-face.html': foreignFace,
-  '/late-icon.html': lateIcon};
+  '/late-icon.html': lateIcon, '/mixed-face.html': mixedFace};
 
 const holds = {sheet: Promise.resolve(), font: Promise.resolve()};
 const localFontRequests = [];
@@ -367,6 +379,30 @@ try {
     check('E: the icon is marked within 600 ms of being added', markedAfter !== null && markedAfter <= 600, evidence.lateFirstIcon);
     check('E: the icon is seen and has a width', late && late.loaded && !unseen(late) && late.width > 0, {late});
     check('E: the page raised no error', errors.length === 0, {errors});
+    await tab.close();
+  }
+
+  // F. A face of the page's own beside an icon in a family the Loader does
+  // not know (acceptance 2026-12-08, round 2): the foreign icon is marked too,
+  // and the local font is still not fetched.
+  {
+    localFontRequests.length = 0;
+    const tab = await browser.newPage({viewport: {width: 1000, height: 600}});
+    const errors = [];
+    tab.on('pageerror', (error) => { if (!/publicPath/u.test(error.message)) errors.push(error.message); });
+    await tab.goto(`${base}/mixed-face.html`, {waitUntil: 'domcontentloaded'});
+    await smartReady(tab);
+    const markedIn = await tab.waitForFunction(() => [...document.querySelectorAll('.sf-icon')].every((el) => el.classList.contains('sf-icon-loaded'))
+      && Math.round(performance.now()), null, {timeout: 4000}).then((handle) => handle.jsonValue()).catch(() => null);
+    const drawn = await readIcons(tab);
+    const acme = drawn.find((icon) => icon.id === 'acme');
+    evidence.mixedFace = {icons: drawn.length, markedIn, localFontRequests: localFontRequests.length, acme};
+    check('F: every icon is marked within 4 s', markedIn !== null, {drawn});
+    check('F: the page holds its five icons', drawn.length === 5, {found: drawn.length});
+    check('F: the foreign icon is set in its family, marked, seen and has a width',
+      acme && acme.family === 'Acme Glyphs' && acme.loaded && !unseen(acme) && acme.width > 0, {acme});
+    check('F: the local font is not fetched', localFontRequests.length === 0, {localFontRequests});
+    check('F: the page raised no error', errors.length === 0, {errors});
     await tab.close();
   }
 } finally {
