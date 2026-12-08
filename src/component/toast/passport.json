@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.toast",
   "kind": "component",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "owner": "simai/ui-source",
   "files": [
     "src/component/toast/dismiss.js",
@@ -27,7 +27,7 @@
     "src/component/toast/scss/_css__toast.scss",
     "src/component/toast/scss/index.scss"
   ],
-  "content_sha256": "c02f706b1a79b506fe1c17b71758b0abefa4ebfe4888df77e3a7a6c956af53c8",
+  "content_sha256": "99ddcfdbf97abced6371d440a9c1a826775a6bba4dd823182bb6bd63550d8d8a",
   "dependencies": [
     {
       "id": "core.runtime",
