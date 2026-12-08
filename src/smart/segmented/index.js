@@ -191,6 +191,14 @@ const ButtonGroupElement = elementFromManifest(manifest, {
 // The offset box of an element from a positioned ancestor's padding edge,
 // walking offsetParent: layout pixels, before any transform. null as the stop
 // walks to the page's origin.
+// A ResizeObserver entry of an element that is laid out: one inside
+// display: none reports a box of 0 by 0.
+function hasBox(entry) {
+  const box = Array.isArray(entry?.borderBoxSize) ? entry.borderBoxSize[0] : entry?.borderBoxSize;
+  if (box) return box.inlineSize > 0 || box.blockSize > 0;
+  return (entry?.contentRect?.width ?? 0) > 0 || (entry?.contentRect?.height ?? 0) > 0;
+}
+
 function offsetWithin(element, stop) {
   let x = 0;
   let y = 0;
@@ -369,6 +377,8 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
     if (this._fitFrame) cancelAnimationFrame(this._fitFrame);
     this._fitFrame = 0;
     this._plateFor = null;
+    this._noBox = undefined;
+    this._unmeasured = false;
     clearTimeout(this._plateTimer);
     cancelAnimationFrame(this._plateShow);
     this._plateShow = 0;
@@ -475,6 +485,19 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
     return {need, room};
   }
 
+  // Hidden on the host, or seen without a box by the fit observer (inside a
+  // hidden ancestor, a closed details, an inactive panel): there is nothing
+  // to place or fold, and measuring it forced a style pass on every render
+  // and every observer delivery (1.8.7; nine hidden tracks made 142 of a
+  // page's 242 forced passes). Neither answer reads a style. The observer
+  // is the one that knows: the hidden attribute stands in only until its
+  // first delivery, so a host a page's sheet shows in spite of the attribute
+  // is measured from that delivery on.
+  withoutBox() {
+    if (typeof ResizeObserver === 'undefined') return false;
+    return this._noBox === true || (this.hidden && this._noBox !== false);
+  }
+
   // A track its author lets wrap (root-class flex-wrap, as the field
   // renderers' choice buttons do) takes more lines instead of folding: it
   // was asked to show every option, and a dropdown in its place is another
@@ -485,7 +508,7 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
   }
 
   checkFit() {
-    if (!this.isConnected) return;
+    if (!this.isConnected || this.withoutBox()) return;
     if (!this.foldable || this.wrapsLines()) {
       if (this._folded) {
         this._folded = false;
@@ -523,7 +546,17 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
       // fold made inside the observer changes boxes the observer has
       // already delivered, and the browser reports a ResizeObserver loop.
       // The first drawing still folds at once (afterRender).
-      this._fitObserver = new ResizeObserver(() => this.scheduleFit());
+      this._fitObserver = new ResizeObserver((entries) => {
+        // The observer's own sizes say whether the track has a box, with
+        // no style read (1.8.7): without one there is nothing to answer.
+        this._noBox = !entries.some(hasBox);
+        if (this._noBox) return;
+        if (this._unmeasured) {
+          this._unmeasured = false;
+          this.placePlate();
+        }
+        this.scheduleFit();
+      });
       globalThis.document?.fonts?.ready?.then?.(() => this.checkFit());
     }
     this._fitObserver.disconnect();
@@ -565,6 +598,14 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
     this.syncButtonSemantics();
     this.bindReset();
     this.sfSyncFormState();
+    // A track without a box is not measured (1.8.7): the fit observer
+    // measures it when it gets one.
+    if (this.withoutBox()) {
+      this._unmeasured = true;
+      this.observeFit();
+      return;
+    }
+    this._unmeasured = false;
     this.placePlate();
     this.observeFit();
     this.checkFit();
@@ -605,7 +646,8 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
     this._plateRoot = root;
     if (typeof ResizeObserver === 'undefined') return;
     if (!this._plateObserver) {
-      this._plateObserver = new ResizeObserver(() => {
+      this._plateObserver = new ResizeObserver((entries) => {
+        if (!entries.some(hasBox)) return;
         const current = this._plateFor;
         if (current?.isConnected && this._plateRoot?.isConnected) {
           this.measurePlate(this._plateRoot, this._plateRoot.querySelector(':scope > .sf-button-group-plate'), current, false);

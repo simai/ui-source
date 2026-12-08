@@ -778,6 +778,14 @@
       "reason": "group build 25 (msg-e55380ed): the element's folded dropdown takes {value, label} options; the fold and its dropdown are the element's code, the class button group has none, so it stays as it was",
       "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator GB25 brief item 11",
       "date": "2026-12-02"
+    },
+    {
+      "unit": "smart.segmented",
+      "version": "1.8.7",
+      "twin": "component.button-group",
+      "reason": "speed study 2026-12-09 (coordinator msg-0cdc378da0b54d259495): the element does not measure its plate or its fold while its track has no box; the measuring and its observers are the element's code, the class button group has none, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side",
+      "date": "2026-12-09"
     }
   ]
 }

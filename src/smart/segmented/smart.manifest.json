@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.segmented",
-  "version": "1.8.6",
+  "version": "1.8.7",
   "title": "Segmented control",
   "summary": "A controlled single-selection group built from SF5 buttons.",
   "kind": "smart",
@@ -507,7 +507,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/segmented/index.js",
-        "sha256": "8cdff4acb5c744d7e58d37fd93a6b553c75304d038646bd65f4ee4a729b32e40"
+        "sha256": "8bea30565689276c89527f89a8630e606db2a4f86047e718e5a05df33e84a312"
       }
     ],
     "generated_runtime": []
