@@ -48,6 +48,9 @@ test('the template draws it once, last in the row of «Сохранить» and 
   assert.ok(submit > 0 && submit < cancel && cancel < action && action < state, 'Save, Cancel, the slot, then the state line');
   assert.match(editing, /<div class="sf-form-actions" data-end=\$\{context\.footerAction \? '' : nothing\}>/u);
   assert.match(editing, /\$\{context\.footerAction \? html`<div class="sf-form-footer-action">\$\{context\.footerAction\}<\/div>` : nothing\}/u);
+  // No line break before it: a break is one more text node in every editing
+  // footer, and the first-paint snapshots of a form without the slot move.
+  assert.match(editing, /<\/sf-button>\$\{context\.footerAction \? html`/u, 'right after «Отмена», no text node between');
   assert.doesNotMatch(footer.slice(0, footer.lastIndexOf('return html`')), /footerAction/u, 'not in view nor in a readonly form');
   assert.doesNotMatch(editing.slice(action, state), /size=|disabled|loading/u, 'the form sets nothing on the page\'s node');
 });

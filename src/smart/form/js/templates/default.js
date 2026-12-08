@@ -39,6 +39,10 @@ import {html, nothing} from 'lit';
 //   under them where the row has no room). Only where those two are drawn:
 //   editing under apply submit. The page's own node, placed by reference; the
 //   form sets nothing on it.
+//   It is written right after «Отмена», with no line break between: a break
+//   there is one more text node in every editing footer, slot or no slot, and
+//   the first-paint snapshots (static/) would print it. An empty slot leaves
+//   the footer as 1.17.0 drew it, to the byte.
 
 function labelRow(field) {
   if (!field.labelRow) return nothing;
@@ -129,8 +133,7 @@ function footerBlock(context) {
       <sf-button class="sf-form-submit" scheme="primary" size=${context.size === '1/2' ? '1/2' : nothing} native-type="submit" text=${context.words.submit}
         ?loading=${context.busy}></sf-button>
       <sf-button class="sf-form-cancel" appearance="ghost" scheme="on-surface" size=${context.size === '1/2' ? '1/2' : nothing} text=${context.words.cancel}
-        ?disabled=${context.busy} @click=${() => context.component.cancel()}></sf-button>
-      ${context.footerAction ? html`<div class="sf-form-footer-action">${context.footerAction}</div>` : nothing}
+        ?disabled=${context.busy} @click=${() => context.component.cancel()}></sf-button>${context.footerAction ? html`<div class="sf-form-footer-action">${context.footerAction}</div>` : nothing}
     </div>
     <p class="sf-form-state" role="status">${context.dirty ? context.words.unsaved : context.saved || nothing}</p>
   </div>`;
