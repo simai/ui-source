@@ -326,15 +326,29 @@ for (const theme of ['light', 'dark']) {
       await tab.waitForFunction(() => document.querySelector('#picker sf-menu-context .sf-context-menu')?.matches(':popover-open'), null, {timeout: 10000}).catch(() => null);
       await tab.waitForTimeout(450);
       await tab.keyboard.press('Home');
-      const onFirst = await tab.evaluate(() => ({lang: document.activeElement?.getAttribute?.('hreflang'), tag: document.activeElement?.localName, scroll: window.scrollY}));
-      await tab.evaluate(() => { window.__changes.length = 0; });
+      // First with the change cancelled: the page stays, so what Space does
+      // to the page itself can be read -- it must not scroll it.
+      const spaceHeld = await tab.evaluate(() => { window.__cancel = true; window.__changes.length = 0; return {scroll: window.scrollY, room: document.documentElement.scrollHeight - window.innerHeight}; });
+      const spaceServed = served.length;
+      await tab.keyboard.press('Space');
+      await tab.waitForTimeout(500);
+      const spaceStayed = await tab.evaluate(() => ({scroll: window.scrollY, changes: window.__changes.join()}));
+      ok(`${label}: Space on a link sends the cancellable change; cancelled, the page stays and does not scroll`, spaceStayed.changes === 'en' && served.length === spaceServed && address(tab) === want('ar', query) && spaceHeld.room > 0 && spaceStayed.scroll === spaceHeld.scroll, `${JSON.stringify(spaceHeld)} ${JSON.stringify(spaceStayed)} ${address(tab)} served ${served.length - spaceServed}`);
+      await tab.evaluate(() => { window.__cancel = false; window.__changes.length = 0; });
+      if (await menuOpen(tab)) { await tab.keyboard.press('Escape'); await tab.waitForTimeout(250); }
+      // A collapsed bar's panel may have closed with the menu: open it again.
+      await reach(tab);
+      await tab.focus(TRIGGER, {timeout: 4000}).catch(() => null);
+      await tab.keyboard.press('Enter');
+      await tab.waitForFunction(() => document.querySelector('#picker sf-menu-context .sf-context-menu')?.matches(':popover-open'), null, {timeout: 10000}).catch(() => null);
+      await tab.waitForTimeout(450);
+      await tab.keyboard.press('Home');
+      const onFirst = await tab.evaluate(() => ({lang: document.activeElement?.getAttribute?.('hreflang'), tag: document.activeElement?.localName}));
       const servedBefore = served.length;
       await Promise.all([tab.waitForURL((url) => url.pathname.startsWith('/en/'), {timeout: 8000}).catch(() => null), tab.keyboard.press('Space')]);
-      const spaceScroll = await tab.evaluate(() => window.scrollY).catch(() => null);
       await settle(tab);
       const bySpace = await readTrigger(tab);
       ok(`${label}: Space on a link goes to that language as Enter does (English, ltr), one navigation`, onFirst.tag === 'a' && onFirst.lang === 'en' && address(tab) === want('en', query) && bySpace.dir === 'ltr' && bySpace.code === 'EN' && served.length === servedBefore + 1, `${JSON.stringify(onFirst)} ${address(tab)} served ${served.length - servedBefore} ${JSON.stringify(bySpace)}`);
-      ok(`${label}: Space on a link does not scroll the page under the menu`, spaceScroll === null || spaceScroll === onFirst.scroll, `${onFirst.scroll} -> ${spaceScroll}`);
 
       ok(`${label}: no console or page errors`, !errors.length, errors.join(' | '));
       await context.close();
