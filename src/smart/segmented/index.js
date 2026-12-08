@@ -530,13 +530,25 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
   scheduleFit() {
     if (this._fitFrame) return;
     if (typeof requestAnimationFrame !== 'function') {
-      this.checkFit();
+      this.measureShown();
       return;
     }
     this._fitFrame = requestAnimationFrame(() => {
       this._fitFrame = 0;
-      this.checkFit();
+      this.measureShown();
     });
+  }
+
+  // The frame's answer to a change of place. A track that was drawn without
+  // a box gets its plate here too (1.8.7), out of the observer's callback as
+  // the fold is: placed inside it, the plate's own observer started there
+  // and the browser reported a ResizeObserver loop.
+  measureShown() {
+    if (this._unmeasured && this.isConnected && !this.withoutBox()) {
+      this._unmeasured = false;
+      this.placePlate();
+    }
+    this.checkFit();
   }
 
   observeFit() {
@@ -551,10 +563,6 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
         // no style read (1.8.7): without one there is nothing to answer.
         this._noBox = !entries.some(hasBox);
         if (this._noBox) return;
-        if (this._unmeasured) {
-          this._unmeasured = false;
-          this.placePlate();
-        }
         this.scheduleFit();
       });
       globalThis.document?.fonts?.ready?.then?.(() => this.checkFit());
@@ -602,6 +610,10 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
     // measures it when it gets one.
     if (this.withoutBox()) {
       this._unmeasured = true;
+      // The plate of an earlier drawing is let go: shown again, the selected
+      // option paints itself until the plate is placed, as on a first paint.
+      this.querySelector(':scope > .sf-button-group')?.removeAttribute('data-plate');
+      this._plateFor = null;
       this.observeFit();
       return;
     }

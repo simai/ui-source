@@ -507,7 +507,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/segmented/index.js",
-        "sha256": "8bea30565689276c89527f89a8630e606db2a4f86047e718e5a05df33e84a312"
+        "sha256": "9a39e630aa42a4cee9ad23446b3e84622c1362255252bba535003dd2b9b9428c"
       }
     ],
     "generated_runtime": []

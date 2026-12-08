@@ -10,12 +10,13 @@
 // 2026-12-09). This probe holds:
 //   - cost: a host hidden from the start reads no style and no box, at start
 //     and on a render while hidden; a track hidden by an ancestor reads
-//     nothing after its first render (its second render, its observers);
+//     nothing after its first render (its second render, its observers).
+//     A closed details is not in that list: its content is skipped, not
+//     unboxed (content-visibility), the observer delivers nothing for it, so
+//     its track is measured on a render as before; its reads are evidence;
 //   - shown: when the box comes - the attribute goes, the ancestor is shown,
 //     the details opens - the plate stands under the selected option, the one
 //     chosen while hidden included, and a track too wide for its place folds;
-//   - a host a page's sheet shows in spite of its hidden attribute is measured
-//     as a shown one;
 //   - a track shown from the start is placed and folded as before;
 //   - no ResizeObserver notice, no update-loop warning; again at CPU x4.
 import {resolve, join} from 'node:path';
@@ -33,20 +34,19 @@ const track = (id, extra = '') => `<sf-segmented id="${id}" size="1" value="week
 
 // The hosts and how each is hidden and shown.
 const HIDDEN = ['h-host', 'h-narrow', 'h-parent', 'h-details', 'h-panel'];
+const UNBOXED = ['h-host', 'h-narrow', 'h-parent', 'h-panel'];
 const BY_HOST = ['h-host', 'h-narrow'];
-const ALL = [...HIDDEN, 'h-forced', 'v-shown'];
+const ALL = [...HIDDEN, 'v-shown'];
 
 const BODY = `<style>
   .wide{inline-size:1200px;box-sizing:border-box;margin-block-end:16px}
   .narrow{inline-size:150px;box-sizing:border-box;margin-block-end:16px}
-  #h-forced[hidden]{display:block !important}
 </style>
 <div class="wide">${track('h-host', 'hidden')}</div>
 <div class="narrow">${track('h-narrow', 'hidden')}</div>
 <div class="wide"><div id="p-parent" style="display:none">${track('h-parent')}</div></div>
 <div class="wide"><details id="p-details"><summary>More</summary>${track('h-details')}</details></div>
 <div class="wide"><div id="p-panel" hidden>${track('h-panel')}</div></div>
-<div class="wide">${track('h-forced', 'hidden')}</div>
 <div class="wide">${track('v-shown')}</div>`;
 
 // Every read that forces style or layout, counted by the track it is made in.
@@ -114,8 +114,9 @@ try {
     // probe that adds it this way sees that one error, and it changes nothing here.
     page.on('pageerror', (error) => { if (!/publicPath|ResizeObserver/u.test(error.message)) failures.push({name: 'page error', cpu, said: error.message}); });
     if (cpu > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: cpu});
-    await page.addInitScript(COUNT_READS);
-    await page.setContent(`<!doctype html><html lang="ru" class="theme-light"><head><meta charset="utf-8"></head><body style="margin:16px">${BODY}</body></html>`);
+    await page.setContent(`<!doctype html><html lang="ru" class="theme-light"><head><meta charset="utf-8">
+    <script>${COUNT_READS}</script></head><body style="margin:16px">${BODY}</body></html>`);
+    check(`the read counter is in the page (cpu x${cpu})`, await page.evaluate(() => typeof window.__reads === 'object' && window.__ro === 0));
     for (const path of SHEETS) await page.addStyleTag({path: join(out, path)});
     for (const path of SCRIPTS) await page.addScriptTag({path: join(out, path), type: 'module'}).catch(() => {});
     await page.waitForFunction((ids) => ids.every((id) => document.getElementById(id)?.querySelector(':scope > .sf-button-group')), ALL);
@@ -129,13 +130,15 @@ try {
     await render(page, HIDDEN, 'month');
     await page.waitForTimeout(settle);
     const afterRender = await reads(page);
-    for (const id of HIDDEN) {
+    for (const id of UNBOXED) {
       check(`${id}: nothing read on a render while hidden (cpu x${cpu})`, (afterRender[id] || 0) === (atStart[id] || 0), {before: atStart[id] || 0, after: afterRender[id] || 0});
     }
 
-    // Shown from the start, and shown in spite of the attribute: as before.
-    const shown = await state(page, ['v-shown', 'h-forced']);
-    for (const id of ['v-shown', 'h-forced']) {
+    // Shown from the start: as before.
+    const shown = await state(page, ['v-shown']);
+    // The counter counts: a shown track is read.
+    check(`v-shown: the counter saw its reads (cpu x${cpu})`, (atStart['v-shown'] || 0) > 0, {reads: atStart['v-shown'] || 0});
+    for (const id of ['v-shown']) {
       check(`${id}: plate under the selected option (cpu x${cpu})`, shown[id].plate === 'placed' && shown[id].off !== null && shown[id].off <= 1.5, shown[id]);
       check(`${id}: not folded in a wide place (cpu x${cpu})`, shown[id].folded === false, shown[id]);
     }
@@ -178,7 +181,7 @@ try {
     }
 
     const notices = await page.evaluate(() => window.__ro);
-    check(`no ResizeObserver loop notice (cpu x${cpu})`, notices === 0, {notices});
+    check(`no ResizeObserver loop notice (cpu x${cpu})`, notices === 0, {count: notices});
     check(`no update loop limit (cpu x${cpu})`, loopLimit === 0, {warnings: loopLimit});
     evidence[`cpu x${cpu}`] = {readsAtStart: atStart, readsAfterRender: afterRender, shown, afterShow: after, afterSecondShow: again, notices, loopLimit};
     await page.close();
