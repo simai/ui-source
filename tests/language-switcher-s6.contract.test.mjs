@@ -112,8 +112,8 @@ test('sf-menu-context 1.29.0: a link row is a menuitem with hreflang, aria-curre
 });
 
 test('sf-language 1.10.0: the setting, the registry on the shared global, and what a pressed link does', () => {
-  assert.equal(manifest.version, '1.10.1');
-  assert.equal(generated.version, '1.10.1');
+  assert.equal(manifest.version, '1.10.3'); // 1.10.3: a press before sf-menu-context is defined
+  assert.equal(generated.version, '1.10.3');
   assert.equal(manifest.settings.published.type, 'string');
   assert.equal(generated.inputs.properties.published.default, '');
   assert.match(manifest.settings.href.summary, /\{slug\}.*\{path\}/u);
@@ -190,4 +190,97 @@ test('R2 (sf-menu-context 1.29.1): Space presses a link row as Enter does, and o
   assert.equal(menu.accessibility?.keys?.Space ?? menu.a11y?.keys?.Space ?? JSON.stringify(menu).match(/"Space":\s*"select"/u)?.[0] ? true : false, true);
   // sf-language hears that press as a plain one: the row's click, noted before the menu says select.
   assert.match(index, /this\.addEventListener\('click', \(event\) => this\.onRowPress\(event\), true\);/u);
+});
+
+// Acceptance return of 2026-12-08 (sf-language 1.10.3, ui-control
+// control/evidence/2026-12-08-gb28-larena-block-r1-accept): the trigger
+// pressed before sf-menu-context is defined, the page's address moved since
+// the rows were drawn. toggleMenu() and the Smart base's whenRendered() are
+// run here, lifted from their sources, over an element small enough to read;
+// the definition comes when the test says so.
+function lateMenu({moved = true} = {}) {
+  const from = index.indexOf('  toggleMenu() {');
+  assert.ok(from > 0, 'toggleMenu is where the test reads it');
+  const toggleMenu = new Function('customElements', 'onPhone', `return ({${index.slice(from, index.indexOf('\n  }\n', from) + 4)}}).toggleMenu;`);
+  const base = read('src/core/js/smart-base.js');
+  const start = base.indexOf('  whenRendered(callback = null, options = {}) {');
+  assert.ok(start > 0, 'whenRendered is where the test reads it');
+  const whenRendered = new Function('callback = null', 'options = {}', base.slice(base.indexOf('{', base.indexOf(')', start)) + 1, base.indexOf('\n  }\n', start)));
+  let define = null;
+  const defined = new Promise((done) => { define = done; });
+  const listeners = new Set();
+  const log = [];
+  const menu = {isOpen: false, toggleFor: async () => { menu.isOpen = !menu.isOpen; log.push(menu.isOpen ? 'open' : 'close'); return {outcome: 'applied', value: menu.isOpen}; }};
+  const element = {
+    look: 'menu',
+    disabled: false,
+    menu,
+    triggerButton: {querySelector: () => null},
+    pageAddress: moved ? '/ru/#moved' : '/ru/',
+    _drawnFor: '/ru/',
+    _query: '',
+    isRendered: true,
+    updates: 0,
+    requestComponentUpdate: () => { element.updates += 1; },
+    createRenderDetail: (detail = {}) => ({component: element, ...detail}),
+    runRenderedCallback: (callback, detail, event) => (typeof callback === 'function' ? callback.call(element, detail, event) : undefined),
+    addEventListener: (type, listener) => { if (type === 'sf-after-render') listeners.add(listener); },
+    removeEventListener: (type, listener) => { listeners.delete(listener); },
+    whenRendered,
+    revealChosen: () => {},
+    followChosen: () => {},
+    // The element's own render, as emitComponentEvent('after-render') says it.
+    render: () => {
+      element._drawnFor = element.pageAddress;
+      const event = {type: 'sf-after-render', target: element, detail: {component: element, changedAttributes: []}};
+      for (const listener of [...listeners]) listener.call(element, event);
+    },
+  };
+  element.toggleMenu = toggleMenu({whenDefined: (name) => { log.push(`whenDefined ${name}`); return defined; }}, () => false);
+  return {element, menu, log, define, waiting: () => listeners.size};
+}
+const settle = async (count = 8) => { for (let at = 0; at < count; at += 1) await Promise.resolve(); };
+
+test('a press before sf-menu-context is defined opens the menu on that press, the address moved', async () => {
+  const {element, menu, log, define, waiting} = lateMenu();
+  element.toggleMenu();
+  assert.equal(element.updates, 1, 'the rows are asked to be drawn again');
+  assert.equal(waiting(), 1, 'and the wait for that drawing is taken with it, before the menu\'s code has come');
+  // The update is drawn while the menu's code is still on its way.
+  element.render();
+  await settle();
+  assert.deepEqual(log, ['whenDefined sf-menu-context']);
+  assert.equal(waiting(), 0, 'the wait ended on the render it was taken for');
+  define();
+  await settle();
+  assert.deepEqual(log, ['whenDefined sf-menu-context', 'open'], 'the menu opens when its tag is defined, with no further render');
+  assert.equal(menu.isOpen, true);
+  // A later render of the element (a changed size) opens or closes nothing.
+  element.render();
+  await settle();
+  assert.deepEqual(log, ['whenDefined sf-menu-context', 'open']);
+  assert.equal(waiting(), 0);
+});
+
+test('the definition before the render, and a press with nothing to draw again, open the menu once too', async () => {
+  // The tag is defined first, the update is drawn after: the menu waits for the rows.
+  const early = lateMenu();
+  early.element.toggleMenu();
+  early.define();
+  await settle();
+  assert.deepEqual(early.log, ['whenDefined sf-menu-context'], 'not before the rows are drawn again');
+  early.element.render();
+  await settle();
+  assert.deepEqual(early.log, ['whenDefined sf-menu-context', 'open']);
+  // The address has not moved: no update, no wait, the menu opens at the definition.
+  const still = lateMenu({moved: false});
+  still.element.toggleMenu();
+  assert.equal(still.element.updates, 0);
+  assert.equal(still.waiting(), 0, 'no wait is left for a render nobody asked for');
+  still.define();
+  await settle();
+  assert.deepEqual(still.log, ['whenDefined sf-menu-context', 'open']);
+  still.element.render();
+  await settle();
+  assert.deepEqual(still.log, ['whenDefined sf-menu-context', 'open']);
 });

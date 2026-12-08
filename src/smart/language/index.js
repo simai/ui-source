@@ -426,9 +426,17 @@ class SfLanguage extends FormField(LanguageElement) {
     // The link rows keep the page's path, query and hash: drawn again when
     // the page's address has moved since (a hash, a router).
     const reset = Boolean(this._query) || this._drawnFor !== this.pageAddress;
+    // The wait for that drawing is taken here, with the update it is for,
+    // and not after the menu's code has come: asked for behind that gap, on
+    // a press that came before sf-menu-context was defined, the update was
+    // already drawn, the wait went on to some later render, the press was
+    // lost and the menu opened by itself at that render (acceptance return
+    // of 2026-12-08, 1.10.3).
+    let drawn = null;
     if (reset) {
       this._query = '';
       this.requestComponentUpdate('query');
+      drawn = this.whenRendered(null, {next: true});
     }
     // From searchFrom languages on a phone the menu is a sheet at the bottom
     // of the screen (owner decision C142 (5)): sf-menu-context's own sheet,
@@ -437,7 +445,7 @@ class SfLanguage extends FormField(LanguageElement) {
     // focus. Up to searchFrom the menu stays a popover by the trigger.
     const sheet = this.look === 'search' && onPhone(this);
     customElements.whenDefined('sf-menu-context').then(async () => {
-      if (reset) await this.whenRendered(null, {next: true});
+      await drawn;
       const result = await menu.toggleFor(anchor, sheet ? {width: 'form', focus: 'none'} : {});
       if (result?.outcome !== 'applied' || result.value !== true) return;
       this._sheet = sheet;

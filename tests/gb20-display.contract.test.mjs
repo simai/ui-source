@@ -32,7 +32,7 @@ test('sf-header-site: fit lifts the auto fitting above a collapse step only', ()
 
 test('sf-language 1.8.0: shrink none|code, host state data-shrunk, shrinkBoxes', () => {
   const component = json('src/smart/language/component.json');
-  assert.ok(['1.8.0', '1.8.1', '1.9.0', '1.10.0', '1.10.1'].includes(component.version)); // group build 23 F4: 1.9.0 the content-width menu (C449) // group build 21 A: 1.8.1 measures the drawn glyph
+  assert.ok(['1.8.0', '1.8.1', '1.9.0', '1.10.0', '1.10.1', '1.10.2', '1.10.3'].includes(component.version)); // 1.10.3: a press before sf-menu-context is defined // group build 23 F4: 1.9.0 the content-width menu (C449) // group build 21 A: 1.8.1 measures the drawn glyph
   assert.deepEqual(component.settings.shrink.values, ['none', 'code']);
   assert.equal(component.settings.shrink.default, 'none');
   assert.equal(component['host-states']['data-shrunk'], 'boolean');
