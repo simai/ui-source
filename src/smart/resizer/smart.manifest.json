@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.resizer",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "title": "Resizer",
   "summary": "A handle on a panel's edge that changes the panel's width by a drag, the keyboard or a double click back to the default, within limits; optionally remembered in the browser.",
   "kind": "smart",
@@ -319,7 +319,7 @@
       },
       {
         "path": "src/smart/resizer/engine.mjs",
-        "sha256": "ed28f34f638230e072c64c8b91b3b2c5a374665b66bc02df3f432fa5c149ef57"
+        "sha256": "a490f1ed824be7067d9bfb67580c4e15c3a006f06a147237b39841e029c0f8fc"
       }
     ],
     "generated_runtime": []
