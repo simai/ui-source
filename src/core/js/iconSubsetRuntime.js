@@ -223,8 +223,55 @@ export function installIconSubsetRuntime(
       return true;
     }
 
+    // Left unasked (below): the wait starts again with the first icon that
+    // is set in the family (demandLocalIconFont).
+    if (this.localIconFontIdle?.has(normalizedType)) return false;
+
     this.waitForLocalIconFont(normalizedType);
     return false;
+  };
+
+  // The local face is asked for only when an icon of the page is set in its
+  // family. With the subset off the Loader used to load every face of the
+  // default family the icons sheet declares, whoever drew the icons: a page
+  // that brings its own faces (Docara: 127 icons of 127 in its subset family)
+  // fetched the whole font, 409 KB, on every page and drew nothing with it
+  // (ui-control control/evidence/2026-12-07-speed-docara-io). An icon not
+  // marked yet whose own first family is the local one wants it.
+  SFLoaderPlugin.prototype.isLocalIconFaceWanted = function (type = "") {
+    const family =
+      localIconFontFamilies[this.normalizeIconType(type)] ||
+      localIconFontFamilies.outlined;
+    const glyphs = globalThis.document?.getElementsByClassName?.("sf-icon");
+    if (!glyphs?.length || typeof globalThis.getComputedStyle !== "function") {
+      return false;
+    }
+    for (let index = 0; index < glyphs.length; index++) {
+      const el = glyphs[index];
+      if (el.classList.contains("sf-icon-loaded")) continue;
+      if (iconFamilyName(globalThis.getComputedStyle(el).fontFamily) === family) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  // An icon set in the local family after the wait was left unasked (added
+  // later, or its stylesheet came late): the face is asked for now.
+  SFLoaderPlugin.prototype.demandLocalIconFont = function (type = "", el = null) {
+    const normalizedType = this.normalizeIconType(type);
+    if (!this.localIconFontIdle?.has(normalizedType)) return false;
+    if (!el || typeof globalThis.getComputedStyle !== "function") return false;
+    const family =
+      localIconFontFamilies[normalizedType] || localIconFontFamilies.outlined;
+    if (iconFamilyName(globalThis.getComputedStyle(el).fontFamily) !== family) {
+      return false;
+    }
+    this.localIconFontIdle.delete(normalizedType);
+    if (!this.localIconFontDemand) this.localIconFontDemand = new Set();
+    this.localIconFontDemand.add(normalizedType);
+    this.waitForLocalIconFont(normalizedType);
+    return true;
   };
 
   // An icon drawn in a face the page brought itself. A Docara example frame
@@ -375,6 +422,12 @@ export function installIconSubsetRuntime(
     }
 
     const fonts = document.fonts;
+    if (!this.localIconFontDemand) this.localIconFontDemand = new Set();
+    if (!this.localIconFontIdle) this.localIconFontIdle = new Set();
+    const demand = this.localIconFontDemand;
+    // Set when the wait ends with the face left unasked: no icon is set in the
+    // family. The family is then not ready, only idle.
+    let unasked = false;
     const wait = new Promise((resolve) => {
       let done = false;
       let poll = 0;
@@ -394,6 +447,21 @@ export function installIconSubsetRuntime(
           finish();
           return;
         }
+        // The face is asked for once an icon is set in its family. While
+        // none is and the page draws its icons with faces of its own, the
+        // wait ends here and the face is not fetched.
+        if (!demand.has(normalizedType)) {
+          if (this.isLocalIconFaceWanted(normalizedType)) {
+            demand.add(normalizedType);
+          } else {
+            this.pageIconFaceFamilies = null;
+            if (this.getPageIconFaceFamilies().size) {
+              unasked = true;
+              finish();
+            }
+            return;
+          }
+        }
         // An icon at font-size 0 may not make the browser fetch the face, so
         // the face is asked for as soon as a stylesheet declares it.
         faces.forEach((face) => {
@@ -408,10 +476,20 @@ export function installIconSubsetRuntime(
       // fallback face) still settles, the way subset-pending lifts on its
       // timer: the icon then shows as it would with no Framework at all,
       // instead of staying zero-sized for good.
-      timer = setTimeout(finish, 6000);
+      timer = setTimeout(() => {
+        // No icon ever wanted the face: it stays unasked, so an icon set in
+        // the family later still waits for it instead of spelling its name.
+        if (!demand.has(normalizedType)) unasked = true;
+        finish();
+      }, 6000);
       check();
     }).then(() => {
-      this.localIconFontsReady.add(normalizedType);
+      if (unasked) {
+        this.localIconFontWaits.delete(normalizedType);
+        this.localIconFontIdle.add(normalizedType);
+      } else {
+        this.localIconFontsReady.add(normalizedType);
+      }
       this.iconFontReady = true;
       document.body?.classList?.add("sf-icons-loaded");
       this.syncStaticIconLoadedState();
@@ -1116,6 +1194,7 @@ export function installIconSubsetRuntime(
       if (this.isLocalIconFontReady(loadAttrs.type)) return true;
       if (!el) return false;
       if (this.isIconDrawnByPageFace(el)) return true;
+      this.demandLocalIconFont(loadAttrs.type, el);
       this.watchPageIconFaces();
       return false;
     }

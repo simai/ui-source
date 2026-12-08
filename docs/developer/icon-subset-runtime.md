@@ -219,6 +219,20 @@ added already loaded (looked for every 100 ms for 10 s after the first icon the
 Loader could not mark) syncs the icons once (core.runtime 1.54.1, probe
 `tests/browser/icon-loaded-document-fonts.browser.mjs`).
 
+With the subset off (`icons.enabled = false`) the local full font is asked for
+only when an icon of the page is set in its family. The Loader used to load
+every face of the default family the icons sheet declares as soon as it was
+declared, so a page that draws all its icons with faces of its own fetched the
+whole font (about 409 KB) on every page and drew nothing with it (docara.io,
+2026-12-08). Now the wait looks at the icons not marked yet: when one's own
+first family is the local one, the face is loaded as before; when none is and
+the page has an icon face of its own loaded, the wait ends there -- the ready
+event is sent, the family stays unasked -- and the first icon set in the local
+family later (added to the page, or given the family by a stylesheet that came
+late) starts it again and waits unseen for the face. A page that uses the local
+font is unchanged (probe
+`tests/browser/icons-page-face-no-local-font.browser.mjs`).
+
 ## A page without the Loader
 
 core.css holds every `.sf-icon` unseen until it is marked

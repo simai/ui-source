@@ -1,0 +1,276 @@
+#!/usr/bin/env node
+// Usage: node this-file /absolute/path/to/output
+//
+// icons.enabled = false on a page that draws its icons with faces of its own.
+// Docara sets every `.sf-icon` in its own subset family and brings that face
+// itself; the Loader still loaded every face of the default family the icons
+// sheet declares, so docara.io fetched the whole local font, 409 KB, on every
+// page and drew nothing with it (ui-control
+// control/evidence/2026-12-07-speed-docara-io/docara-after-local-build.md).
+// The Loader now asks for the local face only once an icon is set in its
+// family. Three pages, each through the real Loader with the subset off:
+//
+//   A. page faces only: every icon is set in a family the page brings. The
+//      local font is never requested (watched past the 6 s wait), every icon
+//      is marked loaded and drawn, and the ready event comes without it.
+//   B. the same page, then one icon set in the default family is added after
+//      the wait ended: the local font is requested, the icon stays unseen and
+//      unmarked while the file is on its way, and is marked once it is in.
+//   C. a page that does use the default family, the icons sheet withheld and
+//      then the font withheld, watched frame by frame: no frame shows an
+//      icon's letters, no icon is marked before the face has loaded, and the
+//      icons are marked as soon as it has.
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {existsSync, readdirSync} from 'node:fs';
+import {join, resolve, sep} from 'node:path';
+import {chromium} from 'playwright';
+
+if (!process.argv[2]) throw new Error('Build output root is required');
+const out = resolve(process.argv[2]);
+const mounts = [
+  ['/distr/core/', join(out, 'core', 'core')],
+  ['/distr/rule/', join(out, 'core', 'rule')],
+  ['/distr/component/', join(out, 'component', 'component')],
+  ['/distr/utility/', join(out, 'utility', 'utility')],
+  ['/distr/smart/', join(out, 'smart', 'smart')],
+];
+const iconsRoot = join(out, 'component', 'component', 'icons');
+const absent = [join(out, 'core', 'core', 'js', 'core.js'), join(out, 'core', 'core', 'css', 'core.css'),
+  join(iconsRoot, 'css', 'icons.css')].filter((path) => !existsSync(path));
+if (absent.length) throw new Error(`asset(s) not found: ${absent.join(', ')}`);
+// The page's own face is the distribution's font under another address and
+// another family name: what matters is who asks for which file.
+const fontFile = readdirSync(iconsRoot, {recursive: true}).map(String).find((name) => name.endsWith('.woff2'));
+if (!fontFile) throw new Error(`no icon font under ${iconsRoot}`);
+
+const boot = `<script>
+  window.sfPath = '/distr/';
+  window.SF_BOOT_CONFIG = {cacheVersion: 'icons-page-face', pluginListVersion: 'icons-page-face',
+    preloader: {enabled: false}, icons: {enabled: false}, smart: {base: true}, theme: false};
+  window.__ready = [];
+  window.addEventListener('sf-icons-subset:ready', () => window.__ready.push(Math.round(performance.now())));
+</script>`;
+const icons = `<div id="before" style="display:flex;gap:16px;align-items:center">
+  <i class="sf-icon" aria-hidden="true">verified</i>
+  <span class="sf-icon sf-icon--size-5" aria-hidden="true">home</span>
+  <sf-icon icon="settings" label="Настройки"></sf-icon>
+  <sf-button-icon icon="notifications" aria-label="Уведомления"></sf-button-icon>
+</div>
+<div id="after" style="display:flex;gap:16px;align-items:center"></div>`;
+const pageFace = `<!doctype html><html lang="ru" class="theme-light"><head><meta charset="utf-8"><title>icons drawn by page faces</title>
+<link rel="stylesheet" href="/distr/core/css/core.css">
+<style>
+  @font-face { font-family: 'Page Symbols Outlined Subset'; font-style: normal; font-weight: 100 700; font-display: block;
+    src: url('/page-face.woff2') format('woff2'); }
+  html body .sf-icon { font-family: 'Page Symbols Outlined Subset' !important; }
+</style>
+${boot}</head><body style="margin:16px">${icons}
+<script src="/distr/core/js/core.js"></script></body></html>`;
+const defaultFace = `<!doctype html><html lang="ru" class="theme-light"><head><meta charset="utf-8"><title>icons drawn by the local font</title>
+<link rel="stylesheet" href="/distr/core/css/core.css">
+${boot}
+<script>
+  // Every frame: an icon whose letters could be seen, or one marked loaded
+  // while no face of its family has loaded.
+  window.__frames = [];
+  const seen = () => {
+    const loadedFace = [...document.fonts].some((face) => face.status === 'loaded'
+      && String(face.family).replace(/["']/g, '') === 'Material Symbols Outlined');
+    let letters = 0; let early = 0; let marked = 0; let total = 0;
+    for (const el of document.querySelectorAll('.sf-icon')) {
+      total++;
+      const style = getComputedStyle(el);
+      const isMarked = el.classList.contains('sf-icon-loaded');
+      const hidden = parseFloat(style.fontSize) === 0
+        || /^(transparent|rgba\\(0, 0, 0, 0\\))$/.test(style.webkitTextFillColor);
+      if (isMarked) marked++;
+      if (isMarked && !loadedFace) early++;
+      if (!isMarked && !hidden) letters++;
+    }
+    window.__frames.push({t: Math.round(performance.now()), total, marked, letters, early, loadedFace});
+    requestAnimationFrame(seen);
+  };
+  requestAnimationFrame(seen);
+</script></head><body style="margin:16px">${icons}
+<script src="/distr/core/js/core.js"></script></body></html>`;
+
+const holds = {sheet: Promise.resolve(), font: Promise.resolve()};
+const localFontRequests = [];
+const pageFaceRequests = [];
+const types = {'.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.woff2': 'font/woff2'};
+const server = createServer(async (request, response) => {
+  const path = decodeURIComponent(new URL(request.url, 'http://x').pathname);
+  if (path === '/page-face.html' || path === '/default-face.html') {
+    response.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
+    return response.end(path === '/page-face.html' ? pageFace : defaultFace);
+  }
+  if (path === '/page-face.woff2') {
+    pageFaceRequests.push(path);
+    response.writeHead(200, {'content-type': 'font/woff2'});
+    return response.end(await readFile(join(iconsRoot, fontFile)));
+  }
+  const mount = mounts.find(([prefix]) => path.startsWith(prefix));
+  if (!mount) { response.writeHead(404); return response.end(); }
+  const file = resolve(mount[1], path.slice(mount[0].length));
+  if (!file.startsWith(mount[1] + sep)) { response.writeHead(403); return response.end(); }
+  if (path.startsWith('/distr/component/icons/')) {
+    if (/\.(woff2|otf|ttf)$/u.test(file)) {
+      localFontRequests.push(path);
+      await holds.font;
+    } else if (/\.css$/u.test(file)) {
+      await holds.sheet;
+    }
+  }
+  try {
+    const body = await readFile(file);
+    response.writeHead(200, {'content-type': types[file.slice(file.lastIndexOf('.'))] ?? 'application/octet-stream'});
+    response.end(body);
+  } catch {
+    response.writeHead(404); response.end();
+  }
+});
+await new Promise((done) => server.listen(0, '127.0.0.1', done));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+const failures = [];
+const evidence = {};
+const check = (name, pass, detail = {}) => { if (!pass) failures.push({name, ...detail}); };
+const readIcons = (tab) => tab.evaluate(() => [...document.querySelectorAll('.sf-icon')].map((el) => {
+  const style = getComputedStyle(el);
+  return {
+    text: el.textContent.trim(),
+    id: el.id || '',
+    loaded: el.classList.contains('sf-icon-loaded'),
+    width: Math.round(el.getBoundingClientRect().width * 10) / 10,
+    fontSize: parseFloat(style.fontSize),
+    fill: style.webkitTextFillColor,
+    family: style.fontFamily.split(',')[0].replace(/["']/g, '').trim(),
+  };
+}));
+const unseen = (icon) => icon.fontSize === 0 || /^(transparent|rgba\(0, 0, 0, 0\))$/u.test(icon.fill);
+const smartReady = (tab) => tab.waitForFunction(() => customElements.get('sf-icon') && customElements.get('sf-button-icon')
+  && document.querySelectorAll('sf-icon .sf-icon, sf-button-icon .sf-icon').length >= 2, null, {timeout: 15000});
+
+const browser = await chromium.launch();
+try {
+  // A and B: the page brings its own face.
+  {
+    const tab = await browser.newPage({viewport: {width: 1000, height: 600}});
+    const errors = [];
+    const subsetRequests = [];
+    tab.on('pageerror', (error) => { if (!/publicPath/u.test(error.message)) errors.push(error.message); });
+    tab.on('request', (request) => { if (/icons\.simai\.io/u.test(request.url())) subsetRequests.push(request.url()); });
+    await tab.goto(`${base}/page-face.html`, {waitUntil: 'domcontentloaded'});
+    await smartReady(tab);
+    await tab.waitForFunction(() => [...document.querySelectorAll('.sf-icon')].every((el) => el.classList.contains('sf-icon-loaded')),
+      null, {timeout: 10000}).catch(() => {});
+    const early = await readIcons(tab);
+    const readyEarly = await tab.evaluate(() => ({ready: window.__ready, body: document.body.classList.contains('sf-icons-loaded'),
+      now: Math.round(performance.now())}));
+    // Past the 6 s the wait gave a face nobody declared or asked for.
+    await tab.waitForTimeout(7000);
+    const drawn = await readIcons(tab);
+    evidence.pageFace = {icons: drawn.length, localFontRequests: [...localFontRequests], pageFaceRequests: pageFaceRequests.length,
+      ready: readyEarly};
+    check('A: the page face was asked for', pageFaceRequests.length > 0);
+    check('A: the local font is never requested', localFontRequests.length === 0, {localFontRequests});
+    check('A: the page holds its four icons', drawn.length === 4, {found: drawn.length});
+    for (const icon of early) check('A: every icon is marked loaded without the local font', icon.loaded, icon);
+    for (const icon of drawn) {
+      check('A: every icon is drawn in the page family', icon.family === 'Page Symbols Outlined Subset', icon);
+      check('A: every icon is marked loaded', icon.loaded, icon);
+      check('A: every icon has a width', icon.width > 0 && icon.fontSize > 0, icon);
+    }
+    check('A: the ready event came before the 6 s timer', readyEarly.ready.length > 0 && readyEarly.ready[0] < 5000, readyEarly);
+    check('A: the body is marked sf-icons-loaded', readyEarly.body, readyEarly);
+
+    // B. One icon in the default family, added after the wait ended. Its file
+    // is held, so the icon can be looked at while it waits.
+    let releaseFont;
+    holds.font = new Promise((done) => { releaseFont = done; });
+    await tab.evaluate(() => {
+      const late = document.createElement('i');
+      late.className = 'sf-icon';
+      late.id = 'late-default';
+      late.setAttribute('aria-hidden', 'true');
+      late.style.setProperty('font-family', "'Material Symbols Outlined'", 'important');
+      late.textContent = 'star';
+      document.getElementById('after').append(late);
+    });
+    await tab.waitForTimeout(800);
+    const waiting = (await readIcons(tab)).find((icon) => icon.id === 'late-default');
+    evidence.lateIcon = {waiting, localFontRequests: [...localFontRequests]};
+    check('B: the local font is requested for the icon set in its family', localFontRequests.length > 0, {localFontRequests});
+    check('B: the icon is not marked while its font is on the way', waiting && !waiting.loaded, {waiting});
+    check('B: the icon does not spell its name while it waits', waiting && unseen(waiting), {waiting});
+    releaseFont();
+    await tab.waitForFunction(() => document.getElementById('late-default')?.classList.contains('sf-icon-loaded'), null,
+      {timeout: 10000}).catch(() => {});
+    const after = await readIcons(tab);
+    const late = after.find((icon) => icon.id === 'late-default');
+    check('B: the icon is marked once its font is in', late?.loaded === true, {late});
+    check('B: the icon has a width', late && late.width > 0 && late.fontSize > 0, {late});
+    for (const icon of after) check('B: the page-face icons stay marked', icon.loaded, icon);
+    check('A, B: nothing is asked of icons.simai.io', subsetRequests.length === 0, {subsetRequests});
+    check('A, B: the page raised no error', errors.length === 0, {errors});
+    await tab.close();
+  }
+
+  // C. The default family, sheet and font withheld in turn, frame by frame.
+  {
+    localFontRequests.length = 0;
+    let releaseSheet;
+    let releaseFont;
+    holds.sheet = new Promise((done) => { releaseSheet = done; });
+    holds.font = new Promise((done) => { releaseFont = done; });
+    const tab = await browser.newPage({viewport: {width: 1000, height: 600}});
+    const errors = [];
+    tab.on('pageerror', (error) => { if (!/publicPath/u.test(error.message)) errors.push(error.message); });
+    await tab.goto(`${base}/default-face.html`, {waitUntil: 'domcontentloaded'});
+    await smartReady(tab);
+    await tab.waitForTimeout(700);
+    const beforeSheet = localFontRequests.length;
+    releaseSheet();
+    await tab.waitForFunction(() => [...document.fonts].some((face) => String(face.family).replace(/["']/g, '') === 'Material Symbols Outlined'),
+      null, {timeout: 10000}).catch(() => {});
+    // The font is asked for at once the sheet declares it and an icon is set in it.
+    const sheetAt = await tab.evaluate(() => Math.round(performance.now()));
+    await tab.waitForTimeout(500);
+    const askedAfterSheet = localFontRequests.length;
+    const releasedAt = await tab.evaluate(() => Math.round(performance.now()));
+    releaseFont();
+    await tab.waitForFunction(() => [...document.querySelectorAll('.sf-icon')].every((el) => el.classList.contains('sf-icon-loaded')),
+      null, {timeout: 10000}).catch(() => {});
+    await tab.waitForTimeout(300);
+    const frames = await tab.evaluate(() => window.__frames);
+    const drawn = await readIcons(tab);
+    const firstFace = frames.find((frame) => frame.loadedFace);
+    const firstAllMarked = frames.find((frame) => frame.total > 0 && frame.marked === frame.total);
+    const letters = frames.filter((frame) => frame.letters > 0);
+    const earlyMarks = frames.filter((frame) => frame.early > 0);
+    evidence.defaultFace = {frames: frames.length, requestsBeforeSheet: beforeSheet, requestsAfterSheet: askedAfterSheet,
+      sheetAt, releasedAt, faceLoadedAt: firstFace?.t ?? null, allMarkedAt: firstAllMarked?.t ?? null,
+      lettersFrames: letters.length, earlyFrames: earlyMarks.length};
+    check('C: frames were watched', frames.length > 30, {frames: frames.length});
+    check('C: the local font is requested once the sheet declares it', askedAfterSheet > 0, evidence.defaultFace);
+    check('C: no frame shows an icon spelling its name', letters.length === 0, {first: letters[0]});
+    check('C: no icon is marked before the face has loaded', earlyMarks.length === 0, {first: earlyMarks[0]});
+    check('C: every icon is marked within 250 ms of the face loading',
+      firstFace && firstAllMarked && firstAllMarked.t - firstFace.t <= 250, evidence.defaultFace);
+    check('C: the page holds its four icons', drawn.length === 4, {found: drawn.length});
+    for (const icon of drawn) {
+      check('C: every icon is drawn in the local family', icon.family === 'Material Symbols Outlined', icon);
+      check('C: every icon is marked loaded and has a width', icon.loaded && icon.width > 0, icon);
+    }
+    check('C: the page raised no error', errors.length === 0, {errors});
+    await tab.close();
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+
+console.log(JSON.stringify({passed: failures.length === 0, failures, evidence}, null, 1));
+process.exitCode = failures.length ? 1 : 0;
