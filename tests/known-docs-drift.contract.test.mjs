@@ -7,7 +7,7 @@ const {entries} = JSON.parse(read('tests/known-docs-drift.json'));
 
 // The number may only go down. Raising it is a decision made here, in review,
 // and never a side effect of a red run.
-const KNOWN_DOCS_DRIFT_LIMIT = 11;
+const KNOWN_DOCS_DRIFT_LIMIT = 1;
 
 test('the known documentation drift list is counted, reasoned and points at real tests', () => {
   assert.equal(entries.length, KNOWN_DOCS_DRIFT_LIMIT, 'an entry left: lower the limit; an entry came: it needs a decision, not a longer list');

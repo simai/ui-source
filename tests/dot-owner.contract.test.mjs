@@ -70,13 +70,20 @@ test('Dot documentation covers size, tone and accessible naming', {
     readUiDoc('examples/components/dot/label/index.html'),
   ]);
 
-  assert.match(page, /неинтерактивный индикатор/);
-  assert.match(page, /`sf-dot--size-1\/3`, `sf-dot--size-1\/2`, `sf-dot--size-1` и\s+`sf-dot--size-2`/);
-  // A dot beside a visible label is hidden; a dot without one is a named image.
-  assert.match(basic, /<span class="sf-dot [^"]*" aria-hidden="true">[\s\S]*Сервис доступен/);
+  // The dot is an indicator, not a control: the first paragraph says it in
+  // plain words (D12), so the fact is read from the examples themselves.
+  assert.doesNotMatch(`${basic}${sizes}${tones}${label}`, /<button\b|<a\b|tabindex|role="button"/);
+  // Six sizes (C132, C185 (8)), the same six the stylesheet test above pins.
+  assert.match(page, /`sf-dot--size-1\/4`, `sf-dot--size-1\/3`, `sf-dot--size-1\/2`, `sf-dot--size-1`, `sf-dot--size-2`, `sf-dot--size-3`/);
+  assert.match(page, /Шесть ступеней/);
+  // C185 (7): the word is written inside the dot, after the disc, so the disc
+  // alone is hidden from the reader; a dot without a word is a named image.
+  assert.match(page, /Слово пишите внутри `sf-dot`, после `sf-dot-item`/);
+  assert.match(basic, /<span class="sf-dot [^"]*"><span class="sf-dot-item" aria-hidden="true"><\/span>Сервис доступен<\/span>/);
   assert.match(label, /class="sf-dot [^"]*" role="img" aria-label="[^"]+"><span class="sf-dot-item" aria-hidden="true">/);
-  assert.match(sizes, /sf-dot--size-1\/3/);
-  assert.match(sizes, /sf-dot--size-2/);
+  for (const size of ['1/4', '1/3', '1/2', '1', '2', '3']) {
+    assert.ok(sizes.includes(`sf-dot--size-${size} `), `size ${size}`);
+  }
   for (const tone of ['info', 'success', 'warning', 'error', 'neutral']) {
     assert.match(tones, new RegExp(`sf-dot--${tone}`));
   }

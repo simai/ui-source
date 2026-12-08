@@ -110,8 +110,9 @@ test('Highlight documentation uses executable Framework-only variants', {
   assert.match(overview, /data-lang="html"/);
   assert.match(lines, /data-lines/, 'examples/components/highlight/line-numbers must show data-lines');
   assert.match(modes, /data-chrome="none"/);
-  // A language outside the bundled set stays readable as plain text.
-  assert.match(fallback, /<pre><code data-lang="([a-z-]+)">[^<]+<\/code><\/pre>\s*<code[^>]*>data-lang="\1" — языка нет в наборе/);
+  // A language outside the bundled set stays readable as plain text. The
+  // caption stands under its own sample in the shared sample grid (D05).
+  assert.match(fallback, /<pre><code data-lang="([a-z-]+)">[^<]+<\/code><\/pre>\s*<span[^>]*>data-lang="\1" — языка нет в наборе: обычный текст<\/span>/);
   assert.doesNotMatch(`${overview}${lines}${modes}${fallback}`, /style=/);
 });
 

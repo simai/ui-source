@@ -50,23 +50,33 @@ test('ordinary and Smart Buttons block duplicate loading actions and hide decora
 test('Button documentation exposes every supported axis through runnable examples', {
   skip: uiDocRoot === null,
 }, async () => {
-  const [page, basic, variants, sizes, icons, states, tightness, radius] = await Promise.all([
+  const [page, basic, variants, sizes, icons, states, height, radius] = await Promise.all([
     readUiDoc('content/ru/components/actions/buttons.md'),
     readUiDoc('examples/components/buttons/basic/index.html'),
     readUiDoc('examples/components/buttons/variants/index.html'),
     readUiDoc('examples/components/buttons/sizes/index.html'),
     readUiDoc('examples/components/buttons/icons/index.html'),
     readUiDoc('examples/components/buttons/state-loading/index.html'),
-    readUiDoc('examples/components/buttons/tightness/index.html'),
+    readUiDoc('examples/components/buttons/height/index.html'),
     readUiDoc('examples/components/buttons/radius/index.html'),
   ]);
-  const examples = [basic, variants, sizes, icons, states, tightness, radius].join('\n');
+  const examples = [basic, variants, sizes, icons, states, height, radius].join('\n');
 
   // One live example per axis and per state (ui-doc reference page standard):
   // the states page became one example each.
-  for (const id of ['basic', 'variants', 'sizes', 'icons', 'state-focus', 'state-active', 'state-disabled', 'state-loading', 'tightness', 'radius']) {
+  for (const id of ['basic', 'variants', 'sizes', 'icons', 'state-focus', 'state-active', 'state-disabled', 'state-loading', 'height', 'radius']) {
     assert.ok(page.includes(`components/buttons/${id}`));
   }
+  // C27: the height of a button is its own axis, apart from the size. The
+  // example shows the three classes beside a button without one; the former
+  // tightness and spacing names are not shown (D03).
+  for (const step of ['low', 'high', 'highest']) {
+    assert.match(height, new RegExp(`class="sf-button [^"]*sf-button--height-${step}"`));
+    assert.match(page, new RegExp(`\\| \`sf-button--height-${step}\` \\|`));
+  }
+  assert.match(height, /class="sf-button (?![^"]*sf-button--height-)[^"]*"/, 'a button of the default height');
+  assert.doesNotMatch(examples, /sf-button--(?:tightness|spacing)-/);
+  assert.doesNotMatch(page, /components\/buttons\/tightness/);
   assert.match(icons, /class="sf-icon/);
   assert.match(icons, /aria-hidden="true"/);
   assert.match(states, /disabled aria-busy="true"/);

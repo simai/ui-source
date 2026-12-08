@@ -2,59 +2,9 @@
   "note": "Documentation contracts of this repository that the published ui-doc main no longer meets. Each one still runs and still reports; the gate passes only while exactly these fail. An entry leaves when its test passes: update the contract to the page as published, or restore the page. Nothing is added here without moving the count in tests/known-docs-drift.contract.test.mjs.",
   "entries": [
     {
-      "file": "tests/action-controls-owner.contract.test.mjs",
-      "test": "action documentation covers the complete supported public surface",
-      "reason": "The icon-button examples no longer show sf-icon-button--surface (ui-doc a0c99b2c, 2026-11-15, docs batch A)."
-    },
-    {
-      "file": "tests/avatars-owner.contract.test.mjs",
-      "test": "Avatar documentation uses real Framework-only examples",
-      "reason": "The group example is a named group of images, not role=\"list\" (ui-doc adac752c, 2026-11-18, C152)."
-    },
-    {
       "file": "tests/badges-owner.contract.test.mjs",
-      "test": "Badge documentation covers every public axis with runnable examples",
-      "reason": "The page dropped the row of retired names, sf-badge--danger among them (ui-doc a0c99b2c, 2026-11-15, docs batch A)."
-    },
-    {
-      "file": "tests/breadcrumbs-owner.contract.test.mjs",
-      "test": "Breadcrumb documentation covers the public path variants with Framework-only examples",
-      "reason": "No example carries data-max-items=\"0\" (ui-doc 09b57b69, 2026-11-15, docs batch B)."
-    },
-    {
-      "file": "tests/buttons-owner.contract.test.mjs",
-      "test": "Button documentation exposes every supported axis through runnable examples",
-      "reason": "examples/components/buttons/tightness/index.html was removed (ui-doc ebf226fe, 2026-11-09, remarks R087-R091)."
-    },
-    {
-      "file": "tests/dot-owner.contract.test.mjs",
-      "test": "Dot documentation covers size, tone and accessible naming",
-      "reason": "The page no longer holds the pinned sentence about a non-interactive indicator (ui-doc 56c4b8ec, 2026-11-10, docs shared pass)."
-    },
-    {
-      "file": "tests/featured-icon-owner.contract.test.mjs",
-      "test": "Featured Icon documentation covers all axes and accessible naming",
-      "reason": "The page shows two looks, soft and solid; medium and elevated left the examples (ui-doc 0854abff, 2026-11-18, C188)."
-    },
-    {
-      "file": "tests/highlight-owner.contract.test.mjs",
-      "test": "Highlight documentation uses executable Framework-only variants",
-      "reason": "The fallback example is written in another markup than the pinned pattern (ui-doc highlight pages reworked 2026-11-15 to 2026-11-18)."
-    },
-    {
-      "file": "tests/selection-owner.contract.test.mjs",
-      "test": "ui-doc documents each selection owner and its source-backed examples",
-      "reason": "The radio page has no example with id components/radio/types (ui-doc 946dfa42, 2026-11-18, C63, C153, C165, C222)."
-    },
-    {
-      "file": "tests/swiper-owner.contract.test.mjs",
-      "test": "ui-doc presents the supported scenarios as live Framework-only examples",
-      "reason": "content/ru/components/overlays-media/swiper.md moved: the content slider stands under media (ui-doc a0c99b2c, 2026-11-15, docs batch A)."
-    },
-    {
-      "file": "tests/theme-owner.contract.test.mjs",
-      "test": "Theme documentation demonstrates toggle and closed preference ownership",
-      "reason": "The theme button names the theme on screen; the pinned aria-label and aria-pressed pair is gone (ui-doc 8ed75166, 2026-11-18, C12, C244)."
+      "test": "Badge error class is in the class reference and its retired alias in the former-names guide",
+      "reason": "Waits for two page changes in ui-doc: the former-names guide (content/ru/guide/smart-components/names.md, section <sf-badge>) has no class row sf-badge--danger -> sf-badge--error, and the Modifiers row of the badge page lacks sf-badge--error. The badge page dropped its row of retired names by D03 (ui-doc a0c99b2c and 33199fc6, 2026-11-15), so the alias the stylesheet still draws is described nowhere. If the Framework removes the alias instead (its own date, 2026-12-01, has passed), the alias half of the test goes with it."
     }
   ]
 }

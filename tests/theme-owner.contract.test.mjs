@@ -78,7 +78,16 @@ test('Theme documentation demonstrates toggle and closed preference ownership', 
   assert.match(docs, /sf-theme-change/);
   assert.match(page, /components\/theme\/overview/);
   assert.match(page, /components\/theme\/preferences/);
-  assert.match(overviewHtml, /class="sf-theme-button [^"]+"[^>]+aria-label="Тёмная тема"[^>]+aria-pressed="false"/);
+  // C244, C12: the button names the theme on screen and has no pressed state.
+  // Framework writes its glyph, name and tooltip itself, so the markup to copy
+  // is the bare button with an empty icon: no name, no state, no data-theme.
+  const themeButtons = overviewHtml.match(/<button[^>]*class="sf-theme-button [^"]+"[^>]*>/g) || [];
+  assert.equal(themeButtons.length, 1);
+  assert.doesNotMatch(themeButtons[0], /aria-pressed|aria-label|title=|data-theme/);
+  assert.match(overviewHtml, /<i class="sf-icon" aria-hidden="true"><\/i><\/button>/);
+  assert.match(page, /«Тема: тёмная»/);
+  assert.match(page, /Нажатого\s+состояния у кнопки нет/);
+  assert.match(page, /`aria-pressed`\s+у неё нет/);
   for (const preference of ['system', 'light', 'dark']) {
     assert.match(preferencesHtml, new RegExp(`data-theme="${preference}"`));
   }

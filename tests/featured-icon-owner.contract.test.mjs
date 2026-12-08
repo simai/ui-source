@@ -101,7 +101,11 @@ test('Featured Icon documentation covers all axes and accessible naming', {
   assert.match(page, /`sf-featured-icon--soft` — мягкий тон по умолчанию/);
   assert.match(accessibility, /role="img" aria-label="Информация"/);
   assert.match(overview, /aria-hidden="true"/);
-  for (const intensity of ['soft', 'medium', 'solid', 'elevated']) assert.ok(intensities.includes(`sf-featured-icon--${intensity}`));
+  // C188 (8): two looks, soft and solid. The other names are the dated aliases
+  // pinned above and are not shown as looks.
+  for (const intensity of ['soft', 'solid']) assert.ok(intensities.includes(`sf-featured-icon--${intensity}`));
+  assert.match(page, /Видов два: `sf-featured-icon--soft`[\s\S]*?`sf-featured-icon--solid` — полная заливка/);
+  assert.doesNotMatch(`${overview}${accessibility}${intensities}${tones}${shapes}${sizes}`, /sf-featured-icon--(?:medium|light|mid|modern|elevated|dark|clear)\b/);
   for (const tone of ['primary', 'neutral', 'info', 'success', 'warning', 'error']) assert.ok(tones.includes(`sf-featured-icon--${tone}`));
   for (const shape of ['circle', 'square']) assert.ok(shapes.includes(`sf-featured-icon--${shape}`));
   for (const size of ['1/3', '1/2', '1', '2', '3']) assert.ok(sizes.includes(`sf-featured-icon--size-${size}`));

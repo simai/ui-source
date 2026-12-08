@@ -118,7 +118,18 @@ test('Avatar documentation uses real Framework-only examples', {
   assert.match(shapes, /sf-avatar--square/);
   // Availability must reach the reader as text, not as indicator colour alone.
   assert.match(status, /в сети/);
-  assert.match(group, /role="list"/);
+  // C152 (6): a group is a named group with the count, and each avatar in it
+  // an image with the person's name, as sf-avatar-group draws it.
+  const groups = group.match(/<div class="sf-avatar-group [^>]*>/g) || [];
+  assert.ok(groups.length > 0);
+  for (const tag of groups) assert.match(tag, /role="group" aria-label="Участники: \d+"/);
+  const members = group.match(/<[a-z]+ [^>]*class="sf-avatar [^>]*>/g) || [];
+  assert.ok(members.length >= groups.length);
+  for (const tag of members) {
+    assert.match(tag, /role="img"/);
+    assert.match(tag, /aria-label="[^"]+"/);
+  }
+  assert.doesNotMatch(group, /role="list(?:item)?"/);
   assert.match(cards, /sf-avatar-card--square/);
   assert.match(cards, /radius-(?:default|surface)/); // ui-doc moves to radius-surface with the 2026-11-01 sweep
   assert.doesNotMatch(examples, /<style\b|style=/);

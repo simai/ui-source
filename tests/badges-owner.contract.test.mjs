@@ -136,9 +136,13 @@ test('Badge documentation covers every public axis with runnable examples', {
   for (const scheme of ['neutral', 'primary', 'secondary', 'tertiary', 'info', 'success', 'warning', 'error', 'on-surface']) {
     assert.match(schemes, new RegExp(`sf-badge--${scheme}`));
   }
-  // `danger` is a compatibility alias: the page lists it as deprecated with its
-  // replacement, and examples show only the canonical `error`.
-  assert.match(page, /\| Устаревшие \|[^\n]*`sf-badge--danger` → `sf-badge--error`/);
+  // `danger` is a compatibility alias. A retired name is not described on the
+  // component page (D03): no row of retired names, the class is not named, and
+  // the examples show only the canonical `error`. Where the alias is described
+  // is the next test.
+  assert.doesNotMatch(page, /\| Устаревшие \|/);
+  assert.doesNotMatch(page, /`sf-badge--danger`/);
+  assert.match(page, /`sf-badge--error`/);
   assert.doesNotMatch(examples, /sf-badge--danger/);
   for (const size of ['1/3', '1/2', '1']) {
     assert.match(sizes, new RegExp(`sf-badge--size-${size.replace('/', '\\/')}`));
@@ -146,6 +150,28 @@ test('Badge documentation covers every public axis with runnable examples', {
   assert.match(icons, /class="sr-only"/);
   assert.match(icons, /aria-hidden="true"/);
   assert.doesNotMatch(examples, /<style\b|style=/);
+});
+
+// The stylesheet still draws `.sf-badge--danger` as `sf-badge--error`
+// (BADGE_SCHEME_ALIASES). By D03 the one place for a former name is the guide
+// of former names, and the class reference of the page names the class that
+// replaced it. Both wait for ui-doc: see tests/known-docs-drift.json.
+test('Badge error class is in the class reference and its retired alias in the former-names guide', {
+  skip: uiDocRoot === null,
+}, async () => {
+  const [page, names] = await Promise.all([
+    readUiDoc('content/ru/components/feedback/badges.md'),
+    readUiDoc('content/ru/guide/smart-components/names.md'),
+  ]);
+  const start = names.indexOf('#### `<sf-badge>`');
+  assert.notEqual(start, -1);
+  const end = names.indexOf('\n#### ', start + 1);
+  const section = names.slice(start, end === -1 ? undefined : end);
+  assert.match(section, /^\| `sf-badge--error` \| `sf-badge--danger` \|/m, 'former names: sf-badge--danger -> sf-badge--error');
+  const modifiers = page.match(/^\| Модификаторы \|[^\n]*/m)?.[0] || '';
+  for (const status of ['info', 'success', 'warning', 'error']) {
+    assert.ok(modifiers.includes(`\`sf-badge--${status}\``), `class reference names sf-badge--${status}`);
+  }
 });
 
 // Docs review R019, R020 (2026-11-07): one height per size whatever the look,
