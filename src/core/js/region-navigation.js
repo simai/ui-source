@@ -32,6 +32,24 @@
 // product's marker and are left alone. A link inside a refreshable block that
 // changes only the block's keys, and a Back or Forward that block refresh has
 // taken (it changed only block keys), are not this navigator's.
+//
+// Parts of the page that stand outside the region (slotHost, opt-in). A frame
+// may keep a part of every page -- its head -- outside the region root, as a
+// child of the frame element named by a slot. The product names that element,
+// and marks each such part of its page, in the full page and in the region
+// html alike:
+//
+//   SF.RegionNavigation.enable({..., slotHost: '#admin-shell'});
+//   <page-head slot="head" data-sf-region-slot>...</page-head>
+//
+// A marked top-level element of the region html is not put into the root: it
+// is appended to the slot host, whose own code places it. Before that, every
+// marked element inside the slot host and outside the root is removed, so a
+// page without a head does not keep the head of the page before it. Only the
+// mark decides: a part of the frame that is not a page's own -- a menu, a bar --
+// carries no mark and is never touched, whatever slot it names. Without
+// slotHost nothing of this happens and a marked element is content like any
+// other.
 
 // The device's reduced motion or the site's «остановить движение» (C196).
 import {reducedMotion} from './motion.js';
@@ -39,6 +57,8 @@ import {reducedMotion} from './motion.js';
 import {SKELETON_DELAY_MS, loadAsset, noteAssets, parseMarkup} from './page-assets.js';
 
 const TIMEOUT_MS = 15000;
+// The mark of a part of the page that stands in the slot host, not the root.
+export const REGION_SLOT = 'data-sf-region-slot';
 
 let config = null;
 let controller = null;
@@ -55,6 +75,33 @@ const absolute = (href) => {
 function rootElement() {
   if (!config) return null;
   return typeof config.root === 'string' ? globalThis.document.querySelector(config.root) : config.root;
+}
+
+function slotHostElement() {
+  if (!config?.slotHost) return null;
+  return typeof config.slotHost === 'string' ? globalThis.document.querySelector(config.slotHost) : config.slotHost;
+}
+
+// The marked top-level elements of the parsed region html: the parts that go
+// to the slot host. An element that names no slot is content.
+export function regionSlotNodes(content) {
+  return [...(content?.children ?? [])].filter((node) => node.hasAttribute(REGION_SLOT) && node.hasAttribute('slot'));
+}
+
+// The parts of the page before leave the slot host and those of the new page
+// come: the marked elements inside the host and outside the root are removed
+// (the host may have moved them deeper into itself), then the new ones are
+// appended to the host as its children. Nothing unmarked is touched.
+export function placeRegionSlots(host, root, nodes) {
+  for (const old of host.querySelectorAll(`[${REGION_SLOT}]`)) {
+    if (old !== root && !root.contains(old) && !nodes.includes(old)) old.remove();
+  }
+  if (nodes.length) host.append(...nodes);
+}
+
+function focusHeading(heading) {
+  if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+  heading.focus({preventScroll: true});
 }
 
 function shellRevision() {
@@ -189,8 +236,13 @@ export async function navigate(url, {history = 'push', scroll = 0} = {}) {
   } else if (history === 'replace') {
     globalThis.history.replaceState({sfRegion: true, scroll: 0}, '', address);
   }
+  const slotHost = slotHostElement();
+  const slotted = slotHost ? regionSlotNodes(parsed.content) : [];
   const swap = () => {
     clearTimeout(skeleton);
+    // The page's parts outside the region first: appending them takes them
+    // out of the parsed content, so the root gets only what is its own.
+    if (slotHost) placeRegionSlots(slotHost, root, slotted);
     // Replacing the children disconnects the elements that leave: each one
     // releases its routes, listeners and timers in its own disconnect.
     root.replaceChildren(parsed.content);
@@ -206,10 +258,23 @@ export async function navigate(url, {history = 'push', scroll = 0} = {}) {
   else swap();
   for (const asset of assets.filter((entry) => entry.kind === 'javascript')) await loadAsset(asset);
   globalThis.scrollTo(0, history === 'none' ? scroll : 0);
-  const heading = root.querySelector('h1');
+  // The heading of the new page: in a part moved to the slot host (a page
+  // head) before the root. A moved component that has not drawn its heading
+  // yet is waited for through its own updateComplete, never a timer, and only
+  // while this navigation is still the last one; one that offers none leaves
+  // focus where it is, as a page without a heading always did.
+  const headingIn = (nodes) => nodes.map((node) => (node.matches('h1') ? node : node.querySelector('h1'))).find(Boolean) ?? null;
+  const heading = headingIn(slotted) ?? root.querySelector('h1');
   if (heading) {
-    if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
-    heading.focus({preventScroll: true});
+    focusHeading(heading);
+  } else {
+    const pending = slotted.map((node) => node.updateComplete).filter((wait) => typeof wait?.then === 'function');
+    if (pending.length) {
+      Promise.all(pending).then(() => {
+        const late = mine === sequence ? headingIn(slotted) : null;
+        if (late) focusHeading(late);
+      }, () => {});
+    }
   }
   globalThis.document.dispatchEvent(new CustomEvent('sf-region-load', {
     detail: {url: address, region: config.region, title: globalThis.document.title},
@@ -224,6 +289,7 @@ export function enable(options = {}) {
     header: options.header,
     revisionMeta: options.revisionMeta,
     scope: options.scope ?? '/',
+    slotHost: options.slotHost ?? null,
     onFullLoad: typeof options.onFullLoad === 'function' ? options.onFullLoad : null,
   };
   if (!next.root || !next.header || !next.revisionMeta) throw new TypeError('region navigation needs root, header and revisionMeta');

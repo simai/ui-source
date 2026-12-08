@@ -223,7 +223,7 @@
       "doc": "guide/layouts/building/region-navigation",
       "kind": "object",
       "loaded_by": "core",
-      "summary": "Moves between pages by swapping the content region, not the page (simai.interface-fragment).",
+      "summary": "Moves between pages by swapping the content region, not the page (simai.interface-fragment). enable({slotHost}) names an element outside the region root that takes the page's own parts: a top-level element of the region html marked data-sf-region-slot and naming a slot is appended to it instead of the root, and the marked elements of the page before are removed from it; nothing unmarked is touched. docs/developer/region-navigation.md.",
       "members": [
         "enable",
         "disable",
