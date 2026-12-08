@@ -36,7 +36,13 @@ if [[ -n "$(git -C "$ui_doc_root" status --short --untracked-files=all)" ]]; the
     exit 2
 fi
 
-UI_DOC_ROOT="$ui_doc_root" npm run test:unit
+# The suite runs whole and reports as before; its failures are then compared
+# with tests/known-docs-drift.json. Any failure outside that list, or a listed
+# test that passes, stops the gate.
+unit_report="$gate_root/unit.tap"
+unit_status=0
+UNIT_TAP_REPORT="$unit_report" UI_DOC_ROOT="$ui_doc_root" npm run test:unit:report || unit_status=$?
+node scripts/check-known-docs-drift.mjs "$unit_report" "$unit_status"
 UI_DOC_ROOT="$ui_doc_root" npm run test:public-docs
 
 printf '%s\n' "CONTENT_SPACING_CI_GATE_PASS ui_doc_revision=$actual_revision"

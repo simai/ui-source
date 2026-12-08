@@ -29,6 +29,7 @@
     "test:smart-modal-contract": "node scripts/validate-smart-modal-contract.mjs",
     "test:highlight:runtime": "node scripts/smoke-highlight-runtime.cjs",
     "test:unit": "node --test tests/*.test.mjs",
+    "test:unit:report": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=\"$UNIT_TAP_REPORT\" tests/*.test.mjs",
     "contract:build": "node scripts/sf-contract.mjs build",
     "contract:build:b0": "node scripts/sf-contract.mjs build",
     "contract:verify": "node scripts/verify-smart-contracts-with-studio.mjs",

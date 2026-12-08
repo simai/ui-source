@@ -39,7 +39,7 @@ test("ordinary Framework test entrypoint cannot bypass the exact public-doc gate
     assert.match(gate, /readonly UI_DOC_REF="\$\{UI_DOC_REF:-main\}"/u);
     assert.match(gate, /git clone --quiet --no-checkout/u);
     assert.match(gate, /checkout --quiet --detach/u);
-    assert.match(gate, /UI_DOC_ROOT="\$ui_doc_root" npm run test:unit/u);
+    assert.match(gate, /UI_DOC_ROOT="\$ui_doc_root" npm run test:unit:report/u);
     assert.match(gate, /UI_DOC_ROOT="\$ui_doc_root" npm run test:public-docs/u);
 });
 
