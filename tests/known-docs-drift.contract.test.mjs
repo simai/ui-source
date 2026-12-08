@@ -4,7 +4,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync}
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import process from 'node:process';
-import test from 'node:test';
+import test, {after} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -58,12 +58,30 @@ const report = (results, {plan = results.length, fail = results.filter((one) => 
   if (!cut) lines.push(`1..${plan}`, `# tests ${results.length}`, '# suites 0', `# pass ${results.length - fail}`, `# fail ${fail}`, '# cancelled 0', '# skipped 0', '# todo 0', '# duration_ms 1');
   return `${lines.join('\n')}\n`;
 };
+// The checker also runs each listed file alone (further down). A written
+// report is about the report: the files run beside it are stand-ins that hold
+// the listed names and nothing else, written once, so that a report is red by
+// the one thing it breaks whatever the listed files of this checkout do.
+let standIns = null;
+const standInRoot = () => {
+  if (standIns === null) {
+    standIns = mkdtempSync(join(tmpdir(), 'known-docs-drift-listed-'));
+    for (const file of listedFiles) {
+      mkdirSync(dirname(join(standIns, file)), {recursive: true});
+      writeFileSync(join(standIns, file), standIn(file));
+    }
+  }
+  return standIns;
+};
+after(() => {
+  if (standIns !== null) rmSync(standIns, {recursive: true, force: true});
+});
 const check = (text, exitCode) => {
   const directory = mkdtempSync(join(tmpdir(), 'known-docs-drift-'));
   try {
     const path = join(directory, 'unit.tap');
     writeFileSync(path, text);
-    const result = spawnSync(process.execPath, [checker, path, String(exitCode)], {encoding: 'utf8'});
+    const result = spawnSync(process.execPath, [checker, path, String(exitCode), standInRoot()], {encoding: 'utf8'});
     return {code: result.status, output: `${result.stdout}${result.stderr}`};
   } finally {
     rmSync(directory, {recursive: true, force: true});
