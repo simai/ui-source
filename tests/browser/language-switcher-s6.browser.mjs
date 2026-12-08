@@ -17,7 +17,8 @@
 //   current one alone, no radio row;
 // - a click on a row goes there (Arabic: dir rtl, the trigger and the menu
 //   mirrored; back to English: ltr); Enter on the trigger opens, the arrows
-//   walk, Enter on a row goes, Escape closes and returns the focus;
+//   walk, Enter on a row goes, Space on a row goes the same (1.29.1; the
+//   page does not scroll under the menu), Escape closes and returns the focus;
 // - a cancelled change goes nowhere; the current row goes nowhere; a row
 //   opened in a new tab leaves this page and sends no change; a moved hash
 //   is in the rows the next time the menu opens;
@@ -316,6 +317,24 @@ for (const theme of ['light', 'dark']) {
       await settle(tab);
       const byKey = await readTrigger(tab);
       ok(`${label}: Enter on a link goes to that language (Arabic, rtl)`, address(tab) === want('ar', query) && byKey.dir === 'rtl' && byKey.code === 'AR', `${address(tab)} ${JSON.stringify(byKey)}`);
+
+      // Space is the same press as Enter on a link row (acceptance return R2,
+      // sf-menu-context 1.29.1): a menuitem answers both.
+      await reach(tab);
+      await tab.focus(TRIGGER, {timeout: 4000}).catch(() => null);
+      await tab.keyboard.press('Enter');
+      await tab.waitForFunction(() => document.querySelector('#picker sf-menu-context .sf-context-menu')?.matches(':popover-open'), null, {timeout: 10000}).catch(() => null);
+      await tab.waitForTimeout(450);
+      await tab.keyboard.press('Home');
+      const onFirst = await tab.evaluate(() => ({lang: document.activeElement?.getAttribute?.('hreflang'), tag: document.activeElement?.localName, scroll: window.scrollY}));
+      await tab.evaluate(() => { window.__changes.length = 0; });
+      const servedBefore = served.length;
+      await Promise.all([tab.waitForURL((url) => url.pathname.startsWith('/en/'), {timeout: 8000}).catch(() => null), tab.keyboard.press('Space')]);
+      const spaceScroll = await tab.evaluate(() => window.scrollY).catch(() => null);
+      await settle(tab);
+      const bySpace = await readTrigger(tab);
+      ok(`${label}: Space on a link goes to that language as Enter does (English, ltr), one navigation`, onFirst.tag === 'a' && onFirst.lang === 'en' && address(tab) === want('en', query) && bySpace.dir === 'ltr' && bySpace.code === 'EN' && served.length === servedBefore + 1, `${JSON.stringify(onFirst)} ${address(tab)} served ${served.length - servedBefore} ${JSON.stringify(bySpace)}`);
+      ok(`${label}: Space on a link does not scroll the page under the menu`, spaceScroll === null || spaceScroll === onFirst.scroll, `${onFirst.scroll} -> ${spaceScroll}`);
 
       ok(`${label}: no console or page errors`, !errors.length, errors.join(' | '));
       await context.close();

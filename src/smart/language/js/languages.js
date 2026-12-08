@@ -307,10 +307,15 @@ export function pageRest(pattern, location, known = []) {
 
 // A pattern's address for a language: {code} (and its older name {lang}) the
 // BCP 47 code, {slug} the address segment, {path} the rest of the page's
-// path, with the page's query and hash after it.
+// path, with the page's query and hash after it. Each word is put in by a
+// function, in one pass over the pattern (1.10.1): a value is written as it
+// is -- a «$» in the page's path is a «$», not a replacement pattern ($$, $&,
+// $`, $') -- and a value that itself holds a word ({path} in a path) is not
+// read again.
 function addressOf(pattern, code, slug, rest) {
   if (!pattern) return '';
-  const address = pattern.replace(/\{(code|lang)\}/gu, code).replace(/\{slug\}/gu, slug).replace(/\{path\}/gu, rest.path);
+  const words = {code, lang: code, slug, path: rest.path};
+  const address = pattern.replace(/\{(code|lang|slug|path)\}/gu, (word, name) => words[name]);
   return pattern.includes('{path}') ? `${address}${rest.search}${rest.hash}` : address;
 }
 

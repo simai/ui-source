@@ -364,6 +364,7 @@ class SfContextMenu extends ContextMenuElement {
     this.addEventListener("keydown", this.handleRowKeyDown);
     this.addEventListener("keydown", this.handleMenuKeyDown);
     this.addEventListener("keydown", this.handleOwnedKeyDown);
+    this.addEventListener("keydown", this.handleLinkRowKeyDown);
     this.addEventListener("click", this.handleEntryClick);
     this.addEventListener("pointerover", this.handleEntryHover);
     // A drilling row's cut value (TT-11): its tooltip, made on the first
@@ -1848,6 +1849,20 @@ class SfContextMenu extends ContextMenuElement {
     if (!found) return;
     event.preventDefault();
     found.focus();
+  }
+
+  // A link row is a menuitem, and a menuitem answers Space as it answers
+  // Enter (the ARIA menu pattern). The platform gives an anchor Enter alone,
+  // so on a link row Space is made the same press (1.29.1): the row's click,
+  // which the menu and its host hear as any other. The key is taken, so the
+  // page does not scroll under the menu; a held key presses once. Button rows
+  // keep the platform's own keys.
+  handleLinkRowKeyDown(event) {
+    if (event.key !== " " || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const row = event.target;
+    if (!row?.matches?.("a.sf-context-menu-item[href]") || !this.contains(row)) return;
+    event.preventDefault();
+    if (!event.repeat) row.click();
   }
 
   handleMenuKeyDown(event) {

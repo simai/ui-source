@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.language",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "title": "Language",
   "summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu as wide as its rows (C449), each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. published=\"en ru\" with href=\"/{slug}/{path}\" is the switcher of localization standard §6: the registry's order and names, each menu row a real link to this page in that language (hreflang, aria-current on the current one). A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
   "kind": "smart",
@@ -385,7 +385,7 @@
       },
       {
         "path": "src/smart/language/docs.md",
-        "sha256": "0a77baeb7e4b1e39abfd6844d94781246775fa829a2556fa005b1a91b8c9c1a6"
+        "sha256": "23f7ee1b9b92a0759a570039ffcf0f1f8b143f83c4fc4c766a9f882a22ef4b0a"
       }
     ],
     "generated_runtime": []

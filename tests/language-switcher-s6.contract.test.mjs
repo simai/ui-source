@@ -100,7 +100,7 @@ test('link rows: a language with an address carries href and hreflang; without o
 });
 
 test('sf-menu-context 1.29.0: a link row is a menuitem with hreflang, aria-current on the current one', () => {
-  assert.equal(menu.version, '1.29.0');
+  assert.equal(menu.version, '1.29.1');
   assert.equal(menu.settings.entries.of.hreflang.type, 'string');
   const from = menuTemplate.indexOf('if (entry.href && !submenu && !entry.disabled) {');
   const link = menuTemplate.slice(from, menuTemplate.indexOf('return html`<button', from));
@@ -112,8 +112,8 @@ test('sf-menu-context 1.29.0: a link row is a menuitem with hreflang, aria-curre
 });
 
 test('sf-language 1.10.0: the setting, the registry on the shared global, and what a pressed link does', () => {
-  assert.equal(manifest.version, '1.10.0');
-  assert.equal(generated.version, '1.10.0');
+  assert.equal(manifest.version, '1.10.1');
+  assert.equal(generated.version, '1.10.1');
   assert.equal(manifest.settings.published.type, 'string');
   assert.equal(generated.inputs.properties.published.default, '');
   assert.match(manifest.settings.href.summary, /\{slug\}.*\{path\}/u);
@@ -135,4 +135,59 @@ test('C278: published never adds a language the registry does not hold', () => {
   assert.deepEqual(codes, ['en', 'ru', 'zh-Hans', 'es', 'pt-BR', 'de', 'fr', 'it', 'ja', 'ko', 'ar']);
   const asked = [...codes, 'tr', 'pl', 'nl', 'he'].join(' ');
   assert.deepEqual(normalizeLanguages('', [], '', {published: asked, registry}).map((one) => one.code), codes);
+});
+
+// Acceptance returns of variant 2 (ui-control
+// control/evidence/2026-12-08-language-v2-accept): R3 a «$» in the page's
+// address, R2 Space on a link row.
+test('R3 (1.10.1): a «$» in the path, the query and the hash is written as it is', () => {
+  const hrefs = (pathname, search = '', hash = '', pattern = '/{slug}/{path}') => normalizeLanguages('', [], pattern, {published: 'en ru', registry, location: at(pathname, search, hash)}).map((one) => one.href);
+  // Each of these is a replacement pattern of String.replace when the value is given as text.
+  for (const special of ['$$', '$&', '$`', "$'", '$1', '$<path>', '$']) {
+    assert.deepEqual(hrefs(`/ru/cost-${special}-plan/`), [`/en/cost-${special}-plan/`, `/ru/cost-${special}-plan/`], `path ${special}`);
+    assert.deepEqual(hrefs('/ru/a/', `?price=${special}&x=1`, `#sum-${special}`), [`/en/a/?price=${special}&x=1#sum-${special}`, `/ru/a/?price=${special}&x=1#sum-${special}`], `query and hash ${special}`);
+    assert.deepEqual(hrefs(`/ru/${special}/`, `?${special}`, `#${special}`), [`/en/${special}/?${special}#${special}`, `/ru/${special}/?${special}#${special}`], `all three ${special}`);
+  }
+  // The desk's cases, word for word.
+  assert.equal(hrefs('/ru/cost-$$-plan/')[0], '/en/cost-$$-plan/');
+  assert.equal(hrefs('/ru/a$&b/')[0], '/en/a$&b/');
+  assert.equal(hrefs('/ru/a$`b/')[0], '/en/a$`b/');
+  // One pass: a value that holds a word is not read again, and every word of
+  // the pattern is put in, as often as it is written.
+  assert.equal(hrefs('/ru/{slug}/{code}/{path}/')[0], '/en/{slug}/{code}/{path}/');
+  assert.deepEqual(hrefs('/ru/a$$/', '', '', 'https://x.example/{slug}/{path}|{code}|{lang}|{path}'), ['https://x.example/en/a$$/|en|en|a$$/', 'https://x.example/ru/a$$/|ru|ru|a$$/']);
+  // home is a pattern too: a code's own text is written as it is.
+  const items = normalizeLanguages('', [{code: 'ru'}, {code: 'en', missing: true}], '/{code}/{path}', {home: '/{slug}/home/', location: at('/ru/a$&b/')});
+  assert.deepEqual(items.map((one) => one.href), ['/ru/a$&b/', '/en/home/']);
+  const source = read('src/smart/language/js/languages.js');
+  const body = source.slice(source.indexOf('function addressOf('), source.indexOf('\n}\n', source.indexOf('function addressOf(')));
+  assert.match(body, /\.replace\(\/\\\{\(code\|lang\|slug\|path\)\\\}\/gu, \(word, name\) => words\[name\]\)/u);
+  assert.equal(body.match(/\.replace\(/gu).length, 1, 'one pass, by a function');
+});
+
+test('R2 (sf-menu-context 1.29.1): Space presses a link row as Enter does, and only a link row', () => {
+  const source = read('src/smart/menu-context/index.js');
+  assert.match(source, /this\.addEventListener\("keydown", this\.handleLinkRowKeyDown\);/u);
+  const from = source.indexOf('  handleLinkRowKeyDown(event) {');
+  assert.ok(from > 0, 'the menu has a handler for the keys of a link row');
+  const text = source.slice(from, source.indexOf('\n  }\n', from) + 4);
+  // The handler itself, run against a row that records its presses.
+  const handler = new Function(`return ({${text}}).handleLinkRowKeyDown;`)();
+  const run = ({key = ' ', link = true, inside = true, ...rest} = {}) => {
+    const row = {clicks: 0, click() { this.clicks += 1; }, matches: (selector) => link && selector === 'a.sf-context-menu-item[href]'};
+    const event = {key, target: row, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...rest};
+    handler.call({contains: (node) => inside && node === row}, event);
+    return {clicks: row.clicks, taken: event.defaultPrevented};
+  };
+  assert.deepEqual(run(), {clicks: 1, taken: true}, 'Space on a link row is its press, and the page does not scroll');
+  assert.deepEqual(run({repeat: true}), {clicks: 0, taken: true}, 'a held key presses once');
+  assert.deepEqual(run({link: false}), {clicks: 0, taken: false}, 'a button row keeps the platform\'s Space');
+  assert.deepEqual(run({inside: false}), {clicks: 0, taken: false}, 'a link outside the menu is not the menu\'s');
+  assert.deepEqual(run({key: 'Enter'}), {clicks: 0, taken: false}, 'Enter is the anchor\'s own');
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) assert.deepEqual(run({[modifier]: true}), {clicks: 0, taken: false}, modifier);
+  assert.deepEqual(run({defaultPrevented: true}).clicks, 0, 'a key someone took is left alone');
+  // The manifest said so all along: Space selects.
+  assert.equal(menu.accessibility?.keys?.Space ?? menu.a11y?.keys?.Space ?? JSON.stringify(menu).match(/"Space":\s*"select"/u)?.[0] ? true : false, true);
+  // sf-language hears that press as a plain one: the row's click, noted before the menu says select.
+  assert.match(index, /this\.addEventListener\('click', \(event\) => this\.onRowPress\(event\), true\);/u);
 });

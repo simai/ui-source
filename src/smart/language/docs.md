@@ -358,7 +358,7 @@ rungs: its rows are 32 px up to `1/2`, 40 px from `1`.
   language, or -- a language with an address -- a link with `hreflang`, the
   current one saying `aria-current="page"`. It opens with the chosen language in view, however far down the
   list it is; without a search the chosen row takes the focus. The arrows
-  move, a letter jumps, Enter chooses, Escape closes and returns focus to the
+  move, a letter jumps, Enter or Space chooses (a link row too), Escape closes and returns focus to the
   trigger. With a search the field takes focus when the menu opens, and Down
   moves to the rows; on a phone's sheet the chosen row takes it instead.
 
