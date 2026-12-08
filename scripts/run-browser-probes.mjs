@@ -70,7 +70,13 @@ const argsFor = (source) => {
 const everything = readdirSync(join(root, 'tests', 'browser')).sort();
 const files = everything.filter((name) => name.endsWith('.browser.mjs'));
 const cliFiles = everything.filter((name) => name.endsWith('.cli.js'));
-const unaccounted = everything.filter((name) => !name.endsWith('.browser.mjs') && !name.endsWith('.cli.js'));
+// A helper module is a file a probe imports from beside itself (shared cases and
+// measurements, e.g. contrast-markup-cases.mjs): it runs inside its probes, so it is
+// accounted for by them. A file no probe imports stays unaccounted and fails the run.
+const helperModules = new Set(files.flatMap((name) =>
+  [...readFileSync(join(root, 'tests', 'browser', name), 'utf8').matchAll(/from\s+'\.\/([^']+)'/gu)].map((match) => match[1])));
+const unaccounted = everything.filter((name) =>
+  !name.endsWith('.browser.mjs') && !name.endsWith('.cli.js') && !helperModules.has(name));
 const results = {passed: [], failed: [], skipped: [], unknown: []};
 
 // The known reds (tests/fixtures/browser-probes/known-reds.json): probes red on the
