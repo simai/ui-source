@@ -286,6 +286,10 @@ export function installIconSubsetRuntime(
     if (!el || typeof globalThis.getComputedStyle !== "function") return false;
     const family = iconFamilyName(globalThis.getComputedStyle(el).fontFamily);
     if (!family || iconFacePattern.test(family)) return false;
+    // Before the icons sheet is in, an icon of the default family still reads
+    // the text font: only with the local face declared is another family the
+    // page's own choice.
+    if (!this.getLocalIconFontFaces(this.normalizeIconType(type)).length) return false;
     // A face of that family on its way: the icon is marked when it settles,
     // not before -- marked early it would show its name until then.
     let pending = false;
