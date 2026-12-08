@@ -71,12 +71,20 @@
 // while the page holds a breakout. inline-size containment of the root leaves
 // its width as it is (the viewport sets it); it adds no layout containment,
 // so fixed and sticky elements are unaffected.
+// The page's width is declared on <body> without the :has() (1.2.1). Under
+// `html:has(.container-breakout) body` every element a script inserted sent
+// the whole page through a style pass, on a page with no breakout too: 58
+// whole-page passes and 1.6-1.95 s of forced style work at a 4x CPU slowdown
+// on docara.io's home, against 6 passes and 0.98-1.04 s with this rule
+// (ui-control control/evidence/2026-12-08-speed-forced-style). Only a
+// breakout reads the value, and a page with a breakout has the root as its
+// container as before; elsewhere the declaration is not read.
 @layer sf.utilities {
     html:has(.container-breakout) {
         container-type: inline-size;
     }
 
-    html:has(.container-breakout) body {
+    body {
         --sf-container-breakout--page: 100cqi;
     }
 }
