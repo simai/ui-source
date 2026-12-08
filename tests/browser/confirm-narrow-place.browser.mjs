@@ -14,7 +14,9 @@
 //   (the form changes only when the row does not fit);
 // - the place made wide and narrow again: the row comes back and goes;
 // - a narrow screen (375): the sheet's own narrow form, no mark;
-// - no error reaches the page (a resize loop is one).
+// - no error reaches the page (a resize loop is one; the bundles' own
+//   publicPath error of a page without a script address is left out, as in
+//   the other probes of this kind).
 import {resolve, join} from 'node:path';
 import {existsSync} from 'node:fs';
 import {chromium} from 'playwright';
@@ -83,7 +85,7 @@ try {
         const page = await browser.newPage({viewport: {width: 1440, height: 900}});
         page.on('pageerror', (error) => { if (!/Automatic publicPath/u.test(error.message)) errors.push(`${tag}: ${error.message}`); });
         await page.setContent(`<!doctype html><html class="theme-${theme}" lang="ru" dir="${dir}"><head><meta charset="utf-8">
-<script>window.__errors = []; window.__events = []; window.addEventListener('error', (event) => window.__errors.push(String(event.message)));</script>
+<script>window.__errors = []; window.__events = []; window.addEventListener('error', (event) => { if (!/Automatic publicPath/u.test(String(event.message))) window.__errors.push(String(event.message)); });</script>
 </head><body style="margin:0;padding:24px"><div id="box" style="box-sizing:border-box;inline-size:288px;padding:var(--sf-space-1);overflow:auto"></div></body></html>`);
         for (const style of styles) await page.addStyleTag({path: style});
         for (const module of modules) await page.addScriptTag(module.endsWith('/lang/ru.js') ? {path: module} : {path: module, type: 'module'});
