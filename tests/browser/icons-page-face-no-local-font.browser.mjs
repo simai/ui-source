@@ -28,6 +28,11 @@
 //      sheet itself is fetched with the first icon; the local font is asked
 //      for as soon as that sheet declares it, not on a later look at the
 //      icons (R2: 9 ms after the icon became 362 ms).
+//   G. a face of the page's own beside icons in a family the Loader does not
+//      know, one of the rounded and one of the sharp type. The icons sheet
+//      declares one local face, the outlined one: asked for a face of the
+//      icon's own type, the Loader never marked these two (final acceptance
+//      2026-12-08, R1: 7 of 9 marked, base 9 of 9).
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {existsSync, readdirSync} from 'node:fs';
@@ -130,12 +135,32 @@ const mixedFace = `<!doctype html><html lang="ru" class="theme-light"><head><met
 ${boot}</head><body style="margin:16px">${icons}
 <div style="margin-top:16px"><i class="sf-icon" id="acme" style="--sf-icon--font-family:'Acme Glyphs'" aria-hidden="true">star</i></div>
 <script src="/distr/core/js/core.js"></script></body></html>`;
+// The foreign icons of case G: the type classes name the Loader's rounded
+// and sharp families, the inline variable puts the icon in the page's family.
+const typedFace = `<!doctype html><html lang="ru" class="theme-light"><head><meta charset="utf-8"><title>a page face and foreign icons of the rounded and sharp types</title>
+<link rel="stylesheet" href="/distr/core/css/core.css">
+<style>
+  @font-face { font-family: 'Page Symbols Outlined Subset'; font-style: normal; font-weight: 100 700; font-display: block;
+    src: url('/page-face.woff2') format('woff2'); }
+  @font-face { font-family: 'Acme Glyphs'; font-style: normal; font-weight: 100 700; font-display: block;
+    src: url('/page-face.woff2') format('woff2'); }
+  html body #before .sf-icon { font-family: 'Page Symbols Outlined Subset' !important; }
+</style>
+${boot}</head><body style="margin:16px">${icons}
+<div style="margin-top:16px;display:flex;gap:16px">
+  <i class="sf-icon sf-icon--rounded" id="acme-rounded" style="--sf-icon--font-family:'Acme Glyphs'" aria-hidden="true">star</i>
+  <i class="sf-icon sf-icon-rounded" id="acme-rounded-old" style="--sf-icon--font-family:'Acme Glyphs'" aria-hidden="true">star</i>
+  <i class="sf-icon sf-icon--sharp" id="acme-sharp" style="--sf-icon--font-family:'Acme Glyphs'" aria-hidden="true">bolt</i>
+  <i class="sf-icon sf-icon-shape" id="acme-sharp-old" style="--sf-icon--font-family:'Acme Glyphs'" aria-hidden="true">bolt</i>
+  <i class="sf-icon" id="acme-plain" style="--sf-icon--font-family:'Acme Glyphs'" aria-hidden="true">star</i>
+</div>
+<script src="/distr/core/js/core.js"></script></body></html>`;
 const lateIcon = `<!doctype html><html lang="ru" class="theme-light"><head><meta charset="utf-8"><title>the first icon comes later</title>
 <link rel="stylesheet" href="/distr/core/css/core.css">
 ${boot}</head><body style="margin:16px"><p>Текст без значков.</p><div id="after"></div>
 <script src="/distr/core/js/core.js"></script></body></html>`;
 const pages = {'/page-face.html': pageFace, '/default-face.html': defaultFace, '/foreign-face.html': foreignFace,
-  '/late-icon.html': lateIcon, '/mixed-face.html': mixedFace};
+  '/late-icon.html': lateIcon, '/mixed-face.html': mixedFace, '/typed-face.html': typedFace};
 
 const holds = {sheet: Promise.resolve(), font: Promise.resolve()};
 const localFontRequests = [];
@@ -403,6 +428,33 @@ try {
       acme && acme.family === 'Acme Glyphs' && acme.loaded && !unseen(acme) && acme.width > 0, {acme});
     check('F: the local font is not fetched', localFontRequests.length === 0, {localFontRequests});
     check('F: the page raised no error', errors.length === 0, {errors});
+    await tab.close();
+  }
+
+  // G. The same page with foreign icons of the rounded and the sharp type
+  // (both spellings of each class): marked like the plain one.
+  {
+    localFontRequests.length = 0;
+    const tab = await browser.newPage({viewport: {width: 1000, height: 600}});
+    const errors = [];
+    tab.on('pageerror', (error) => { if (!/publicPath/u.test(error.message)) errors.push(error.message); });
+    await tab.goto(`${base}/typed-face.html`, {waitUntil: 'domcontentloaded'});
+    await smartReady(tab);
+    const markedIn = await tab.waitForFunction(() => [...document.querySelectorAll('.sf-icon')].every((el) => el.classList.contains('sf-icon-loaded'))
+      && Math.round(performance.now()), null, {timeout: 4000}).then((handle) => handle.jsonValue()).catch(() => null);
+    const drawn = await readIcons(tab);
+    const typed = drawn.filter((icon) => icon.id.startsWith('acme-'));
+    evidence.typedFace = {icons: drawn.length, marked: drawn.filter((icon) => icon.loaded).length, markedIn,
+      localFontRequests: localFontRequests.length, typed};
+    check('G: every icon is marked within 4 s', markedIn !== null, {unmarked: drawn.filter((icon) => !icon.loaded)});
+    check('G: the page holds its nine icons', drawn.length === 9, {found: drawn.length});
+    check('G: the page holds its five foreign icons', typed.length === 5, {found: typed.length});
+    for (const icon of typed) {
+      check(`G: ${icon.id} is set in its family, marked, seen and has a width`,
+        icon.family === 'Acme Glyphs' && icon.loaded && !unseen(icon) && icon.width > 0, icon);
+    }
+    check('G: the local font is not fetched', localFontRequests.length === 0, {localFontRequests});
+    check('G: the page raised no error', errors.length === 0, {errors});
     await tab.close();
   }
 } finally {

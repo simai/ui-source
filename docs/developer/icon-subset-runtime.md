@@ -235,12 +235,14 @@ unasked -- and the first icon set in the local family later (added to the
 page, or given the family by a stylesheet that came late) starts it again and
 waits unseen for the face. While the family stays unasked, an icon set in a
 family that is not an icon font at all (`Acme Glyphs` beside the page's own
-face) is marked at once: no face the Loader watches will settle for it. Every
+face) is marked once the icons sheet is in: no face the Loader watches will
+settle for it. The sheet is in when its one local face, the outlined one, is
+declared, whatever the icon's own type (rounded, sharp). Every
 other page is unchanged: without an icon face
 of its own -- the default family, with or without an icon at the start, a
 family the Loader does not know, a page whose own face failed -- the local
 font is asked for when the sheet declares it (probe
-`tests/browser/icons-page-face-no-local-font.browser.mjs`, cases A-F).
+`tests/browser/icons-page-face-no-local-font.browser.mjs`, cases A-G).
 
 ## A page without the Loader
 
