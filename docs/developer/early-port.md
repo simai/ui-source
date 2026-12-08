@@ -99,6 +99,13 @@ kept too (the head then shows what the query answers give); a host that could
 not be reached is asked again by the next call. `describe` never takes the
 early answer: that one is the first query's.
 
+The `"intent"` form is outside the `simai.dataview-port` contract for now: no
+published edition of the port names a `describe` intent, so a host that follows
+the contract does not have to answer it (it is then refused once, and the head
+shows what the query answers give). It becomes part of the contract with the
+port edition that adds the intent; until that edition do not build a host on
+it. The printed form needs no edition: nothing goes over the wire.
+
 A `describe` that is neither an object nor `"intent"` is a console warning,
 and the port is declared without `describe()`. An island without `url` passes
 on the registered adapter's own `describe()`; a printed one comes first.
