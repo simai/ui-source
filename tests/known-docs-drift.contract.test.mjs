@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {dirname, join} from 'node:path';
 import process from 'node:process';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
@@ -125,3 +125,163 @@ test('a listed test that fails with another error text is red', {skip: entries.l
 test('two failures of one listed name in the listed file are red', {skip: entries.length === 0}, () => {
   assert.match(red(report([...honest(), listedFailure(entries[0])]), 1, 'same name twice'), /carry one listed name/u);
 });
+
+// ---- acceptance follow-up N2 (2026-12-08): one written report per check ----
+// The reports above break several things at once (a cut report lacks the plan
+// line and the summary together), so a check could be taken out of the checker
+// while another one kept the test red. Each report here breaks one thing,
+// names the message of the one check it aims at and is red by that line and
+// no other.
+const changed = (text, change) => `${change(text.trimEnd().split('\n')).join('\n')}\n`;
+const without = (pattern) => (all) => all.filter((line) => !pattern.test(line));
+const doubled = (pattern) => (all) => all.flatMap((line) => (pattern.test(line) ? [line, line] : [line]));
+const put = (pattern, to) => (all) => all.map((line) => (pattern.test(line) ? to : line));
+const summaryLine = (name) => new RegExp(`^# ${name} \\d+$`, 'u');
+const failLines = (output) => output.split('\n').filter((line) => line.startsWith('KNOWN_DOCS_DRIFT_FAIL'));
+const PLAN = /^1\.\.\d+$/u;
+const count = honest().length;
+const otherExit = honestExit === 0 ? 1 : 0;
+const alone = [
+  ['no plan line', changed(report(honest()), without(PLAN)), honestExit, /holds 0 plan lines/u],
+  ['two plan lines over one set of results', changed(report(honest()), doubled(PLAN)), honestExit, /holds 2 plan lines/u],
+  ['a plan line that counts one result more', report(honest(), {plan: count + 1}), honestExit, new RegExp(`plan line says 1\\.\\.${count + 1} and the report holds ${count} results`, 'u')],
+  ...['tests', 'fail', 'cancelled'].flatMap((name) => [
+    [`no summary line # ${name}`, changed(report(honest()), without(summaryLine(name))), honestExit, new RegExp(`holds 0 summary lines "# ${name}"`, 'u')],
+    [`the summary line # ${name} twice`, changed(report(honest()), doubled(summaryLine(name))), honestExit, new RegExp(`holds 2 summary lines "# ${name}"`, 'u')],
+  ]),
+  ['# tests one more than the tests read', changed(report(honest()), put(summaryLine('tests'), `# tests ${count + 1}`)), honestExit, new RegExp(`summary says # tests ${count + 1} and the report holds ${count} tests`, 'u')],
+  ['# fail one more than the failures read', changed(report(honest()), put(summaryLine('fail'), `# fail ${entries.length + 1}`)), honestExit, new RegExp(`summary says # fail ${entries.length + 1} and # cancelled 0, and the report holds ${entries.length} failed tests`, 'u')],
+  ['# cancelled 1 beside the failures read', changed(report(honest()), put(summaryLine('cancelled'), '# cancelled 1')), honestExit, new RegExp(`and # cancelled 1, and the report holds ${entries.length} failed tests`, 'u')],
+  ['an exit code that is not a number', report(honest()), 'x', /exit code of the suite is not a number: x/u],
+  ['the suite killed (137) after a whole report', report(honest()), 137, new RegExp(`left with code 137, and its report with ${entries.length} failed tests calls for ${honestExit}`, 'u')],
+  ['the other of the two exit codes', report(honest()), otherExit, new RegExp(`left with code ${otherExit}, and its report with ${entries.length} failed tests calls for ${honestExit}`, 'u')],
+];
+if (entries.length > 0) {
+  const withError = (error) => honest().map((one) => (one.name === entries[0].test ? listedFailure(entries[0], error) : one));
+  alone.push(
+    ['a second failure of a listed name with the pinned text', report([...honest(), listedFailure(entries[0])]), 1, /2 failed tests carry one listed name/u],
+    ['a listed test with another error text', report(withError('an unrelated new defect')), 1, /failed for another reason than its entry pins/u],
+    ['a listed test whose error text only begins with the pinned one', report(withError(`${entries[0].error} and one more defect`)), 1, /failed for another reason than its entry pins/u],
+  );
+}
+for (const [name, text, exitCode, message] of alone) {
+  test(`alone: ${name} is red by its own check`, () => {
+    const output = red(text, exitCode, name);
+    assert.match(output, message, name);
+    assert.equal(failLines(output).length, 1, `${name}: one check answers and nothing stands behind it: ${output}`);
+  });
+}
+
+// A report that ends inside a result cannot stand alone: the open block takes
+// every line after it, the plan line and the summary too. Its own message is
+// asserted instead.
+test('a report that ends inside its last result says so, whatever follows', () => {
+  const text = report(honest());
+  const last = text.lastIndexOf('  ...\n');
+  const output = red(`${text.slice(0, last)}${text.slice(last + 6)}`, honestExit, 'the last block never closes, the plan line and the summary follow');
+  assert.match(output, /the TAP report ends inside a test result/u);
+});
+
+// An empty report is red by other checks too (no plan line, no summary); its
+// own message is the one that says what happened.
+test('an empty report says that it holds no result', () => {
+  for (const text of ['', 'TAP version 13\n']) {
+    assert.match(red(text, 1, 'empty report'), /the TAP report holds no test result/u);
+  }
+});
+
+// ---- acceptance follow-up N1 (2026-12-08): a listed file holds nothing else ----
+// The runner writes a failed result named after a file whose process died
+// only when that file had no failed test of its own. A file with a listed
+// failure always has one, so its process could die after the listed tests and
+// take every later test of the file with it: whole report, exit 1, pinned
+// texts, green gate. A listed file therefore holds listed tests only; then a
+// death can take nothing but a listed result, and that is red already.
+const strays = (source, listed) => {
+  const code = source.split('\n').filter((line) => !/^\s*\/\//u.test(line)).join('\n');
+  const calls = code.match(/\b(?:test|it|describe|suite)\s*(?:\.\s*[a-z]+\s*)?\(/gu)?.length ?? 0;
+  const names = [...code.matchAll(/^test\('((?:[^'\\]|\\.)*)', \{$/gmu)].map((match) => match[1]);
+  const problems = [];
+  if (calls !== names.length) problems.push(`${calls} calls of test/it/describe/suite, ${names.length} of them a top-level test('<name>', {`);
+  for (const name of names) if (!listed.includes(name)) problems.push(`declared and not listed: ${name}`);
+  for (const name of listed) if (!names.includes(name)) problems.push(`listed and not declared: ${name}`);
+  return problems;
+};
+const listedFiles = [...new Set(entries.map((entry) => entry.file))];
+const listedIn = (file) => entries.filter((entry) => entry.file === file).map((entry) => entry.test);
+
+test('every test of a listed file is listed', () => {
+  for (const file of listedFiles) {
+    assert.deepEqual(strays(read(file), listedIn(file)), [], `${file}: a test that is not listed moves to another file; behind a listed failure its loss would go unseen`);
+  }
+});
+
+test('a test added to a listed file in any form is seen', {skip: entries.length === 0}, () => {
+  const [file] = listedFiles;
+  const source = read(file);
+  assert.deepEqual(strays(source, listedIn(file)), []);
+  for (const added of [
+    "test('a later test', () => {});",
+    "test('a later test', async () => {\n  assert.equal(1, 2);\n});",
+    "test('a later test', {\n  skip: false,\n}, () => {});",
+    "test.skip('a later test', {\n}, () => {});",
+    "test.only('a later test', () => {});",
+    "test ('a later test', () => {});",
+    "it('a later test', () => {});",
+    "describe('a later suite', () => {});",
+    "suite('a later suite', () => {});",
+    `test('${entries[0].test} ', {\n}, () => {});`,
+  ]) {
+    assert.notDeepEqual(strays(`${source}\n${added}\n`, listedIn(file)), [], added);
+  }
+  // A subtest inside a listed test, and a listed test under another name.
+  const body = '}, async () => {';
+  assert.ok(source.includes(body));
+  assert.notDeepEqual(strays(source.replace(body, "}, async (t) => {\n  await t.test('inner', () => {});"), listedIn(file)), [], 'a subtest');
+  assert.notDeepEqual(strays(source.replace(`test('${entries[0].test}', {`, "test('renamed', {"), listedIn(file)), [], 'a renamed test');
+});
+
+// Real runs of the runner over a stand-in for every listed file (the listed
+// names, each failing with its pinned text) and one green file, in a
+// directory of their own.
+const fails = (entry) => `assert.fail(${JSON.stringify(entry.error)});`;
+const standIn = (file, bodyOf = fails) => `import assert from 'node:assert/strict';\nimport test from 'node:test';\n${entries.filter((entry) => entry.file === file).map((entry) => `test(${JSON.stringify(entry.test)}, async () => { ${bodyOf(entry)} });`).join('\n')}\n`;
+const realRun = (changedFiles = {}) => {
+  const files = {...Object.fromEntries(listedFiles.map((file) => [file, standIn(file)])), 'tests/green.test.mjs': "import test from 'node:test';\ntest('passes', () => {});\n", ...changedFiles};
+  const directory = mkdtempSync(join(tmpdir(), 'known-docs-drift-run-'));
+  try {
+    for (const [name, body] of Object.entries(files)) {
+      mkdirSync(dirname(join(directory, name)), {recursive: true});
+      writeFileSync(join(directory, name), body);
+    }
+    const tap = join(directory, 'unit.tap');
+    // A runner started from inside a test file runs nothing while it carries
+    // the mark of the outer runner.
+    const env = {...process.env};
+    delete env.NODE_TEST_CONTEXT;
+    const suite = spawnSync(process.execPath, ['--test', '--test-reporter=tap', `--test-reporter-destination=${tap}`, ...Object.keys(files)], {cwd: directory, env, encoding: 'utf8'});
+    const result = spawnSync(process.execPath, [checker, tap, String(suite.status)], {encoding: 'utf8'});
+    return {suite: suite.status, code: result.status, output: `${result.stdout}${result.stderr}`};
+  } finally {
+    rmSync(directory, {recursive: true, force: true});
+  }
+};
+
+test('real run: stand-ins of the listed files with their pinned failures pass the checker', {skip: entries.length === 0}, () => {
+  const {suite, code, output} = realRun();
+  assert.equal(suite, 1, output);
+  assert.equal(code, 0, output);
+  assert.match(output, new RegExp(`KNOWN_DOCS_DRIFT_PASS tests=${entries.length + 1} failed=${entries.length} known=${entries.length}`, 'u'));
+});
+
+// The process of a file that holds listed tests only dies: whatever it takes
+// is a listed result, and the gate is red.
+for (const [how, death] of [['leaves with process.exit(3)', 'process.exit(3);'], ['is killed (SIGKILL)', "process.kill(process.pid, 'SIGKILL'); await new Promise(() => {});"]]) {
+  test(`real run: the process of a listed file ${how} in its last listed test, and the gate is red`, {skip: entries.length === 0}, () => {
+    const last = entries.at(-1);
+    const {code, output} = realRun({[last.file]: standIn(last.file, (entry) => (entry === last ? death : fails(entry)))});
+    assert.equal(code, 1, output);
+    assert.match(output, /KNOWN_DOCS_DRIFT_FAIL (?:listed as a known documentation drift but did not fail|failed and is not a known documentation drift)/u);
+    assert.doesNotMatch(output, /KNOWN_DOCS_DRIFT_PASS/u);
+  });
+}

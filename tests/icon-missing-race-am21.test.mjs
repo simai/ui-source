@@ -39,18 +39,42 @@ test('a real name judged before its face came is read again once the name list a
   const warned = [];
   globalThis.document = doc;
   globalThis.sfPath = '/distr/';
-  globalThis.requestAnimationFrame = (fn) => setTimeout(fn, 0);
+  // The page's frames are counted, and the test waits for the page to owe
+  // none instead of waiting a number of milliseconds: under load a frame
+  // comes later than any short wait (one red run in three full gate runs at
+  // load 40, 2026-12-08), and a wait long enough to be safe says nothing
+  // more. Everything between two frames here is a promise chain, which is
+  // through before the next timer runs, so a turn of the timers with no
+  // frame owed is a page that has nothing left to do.
+  let frames = 0;
+  globalThis.requestAnimationFrame = (fn) => {
+    frames += 1;
+    return setTimeout(() => {
+      try {
+        fn();
+      } finally {
+        frames -= 1;
+      }
+    }, 0);
+  };
+  const settled = async () => {
+    const limit = Date.now() + 60000;
+    do {
+      assert.ok(Date.now() < limit, 'the stand-in page never stops asking for frames');
+      await new Promise((settle) => setTimeout(settle, 0));
+    } while (frames > 0);
+  };
   globalThis.fetch = () => listed;
   console.warn = (text) => warned.push(text);
   try {
     const {checkIconGlyph} = await import(`../src/core/js/icon-glyphs.js?am21=${Date.now()}`);
     checkIconGlyph(glyph);
-    await new Promise((settle) => setTimeout(settle, 5));
+    await settled();
     assert.ok(glyph.hasAttribute('data-sf-icon-missing'), 'drawn as letters, the glyph is marked missing');
     // The face comes in while the list is on its way, with no event after it.
     state.letters = false;
     answer({ok: true, json: async () => ({names: ['home', 'search', 'settings']})});
-    await new Promise((settle) => setTimeout(settle, 20));
+    await settled();
     assert.equal(glyph.hasAttribute('data-sf-icon-missing'), false, 'read again, the glyph draws');
     assert.deepEqual(warned, [], 'a real name is never said missing');
   } finally {
