@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "id": "smart.language",
-  "version": "1.9.0",
+  "version": "1.10.1",
   "title": "Language",
-  "summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu as wide as its rows (C449), each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
+  "summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu as wide as its rows (C449), each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. published=\"en ru\" with href=\"/{slug}/{path}\" is the switcher of localization standard §6: the registry's order and names, each menu row a real link to this page in that language (hreflang, aria-current on the current one). A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
   "kind": "smart",
   "reuse_mode": "whole",
   "lifecycle": "experimental",
@@ -62,12 +62,17 @@
       "languages": {
         "type": "string",
         "default": "",
-        "description": "The languages, as BCP 47 codes separated by spaces or commas: «ru en de ar», «pt-BR». Each is named in itself and in English: the names of the 56 languages the component supports ship with it (data/names.json, CLDR), the browser (Intl.DisplayNames) names any other. items, when given, takes its place"
+        "description": "The languages, as BCP 47 codes separated by spaces or commas: «ru en de ar», «pt-BR». Each is named in itself and in English: the names of the 56 languages the component supports ship with it (data/names.json, CLDR), the browser (Intl.DisplayNames) names any other. published, when written, takes its place, and items, when given, the place of both"
+      },
+      "published": {
+        "type": "string",
+        "default": "",
+        "description": "The site's published languages, as codes («en ru ar»; a locale, a slug or an alias of the SIMAI language registry each): the switcher of localization standard §6 (1.10.0). The list is the registry's (SF.locales, core): the published ones in the registry's order, each under the registry's name in itself, its address segment the registry's slug (zh-Hans: zh-hans) and its direction the registry's; a code the registry does not hold is left out (owner decision C278). It takes the place of languages; items, when given, takes the place of both. With a core that publishes no registry the codes are read as languages is"
       },
       "href": {
         "type": "string",
         "default": "",
-        "description": "The address of the site in each language, as a pattern with {code}: «/{code}/» gives /ru/ and /en/. A language with its own href keeps it. A language with an href is followed, not applied in the page"
+        "description": "The address of the site in each language, as a pattern: {code} is the language's BCP 47 code, {slug} its address segment (the registry's slug, zh-hans; else the code in lower case), {path} the rest of this page's path. «/{code}/» gives /ru/ and /en/; «/{slug}/{path}» is the rule of localization standard §6 (1.10.0): on /ru/framework/button/?tab=api#props the English row leads to /en/framework/button/?tab=api#props -- the language's segment swapped, the rest of the path, the query and the hash kept (nothing kept when the page's path does not begin with a language). A language with its own href keeps it. A language with an address is followed, not applied in the page, and its menu row is a real link: an anchor with that href, hreflang, and aria-current=\"page\" on the one the page is in"
       },
       "missing": {
         "type": "string",
@@ -77,7 +82,7 @@
       "home": {
         "type": "string",
         "default": "",
-        "description": "The address of the site's main page in each language, as a pattern with {code} («/{code}/»): where a language of missing goes. Not set, a missing language goes to its own href"
+        "description": "The address of the site's main page in each language, as a pattern with {code} or {slug} («/{slug}/»): where a language of missing goes. Not set, a missing language goes to its own href"
       },
       "mode": {
         "type": "string",
@@ -215,7 +220,7 @@
   },
   "events": {
     "change": {
-      "summary": "A language was chosen: the request, sent before anything changes. Cancelled, nothing changes (the switch goes back) -- a site that navigates itself (a router, a Docara page that keeps its path) cancels it and goes. Not cancelled, the value is the code, remember keeps it, and the element goes to href, or with apply page applies the language to the page. The name to bind",
+      "summary": "A language was chosen: the request, sent before anything changes. Cancelled, nothing changes (the switch goes back) -- a site that navigates itself (a router, a Docara page that keeps its path) cancels it and goes. Not cancelled, the value is the code, remember keeps it, and the element goes to href (a link row of the menu opened in a new tab sends no change), or with apply page applies the language to the page. The name to bind",
       "payload": {
         "type": "object",
         "required": [
@@ -368,7 +373,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/language/index.js",
-        "sha256": "5a9e99fdcb031bfee858882303b1c83ef086a0e6139a49ca02fdb6b3683e6ecf"
+        "sha256": "61fd2711d0efe7a88a031913fb1e38eccd36cdfa060e2ebd0e07900d8d0e1835"
       },
       {
         "path": "src/smart/language/js/templates/default.js",
@@ -380,7 +385,7 @@
       },
       {
         "path": "src/smart/language/docs.md",
-        "sha256": "902ebfc6cbbdf0c159cf5d7736511744f7473ece610e96a253b09a602f7a236d"
+        "sha256": "23f7ee1b9b92a0759a570039ffcf0f1f8b143f83c4fc4c766a9f882a22ef4b0a"
       }
     ],
     "generated_runtime": []

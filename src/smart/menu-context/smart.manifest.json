@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.menu-context",
-  "version": "1.28.2",
+  "version": "1.29.1",
   "title": "Context Menu",
   "summary": "The Framework's action menu and its settings panel: data entries with icon, caption, value, shortcut, check, submenu, separator and heading, and the value rows a setting needs (switch, range, choice, a group of rows or tiles) with one change event and the set-value, set-all, reset and show actions, opened by openFor() into the top layer, anchored, with keyboard, typeahead and focus return. A host may still render its own items and own the lifecycle.",
   "kind": "smart",
@@ -214,7 +214,8 @@
           "status": "'danger' (or its alias 'error'), the same as danger: true -- the controls' status word (C13), the only one (C116)",
           "disabled": "boolean",
           "current": "boolean, the place the person is",
-          "href": "string, a link row",
+          "href": "string, a link row: an anchor, role menuitem; current, or checked of kind radio, says aria-current=\"page\"",
+          "hreflang": "string, the language of the address a link row leads to",
           "submenu": "entries: opened beside the row, or in place of the panel's own rows when the menu says submenu=\"drill\"",
           "keepOpen": "boolean, a choice does not close the menu",
           "lang": "string, the language the label is written in",
@@ -1034,11 +1035,11 @@
     "source_artifacts": [
       {
         "path": "src/smart/menu-context/index.js",
-        "sha256": "b5caeebf81dbe63d391220e9f434b1a20af98fea218779d2ec15277700c85409"
+        "sha256": "bd2eda5a6a9e845ef5deb2c238ea75cab93ff45ff395c646c31dc2ec610edd80"
       },
       {
         "path": "src/smart/menu-context/js/templates/default.js",
-        "sha256": "3e24b4d051d40e30c41dcd59f5fc7c20008d381216ff5f1fa7e9e00fd683d9f2"
+        "sha256": "cdb71d6f6a8f987ed23ae7952fb17a8455d8533127a517a6b787541d50996253"
       },
       {
         "path": "src/component/context-menu/scss/_css__context_menu.scss",

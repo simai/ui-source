@@ -2,14 +2,19 @@
   "$comment": "The source of sf-language's element plumbing (core/js/element-manifest.js), in the 1.4 form (scripts/generate-component-files.mjs writes rule.js, aliases.json, studio.fixture.json, studio.scenario.json, probe.json and smart.manifest.json from it). A new component, made against standard simai.smart-component 1.3.14 and vocabulary 1.1.5: the site's language picker of the owner decision of 2026-11-06 (Federation bus msg-3063edc9fe684dfe9909).",
   "id": "smart.language",
   "tag": "sf-language",
-  "version": "1.9.0",
+  "version": "1.10.1",
   "kind": "leaf",
   "family": "language",
   "settings": {
     "languages": {
       "type": "string",
       "default": "",
-      "summary": "The languages, as BCP 47 codes separated by spaces or commas: «ru en de ar», «pt-BR». Each is named in itself and in English: the names of the 56 languages the component supports ship with it (data/names.json, CLDR), the browser (Intl.DisplayNames) names any other. items, when given, takes its place"
+      "summary": "The languages, as BCP 47 codes separated by spaces or commas: «ru en de ar», «pt-BR». Each is named in itself and in English: the names of the 56 languages the component supports ship with it (data/names.json, CLDR), the browser (Intl.DisplayNames) names any other. published, when written, takes its place, and items, when given, the place of both"
+    },
+    "published": {
+      "type": "string",
+      "default": "",
+      "summary": "The site's published languages, as codes («en ru ar»; a locale, a slug or an alias of the SIMAI language registry each): the switcher of localization standard §6 (1.10.0). The list is the registry's (SF.locales, core): the published ones in the registry's order, each under the registry's name in itself, its address segment the registry's slug (zh-Hans: zh-hans) and its direction the registry's; a code the registry does not hold is left out (owner decision C278). It takes the place of languages; items, when given, takes the place of both. With a core that publishes no registry the codes are read as languages is"
     },
     "items": {
       "type": "list",
@@ -44,7 +49,7 @@
     "href": {
       "type": "string",
       "default": "",
-      "summary": "The address of the site in each language, as a pattern with {code}: «/{code}/» gives /ru/ and /en/. A language with its own href keeps it. A language with an href is followed, not applied in the page"
+      "summary": "The address of the site in each language, as a pattern: {code} is the language's BCP 47 code, {slug} its address segment (the registry's slug, zh-hans; else the code in lower case), {path} the rest of this page's path. «/{code}/» gives /ru/ and /en/; «/{slug}/{path}» is the rule of localization standard §6 (1.10.0): on /ru/framework/button/?tab=api#props the English row leads to /en/framework/button/?tab=api#props -- the language's segment swapped, the rest of the path, the query and the hash kept (nothing kept when the page's path does not begin with a language). A language with its own href keeps it. A language with an address is followed, not applied in the page, and its menu row is a real link: an anchor with that href, hreflang, and aria-current=\"page\" on the one the page is in"
     },
     "missing": {
       "type": "string",
@@ -54,7 +59,7 @@
     "home": {
       "type": "string",
       "default": "",
-      "summary": "The address of the site's main page in each language, as a pattern with {code} («/{code}/»): where a language of missing goes. Not set, a missing language goes to its own href"
+      "summary": "The address of the site's main page in each language, as a pattern with {code} or {slug} («/{slug}/»): where a language of missing goes. Not set, a missing language goes to its own href"
     },
     "mode": {
       "type": "enum",
@@ -203,7 +208,7 @@
         }
       },
       "cancelable": true,
-      "summary": "A language was chosen: the request, sent before anything changes. Cancelled, nothing changes (the switch goes back) -- a site that navigates itself (a router, a Docara page that keeps its path) cancels it and goes. Not cancelled, the value is the code, remember keeps it, and the element goes to href, or with apply page applies the language to the page. The name to bind"
+      "summary": "A language was chosen: the request, sent before anything changes. Cancelled, nothing changes (the switch goes back) -- a site that navigates itself (a router, a Docara page that keeps its path) cancels it and goes. Not cancelled, the value is the code, remember keeps it, and the element goes to href (a link row of the menu opened in a new tab sends no change), or with apply page applies the language to the page. The name to bind"
     }
   },
   "actions": {
@@ -301,7 +306,7 @@
   "docs": "docs.md",
   "lang": "lang/",
   "accessibility": {
-    "$comment": "Menu (auto from two languages, C142): the trigger is sf-button's native button named «Язык: Русский» (label and the current language in itself; the visible code «RU» is not the name) with aria-haspopup menu and aria-expanded while open; the menu is sf-menu-context named by label, a menuitemradio per language with its own lang, the keys of sf-menu-context, Escape returns focus to the trigger. Inline (mode=\"inline\"): sf-segmented's radio group named by label, a radio per language with its own lang, the arrows move and choose as in sf-segmented. Nothing is announced: the page's language is what changes.",
+    "$comment": "Menu (auto from two languages, C142): the trigger is sf-button's native button named «Язык: Русский» (label and the current language in itself; the visible code «RU» is not the name) with aria-haspopup menu and aria-expanded while open; the menu is sf-menu-context named by label, a menuitemradio per language with its own lang -- or, for a language with an address (1.10.0), a link: a menuitem anchor with href, hreflang and its own lang, aria-current=\"page\" on the language the page is in, the keys of sf-menu-context, Escape returns focus to the trigger. Inline (mode=\"inline\"): sf-segmented's radio group named by label, a radio per language with its own lang, the arrows move and choose as in sf-segmented. Nothing is announced: the page's language is what changes.",
     "role": "radiogroup",
     "name": {
       "from": [
@@ -325,7 +330,7 @@
     "data-look": "string",
     "data-shrunk": "boolean"
   },
-  "x-summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu as wide as its rows (C449), each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
+  "x-summary": "The site's language picker. From two languages a button with the translate glyph, the current code and expand_more («RU ▾», one width whatever is chosen) opens a menu as wide as its rows (C449), each row the name in itself and its name in the page's language beside it; eight and more the same menu with search, on a phone a sheet at the bottom. A settings page can write mode=\"inline\" for a segmented switch (the arrows move, Enter chooses), a form mode=\"field\" for a dropdown field with its label; an app menu takes SfLanguage.menuEntry() for its «Язык» row. A language without this page stays, marked «нет перевода — откроется главная». One language draws nothing. published=\"en ru\" with href=\"/{slug}/{path}\" is the switcher of localization standard §6: the registry's order and names, each menu row a real link to this page in that language (hreflang, aria-current on the current one). A choice is a cancellable change; then the element follows the language's href or applies the language to the page (SF.language.use, lang and dir on <html>).",
   "x-source": {
     "package": "framework",
     "folder": "language",
@@ -367,7 +372,9 @@
     "version 1.7.2 (2026-11-21, group build 15; above 1.7.1, the highest on every origin branch): a patch, a probe. The manifest probe p5-menu reads the menu's width as the 44-character step where the menu stands (C396), not 320 px. Settings, values, events and keys unchanged.",
     "version 1.8.0 (2026-11-27, group build 20 D, owner remark: «Наборы» hidden at 1440 in the docs header, msg-11e805f8, Docara msg-6be3107d item 2; above 1.7.2, the highest on every origin branch): a minor, one setting and one host state. shrink=\"code\": while sf-header-site sets data-shrunk on it (collapse auto, or a collapse step with fit, sf-header-site 1.17.0), the code trigger draws its code and arrow without the translate glyph, one text line narrower (the box core holds, --sf-language--trigger, loses one --sf-language--line and the glyph is hidden, both in core.styles), so the language gives way before the sections do. shrinkBoxes() tells the bar the trigger's width whole and shrunk, read while whole. Name, tooltip, menu and every other look unchanged; without shrink nothing changes. The name follows sf-button shrink (C370): one attribute, the value naming what stays.",
     "version 1.8.1 (2026-11-28, group build 21 A, Docara msg-cd7ddadb; above 1.8.0, the highest on every origin branch): a patch. shrinkBoxes() measures the translate glyph as it is drawn: the sf-icon host is display: contents and has no box, so its width read 0 and the bar was told shrinking the language gains nothing (whole 120, shrunk 120 at size 1; now 120 and 96). sf-header-site's fitting now counts the language's real gain, so the tools give way before a section moves (C372). Settings, values, events and keys unchanged.",
-    "version 1.9.0 (2026-11-30, group build 23 block F4 (controls, menus and core words; r22 owner batch); above 1.8.1, the highest on every origin branch): a minor, a look (owner decision C449, refining C142 (3) and C32; study 2026-11-29-study-menu-widths, variant A). A menu without a search (fewer languages than searchFrom) is an ordinary menu sized by its rows: sf-menu-context's content width between C32's clamps (160-288, no step), measured as it opens and kept while it is open; two languages draw about 170 where the panel's step drew 352. The search look keeps the panel's width (--sf-popup-panel-width), which its field needs. menuEntry() gives its submenu width 'panel' only with the search. Settings, values, events and keys unchanged; no public CSS variable added."
+    "version 1.9.0 (2026-11-30, group build 23 block F4 (controls, menus and core words; r22 owner batch); above 1.8.1, the highest on every origin branch): a minor, a look (owner decision C449, refining C142 (3) and C32; study 2026-11-29-study-menu-widths, variant A). A menu without a search (fewer languages than searchFrom) is an ordinary menu sized by its rows: sf-menu-context's content width between C32's clamps (160-288, no step), measured as it opens and kept while it is open; two languages draw about 170 where the panel's step drew 352. The search look keeps the panel's width (--sf-popup-panel-width), which its field needs. menuEntry() gives its submenu width 'panel' only with the search. Settings, values, events and keys unchanged; no public CSS variable added.",
+    "version 1.10.0 (2026-12-08, owner task msg-d8a360df5d9943bb9e7d, study control/studies/2026-12-04-language-switcher variant 2; above 1.9.0, the highest on every origin branch): a minor, one setting, two pattern words and link rows -- the switcher of SIMAI localization standard §6. published=\"en ru ar\": the site's published languages from the registry core publishes (SF.locales, core.runtime 1.76.0; C278), in the registry's order, under the registry's names, with the registry's slug and direction; a code the registry does not hold is left out. href and home read {slug} (the address segment; {code} stays), and href reads {path}: the rest of the page's path after the language's segment, with the page's query and hash (nothing kept when the path does not begin with a language the list or the registry names). A language with an address is a link row of the menu: sf-menu-context 1.29.0 draws an anchor with href, hreflang and lang, role menuitem, aria-current=\"page\" on the current one, the chosen row's look unchanged; a plain press sends the same cancellable change and the element goes to the address itself, as before (the menu closes and draws its rows again before the browser would follow the anchor; cancelled, or the current language: the press goes nowhere), a press with a modifier key is the anchor's alone -- the browser opens the link aside, the menu stays open and no change is sent; the rows are drawn again as the menu opens when the page's address has moved. The trigger (C142), the looks, the inline and field looks (they go by location.assign as before), menuEntry()'s rows (an app applies them) and languages / items without an address (radio rows) are unchanged.",
+    "version 1.10.1 (2026-12-08, acceptance returns R2 and R3 of variant 2, ui-control control/evidence/2026-12-08-language-v2-accept; above 1.10.0, the highest on every origin branch): a patch. An address pattern's words ({code}, {lang}, {slug}, {path}) are put in by a function in one pass: a «$» in the page's path stays a «$» (written as text it was read as a replacement pattern: /ru/cost-$$-plan/ gave /en/cost-$-plan/, «$&» gave the literal {path}), and a value that holds a word is not read again; the query and the hash were and are appended as they are. Space chooses a language with an address as Enter does (sf-menu-context 1.29.1 presses a link row on Space). Settings, values, events and looks unchanged."
   ],
   "x-registry": {
     "capabilities": [

@@ -794,6 +794,14 @@
       "reason": "group build 28: the node element carries its hint attribute into sf-tree's entry; the class tree item draws no tooltip of its own, so it stays as it was",
       "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator GB28 brief item 1",
       "date": "2026-12-07"
+    },
+    {
+      "unit": "smart.menu-context",
+      "version": "1.29.1",
+      "twin": "component.context-menu",
+      "reason": "language switcher variant 2 (feat/language-v2): a link row's role menuitem, aria-current, hreflang and Space as its press are written and answered by the element from its entries; the class context menu has no entries model and its docs keep roles and keys out of static markup (docs.md, «Строки: разметка без скрипта»), and no rule of its sheet moved -- a link row draws by the same classes",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator brief for the acceptance return R1 (2026-12-08)",
+      "date": "2026-12-08"
     }
   ]
 }

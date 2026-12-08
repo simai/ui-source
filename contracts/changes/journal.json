@@ -22595,6 +22595,31 @@
       ],
       "manual": "Nothing to rewrite.",
       "source": "src/core/js/page-language.js"
+    },
+    {
+      "recorded_on": "2026-12-08",
+      "stage": "compat",
+      "deprecated_on": "2026-12-08",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-language-rows-with-an-address-are-links",
+      "kind": "behaviour",
+      "summary": "sf-language 1.10.0 with sf-menu-context 1.29.0 (SIMAI localization standard 1.0 §6; language switcher study 2026-12-04, variant 2): a menu row of a language that has an address (href, an item's href) is a link -- an anchor with that href, hreflang and lang, role menuitem, aria-current=\"page\" on the current one. Before, every row was a button of role menuitemradio with aria-checked and the choice went by location.assign. A plain press sends the same cancellable change and goes by location.assign as before; a press with a modifier key opens the link aside (the menu stays open) and sends no change. Enter and Space choose a link row as they chose the button row (sf-menu-context 1.29.1). A link row of sf-menu-context is role menuitem whatever its kind and says aria-current=\"page\" when it is current or the checked one of kind radio. Rows of a language without an address, the switch, the field and menuEntry() are unchanged.",
+      "items": [
+        {
+          "component": "sf-language (menu rows of a language with an address)",
+          "from": "button, role menuitemradio, aria-checked",
+          "to": "a[href][hreflang], role menuitem, aria-current=\"page\" on the current one"
+        },
+        {
+          "component": "sf-menu-context (an entry with href)",
+          "from": "role by kind (menuitemradio without aria-checked), nothing said by current",
+          "to": "role menuitem; aria-current=\"page\" when current or checked of kind radio; hreflang written"
+        }
+      ],
+      "manual": "Nothing to rewrite. A script or a test that looked a language row up by [role=\"menuitemradio\"] finds a row with an address as a[role=\"menuitem\"][hreflang], the current one by [aria-current=\"page\"].",
+      "source": "src/smart/language/index.js"
     }
   ]
 }

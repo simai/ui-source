@@ -2,7 +2,7 @@
   "$comment": "The source of sf-menu-context's element plumbing (core/js/element-manifest.js). Taken from simai/ui-control control/smart-architecture/migration/out/context-menu (migration/convert-1.3.8.mjs over simai/ui-source@5100227); standard simai.smart-component 1.3.8, vocabulary 1.1.5. Every x-todo of the conversion is decided: x-decisions says how.",
   "id": "smart.menu-context",
   "tag": "sf-menu-context",
-  "version": "1.28.2",
+  "version": "1.29.1",
   "kind": "leaf",
   "family": "menu",
   "settings": {
@@ -144,7 +144,13 @@
         },
         "href": {
           "type": "string",
-          "optional": true
+          "optional": true,
+          "summary": "A link row: the row is an anchor with this address, a menuitem whatever its kind; the row that is current, or the checked one of kind radio, says aria-current=\"page\"."
+        },
+        "hreflang": {
+          "type": "string",
+          "optional": true,
+          "summary": "The language of the address a link row leads to (BCP 47), written as the anchor's hreflang; read only with href."
         },
         "keep-open": {
           "type": "boolean",
@@ -941,7 +947,7 @@
     "own-verb-words: search (the host is told the query) and tab (a tab chosen) are verbs of the menu alone; their words are lang events.<verb>.label.",
     "version: 1.3.1 → 1.4.0: added the facts opened and closed, the close reason and the entries' shape; nothing removed.",
     "type-union: tabs is one string member (\"A|B\" in the attribute); the component's own property also takes a list [{id, label}], so the manifest declares the attribute form (§4.2).",
-    "item-shape: entries name their fields with `of` (the fields the template and the menu read: id, text, caption, icon, avatar, initials, swatch, shortcut, kind, type, value, lang, keywords, checked, disabled, danger, current, href, keep-open, submenu, search, options); items is the older list of {text, value}.",
+    "item-shape: entries name their fields with `of` (the fields the template and the menu read: id, text, caption, icon, avatar, initials, swatch, shortcut, kind, type, value, lang, keywords, checked, disabled, danger, current, href, hreflang, keep-open, submenu, search, options); items is the older list of {text, value}.",
     "existing-aliases: compatibility.deprecations (position, tooltip: a menu has no tail since 1.3.0) fold into aliases.json as retired rows; both settings still answer until the date.",
     "template: templates.default names the Lit template js/templates/default.js, the migration form §5.2 allows.",
     "examples: examples.json from studio.fixture.json and studio.scenario.json plus entries with a check, a submenu, a search and a tabbed panel; probe.json drives the arrows, Home, End, Enter, Escape and Tab (gate 16).",
@@ -1014,7 +1020,9 @@
     "version 1.27.3 (2026-11-19, ui-control control/evidence/2026-11-19-view-shadow-menu, the row checkbox order; above 1.27.2 on every origin branch): a patch. Only a text field keeps the browser's own menu at an object of an area: a text-like input (text, search, email, url, tel, password, number and the date and time types), a textarea, editable text and an element with the textbox or searchbox role; a combobox with text entry is one of these. A checkbox, a radio, a switch, a select and a button no longer keep it: the menu key, Shift+F10, the right button and a long press on a table row's selection checkbox open the row's menu, in the document and in a shadow root alike. The nodes are read along the composed path from the one the event came from up to the object, so a text field drawn in a component's shadow root inside a row keeps the browser's menu too. A link, selected text and the right button with Shift are unchanged. Values, events and keys unchanged.",
     "version 1.28.0 (2026-11-27, group build 20 area A; above 1.27.3 of every origin branch): a minor. Escape closes the menu wherever focus stands: the menu answers the layer stack's one Escape (onEscape) instead of its own keydown, so a menu opened by a mouse press (focus left on the row, View's row menu, msg-96f9015271b14f5e9742) closes on Escape, a drill level steps back first, and focus goes back to the opener. Device scope (msg-6ce10fc0934a4af5ac7e): an entry may carry devices: [\"phone\"] | [\"desktop\"]; the menu reads the layout of the place it opens from (SF.device.layoutOf, followed while open) and leaves the other layout's entries out, with the separators they leave at an edge or doubled. Without devices nothing changes.",
     "version 1.28.1 (2026-11-28, group build 22, sf-settings option swatches; above 1.28.0, the highest on every origin branch): a patch, nothing drawn differently. A swatch's colour reaches CSS by style.setProperty on its circle (--sf-context-menu-swatch), where the template wrote it as text into a style attribute; the value test that refuses anything able to close a declaration stays. The circle, its size, ring and places are unchanged. Settings, values, events and keys unchanged.",
-    "version 1.28.2 (2026-11-29, group build 23, owner decision C452 and remark R42, DEV msg-8c84c766feaf4d60947e; above 1.28.1, the highest on every origin branch): a patch. Popup anchoring (C452): its popup menu and deeper levels are anchored by core float-anchor instead of SF.Position directly. Where the browser has CSS anchor positioning the browser keeps the surface at its anchor on every frame of a scroll, under load too; SF.Position, which moved it a frame late, is only the fallback for browsers without it. Geometry at rest unchanged. Settings, values, events and keys unchanged."
+    "version 1.28.2 (2026-11-29, group build 23, owner decision C452 and remark R42, DEV msg-8c84c766feaf4d60947e; above 1.28.1, the highest on every origin branch): a patch. Popup anchoring (C452): its popup menu and deeper levels are anchored by core float-anchor instead of SF.Position directly. Where the browser has CSS anchor positioning the browser keeps the surface at its anchor on every frame of a scroll, under load too; SF.Position, which moved it a frame late, is only the fallback for browsers without it. Geometry at rest unchanged. Settings, values, events and keys unchanged.",
+    "version 1.29.0 (2026-12-08, owner task msg-d8a360df5d9943bb9e7d, language switcher study 2026-12-04 variant 2; above 1.28.2, the highest on every origin branch): a minor, one entry field and a link row's accessibility. hreflang on an entry with href is written on the anchor. A link row is role menuitem whatever its kind -- an anchor of kind radio said menuitemradio with no aria-checked, a role without its required state -- and the row of the page the person is on says aria-current=\"page\": an entry that is current (the study's finding: it said nothing), or the checked one of kind radio (sf-language's link rows); the chosen row's fill is unchanged. Button rows, their roles, events and keys unchanged.",
+    "version 1.29.1 (2026-12-08, acceptance return R2 of the language switcher variant 2, ui-control control/evidence/2026-12-08-language-v2-accept; above 1.29.0, the highest on every origin branch): a patch. Space chooses a link row as Enter does: a link row is a menuitem and the manifest's keys say Space selects, but the platform gives an anchor Enter alone, so since 1.29.0 Space on a row with href did nothing (sf-language's rows with an address: the menu stayed open, no change, no navigation). The menu now takes Space on a link row and presses the row -- the same click a pointer or Enter sends, heard by the host as any other; the page does not scroll under the menu, a held key presses once. Button rows keep the platform's own keys. Settings, values and events unchanged."
   ],
   "x-registry": {
     "item_contract": {
@@ -1034,7 +1042,8 @@
             "status": "'danger' (or its alias 'error'), the same as danger: true -- the controls' status word (C13), the only one (C116)",
             "disabled": "boolean",
             "current": "boolean, the place the person is",
-            "href": "string, a link row",
+            "href": "string, a link row: an anchor, role menuitem; current, or checked of kind radio, says aria-current=\"page\"",
+            "hreflang": "string, the language of the address a link row leads to",
             "submenu": "entries: opened beside the row, or in place of the panel's own rows when the menu says submenu=\"drill\"",
             "keepOpen": "boolean, a choice does not close the menu",
             "lang": "string, the language the label is written in",

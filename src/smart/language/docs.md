@@ -122,22 +122,51 @@ has it (the same code, else the same primary language), else the first.
 ## Sites with an address per language
 
 A site that serves `/ru/` and `/en/` gives each language its address. `href`
-is a pattern with `{code}`; an item's own `href` wins:
+is a pattern; an item's own `href` wins:
+
+| Word | |
+|---|---|
+| `{code}` | the language's BCP 47 code: `ru`, `pt-BR`, `zh-Hans` |
+| `{slug}` | its address segment: the SIMAI registry's slug (`pt-br`, `zh-hans`), else the code in lower case |
+| `{path}` | the rest of this page's path after the language's segment, with the page's query and hash |
 
 ```html
 <sf-language languages="ru en" href="/{code}/"></sf-language>
 ```
 
-A site that keeps the rest of the path (a Docara site: `/ru/docs/install/`
-to `/en/docs/install/`), or that routes itself, cancels `change` and goes:
+### One switcher for a SIMAI site
 
-```js
-picker.addEventListener('change', (event) => {
-  event.preventDefault();
-  const rest = location.pathname.replace(/^\/[^/]+\//u, '/');
-  location.assign(`/${event.detail.value}${rest}`);
-});
+The SIMAI localization standard (§6) has one switcher: only the published
+languages, in the registry's order, each under its own name, and a choice
+swaps the language's segment of the address and keeps the rest. That is two
+attributes:
+
+```html
+<sf-language published="en ru ar" href="/{slug}/{path}"></sf-language>
 ```
+
+`published` names the languages the site has published. The list itself is
+the registry's (`SF.locales`, which core publishes): its order, its names
+(«English», «Русский», «العربية»), its slugs and its directions, whatever
+order the codes are written in; a code the registry does not hold is left
+out. On `/ru/framework/button/?tab=api#props` the English row leads to
+`/en/framework/button/?tab=api#props`. When the page's path does not begin
+with a language, nothing is kept: the row leads to the language's main page.
+If the page does not exist in that language, the server answers as the
+standard's §5 says, or the site names it in `missing` (below).
+
+### The rows are links
+
+A language with an address is a real link in the menu: an `<a>` with that
+`href`, `hreflang` and `lang`, and `aria-current="page"` on the language the
+page is in. So a row opens in a new tab, its address can be copied, and a
+crawler reads it. A plain press still sends `change` first; cancelled, the
+press goes nowhere (a site that routes itself cancels it and goes). A press
+that opens the link aside (Ctrl, ⌘, Shift) sends no `change`: this page keeps
+its language and the menu stays open. The current language's row goes nowhere. The rows are drawn
+again as the menu opens, so they follow a hash or a path a router changed.
+
+A language without an address stays a radio row: the page applies it.
 
 ## Before it draws
 
@@ -326,9 +355,10 @@ rungs: its rows are 32 px up to `1/2`, 40 px from `1`.
   (`lang`). Tab reaches the chosen language; the arrows, Home and End move
   the focus; Enter or Space chooses.
 - The menu is named by `label`; each row is a radio item in its own
-  language. It opens with the chosen language in view, however far down the
+  language, or -- a language with an address -- a link with `hreflang`, the
+  current one saying `aria-current="page"`. It opens with the chosen language in view, however far down the
   list it is; without a search the chosen row takes the focus. The arrows
-  move, a letter jumps, Enter chooses, Escape closes and returns focus to the
+  move, a letter jumps, Enter or Space chooses (a link row too), Escape closes and returns focus to the
   trigger. With a search the field takes focus when the menu opens, and Down
   moves to the rows; on a phone's sheet the chosen row takes it instead.
 
@@ -337,12 +367,13 @@ rungs: its rows are 32 px up to `1/2`, 40 px from `1`.
 | Attribute | Type | Default | |
 |---|---|---|---|
 | `languages` | string | `""` | Codes separated by spaces or commas. |
-| `items` | list (property, island) | `[]` | `{code, label?, short?, href?}`; replaces `languages`. |
+| `published` | string | `""` | The site's published languages; the list, order, names and slugs are the SIMAI registry's. Replaces `languages`. |
+| `items` | list (property, island) | `[]` | `{code, label?, short?, href?}`; replaces `languages` and `published`. |
 | `value` | string | the page's language | The chosen code. |
-| `href` | string | `""` | The address pattern, `{code}` replaced. |
+| `href` | string | `""` | The address pattern: `{code}`, `{slug}`, `{path}`. A language with an address is a link row. |
 | `mode` | `auto` `inline` `menu` `search` `field` | `auto` | The look; `inline` is the switch of a settings page, `field` a form field. |
 | `missing` | string | `""` | Codes this page has no translation of. |
-| `home` | string | `""` | The main page's address pattern, for a missing language. |
+| `home` | string | `""` | The main page's address pattern (`{code}`, `{slug}`), for a missing language. |
 | `inline-max` | integer | `1` | The most languages auto still draws as a switch (1: none). |
 | `search-from` | integer | `8` | The count from which the menu searches (auto). |
 | `labels` | `name` `code` | `name` | Names or codes in the switch (`mode="inline"`). `compact` (boolean) is its dated alias until 2027-01-01. |
