@@ -22640,6 +22640,26 @@
       ],
       "manual": "Nothing to rewrite in a page. A host that answered the early call only when its sequence was 0, or took sequence 0 for the mark of the early call, reads 1 now.",
       "source": "src/core/js/early-port.js"
+    },
+    {
+      "recorded_on": "2026-12-08",
+      "stage": "compat",
+      "deprecated_on": "2026-12-08",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-confirm-narrow-by-own-width",
+      "kind": "behaviour",
+      "summary": "sf-confirm 1.6.1 (pair GB29; View round 36 return R1): the narrow form of the two answers (equal halves, one under the other when a label does not fit its half) turns on by the width of the place as well as by the screen. When the answers' row, shrunk to its broken labels, is wider than the footer it stands in, the element marks .sf-confirm__actions data-narrow and the sheet draws the form it draws below sm (32rem). Before, a question in a small place on a wide screen kept the row, which ran over its plate and its window. A row that fits is drawn as before.",
+      "items": [
+        {
+          "component": "smart.confirm",
+          "from": "the narrow form of the answers turns on below sm of the screen only",
+          "to": "the narrow form also turns on where the answers' row does not fit its place (data-narrow)"
+        }
+      ],
+      "manual": "Nothing to rewrite. A host that made the answers wrap or stack in its own small place (a rule on .sf-confirm__actions) can drop that rule: the element does it by itself.",
+      "source": "src/smart/confirm/index.js"
     }
   ]
 }
