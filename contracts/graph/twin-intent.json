@@ -802,6 +802,46 @@
       "reason": "language switcher variant 2 (feat/language-v2): a link row's role menuitem, aria-current, hreflang and Space as its press are written and answered by the element from its entries; the class context menu has no entries model and its docs keep roles and keys out of static markup (docs.md, «Строки: разметка без скрипта»), and no rule of its sheet moved -- a link row draws by the same classes",
       "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator brief for the acceptance return R1 (2026-12-08)",
       "date": "2026-12-08"
+    },
+    {
+      "unit": "smart.badge",
+      "version": "1.9.1",
+      "twin": "component.badges",
+      "reason": "fix/smart-retired-classes: the Smart template writes content-main-* where it wrote the retired justify-* (journal class-c212-alignment), a class name only, the same declaration; nothing drawn differently. The class twin component.badges is left as it was on purpose: its constructor still adds justify-* from its hint map (json/badge.utility.json, ComponentObserver.applyLayoutUtilities), which the hint-layout generator reads by those names -- listed as not fixed in ui-control control/evidence/2026-12-08-smart-retired-classes, a round of its own",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; owner decision relayed by the coordinator brief of 2026-12-08: until the retired class names leave on 2027-01-01 the Framework writes only current ones",
+      "date": "2026-12-08"
+    },
+    {
+      "unit": "smart.button-close",
+      "version": "1.4.8",
+      "twin": "component.close",
+      "reason": "fix/smart-retired-classes: the Smart template writes content-main-center where it wrote the retired justify-center (journal class-c212-alignment), a class name only, the same declaration; nothing drawn differently. The class twin component.close has no script that writes the class (its sheet names it in a utility-hint comment only), so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; owner decision relayed by the coordinator brief of 2026-12-08: until the retired class names leave on 2027-01-01 the Framework writes only current ones",
+      "date": "2026-12-08"
+    },
+    {
+      "unit": "smart.input-quantity",
+      "version": "1.13.2",
+      "twin": "component.quantity",
+      "reason": "fix/smart-retired-classes: the Smart template writes content-main-* where it wrote the retired justify-* (journal class-c212-alignment), a class name only, the same declaration; nothing drawn differently. The class twin component.quantity is left as it was on purpose: its constructor still adds justify-* from its hint map (json/quantity.utility.json, ComponentObserver.applyLayoutUtilities), which the hint-layout generator reads by those names -- listed as not fixed in ui-control control/evidence/2026-12-08-smart-retired-classes, a round of its own",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; owner decision relayed by the coordinator brief of 2026-12-08: until the retired class names leave on 2027-01-01 the Framework writes only current ones",
+      "date": "2026-12-08"
+    },
+    {
+      "unit": "smart.tag",
+      "version": "1.13.3",
+      "twin": "component.tags",
+      "reason": "fix/smart-retired-classes: the Smart template writes content-main-center where it wrote the retired justify-center (journal class-c212-alignment), a class name only, the same declaration; nothing drawn differently. The class twin component.tags has no script that writes the class (its sheet names it in a utility-hint comment only), so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; owner decision relayed by the coordinator brief of 2026-12-08: until the retired class names leave on 2027-01-01 the Framework writes only current ones",
+      "date": "2026-12-08"
+    },
+    {
+      "unit": "smart.file-download",
+      "version": "1.6.4",
+      "twin": "component.download-file",
+      "reason": "fix/smart-retired-classes: example markup only (examples.json and docs.md of the element): a row of the page around the element writes content-main-between where it wrote the retired justify-between; the element writes nothing differently. The class twin component.download-file is left as it was on purpose: its constructor still adds justify-* from its hint map (json/download-file.utility.json) -- listed as not fixed in ui-control control/evidence/2026-12-08-smart-retired-classes",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; owner decision relayed by the coordinator brief of 2026-12-08: until the retired class names leave on 2027-01-01 the Framework writes only current ones",
+      "date": "2026-12-08"
     }
   ]
 }
