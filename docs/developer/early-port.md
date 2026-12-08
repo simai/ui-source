@@ -32,7 +32,7 @@ Core runtime 1.2.0 (`src/core/js/early-port.js`, `SF.EarlyPort`).
 | `version` | the port's version; the element refuses a version it does not take |
 | `url` | the port's endpoint on the standard wire: `POST {intent, payload, page}`, same-origin with cookies, a JSON answer. Without `url` the port comes from the page's registry (below) |
 | `capabilities` | what the port offers; the element draws by them before the port answers (sf-view 1.5.0), so its first draw is final |
-| `first` | `{intent, payload}`: the call the element sends first, without `sequence` and `reason`. Optional `body`: the request body sent as is instead of the standard one (a product's own wire) |
+| `first` | `{intent, payload}`: the call the element sends first, without `sequence` and `reason`; Core sends it with `sequence` 1. Optional `body`: the request body sent as is instead of the standard one (a product's own wire); it carries the sequence that wire needs, an integer from 1 |
 | `connect` | `false`: Core starts the call only; the page connects its own adapter, which asks `SF.EarlyPort.take(…)` first |
 | `csrf` | `"meta:<name>"`: the content of `<meta name="<name>">` goes in `X-CSRF-TOKEN` |
 | `describe` | what the host says about the list, the port's `describe()`: an object printed in the island, or `"intent"` to ask the host for it (below). Without it the port has no `describe()` |
@@ -51,9 +51,13 @@ and first query from it.
 3. The port's first call of that intent takes the early answer when the port
    id, the version, the intent and the canonical payload (object keys sorted,
    `sequence` and `reason` left out) are the same, the call started less than
-   10 s ago, and the page was not restored from the back/forward cache. The
-   answer carries the asker's `sequence`. Otherwise the port is asked, and an
-   early call still running is aborted.
+   10 s ago, and the page was not restored from the back/forward cache. An
+   empty `query.filters` matches whether it is printed as `[]` or as `{}`;
+   filters that hold anything are compared as they are. The early call is
+   sent with `sequence` 1, the first sequence an element sends and the
+   smallest the port takes (`query.change` requires an integer from 1), and
+   the answer carries the asker's `sequence`, so the two need not be equal.
+   Otherwise the port is asked, and an early call still running is aborted.
 4. Taken once, matched or not. An early call that failed is asked again; it is
    never the element's failure.
 5. The Loader asks for the element's parts first (its rule, the parts inside
@@ -106,6 +110,10 @@ printed on its page row, the sort and filters the server keeps for the person.
 A preference only the browser keeps (a page size in `localStorage`) cannot be
 printed. Then the call does not match, the element asks again, and the early
 call is one wasted request, never wrong rows.
+
+A server that prints the island from PHP prints an empty filter set as `[]`,
+while the element asks with `{}`. The two match. Nothing else is read loosely:
+an empty `sort` stays a list, and a filter on either side is a different call.
 
 ## A product's own adapter
 

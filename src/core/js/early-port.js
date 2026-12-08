@@ -46,11 +46,17 @@
 // The matching rule (one early answer per port, taken once):
 //   - the port id, the port's version, the intent and the canonical payload
 //     (without the asker's `sequence` and `reason`) are the same;
+//   - an empty `query.filters` is the same printed as `[]` or as `{}` (PHP
+//     prints its empty array as `[]`); filters that hold anything are
+//     compared as they are;
 //   - the call started less than `ttl` ms ago (10 s) and the page was not
 //     restored from the back/forward cache;
 //   - taken once, matched or not: a later call never meets an old answer; a
 //     call that does not match aborts the early one if it is still running;
-//   - the answer carries the asker's `sequence`;
+//   - the early call is sent with `sequence` 1, the first sequence an element
+//     sends (a port's query intents require an integer from 1); the answer
+//     carries the asker's `sequence`. A `first.body` is sent as is: the page
+//     prints the sequence its own wire needs;
 //   - an early call that failed is asked again, never reported as the
 //     element's failure.
 // A malformed island is warned about and left alone: the element falls back
@@ -62,6 +68,9 @@
 const STATE = Symbol.for('simai.sf.early-port');
 const DEFAULT_TTL = 10000;
 const ISLAND = 'script[type="application/json"][data-sf-port]';
+// The sequence of the early call: the first one an element sends, and the
+// smallest a port's query intents take (simai.dataview-port: minimum 1).
+const FIRST_SEQUENCE = 1;
 
 /** A value as canonical JSON: object keys sorted, undefined as null. */
 export function canonical(value) {
@@ -77,6 +86,11 @@ export function callKey({port = '', version = '', intent = '', payload = {}} = {
   const rest = {...(payload && typeof payload === 'object' ? payload : {})};
   delete rest.sequence;
   delete rest.reason;
+  // No filters is no filters, printed as a list or as an object.
+  const query = rest.query;
+  if (query && typeof query === 'object' && Array.isArray(query.filters) && query.filters.length === 0) {
+    rest.query = {...query, filters: {}};
+  }
   return [port || '', version || '', intent || '', canonical(rest)].join('|');
 }
 
@@ -156,7 +170,7 @@ export function installEarlyPort(win = globalThis) {
       ttl: Number.isFinite(spec.ttl) && spec.ttl > 0 ? spec.ttl : DEFAULT_TTL,
       settled: false, taken: false, controller,
     };
-    const payload = {...(spec.payload || {}), sequence: 0};
+    const payload = {...(spec.payload || {}), sequence: FIRST_SEQUENCE};
     let sent;
     try {
       sent = send ? send(payload, controller?.signal) : post(spec, spec.intent, payload, {signal: controller?.signal, body: spec.body});
