@@ -34,14 +34,29 @@
 // (Larena's bridge). `first.body` is then the request body sent as is, and
 // `"csrf": "meta:<name>"` names a <meta> whose content goes in X-CSRF-TOKEN.
 //
+// What the host says about the list (fields, layouts, permissions: what
+// sf-view's head reads from the port's describe()):
+//   "describe": {…}        printed in the island; describe() returns it, no
+//                          request -- the head is final on its first draw;
+//   "describe": "intent"   the adapter asks the host once, intent `describe`
+//                          on the same wire, and keeps the answer's data.
+// Without `describe` the adapter has no describe(), as before (a registered
+// adapter's own describe() is passed on).
+//
 // The matching rule (one early answer per port, taken once):
 //   - the port id, the port's version, the intent and the canonical payload
 //     (without the asker's `sequence` and `reason`) are the same;
+//   - an empty `query.filters` is the same printed as `[]` or as `{}` (PHP
+//     prints its empty array as `[]`); filters that hold anything are
+//     compared as they are;
 //   - the call started less than `ttl` ms ago (10 s) and the page was not
 //     restored from the back/forward cache;
 //   - taken once, matched or not: a later call never meets an old answer; a
 //     call that does not match aborts the early one if it is still running;
-//   - the answer carries the asker's `sequence`;
+//   - the early call is sent with `sequence` 1, the first sequence an element
+//     sends (a port's query intents require an integer from 1); the answer
+//     carries the asker's `sequence`. A `first.body` is sent as is: the page
+//     prints the sequence its own wire needs;
 //   - an early call that failed is asked again, never reported as the
 //     element's failure.
 // A malformed island is warned about and left alone: the element falls back
@@ -53,6 +68,9 @@
 const STATE = Symbol.for('simai.sf.early-port');
 const DEFAULT_TTL = 10000;
 const ISLAND = 'script[type="application/json"][data-sf-port]';
+// The sequence of the early call: the first one an element sends, and the
+// smallest a port's query intents take (simai.dataview-port: minimum 1).
+const FIRST_SEQUENCE = 1;
 
 /** A value as canonical JSON: object keys sorted, undefined as null. */
 export function canonical(value) {
@@ -68,6 +86,11 @@ export function callKey({port = '', version = '', intent = '', payload = {}} = {
   const rest = {...(payload && typeof payload === 'object' ? payload : {})};
   delete rest.sequence;
   delete rest.reason;
+  // No filters is no filters, printed as a list or as an object.
+  const query = rest.query;
+  if (query && typeof query === 'object' && Array.isArray(query.filters) && query.filters.length === 0) {
+    rest.query = {...query, filters: {}};
+  }
   return [port || '', version || '', intent || '', canonical(rest)].join('|');
 }
 
@@ -147,7 +170,7 @@ export function installEarlyPort(win = globalThis) {
       ttl: Number.isFinite(spec.ttl) && spec.ttl > 0 ? spec.ttl : DEFAULT_TTL,
       settled: false, taken: false, controller,
     };
-    const payload = {...(spec.payload || {}), sequence: 0};
+    const payload = {...(spec.payload || {}), sequence: FIRST_SEQUENCE};
     let sent;
     try {
       sent = send ? send(payload, controller?.signal) : post(spec, spec.intent, payload, {signal: controller?.signal, body: spec.body});
@@ -203,6 +226,10 @@ export function installEarlyPort(win = globalThis) {
         const answer = await adopted;
         if (answer) return answer;
       }
+      return ask(intent, payload, options);
+    };
+    // The port itself, past the early answer.
+    const ask = async (intent, payload = {}, options = {}) => {
       if (own) return own.raise(intent, payload, options);
       try {
         return await post(spec, intent, payload, {signal: options.signal});
@@ -211,12 +238,38 @@ export function installEarlyPort(win = globalThis) {
         return {answer: 'unavailable', reason: 'network'};
       }
     };
-    return {
+    const adapter = {
       port: spec.port,
       version: own?.version ?? spec.version,
       capabilities: Array.isArray(own?.capabilities) ? own.capabilities : (Array.isArray(spec.capabilities) ? spec.capabilities : []),
       raise,
     };
+    const describe = describeFor(spec, own, ask);
+    if (describe) adapter.describe = describe;
+    return adapter;
+  }
+
+  // The host's description of what the port feeds (fields, layouts,
+  // permissions), as the island declares it: printed, or asked once with the
+  // intent `describe`. It never takes the early answer, which is the first
+  // query's whichever is asked first. A refusal is kept as "nothing
+  // described"; a host that could not be reached is asked again by the next
+  // describe().
+  function describeFor(spec, own, ask) {
+    if (spec.describe && typeof spec.describe === 'object') {
+      const printed = spec.describe;
+      return () => printed;
+    }
+    if (spec.describe === 'intent') {
+      let asked = null;
+      return () => (asked ??= ask('describe', {}).then((answer) => {
+        if (answer?.answer === 'applied' && answer.data && typeof answer.data === 'object') return answer.data;
+        if (answer?.answer === 'unavailable') asked = null;
+        else note('describe-refused', {port: spec.port, reason: answer?.reason ?? null});
+        return null;
+      }, (error) => { asked = null; throw error; }));
+    }
+    return typeof own?.describe === 'function' ? () => own.describe() : null;
   }
 
   // ---------- the declaration ----------
@@ -289,6 +342,12 @@ export function installEarlyPort(win = globalThis) {
       warn(`the data-sf-port island of ${spec.port} has a first call without an intent and an object payload; its port is declared, no early call is sent`);
       spec = {...spec};
       delete spec.first;
+    }
+    if (spec.describe !== undefined && spec.describe !== 'intent'
+      && (!spec.describe || typeof spec.describe !== 'object' || Array.isArray(spec.describe))) {
+      warn(`the data-sf-port island of ${spec.port} has a describe that is neither an object nor "intent"; its port is declared without describe()`);
+      spec = {...spec};
+      delete spec.describe;
     }
     return spec;
   }

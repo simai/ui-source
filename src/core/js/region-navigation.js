@@ -32,6 +32,24 @@
 // product's marker and are left alone. A link inside a refreshable block that
 // changes only the block's keys, and a Back or Forward that block refresh has
 // taken (it changed only block keys), are not this navigator's.
+//
+// Parts of the page that stand outside the region (slotHost, opt-in). A frame
+// may keep a part of every page -- its head -- outside the region root, as a
+// child of the frame element named by a slot. The product names that element,
+// and marks each such part of its page, in the full page and in the region
+// html alike:
+//
+//   SF.RegionNavigation.enable({..., slotHost: '#admin-shell'});
+//   <page-head slot="head" data-sf-region-slot>...</page-head>
+//
+// A marked top-level element of the region html is not put into the root: it
+// is appended to the slot host, whose own code places it. Before that, every
+// marked element inside the slot host and outside the root is removed, so a
+// page without a head does not keep the head of the page before it. Only the
+// mark decides: a part of the frame that is not a page's own -- a menu, a bar --
+// carries no mark and is never touched, whatever slot it names. Without
+// slotHost nothing of this happens and a marked element is content like any
+// other.
 
 // The device's reduced motion or the site's «остановить движение» (C196).
 import {reducedMotion} from './motion.js';
@@ -39,6 +57,8 @@ import {reducedMotion} from './motion.js';
 import {SKELETON_DELAY_MS, loadAsset, noteAssets, parseMarkup} from './page-assets.js';
 
 const TIMEOUT_MS = 15000;
+// The mark of a part of the page that stands in the slot host, not the root.
+export const REGION_SLOT = 'data-sf-region-slot';
 
 let config = null;
 let controller = null;
@@ -55,6 +75,52 @@ const absolute = (href) => {
 function rootElement() {
   if (!config) return null;
   return typeof config.root === 'string' ? globalThis.document.querySelector(config.root) : config.root;
+}
+
+function slotHostElement() {
+  if (!config?.slotHost) return null;
+  return typeof config.slotHost === 'string' ? globalThis.document.querySelector(config.slotHost) : config.slotHost;
+}
+
+// The marked top-level elements of the parsed region html: the parts that go
+// to the slot host. An element that names no slot is content.
+export function regionSlotNodes(content) {
+  return [...(content?.children ?? [])].filter((node) => node.hasAttribute(REGION_SLOT) && node.hasAttribute('slot'));
+}
+
+// The parts of the page before leave the slot host and those of the new page
+// come: the marked elements inside the host and outside the root are removed
+// (the host may have moved them deeper into itself), then the new ones are
+// appended to the host as its children. Nothing unmarked is touched.
+export function placeRegionSlots(host, root, nodes) {
+  for (const old of host.querySelectorAll(`[${REGION_SLOT}]`)) {
+    if (old !== root && !root.contains(old) && !nodes.includes(old)) old.remove();
+  }
+  if (nodes.length) host.append(...nodes);
+}
+
+function focusHeading(heading) {
+  if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+  heading.focus({preventScroll: true});
+}
+
+// The custom elements of the moved parts, the parts themselves among them:
+// what may still draw a heading after the swap.
+export function undrawnParts(nodes) {
+  return nodes.flatMap((node) => [node, ...node.querySelectorAll('*')]).filter((node) => node.localName.includes('-'));
+}
+
+// Resolves when a moved custom element has drawn: once it is defined
+// (customElements.whenDefined, its code may arrive after the swap), then
+// through what the element itself offers -- the Smart base's whenRendered(),
+// which resolves on its first sf-after-render, or another library's
+// updateComplete promise. An element that offers neither has drawn in its
+// connectedCallback, which has run by then.
+export async function drawnPart(element) {
+  const registry = globalThis.customElements;
+  if (registry && !registry.get(element.localName)) await registry.whenDefined(element.localName);
+  if (typeof element.whenRendered === 'function') await element.whenRendered();
+  else if (typeof element.updateComplete?.then === 'function') await element.updateComplete;
 }
 
 function shellRevision() {
@@ -189,8 +255,13 @@ export async function navigate(url, {history = 'push', scroll = 0} = {}) {
   } else if (history === 'replace') {
     globalThis.history.replaceState({sfRegion: true, scroll: 0}, '', address);
   }
+  const slotHost = slotHostElement();
+  const slotted = slotHost ? regionSlotNodes(parsed.content) : [];
   const swap = () => {
     clearTimeout(skeleton);
+    // The page's parts outside the region first: appending them takes them
+    // out of the parsed content, so the root gets only what is its own.
+    if (slotHost) placeRegionSlots(slotHost, root, slotted);
     // Replacing the children disconnects the elements that leave: each one
     // releases its routes, listeners and timers in its own disconnect.
     root.replaceChildren(parsed.content);
@@ -206,10 +277,32 @@ export async function navigate(url, {history = 'push', scroll = 0} = {}) {
   else swap();
   for (const asset of assets.filter((entry) => entry.kind === 'javascript')) await loadAsset(asset);
   globalThis.scrollTo(0, history === 'none' ? scroll : 0);
-  const heading = root.querySelector('h1');
-  if (heading) {
-    if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
-    heading.focus({preventScroll: true});
+  // The heading of the new page: in a part moved to the slot host (a page
+  // head) before the root. A moved part that has not drawn its heading yet is
+  // waited for (drawnPart above), never with a timer: without a view
+  // transition the swap is synchronous and a Smart component draws a
+  // microtask later, and a part whose code is not on the page yet draws when
+  // it is defined. Focus then moves to the part's heading, while this
+  // navigation is still the last one and the person has not moved focus:
+  // focus that stayed where the swap left it, or fell to the body because the
+  // element holding it was redrawn (a menu marking its new current link), is
+  // not a person's move.
+  const headingIn = (nodes) => nodes.map((node) => (node.matches('h1') ? node : node.querySelector('h1'))).find(Boolean) ?? null;
+  const slotHeading = headingIn(slotted);
+  const heading = slotHeading ?? root.querySelector('h1');
+  if (heading) focusHeading(heading);
+  if (!slotHeading && slotted.length) {
+    const held = globalThis.document.activeElement;
+    let moved = false;
+    const late = () => {
+      const active = globalThis.document.activeElement;
+      if (moved || mine !== sequence || (active !== held && active && active !== globalThis.document.body)) return;
+      const drawn = headingIn(slotted);
+      if (!drawn) return;
+      moved = true;
+      focusHeading(drawn);
+    };
+    for (const part of undrawnParts(slotted)) drawnPart(part).then(late, () => {});
   }
   globalThis.document.dispatchEvent(new CustomEvent('sf-region-load', {
     detail: {url: address, region: config.region, title: globalThis.document.title},
@@ -224,6 +317,7 @@ export function enable(options = {}) {
     header: options.header,
     revisionMeta: options.revisionMeta,
     scope: options.scope ?? '/',
+    slotHost: options.slotHost ?? null,
     onFullLoad: typeof options.onFullLoad === 'function' ? options.onFullLoad : null,
   };
   if (!next.root || !next.header || !next.revisionMeta) throw new TypeError('region navigation needs root, header and revisionMeta');

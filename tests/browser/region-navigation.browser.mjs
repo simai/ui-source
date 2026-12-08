@@ -10,7 +10,15 @@
 //   3. the elements that leave are disconnected and release their listeners;
 //   4. Back and Forward swap the region back, and Back brings the scroll back;
 //   5. a full load instead, whenever the shell revision differs, the answer is
-//      a redirect (sign-in), or the link asks for one.
+//      a redirect (sign-in), or the link asks for one;
+//   6. slotHost: a part of the page that stands outside the region root (a
+//      page head in a frame that moves its children into its own areas, as
+//      sf-admin-shell does) is replaced with the page, removed when the new
+//      page has none, and takes focus on its heading, drawn late; the frame's
+//      own menu is never touched. The head is an element on the real Smart
+//      base (no updateComplete: it draws a microtask after it connects and
+//      says so with sf-after-render), with a view transition and with reduced
+//      motion, and once with its code arriving after the swap.
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
@@ -36,6 +44,60 @@ const regions = {
   '/admin/c': {title: 'Страница C', html: '<nav class="path">Админка / C</nav><h1>Страница C</h1>', assets: [{key: 'shared', href: '/assets/shared.css', kind: 'css'}]},
   '/admin/x': {title: 'Страница X', html: '<h1>Страница X</h1>', assets: [], shell: 'shell-r2'},
 };
+// 6. A frame that moves each child naming a slot into its area, at once and
+// when one is written later (what sf-admin-shell does), and a head built on
+// the real Smart base of the built Core, as sf-header-page is: nothing here
+// offers what a Smart component does not.
+const FRAME_SCRIPT = `
+  customElements.define('probe-frame', class extends HTMLElement {
+    connectedCallback() {
+      const frame = document.createElement('div');
+      frame.className = 'frame';
+      frame.innerHTML = '<div data-area="menu"></div><div data-area="head"></div><div data-area="content"></div>';
+      const place = (nodes) => { for (const node of nodes) {
+        if (node.nodeType !== 1 || node === frame) continue;
+        frame.querySelector('[data-area="' + (node.getAttribute('slot') || 'content') + '"]').append(node);
+      } };
+      const first = [...this.children];
+      this.append(frame);
+      place(first);
+      new MutationObserver((records) => place(records.flatMap((record) => [...record.addedNodes]).filter((node) => node.parentNode === this))).observe(this, {childList: true});
+    }
+  });
+  // The Smart base arrives after core.js; the heads the page already holds
+  // upgrade when the tag is defined.
+  window.__headClass = async () => {
+    while (!window.SF?.SfBaseElement && !window.SF?.loadSmartBase) await new Promise((done) => setTimeout(done, 10));
+    await window.SF.loadSmartBase?.();
+    const Base = window.SF.SfBaseElement;
+    return class extends Base {
+      connectedCallback() { window.__heads = (window.__heads || 0) + 1; super.connectedCallback?.(); }
+      disconnectedCallback() { window.__heads -= 1; super.disconnectedCallback?.(); }
+      template() { return window.SF.html\`<h1>\${this.getAttribute('heading')}</h1>\`; }
+    };
+  };
+  window.__headClass().then((Head) => customElements.define('probe-head', Head));
+  // A head whose code is not on the page until the test says so.
+  window.__defineLate = async () => customElements.define('probe-head-late', await window.__headClass());`;
+const head = (text) => `<probe-head slot="head" data-sf-region-slot heading="${text}"></probe-head>`;
+const framed = {
+  '/frame/a': {title: 'Рамка A', html: `${head('Рамка A')}<p class="body">Тело A</p>`},
+  '/frame/b': {title: 'Рамка B', html: `${head('Рамка B')}<nav slot="menu" class="fake">не меню</nav><p class="body">Тело B</p>`},
+  '/frame/c': {title: 'Рамка C', html: '<p class="body">Тело C</p>'},
+  '/frame/d': {title: 'Рамка D', html: '<probe-head-late slot="head" data-sf-region-slot heading="Рамка D"></probe-head-late><p class="body">Тело D</p>'},
+};
+const framePage = (path) => {
+  const region = framed[path];
+  const [slotted, rest] = [region.html.match(/^<probe-head[^>]*><\/probe-head>/u)?.[0] ?? '', region.html.replace(/^<probe-head[^>]*><\/probe-head>/u, '')];
+  return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${region.title}</title>
+<meta name="test-shell-revision" content="${SHELL}">
+<script>window.sfPath = '/distr/'; window.SF_BOOT_CONFIG = {cacheVersion: 'region-nav', pluginListVersion: 'region-nav', preloader: {enabled: false}, icons: {enabled: false}, smart: {base: true}, theme: false};</script>
+<script>${FRAME_SCRIPT}</script>
+</head><body>
+<probe-frame id="frame"><nav slot="menu" id="menu"><a href="/frame/a">A</a> <a href="/frame/b">B</a> <a href="/frame/c">C</a> <a href="/frame/d">D</a></nav>${slotted}<div id="content">${rest}</div></probe-frame>
+<script src="/distr/core/js/core.js"></script></body></html>`;
+};
+
 const page = (path) => {
   const region = regions[path] ?? {title: 'Вход', html: '<h1>Вход</h1>'};
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${region.title}</title>
@@ -76,6 +138,14 @@ const server = createServer(async (request, response) => {
     }
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
     return response.end(page(path));
+  }
+  if (path.startsWith('/frame/') && framed[path]) {
+    if (request.headers['x-test-region'] === 'content') {
+      response.writeHead(200, {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store'});
+      return response.end(JSON.stringify({region: 'content', html: framed[path].html, title: framed[path].title, assets: [], shell_revision: SHELL, url: path}));
+    }
+    response.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
+    return response.end(framePage(path));
   }
   if (path === '/login') {
     hit('page:/login');
@@ -182,7 +252,81 @@ try {
   await settle();
   const full = await look();
   if (full.marker !== null || full.path !== '/admin/c' || (hits.get('region:/admin/c') ?? 0) !== regionHitsBefore) note({case: 'data-full-load is a full load', got: full});
-  console.log(JSON.stringify({atB, atC, backB, backA, forwardB, once, atX, atR, full}));
+
+  // 6. The page's part outside the region root, with a view transition and
+  // without one (reduced motion: the swap is synchronous).
+  const framed6 = {};
+  for (const motion of ['no-preference', 'reduce']) {
+  const context = await browser.newContext({viewport: {width: 900, height: 600}, reducedMotion: motion});
+  const tab = await context.newPage();
+  const settle = () => tab.waitForTimeout(400);
+  const note = (detail) => failures.push({motion, ...detail});
+  const openFrame = async (options) => {
+    await tab.goto(`${base}/frame/a`);
+    await tab.waitForFunction(() => window.SF?.RegionNavigation && document.querySelector('probe-head h1'), null, {timeout: 10000});
+    await tab.evaluate((extra) => {
+      window.__marker = 'same document';
+      window.__menu = document.getElementById('menu');
+      window.SF.RegionNavigation.enable({root: '#content', header: 'X-Test-Region', revisionMeta: 'test-shell-revision', scope: '/frame', ...extra});
+    }, options);
+  };
+  const lookFrame = () => tab.evaluate(() => ({
+    path: location.pathname, marker: window.__marker ?? null,
+    heads: [...document.querySelectorAll('#frame [data-area="head"] probe-head')].map((node) => node.getAttribute('heading')),
+    strayHeads: document.querySelectorAll('probe-head').length - document.querySelectorAll('#frame [data-area="head"] probe-head').length,
+    headsInRoot: document.querySelectorAll('#content probe-head').length,
+    liveHeads: window.__heads ?? 0,
+    body: document.querySelector('#content .body')?.textContent ?? null,
+    focused: document.activeElement?.tagName === 'H1' ? document.activeElement.textContent : document.activeElement?.tagName ?? null,
+    sameMenu: document.querySelector('#frame [data-area="menu"] > #menu') === window.__menu,
+    menus: document.querySelectorAll('#frame [data-area="menu"] > *').length,
+    fakeInRoot: document.querySelectorAll('#content > nav.fake').length,
+  }));
+  await openFrame({slotHost: '#frame'});
+  await tab.click('#menu a[href="/frame/b"]');
+  await settle();
+  const frameB = await lookFrame();
+  if (frameB.marker !== 'same document' || frameB.path !== '/frame/b' || frameB.heads.join() !== 'Рамка B' || frameB.strayHeads !== 0 || frameB.liveHeads !== 1 || frameB.body !== 'Тело B') note({case: 'slotHost: the head is replaced with the page', got: frameB});
+  if (frameB.focused !== 'Рамка B') note({case: 'slotHost: focus goes to the head\'s heading, drawn late', got: frameB});
+  if (!frameB.sameMenu || frameB.menus !== 1 || frameB.fakeInRoot !== 1) note({case: 'slotHost: an unmarked element naming a slot is content, and the menu stays', got: frameB});
+  await tab.click('#menu a[href="/frame/c"]');
+  await settle();
+  const frameC = await lookFrame();
+  if (frameC.path !== '/frame/c' || frameC.heads.length !== 0 || frameC.liveHeads !== 0 || frameC.body !== 'Тело C' || !frameC.sameMenu) note({case: 'slotHost: a page without a head does not keep the one before', got: frameC});
+  await tab.goBack();
+  await settle();
+  const frameBack = await lookFrame();
+  if (frameBack.path !== '/frame/b' || frameBack.heads.join() !== 'Рамка B' || frameBack.liveHeads !== 1 || frameBack.marker !== 'same document') note({case: 'slotHost: Back brings the head back', got: frameBack});
+  await tab.goBack();
+  await settle();
+  const frameFirst = await lookFrame();
+  if (frameFirst.path !== '/frame/a' || frameFirst.heads.join() !== 'Рамка A' || frameFirst.liveHeads !== 1) note({case: 'slotHost: the head the server printed is replaced too', got: frameFirst});
+
+  // A head whose code arrives after the swap: focus moves when it has drawn.
+  await tab.click('#menu a[href="/frame/c"]');
+  await settle();
+  await tab.click('#menu a[href="/frame/d"]');
+  await settle();
+  const lateBefore = await tab.evaluate(() => ({defined: Boolean(customElements.get('probe-head-late')), focused: document.activeElement?.tagName ?? null, path: location.pathname}));
+  if (lateBefore.defined || lateBefore.path !== '/frame/d' || lateBefore.focused === 'H1') note({case: 'slotHost: a head not defined yet has no heading to focus', got: lateBefore});
+  await tab.evaluate(() => window.__defineLate());
+  await settle();
+  const lateAfter = await tab.evaluate(() => ({heading: document.querySelector('#frame [data-area="head"] probe-head-late h1')?.textContent ?? null,
+    focused: document.activeElement?.tagName === 'H1' ? document.activeElement.textContent : document.activeElement?.tagName ?? null}));
+  if (lateAfter.heading !== 'Рамка D' || lateAfter.focused !== 'Рамка D') note({case: 'slotHost: focus goes to the heading of a head defined after the swap', got: lateAfter});
+  const smartHead = await tab.evaluate(() => { const one = document.querySelector('probe-head-late'); return {updateComplete: typeof one.updateComplete, whenRendered: typeof one.whenRendered}; });
+  if (smartHead.updateComplete !== 'undefined' || smartHead.whenRendered !== 'function') note({case: 'the head is a Smart base element: whenRendered, no updateComplete', got: smartHead});
+
+  // Without the option a marked element is content, as it always was.
+  await openFrame({});
+  await tab.click('#menu a[href="/frame/b"]');
+  await settle();
+  const frameOff = await lookFrame();
+  if (frameOff.heads.join() !== 'Рамка A' || frameOff.headsInRoot !== 1 || frameOff.body !== 'Тело B') note({case: 'without slotHost nothing outside the root changes', got: frameOff});
+  framed6[motion] = {frameB, frameC, frameBack, frameFirst, lateBefore, lateAfter, frameOff};
+  await context.close();
+  }
+  console.log(JSON.stringify({atB, atC, backB, backA, forwardB, once, atX, atR, full, framed6}));
 } finally {
   await browser.close();
   server.close();
