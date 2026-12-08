@@ -99,7 +99,7 @@ document.getElementById('to-ru').addEventListener('click', () => { document.docu
 <div id="scroll" style="flex:1 1 auto;min-block-size:0;overflow:auto">
 <div style="block-size:3000px">Начало</div>
 <sf-input id="cnt" label="Комментарий" maxlength="20" counter></sf-input>
-<sf-input id="pwd" label="Пароль" type="password"></sf-input>
+<sf-input id="pwd" label="Пароль" input-type="password"></sf-input>
 <div style="block-size:40px"></div>
 </div></div>`,
 };

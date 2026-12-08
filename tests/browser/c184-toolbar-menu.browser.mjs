@@ -14,7 +14,10 @@
 //   (and ⋯ while something is out); the page waits until the element has laid
 //   the row out;
 // - (4) SF.menu.open: two lists share the page's one menu; it opens at a point
-//   with its corner there and answers the row chosen;
+//   with its corner there and answers the row chosen; the menu carries its
+//   label while it is open -- on the host and on the role="menu" box -- and no
+//   name once it closed (G-34, core.runtime 1.75.1: a named element outside
+//   every landmark), so the label is read before the choice;
 //   sf-editor-overlay's action toolbar is one Tab stop, Home and End reach its ends;
 // - (5) a list is one Tab stop; Shift+F10 and the menu key open the same menu
 //   as «⋯», Escape and a choice put the focus back on the row.
@@ -176,11 +179,17 @@ try {
     await new Promise((done) => setTimeout(done, 400));
     const shared = document.querySelector('[data-sf-menu-shared]');
     const rect = shared.querySelector('.sf-context-menu').getBoundingClientRect();
+    // Open: the name is on the host and on the box a screen reader enters.
+    const label = shared.getAttribute('aria-label');
+    const said = shared.querySelector('[role="menu"]')?.getAttribute('aria-label') ?? null;
     [...shared.querySelectorAll('[role="menuitem"]')][1].click();
     const choice = await answer;
-    return {x: Math.round(rect.left), y: Math.round(rect.top), label: shared.getAttribute('aria-label'), id: choice?.id ?? null, menus: document.querySelectorAll('sf-menu-context').length};
+    await new Promise((done) => setTimeout(done, 400));
+    return {x: Math.round(rect.left), y: Math.round(rect.top), label, said, id: choice?.id ?? null, menus: document.querySelectorAll('sf-menu-context').length,
+      closed: {open: shared.isOpen, label: shared.getAttribute('aria-label')}};
   });
-  check('SF.menu.open at a point: the corner there, the row chosen answered', point.x === 120 && point.y === 240 && point.label === 'Точка' && point.id === 'two' && point.menus === 1, {got: point});
+  check('SF.menu.open at a point: the corner there, named while open, the row chosen answered', point.x === 120 && point.y === 240 && point.label === 'Точка' && point.said === 'Точка' && point.id === 'two' && point.menus === 1, {got: point});
+  check('SF.menu.open: closed, the shared menu carries no name (G-34)', point.closed.open === false && point.closed.label === null, {got: point.closed});
 
   // sf-editor-inline's toolbar is one Tab stop.
   const inline = await page.evaluate(async () => {
