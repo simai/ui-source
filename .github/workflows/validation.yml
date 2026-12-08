@@ -21,7 +21,17 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20.19.5"
+          # The suite needs module.registerHooks (Node 22.15+) and the
+          # Intl.Locale text direction of a current engine; Node 20 has neither.
+          node-version: "24.21.0"
+
+      # The contracts import the packages package.json declares (lit, acorn,
+      # eslint, playwright, material-color-utilities). No browser is
+      # downloaded: the suite launches none.
+      - name: Install the declared packages
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: yarn install --frozen-lockfile --non-interactive
 
       - name: Run source suite and exact public-documentation gate
         run: bash scripts/run-content-spacing-ci-gate.sh

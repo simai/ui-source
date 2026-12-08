@@ -21,7 +21,7 @@ test("Framework uses one validation-only GitHub Actions contour", () => {
     assert.match(workflow, /pull_request:/u);
     assert.match(workflow, /push:\s*\n\s*branches:\s*\[main\]/u);
     assert.match(workflow, /workflow_dispatch:/u);
-    assert.match(workflow, /node-version: "20\.19\.5"/u);
+    assert.match(workflow, /node-version: "24\.21\.0"/u);
     assert.match(workflow, /actions\/checkout@11d5960a326750d5838078e36cf38b85af677262/u);
     assert.match(workflow, /actions\/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020/u);
     assert.match(workflow, /bash scripts\/run-content-spacing-ci-gate\.sh/u);
