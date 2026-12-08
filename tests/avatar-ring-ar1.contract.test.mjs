@@ -48,8 +48,8 @@ test('RG-S1-24: the caption wraps a long word; a no-wrap line carries its full t
   ]);
   assert.match(sheet, /\.sf-avatar-label-group \.sf-avatar-label-group-container \{[^}]*min-inline-size: 0;[^}]*overflow-wrap: break-word;\s*\}/u);
   assert.match(label, /import \{ html, nothing \} from "lit";/u);
-  assert.match(label, /class="sf-avatar-label-group-title\$\{context\.noWrap \? ' overflow-hidden text-nowrap truncate' : ''\}" title=\$\{context\.noWrap \? context\.heading : nothing\}>/u);
-  assert.match(label, /class="sf-avatar-label-group-text\$\{context\.noWrap \? ' overflow-hidden text-nowrap truncate' : ''\}" title=\$\{context\.noWrap \? context\.description : nothing\}>/u);
+  assert.match(label, /class="sf-avatar-label-group-title\$\{context\.noWrap \? ' overflow-hidden truncate' : ''\}" title=\$\{context\.noWrap \? context\.heading : nothing\}>/u);
+  assert.match(label, /class="sf-avatar-label-group-text\$\{context\.noWrap \? ' overflow-hidden truncate' : ''\}" title=\$\{context\.noWrap \? context\.description : nothing\}>/u);
   // No comment node in the drawing.
   assert.doesNotMatch(label, /<!--/u);
   assert.match(avatar.settings['no-wrap'].summary, /the full text is each line's title/u);
