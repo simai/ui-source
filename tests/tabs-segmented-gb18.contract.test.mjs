@@ -93,8 +93,13 @@ test('FL-1: folded, sf-segmented reads the place with the narrow at the track on
 
 test('FL-1: a resize the observer sees is answered in the next frame, the first drawing at once', () => {
   const source = read('src/smart/segmented/index.js');
-  assert.match(source, /new ResizeObserver\(\(\) => this\.scheduleFit\(\)\)/u);
-  assert.match(source, /this\._fitFrame = requestAnimationFrame\(\(\) => \{\n      this\._fitFrame = 0;\n      this\.checkFit\(\);/u);
+  // 1.8.7: the observer's callback first reads from its own sizes whether the
+  // track has a box, and the frame places a plate that was not placed; the
+  // answer is still the frame's, never the callback's.
+  assert.match(source, /this\._fitObserver = new ResizeObserver\(\(entries\) => \{[^}]*if \(this\._noBox\) return;\n        this\.scheduleFit\(\);\n      \}\)/u);
+  assert.match(source, /this\._fitFrame = requestAnimationFrame\(\(\) => \{\n      this\._fitFrame = 0;\n      this\.measureShown\(\);/u);
+  assert.match(source, /measureShown\(\) \{[\s\S]*?this\.placePlate\(\);\n    \}\n    this\.checkFit\(\);\n  \}/u);
+  assert.doesNotMatch(source, /new ResizeObserver\(\((?:entries)?\) => \{[^}]*this\.(?:checkFit|placePlate)\(\)/u);
   assert.match(source, /this\.observeFit\(\);\n    this\.checkFit\(\);/u);
   assert.match(source, /if \(this\._fitFrame\) cancelAnimationFrame\(this\._fitFrame\);/u);
 });
