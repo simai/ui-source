@@ -18,7 +18,11 @@
 //      own menu is never touched. The head is an element on the real Smart
 //      base (no updateComplete: it draws a microtask after it connects and
 //      says so with sf-after-render), with a view transition and with reduced
-//      motion, and once with its code arriving after the swap.
+//      motion, and once with its code arriving after the swap. That late
+//      head holds a Smart element of its own and its sheet comes later still
+//      (acceptance return R1 of round 2, 2026-12-08): the element inside it
+//      reports its render first, while the head's h1 is in the document and
+//      held out of view; focus goes to the h1 when the head itself has drawn.
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
@@ -66,19 +70,32 @@ const FRAME_SCRIPT = `
   });
   // The Smart base arrives after core.js; the heads the page already holds
   // upgrade when the tag is defined.
-  window.__headClass = async () => {
+  // late: the head draws a Smart element of its own beside the h1, and its
+  // sheets are not applied until the test says so (window.__sheetArrives).
+  window.__headClass = async (late = false) => {
     while (!window.SF?.SfBaseElement && !window.SF?.loadSmartBase) await new Promise((done) => setTimeout(done, 10));
     await window.SF.loadSmartBase?.();
     const Base = window.SF.SfBaseElement;
+    if (late && !customElements.get('probe-head-part')) customElements.define('probe-head-part', class extends Base {
+      template() { return window.SF.html\`<span>часть</span>\`; }
+    });
     return class extends Base {
       connectedCallback() { window.__heads = (window.__heads || 0) + 1; super.connectedCallback?.(); }
       disconnectedCallback() { window.__heads -= 1; super.disconnectedCallback?.(); }
-      template() { return window.SF.html\`<h1>\${this.getAttribute('heading')}</h1>\`; }
+      template() { return late ? window.SF.html\`<h1>\${this.getAttribute('heading')}</h1><probe-head-part></probe-head-part>\` : window.SF.html\`<h1>\${this.getAttribute('heading')}</h1>\`; }
+      async whenRenderedStylesReady(target) {
+        if (late) await window.__sheet;
+        return super.whenRenderedStylesReady(target);
+      }
     };
   };
   window.__headClass().then((Head) => customElements.define('probe-head', Head));
-  // A head whose code is not on the page until the test says so.
-  window.__defineLate = async () => customElements.define('probe-head-late', await window.__headClass());`;
+  // A head whose code is not on the page until the test says so, and whose
+  // sheet arrives later than the element inside it draws.
+  window.__sheet = new Promise((done) => { window.__sheetArrives = done; });
+  window.__renders = [];
+  document.addEventListener('sf-after-render', (event) => window.__renders.push(event.target.localName));
+  window.__defineLate = async () => customElements.define('probe-head-late', await window.__headClass(true));`;
 const head = (text) => `<probe-head slot="head" data-sf-region-slot heading="${text}"></probe-head>`;
 const framed = {
   '/frame/a': {title: 'Рамка A', html: `${head('Рамка A')}<p class="body">Тело A</p>`},
@@ -311,6 +328,14 @@ try {
   if (lateBefore.defined || lateBefore.path !== '/frame/d' || lateBefore.focused === 'H1') note({case: 'slotHost: a head not defined yet has no heading to focus', got: lateBefore});
   await tab.evaluate(() => window.__defineLate());
   await settle();
+  // The element inside the head has reported its render, the head has not:
+  // its h1 is in the document and held out of view, and takes no focus.
+  const lateHeld = await tab.evaluate(() => { const one = document.querySelector('probe-head-late'); const h1 = one.querySelector('h1'); return {
+    renders: window.__renders.filter((name) => name.startsWith('probe-head-')), rendered: one.isRendered, pending: one.hasAttribute('data-sf-style-pending'),
+    h1: h1?.textContent ?? null, visibility: h1 ? getComputedStyle(h1).visibility : null, focused: document.activeElement?.tagName ?? null}; });
+  if (lateHeld.renders.join() !== 'probe-head-part' || lateHeld.rendered || !lateHeld.pending || lateHeld.h1 !== 'Рамка D' || lateHeld.visibility !== 'hidden' || lateHeld.focused === 'H1') note({case: 'slotHost: the element inside a head draws before the head whose sheet is late', got: lateHeld});
+  await tab.evaluate(() => window.__sheetArrives());
+  await settle();
   const lateAfter = await tab.evaluate(() => ({heading: document.querySelector('#frame [data-area="head"] probe-head-late h1')?.textContent ?? null,
     focused: document.activeElement?.tagName === 'H1' ? document.activeElement.textContent : document.activeElement?.tagName ?? null}));
   if (lateAfter.heading !== 'Рамка D' || lateAfter.focused !== 'Рамка D') note({case: 'slotHost: focus goes to the heading of a head defined after the swap', got: lateAfter});
@@ -323,7 +348,7 @@ try {
   await settle();
   const frameOff = await lookFrame();
   if (frameOff.heads.join() !== 'Рамка A' || frameOff.headsInRoot !== 1 || frameOff.body !== 'Тело B') note({case: 'without slotHost nothing outside the root changes', got: frameOff});
-  framed6[motion] = {frameB, frameC, frameBack, frameFirst, lateBefore, lateAfter, frameOff};
+  framed6[motion] = {frameB, frameC, frameBack, frameFirst, lateBefore, lateHeld, lateAfter, frameOff};
   await context.close();
   }
   console.log(JSON.stringify({atB, atC, backB, backA, forwardB, once, atX, atR, full, framed6}));

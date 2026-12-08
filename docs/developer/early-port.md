@@ -72,7 +72,7 @@ connects.
 
 A list head (`sf-view` with `head="list"`) reads the filter fields, the
 layouts and the permissions from the port's `describe()`. The island gives
-them in one of two ways (Core runtime 1.77.0):
+them in one of two ways (Core runtime 1.79.0):
 
 ```json
 "describe": {

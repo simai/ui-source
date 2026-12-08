@@ -1965,13 +1965,23 @@ class SfBaseElement extends HTMLElement {
     }
 
     return new Promise((resolve) => {
+      // sf-after-render bubbles, so a Smart element drawn inside this one
+      // reports here too, and it may do so first: a page-authored child, or a
+      // part this element's template put in place while the element itself
+      // still waits for its sheets. Only this element's own render ends the
+      // wait (acceptance return R1, 2026-12-08: a page head's wait ended on
+      // the render of the button inside it, its h1 still held out of view).
       const onAfterRender = (event) => {
+        // The detail names the component (emitComponentEvent); an event
+        // without one is judged by its target.
+        if ((event?.detail?.component ?? event?.target ?? this) !== this) return;
+        this.removeEventListener("sf-after-render", onAfterRender);
         const detail = event?.detail || this.createRenderDetail();
         this.runRenderedCallback(callback, detail, event);
         resolve(detail);
       };
 
-      this.addEventListener("sf-after-render", onAfterRender, { once: true });
+      this.addEventListener("sf-after-render", onAfterRender);
     });
   }
 

@@ -99,9 +99,12 @@ export function placeRegionSlots(host, root, nodes) {
   if (nodes.length) host.append(...nodes);
 }
 
+// Whether focus is on the heading afterwards: a heading its component still
+// holds out of view (its sheets are not applied yet) takes no focus.
 function focusHeading(heading) {
   if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
   heading.focus({preventScroll: true});
+  return globalThis.document.activeElement === heading;
 }
 
 // The custom elements of the moved parts, the parts themselves among them:
@@ -113,9 +116,11 @@ export function undrawnParts(nodes) {
 // Resolves when a moved custom element has drawn: once it is defined
 // (customElements.whenDefined, its code may arrive after the swap), then
 // through what the element itself offers -- the Smart base's whenRendered(),
-// which resolves on its first sf-after-render, or another library's
-// updateComplete promise. An element that offers neither has drawn in its
-// connectedCallback, which has run by then.
+// which resolves on the element's own first sf-after-render (never on that of
+// a Smart element inside it: a head whose sheet is still on the way has its
+// h1 in the document and out of view), or another library's updateComplete
+// promise. An element that offers neither has drawn in its connectedCallback,
+// which has run by then.
 export async function drawnPart(element) {
   const registry = globalThis.customElements;
   if (registry && !registry.get(element.localName)) await registry.whenDefined(element.localName);
@@ -299,8 +304,9 @@ export async function navigate(url, {history = 'push', scroll = 0} = {}) {
       if (moved || mine !== sequence || (active !== held && active && active !== globalThis.document.body)) return;
       const drawn = headingIn(slotted);
       if (!drawn) return;
-      moved = true;
-      focusHeading(drawn);
+      // A focus() that did not land is not a move: the next part to draw
+      // tries again.
+      moved = focusHeading(drawn);
     };
     for (const part of undrawnParts(slotted)) drawnPart(part).then(late, () => {});
   }
