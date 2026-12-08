@@ -13,8 +13,14 @@ const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const journal = JSON.parse(read('contracts/changes/journal.json'));
 const record = (id) => journal.records.find((one) => one.id === id);
 
+/* Two of the 59 were renames decision C15 had already turned back
+   (sf-button--ghost -> sf-button--link, appearance ghost -> link): their old
+   name is the current one, so they are marked removed on the day C15 reversed
+   them, not extended into the sweep group, and nothing of ghost is removed. */
+const TURNED_BACK = ['class-button-ghost-to-link', 'value-button-ghost-to-link'];
+
 test('item 1: the 59 records due on 2026-12-01 are removed or extended once, each with its reason', () => {
-  const due = journal.records.filter((one) => one.remove_after === '2026-12-01' && (one.stage === 'removed' ? one.removed_on === '2026-12-04' : true));
+  const due = journal.records.filter((one) => one.remove_after === '2026-12-01' && !TURNED_BACK.includes(one.id) && (one.stage === 'removed' ? one.removed_on === '2026-12-04' : true));
   const removed = due.filter((one) => one.stage === 'removed' && one.removed_on === '2026-12-04').map((one) => one.id).sort();
   assert.deepEqual(removed, ['class-hide-show-legacy', 'class-modal-positon-to-position', 'global-effect-schema-constant']);
   const extended = due.filter((one) => one.stage === 'compat');
@@ -22,7 +28,15 @@ test('item 1: the 59 records due on 2026-12-01 are removed or extended once, eac
     assert.equal(one.extended_to, '2026-12-31', `${one.id}: once, to the policy's limit`);
     assert.ok(one.extension_reason.length > 60, `${one.id}: a reason`);
   }
-  assert.equal(removed.length + extended.length, 59);
+  const turnedBack = TURNED_BACK.map(record);
+  for (const one of turnedBack) {
+    assert.equal(one.stage, 'removed', `${one.id}: turned back, not swept`);
+    assert.equal(one.removed_on, '2026-11-11', `${one.id}: the day C15 reversed it`);
+    assert.equal(one.remove_after, '2026-12-01');
+    assert.match(one.manual, /^Change nothing: .*must not be removed.*C15/u, `${one.id}: says its old name stays`);
+    assert.ok(!('extended_to' in one), `${one.id}: no extension into the sweep group`);
+  }
+  assert.equal(removed.length + extended.length + turnedBack.length, 59);
 });
 
 test('item 1: the removed names are gone from the code', () => {
