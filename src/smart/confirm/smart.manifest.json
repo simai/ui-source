@@ -340,7 +340,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/confirm/index.js",
-        "sha256": "e7d12962839ae54b331d2405dbb34ff23b1956cc33c51db647b246ea4fb29ba4"
+        "sha256": "4edb0955495e9ea606e1b4108ab3aec33243bbe93ef523c043209a21240dead6"
       },
       {
         "path": "src/smart/confirm/js/templates/default.js",
@@ -360,7 +360,7 @@
       },
       {
         "path": "src/smart/confirm/component.json",
-        "sha256": "29dc5399a059c4c4662821b81978db6e6a2b0728648d1d9015e817441447e8d9"
+        "sha256": "4ac5e62af8980489b14be7b7fcf0e9346ce10c47a67fa5762f0b222569bf10c4"
       },
       {
         "path": "src/smart/confirm/lang/en.json",

@@ -66,6 +66,12 @@ const read = () => {
     gap: rects.length === 2 ? round(beside ? Math.max(rects[1].left - rects[0].right, rects[0].left - rects[1].right) : rects[1].top - rects[0].bottom) : null,
     gapToken,
     widths: rects.map((rect) => round(rect.width)),
+    wordOut: round(Math.max(0, ...[...actions.querySelectorAll('button')].map((button) => {
+      const range = document.createRange();
+      range.selectNodeContents(button.querySelector('.sf-button-text-container') || button);
+      const half = button.getBoundingClientRect();
+      return Math.max(0, ...[...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.max(half.left - rect.left, rect.right - half.right)));
+    }))),
     overPlate: round(Math.max(0, ...rects.map((rect) => Math.max(inner.left - rect.left, rect.right - inner.right)))),
     sideways: box.scrollWidth - box.clientWidth,
     bar: box.offsetHeight - box.clientHeight,
@@ -90,7 +96,7 @@ try {
         for (const style of styles) await page.addStyleTag({path: style});
         for (const module of modules) await page.addScriptTag(module.endsWith('/lang/ru.js') ? {path: module} : {path: module, type: 'module'});
         await page.waitForFunction(() => Boolean(customElements.get('sf-confirm') && customElements.get('sf-button')));
-        const put = (width) => page.evaluate(async (inlineSize) => {
+        const put = (width, words = ['Подтвердить и сохранить', 'Вернуться к правке'], step = '') => page.evaluate(async ([inlineSize, accept, decline, size]) => {
           const box = document.getElementById('box');
           box.style.inlineSize = inlineSize;
           box.replaceChildren();
@@ -98,12 +104,13 @@ try {
           const ask = document.createElement('sf-confirm');
           ask.id = 'ask';
           ask.setAttribute('question', 'Количество изменится на 6. Сохранить?');
-          ask.setAttribute('accept-text', 'Подтвердить и сохранить');
-          ask.setAttribute('decline-text', 'Вернуться к правке');
+          ask.setAttribute('accept-text', accept);
+          ask.setAttribute('decline-text', decline);
+          if (size) ask.setAttribute('size', size);
           ask.addEventListener('sf-confirm-answer', (event) => { window.__events.push(event.detail.accepted ? 'accept' : 'decline'); event.preventDefault(); });
           box.append(ask);
           await new Promise((done) => setTimeout(done, 350));
-        }, width);
+        }, [width, ...words, step]);
         const resize = (width) => page.evaluate(async (inlineSize) => {
           document.getElementById('box').style.inlineSize = inlineSize;
           await new Promise((done) => setTimeout(done, 250));
@@ -164,7 +171,23 @@ try {
         if (now.narrow || now.stacked || now.form !== 'beside' || now.display !== 'flex') note('a row that fits with broken labels stays a row', now);
         if (now.overPlate > 0.02 || now.sideways !== 0) note('the fitting row stands inside the plate', now);
 
-        // 5. A narrow screen: the sheet's own narrow form, no mark.
+        // 5. One-word answers (the element's own words) in the narrow place:
+        // a word that runs out of its half stands the answers one under the
+        // other, and no word is outside its button; in a wide place, the row.
+        for (const size of ['1', '1/2']) {
+          await put('288px', ['Подтвердить', 'Отмена'], size);
+          now = await page.evaluate(read);
+          seen.push({tag, case: `one word, size ${size}`, ...now});
+          if (!now.narrow || !now.stacked || now.form !== 'under') note(`size ${size}: a word wider than its half stands the answers one under the other`, now);
+          if (now.wordOut > 0.02) note(`size ${size}: no word is outside its button`, now);
+          if (now.overPlate > 0.02 || now.sideways !== 0 || now.bar !== 0) note(`size ${size}: one-word answers stand inside the plate`, now);
+          if (Math.abs(now.gap - now.gapToken) > 0.02) note(`size ${size}: one under the other, the group's gap apart`, now);
+        }
+        await put('560px', ['Подтвердить', 'Отмена']);
+        now = await page.evaluate(read);
+        if (now.narrow || now.stacked || now.form !== 'beside' || now.wordOut > 0.02) note('one-word answers keep the row in a wide place', now);
+
+        // 6. A narrow screen: the sheet's own narrow form, no mark.
         await page.setViewportSize({width: 375, height: 700});
         await put('343px');
         now = await page.evaluate(read);

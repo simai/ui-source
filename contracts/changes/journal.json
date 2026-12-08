@@ -22650,7 +22650,7 @@
       "owner": "ui-source",
       "id": "behaviour-confirm-narrow-by-own-width",
       "kind": "behaviour",
-      "summary": "sf-confirm 1.6.1 (pair GB29; View round 36 return R1): the narrow form of the two answers (equal halves, one under the other when a label does not fit its half) turns on by the width of the place as well as by the screen. When the answers' row, shrunk to its broken labels, is wider than the footer it stands in, the element marks .sf-confirm__actions data-narrow and the sheet draws the form it draws below sm (32rem). Before, a question in a small place on a wide screen kept the row, which ran over its plate and its window. A row that fits is drawn as before.",
+      "summary": "sf-confirm 1.6.1 (pair GB29; View round 36 return R1): the narrow form of the two answers (equal halves, one under the other when a label does not fit its half) turns on by the width of the place as well as by the screen. When the answers' row, shrunk to its broken labels, is wider than the footer it stands in, the element marks .sf-confirm__actions data-narrow and the sheet draws the form it draws below sm (32rem); in that form a one-word label that runs out of its half stands the answers one under the other, as a broken label does. Before, a question in a small place on a wide screen kept the row, which ran over its plate and its window. A row that fits is drawn as before.",
       "items": [
         {
           "component": "smart.confirm",

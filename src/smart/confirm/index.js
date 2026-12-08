@@ -271,9 +271,9 @@ class SfConfirm extends ConfirmSurface {
         const view = this.ownerDocument.defaultView;
         // Other words or another density need other room: the measure
         // starts afresh, from the row.
-        const measure = answersMeasure(actions, view);
-        if (this._answersMeasure !== measure) {
-            this._answersMeasure = measure;
+        const drawn = answersMeasure(actions, view);
+        if (this._answersMeasure !== drawn) {
+            this._answersMeasure = drawn;
             this._answersNeed = null;
             actions.removeAttribute("data-narrow");
             actions.removeAttribute("data-stacked");
@@ -292,14 +292,22 @@ class SfConfirm extends ConfirmSurface {
         }
         if (actions.hasAttribute("data-stacked")) return;
         // A label that does not fit its half either overflows or breaks onto
-        // a second line: either stands the answers one under the other.
+        // a second line: either stands the answers one under the other. One
+        // word has nothing to break at and its own box grows with it, so in
+        // the form taken by the place it is asked against its button: a word
+        // that runs out of the button does not fit the half (below sm the
+        // halves are the screen's and stay as they were).
+        const byPlace = actions.hasAttribute("data-narrow");
         const over = [...actions.querySelectorAll("button")].some((button) => {
             const text = button.querySelector(".sf-button-text-container") || button;
             if (text.scrollWidth > text.clientWidth + 1) return true;
             const range = this.ownerDocument.createRange();
             range.selectNodeContents(text);
-            const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
-            return lines.size > 1;
+            const drawn = [...range.getClientRects()].filter((rect) => rect.width > 0);
+            if (new Set(drawn.map((rect) => Math.round(rect.top))).size > 1) return true;
+            if (!byPlace) return false;
+            const half = button.getBoundingClientRect();
+            return drawn.some((rect) => rect.left < half.left - WIDTH_GRAIN || rect.right > half.right + WIDTH_GRAIN);
         });
         if (over) actions.setAttribute("data-stacked", "");
     }

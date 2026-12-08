@@ -242,8 +242,16 @@ test('sf-confirm 1.6.1 (View round 36, return R1): the narrow form of the answer
   assert.match(script, /if \(matchesBreakpoint\("sm", \{below: true, view\}\)\) \{[^}]*actions\.removeAttribute\("data-narrow"\);/u);
   assert.match(script, /if \(actions\.parentElement\) this\._answersObserver\.observe\(actions\.parentElement\);/u);
   assert.match(script, /observer\.disconnect\(\);\s*this\.ownerDocument\.defaultView\.requestAnimationFrame\(/u);
+  // One word never overflows its own box and never breaks: in the form
+  // taken by the place it is asked against its button, to the same grain and
+  // with no number of its own; below sm the check is not made.
+  assert.match(script, /const byPlace = actions\.hasAttribute\("data-narrow"\);/u);
+  assert.match(script, /if \(!byPlace\) return false;\s*const half = button\.getBoundingClientRect\(\);\s*return drawn\.some\(\(rect\) => rect\.left < half\.left - WIDTH_GRAIN \|\| rect\.right > half\.right \+ WIDTH_GRAIN\);/u);
+  // No bare word of a utility class in the script: the Loader's table of
+  // template utilities reads the script loosely (generate-template-utilities).
+  assert.doesNotMatch(script, /\bconst measure\b/u);
   const contract = json('src/smart/confirm/component.json');
-  assert.ok(contract['x-decisions'].some((line) => line.startsWith('version 1.6.1 ') && /data-narrow/u.test(line)));
+  assert.ok(contract['x-decisions'].some((line) => line.startsWith('version 1.6.1 ') && /data-narrow/u.test(line) && /one-word label/u.test(line)));
   assert.equal(json('src/smart/confirm/smart.manifest.json').version, '1.6.1');
   const record = json('contracts/changes/journal.json').records.find((one) => one.id === 'behaviour-confirm-narrow-by-own-width');
   assert.deepEqual(record.items.map((item) => item.component), ['smart.confirm']);
