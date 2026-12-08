@@ -35,6 +35,7 @@ Core runtime 1.2.0 (`src/core/js/early-port.js`, `SF.EarlyPort`).
 | `first` | `{intent, payload}`: the call the element sends first, without `sequence` and `reason`. Optional `body`: the request body sent as is instead of the standard one (a product's own wire) |
 | `connect` | `false`: Core starts the call only; the page connects its own adapter, which asks `SF.EarlyPort.take(…)` first |
 | `csrf` | `"meta:<name>"`: the content of `<meta name="<name>">` goes in `X-CSRF-TOKEN` |
+| `describe` | what the host says about the list, the port's `describe()`: an object printed in the island, or `"intent"` to ask the host for it (below). Without it the port has no `describe()` |
 
 The island is the element's own child, it is JSON, and `</` inside it is
 escaped (`</`). It stays in place: the element reads its capabilities
@@ -63,6 +64,41 @@ A malformed island (not JSON, no port, a url that is not a string) is a console
 warning and nothing else: the element falls back to the port the page
 connects.
 
+## The host's description
+
+A list head (`sf-view` with `head="list"`) reads the filter fields, the
+layouts and the permissions from the port's `describe()`. The island gives
+them in one of two ways (Core runtime 1.77.0):
+
+```json
+"describe": {
+  "fields": [{"key": "status", "label": "Status", "type": "enum"}],
+  "layouts": ["table", "list"],
+  "permissions": {"export": true}
+}
+```
+
+Printed in the island, `describe()` returns the object as it is, with no
+request: the head is complete as soon as the port is connected. This is the
+form to prefer.
+
+```json
+"describe": "intent"
+```
+
+The adapter asks the host once, when the element first calls `describe()`:
+`POST {"intent": "describe", "payload": {}, "page": …}` to `url`, with the same
+cookies and CSRF header as every call. The host answers
+`{"answer": "applied", "data": {fields, layouts, permissions}}`, and the
+adapter keeps `data` for later calls. Any other answer gives `null` and is
+kept too (the head then shows what the query answers give); a host that could
+not be reached is asked again by the next call. `describe` never takes the
+early answer: that one is the first query's.
+
+A `describe` that is neither an object nor `"intent"` is a console warning,
+and the port is declared without `describe()`. An island without `url` passes
+on the registered adapter's own `describe()`; a printed one comes first.
+
 ## The page must not guess
 
 The first payload is the query the element will really send: the page size
@@ -74,7 +110,7 @@ call is one wasted request, never wrong rows.
 ## A product's own adapter
 
 ```js
-SF.EarlyPort.register('simai.dataview-port', adapter); // {port, version, capabilities, raise}
+SF.EarlyPort.register('simai.dataview-port', adapter); // {port, version, capabilities, raise, describe?}
 ```
 
 An island without `url` takes its port from this registry. The early call is

@@ -34,6 +34,15 @@
 // (Larena's bridge). `first.body` is then the request body sent as is, and
 // `"csrf": "meta:<name>"` names a <meta> whose content goes in X-CSRF-TOKEN.
 //
+// What the host says about the list (fields, layouts, permissions: what
+// sf-view's head reads from the port's describe()):
+//   "describe": {…}        printed in the island; describe() returns it, no
+//                          request -- the head is final on its first draw;
+//   "describe": "intent"   the adapter asks the host once, intent `describe`
+//                          on the same wire, and keeps the answer's data.
+// Without `describe` the adapter has no describe(), as before (a registered
+// adapter's own describe() is passed on).
+//
 // The matching rule (one early answer per port, taken once):
 //   - the port id, the port's version, the intent and the canonical payload
 //     (without the asker's `sequence` and `reason`) are the same;
@@ -203,6 +212,10 @@ export function installEarlyPort(win = globalThis) {
         const answer = await adopted;
         if (answer) return answer;
       }
+      return ask(intent, payload, options);
+    };
+    // The port itself, past the early answer.
+    const ask = async (intent, payload = {}, options = {}) => {
       if (own) return own.raise(intent, payload, options);
       try {
         return await post(spec, intent, payload, {signal: options.signal});
@@ -211,12 +224,38 @@ export function installEarlyPort(win = globalThis) {
         return {answer: 'unavailable', reason: 'network'};
       }
     };
-    return {
+    const adapter = {
       port: spec.port,
       version: own?.version ?? spec.version,
       capabilities: Array.isArray(own?.capabilities) ? own.capabilities : (Array.isArray(spec.capabilities) ? spec.capabilities : []),
       raise,
     };
+    const describe = describeFor(spec, own, ask);
+    if (describe) adapter.describe = describe;
+    return adapter;
+  }
+
+  // The host's description of what the port feeds (fields, layouts,
+  // permissions), as the island declares it: printed, or asked once with the
+  // intent `describe`. It never takes the early answer, which is the first
+  // query's whichever is asked first. A refusal is kept as "nothing
+  // described"; a host that could not be reached is asked again by the next
+  // describe().
+  function describeFor(spec, own, ask) {
+    if (spec.describe && typeof spec.describe === 'object') {
+      const printed = spec.describe;
+      return () => printed;
+    }
+    if (spec.describe === 'intent') {
+      let asked = null;
+      return () => (asked ??= ask('describe', {}).then((answer) => {
+        if (answer?.answer === 'applied' && answer.data && typeof answer.data === 'object') return answer.data;
+        if (answer?.answer === 'unavailable') asked = null;
+        else note('describe-refused', {port: spec.port, reason: answer?.reason ?? null});
+        return null;
+      }, (error) => { asked = null; throw error; }));
+    }
+    return typeof own?.describe === 'function' ? () => own.describe() : null;
   }
 
   // ---------- the declaration ----------
@@ -289,6 +328,12 @@ export function installEarlyPort(win = globalThis) {
       warn(`the data-sf-port island of ${spec.port} has a first call without an intent and an object payload; its port is declared, no early call is sent`);
       spec = {...spec};
       delete spec.first;
+    }
+    if (spec.describe !== undefined && spec.describe !== 'intent'
+      && (!spec.describe || typeof spec.describe !== 'object' || Array.isArray(spec.describe))) {
+      warn(`the data-sf-port island of ${spec.port} has a describe that is neither an object nor "intent"; its port is declared without describe()`);
+      spec = {...spec};
+      delete spec.describe;
     }
     return spec;
   }
