@@ -431,7 +431,7 @@ function updateChrome(block, result) {
   let language = head.querySelector(':scope > .sf-highlight__language');
   if (!language) {
     language = block.ownerDocument.createElement('span');
-    language.className = 'sf-highlight__language sf-text-1/2 weight-5';
+    language.className = 'sf-highlight__language sf-text-1/2 weight-medium';
     head.prepend(language);
   }
   // A terminal (C257) names itself in the head: its icon and the word, in

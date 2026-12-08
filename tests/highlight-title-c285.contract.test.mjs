@@ -24,7 +24,7 @@ test('C285: the file name stands in the language slot and the language is not sh
   assert.match(chrome, /name\.className = 'sf-highlight__language-text';/u);
   assert.match(chrome, /name\.textContent = title \|\| pageText\(HIGHLIGHT_TEXT, 'terminal'/u);
   // Same head text: the slot keeps its class, no second element.
-  assert.match(chrome, /language\.className = 'sf-highlight__language sf-text-1\/2 weight-5';/u);
+  assert.match(chrome, /language\.className = 'sf-highlight__language sf-text-1\/2 weight-medium';/u);
 });
 
 test('C285: the docs teach data-title', () => {

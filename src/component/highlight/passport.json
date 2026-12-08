@@ -28,7 +28,7 @@
     "src/component/highlight/scss/_theme.scss",
     "src/component/highlight/scss/index.scss"
   ],
-  "content_sha256": "42eeeb1f872cdf03021ca010ef340a0d37a18e02d767283cad87d9ad6d41b04b",
+  "content_sha256": "30311bac6e3f0c7b0d5a15ee6cf692fb3bd575ae24cbc467740b4109fbb7a264",
   "dependencies": [
     {
       "id": "component.clipboard",
