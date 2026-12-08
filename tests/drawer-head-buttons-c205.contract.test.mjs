@@ -126,11 +126,11 @@ test('C461: the drawer draws its own head buttons, the close and «Назад»,
   assert.match(runtime, /class="sf-drawer-back"[^>]*size="1\/2"/u);
   assert.doesNotMatch(runtime, /size="1\/3"/u);
   assert.ok(JSON.stringify(manifest).includes('"from":"1.22.2","to":"1.22.3"'), 'a 1.22.2 -> 1.22.3 migration step');
-  assert.match(manifest['x-decisions'].at(-1), /^version 1\.22\.3 \(2026-12-07, owner decision C461/u);
+  assert.ok(manifest['x-decisions'].some((entry) => /^version 1\.22\.3 \(2026-12-07, owner decision C461/u.test(entry)), 'the 1.22.3 decision'); // GB28: 1.22.4-1.22.6 follow it
 });
 
 test('C205: the version, its decision and its migration step', () => {
-  assert.equal(manifest.version, '1.22.3'); // GB21 return R1 // GB17 Y3: widths keep under compact // GB16 returns: data-sf-drawer-fill // LF-9: the panel follows the theme // group build 9: 1.16.1 moved on by the merged branches or a GB9 patch // C282: 1.16.4 moved on by the language-file patch (Russian is a language file) // group build 10: 1.17.1 moved on by the merged branches or a GB10 patch // group build 13: 1.17.4 moved on by the merged branches or a GB11 merge // group build 14: 1.18.0 moved on by the merged branches or the C278 language patch // group build 15: moved on by the merged branches or a GB15 assembly item
+  assert.equal(manifest.version, '1.22.6'); // GB28 item 6 R2, R3 // GB28 item 6 R1 // GB21 return R1 // GB17 Y3: widths keep under compact // GB16 returns: data-sf-drawer-fill // LF-9: the panel follows the theme // group build 9: 1.16.1 moved on by the merged branches or a GB9 patch // C282: 1.16.4 moved on by the language-file patch (Russian is a language file) // group build 10: 1.17.1 moved on by the merged branches or a GB10 patch // group build 13: 1.17.4 moved on by the merged branches or a GB11 merge // group build 14: 1.18.0 moved on by the merged branches or the C278 language patch // group build 15: moved on by the merged branches or a GB15 assembly item
   assert.match(manifest['x-decisions'][0], /^version 1\.16\.1 \(2026-11-15, owner decision C205/u);
   const step = manifest.compatibility?.migrations?.find?.((entry) => entry.to === '1.17.0')
     ?? JSON.stringify(manifest).match(/"from":"1\.16\.0","to":"1\.16\.1"/u);

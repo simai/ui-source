@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.drawer",
-  "version": "1.22.3",
+  "version": "1.22.6",
   "title": "Drawer",
   "summary": "Everything that opens from an edge (owner decision C157 (1)): a panel over the page with the one scrim (modal, the default), a modeless panel, a docked column of the page, the bottom sheet. sf-modal position=\"inline-*|bottom\" is the old name of a side panel or a sheet until 2027-01-01.",
   "kind": "smart",
@@ -936,7 +936,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/drawer/index.js",
-        "sha256": "f6261f58cbce8636955923fc01180202d9ef706bc43ff1b3b255e8b5c591d3ee"
+        "sha256": "be1b8b0a31a5fcb83c0885a66db56b50c5fe792e6f792099331397588c88438f"
       },
       {
         "path": "src/smart/drawer/scss/_smart__drawer.scss",

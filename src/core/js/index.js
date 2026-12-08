@@ -335,9 +335,14 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
         savedTheme = '';
       }
     }
-    const preference = ['light', 'dark'].includes(savedTheme)
+    // The visitor's saved choice, else the site's default
+    // (SF_BOOT_CONFIG.themeDefault, as the Loader's checkTheme reads it).
+    const configured = window.SF_BOOT_CONFIG?.themeDefault;
+    const preference = ['system', 'light', 'dark'].includes(savedTheme)
       ? savedTheme
-      : 'system';
+      : ['light', 'dark', 'system'].includes(configured)
+        ? configured
+        : 'system';
     const isDark =
       preference === 'dark' ||
       (preference === 'system' &&

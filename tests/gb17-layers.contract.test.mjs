@@ -52,7 +52,7 @@ test('Y7: in the site theme the media controls lay the state family over their p
 test('GB17 versions', () => {
   const v = (p) => JSON.parse(read(p)).version;
   assert.equal(v('src/smart/popover/component.json'), '1.12.0'); // GB23 F3: the header bar on the surface's edges // GB23 C452, R42 (1.11.1)
-  assert.equal(v('src/smart/drawer/component.json'), '1.22.3'); // C461 // GB21 return R1
+  assert.equal(v('src/smart/drawer/component.json'), '1.22.6'); // GB28 item 6 R2, R3 // GB28 item 6 R1 // GB21 return R1
   assert.equal(v('src/smart/gallery/component.json'), '1.5.6');
   assert.equal(v('src/component/tabs/passport.json'), '1.6.0'); // GB23 F3: C447 header bar, scroll row keeps the selected tab in view // GB20 integration I4: the gear on the divider // GB19 touch size (C428)
   assert.equal(v('src/component/carousel/passport.json'), '1.6.1');

@@ -3,7 +3,7 @@ import SfBaseElement from '../../core/js/smart-base';
 import {applied, refused, elementFromManifest} from '../../core/js/element-manifest';
 import {noteDeprecated} from '../../core/js/deprecations';
 import {instancePath, partId} from '../../core/js/instance-path';
-import {carryLayerOrigin, closeLayer, focusablesIn, isTopLayer, layerIndex, layerZIndexAt, openLayer, openLayers,
+import {FOCUSABLE, carryLayerOrigin, closeLayer, focusablesIn, isTopLayer, layerIndex, layerZIndexAt, openLayer, openLayers,
   raiseLayer, returnLayerFocus, landmarksAround, startClosedLayerContent, updateLayer} from '../../core/js/layer-stack';
 import {scrollsAlong, startsOnControl, trackSwipe} from '../../core/js/sheet-swipe';
 import manifest from './component.json';
@@ -159,6 +159,27 @@ function focusTarget(element) {
 }
 
 // A close of the page's own in the drawer's content (data-drawer="close").
+// The stops of a modal panel's Tab cycle. Since 1.22.5 the panel moves the
+// focus itself on every Tab, so its list has to be the browser's own: the
+// layer stack's list (FOCUSABLE), less what cannot take focus -- a control that
+// is not shown (visibility, a closed details) or stands in a disabled fieldset,
+// where focus() does nothing and the walk stopped dead -- and with the two
+// stops that list does not hold: an editing host without a tabindex (its
+// tabIndex reads -1) and the first summary of a details (GB28 item 6, R2, R3).
+const TRAP_STOPS = `${FOCUSABLE},[contenteditable],summary`;
+function isTrapStop(node) {
+  if (node.getClientRects().length === 0 || node.closest('[inert]') || node.matches(':disabled')) return false;
+  if (node.checkVisibility?.() === false || globalThis.getComputedStyle(node).visibility !== 'visible') return false;
+  if (node.tabIndex >= 0) return true;
+  if (node.hasAttribute('tabindex')) return false;
+  if (node.isContentEditable) return !node.parentElement?.isContentEditable;
+  return node.localName === 'summary' && node.parentElement?.localName === 'details'
+    && node.parentElement.querySelector(':scope > summary') === node;
+}
+function trapStopsIn(...roots) {
+  return roots.flatMap((root) => Array.from(root?.querySelectorAll?.(TRAP_STOPS) ?? [])).filter(isTrapStop);
+}
+
 const OWN_CLOSE = '[data-drawer="close"], [data-sf-drawer-close]';
 
 function escapeSelector(value) {
@@ -1717,23 +1738,50 @@ class SfDrawer extends DrawerElement {
     // never reached them (simai.main keyboard QA, 2026-10-28).
     const edge = this.getDrawerRoot()?.querySelector('[data-sf-drawer-edge]');
     const inside = (element) => Boolean(element && (panel?.contains(element) || edge?.contains(element)));
-    const focusable = focusablesIn(panel, edge);
+    const focusable = trapStopsIn(panel, edge);
     if (focusable.length === 0) {
       event.preventDefault();
       panel?.focus();
       return false;
     }
-    const first = focusable[0];
-    const last = focusable.at(-1);
-    if (!inside(document.activeElement)) {
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
-    } else if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
+    // Every Tab and Shift+Tab of a modal panel is taken here and moves along
+    // the panel's own list, wrapping at both ends. Leaving a press to the
+    // browser let the focus out: WebKit's own Tab order (Safari's default)
+    // leaves out buttons and links, so from a field it went past the close and
+    // the other buttons straight to the page behind (GB28 item 6, Приёмка in
+    // WebKit). A radio group is one stop, as in the browser: its checked radio,
+    // or its first when none is checked.
+    const stops = focusable.filter((node) => {
+      if (node.localName !== 'input' || node.type !== 'radio' || !node.name) return true;
+      const group = focusable.filter((other) => other.localName === 'input' && other.type === 'radio'
+        && other.name === node.name && other.form === node.form);
+      const checked = group.find((other) => other.checked);
+      return node === (checked || group[0]);
+    });
+    event.preventDefault();
+    const active = document.activeElement;
+    const step = event.shiftKey ? -1 : 1;
+    let index;
+    if (!inside(active)) {
+      index = event.shiftKey ? -1 : 0;
+    } else if (stops.includes(active)) {
+      index = stops.indexOf(active) + step;
+    } else {
+      // The focus stands inside on something that is no stop: the panel
+      // itself (the first focus of a panel with nothing to fill in), a node
+      // of tabindex -1 or an unchecked radio. It stands just before the
+      // first stop inside or after it: Tab goes to that stop, Shift+Tab to
+      // the one before it.
+      const at = stops.findIndex((node) => active.contains(node)
+        || Boolean(active.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING));
+      index = (at < 0 ? stops.length : at) + (event.shiftKey ? -1 : 0);
+    }
+    // A stop that did not take the focus is stepped over, so the walk never
+    // stands still on it: at most once round the list.
+    for (let tries = 0; tries < stops.length; tries += 1, index += step) {
+      const next = stops.at(index % stops.length);
+      next.focus();
+      if (next === active || document.activeElement !== active) break;
     }
     return false;
   }

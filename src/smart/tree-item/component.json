@@ -2,7 +2,7 @@
   "$comment": "The source of sf-tree-item's element plumbing (core/js/element-manifest.js). Taken from simai/ui-control control/smart-architecture/migration/out/tree-item (migration/convert-1.3.8.mjs over simai/ui-source@5100227); standard simai.smart-component 1.3.8, vocabulary 1.1.5. Every x-todo of the conversion is decided: x-decisions says how.",
   "id": "smart.tree-item",
   "tag": "sf-tree-item",
-  "version": "1.3.5",
+  "version": "1.4.0",
   "kind": "leaf",
   "family": "tree",
   "settings": {
@@ -391,7 +391,8 @@
     "version 1.3.2 (2026-11-15, group build 6; numbered above 1.3.1 on refs/remotes/origin/fix/accordion-c154): a patch, nothing drawn or done differently by this unit: only its on-screen words ship in the bundle, the rest of lang/*.json stays for the Studio and the docs (LC-2, fix/localization-lc).",
     "version 1.3.3 (2026-11-17, group build 9; numbered above 1.3.2 on origin/feat/dependency-graph-c249): a patch, nothing drawn or done differently by this unit: its words of the withdrawn pilot interface pack leave it (C278).",
     "version 1.3.4 (2026-11-17, feat/lang-file-c282; numbered above 1.3.3 on origin/integration/pair-next-11): a patch. Russian is a language file (owner decision C282, 2026-11-17): the bundle carries the English words only (lang/index.mjs, written by scripts/build-language-packs.mjs from src/core/lang/built-in.json); the Russian ones come from core/lang/ru.js included before core, or from the ru part of its family that core fetches, and SF.Loader holds the definition until that part is here (at most 800 ms). A page with the language file draws the same Russian as before; lang/ru.json is unchanged.",
-    "version 1.3.5 (2026-11-18, group build 13; above every origin branch): a patch, words only. The C278 language packs (feat/lang-packs-c278 in fix/lang-follow, and the group build's words for the merged branches) gave this component its language files in de, es, fr, it, pt-br, ja, ko, zh-hans and ar; the pair before carried them under the same number. No behaviour, setting, key or Russian and English word changes."
+    "version 1.3.5 (2026-11-18, group build 13; above every origin branch): a patch, words only. The C278 language packs (feat/lang-packs-c278 in fix/lang-follow, and the group build's words for the merged branches) gave this component its language files in de, es, fr, it, pt-br, ja, ko, zh-hans and ar; the pair before carried them under the same number. No behaviour, setting, key or Russian and English word changes.",
+    "version 1.4.0 (2026-12-07, group build 28): a minor. A node inside sf-tree gives hint (the attribute, or itemsData's hint), the text of the tooltip sf-tree 2.6.0 shows for a cut name instead of the name. The node's own drawing is unchanged."
   ],
   "x-rule": {
     "$comment": [

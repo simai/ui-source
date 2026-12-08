@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "core.styles",
   "kind": "core",
-  "version": "1.28.0",
+  "version": "1.29.0",
   "owner": "simai/ui-source",
   "summary": "The core sheet around the token sets: the entry, the layer order, the base, presets, scrollbars, the loader, the logo, composition regions and the workspace layout, placeholders, touch fields, sr-only and not-sr-only (C212 (6)) and the display settings (the five colour schemes, text size and spacing, images, motion, the skip link, prefers-contrast and prefers-reduced-transparency).",
   "includes": [
@@ -41,7 +41,7 @@
     "src/core/scss/mix/_mix__window-footer.scss",
     "src/core/scss/vars/_sf_var__display.scss"
   ],
-  "content_sha256": "352adba29173234177a7c7d37bea772c816f05b818eef4b67acf5ee796ddd27e",
+  "content_sha256": "11bd2602946da9bad3846696bff103836dc4e173f35f46a5ffbdce741a83d65a",
   "dependencies": [
     {
       "id": "font.inter",

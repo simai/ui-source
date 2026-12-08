@@ -174,6 +174,8 @@ class SfTreeItem extends TreeItemElement {
       chevronClosedIcon: this.getAttribute('chevron-closed-icon') || sourceData.chevronClosedIcon || '',
       openLabel: this.getAttribute('open-label') || sourceData.openLabel || '',
       closeLabel: this.getAttribute('close-label') || sourceData.closeLabel || '',
+      // The tooltip's text while the tree cuts the name (sf-tree's entry hint).
+      hint: this.getAttribute('hint') || sourceData.hint || '',
       children: this.isFile ? [] : this.childItems.length ? this.childItems : sourceData.children || [],
     };
   }

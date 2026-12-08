@@ -30,8 +30,8 @@
 Пункты — дочерние `<sf-tree-item>` (читаются один раз и убираются) или свойство
 `items`: массив записей `{id, label, value, href, target, rel, kind, open,
 selected, active, disabled, has-children, icon, open-icon, closed-icon,
-chevron-open-icon, chevron-closed-icon, open-label, close-label, note, mark,
-more, hidden, error, revision, children}`. Поля в
+chevron-open-icon, chevron-closed-icon, open-label, close-label, note, hint,
+mark, more, hidden, error, revision, children}`. Поля в
 camelCase (`openIcon`, …) и `type` тоже читаются. Идентификатор записи — `id`,
 иначе `value`, иначе место записи.
 
@@ -159,7 +159,15 @@ Framework. Если загрузка не удалась, приложение �
 
 Имя — одна строка, не поместившееся обрезается многоточием. У строки с
 обрезанным именем полное имя — её `aria-label` и подсказка Framework при
-наведении и фокусе с клавиатуры.
+наведении и фокусе с клавиатуры. Поле записи `hint` (у `sf-tree-item` —
+атрибут `hint`) задаёт текст этой подсказки вместо имени: путь, техническое
+имя, полное название. Подсказка по-прежнему появляется только у обрезанного
+имени.
+
+```js
+tree.items = [{id: 'assets', label: 'Картинки страниц · owner-demo',
+  hint: 'Картинки страниц · owner-demo (page.owner-demo)', kind: 'folder'}];
+```
 
 ## Выбор
 

@@ -57,7 +57,8 @@ test('Core early paint and native controls use the same theme contract', async (
 
   assert.match(core, /SF_BOOT_CONFIG\?\.theme === false/);
   assert.match(core, /try \{\s*savedTheme = decodeURIComponent/);
-  assert.match(core, /\['light', 'dark'\]\.includes\(savedTheme\)/);
+  assert.match(core, /\['system', 'light', 'dark'\]\.includes\(savedTheme\)/);
+  assert.match(core, /SF_BOOT_CONFIG\?\.themeDefault/);
   assert.match(styles, /\.theme-light \{\s*color-scheme: light;/);
   assert.match(styles, /\.theme-dark \{\s*color-scheme: dark;/);
 });

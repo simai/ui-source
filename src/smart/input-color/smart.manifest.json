@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input-color",
-  "version": "1.20.4",
+  "version": "1.20.5",
   "title": "Color",
   "summary": "A colour field: a swatch, the value and a chevron that open the Framework's own compact window -- the static palette first, the product's own colours, recent own colours and «Своё» (shade area, eyedropper, hue and alpha strips, a hex code with «Применить») -- and a way back to an inherited colour. The value is a palette name or a code. Built as a general part because a colour is set in a theme, in a site look, on a label and on a chart series, not only on a record.",
   "kind": "smart",
@@ -497,7 +497,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-color/index.js",
-        "sha256": "bf5d8df718a28ceab95a970841c29128a0b48357f47a4735fe82073a32724656"
+        "sha256": "d8e77aa77cbfa0f255eed866c780f4ba131af81f00f34d1c9127cde7389e45f9"
       },
       {
         "path": "src/smart/input-color/rule.js",

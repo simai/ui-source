@@ -131,6 +131,13 @@ The brand colour is a mode of this field (C84; `sf-theme-generator` leaves on
   SIMAI's own, not an inherited one.
 - `variant="theme"`: the circle of a site header (below).
 
+Both apply the colour while it is picked: a drag in the shade area or on a
+strip, an arrow key, a code typed that reads as a colour -- the theme on
+`target` follows at most every 120 ms (1.20.5), so a preview changes under
+the pointer, and «Применить» is not needed for it (it only commits a typed
+code and closes). A host that draws its own preview listens to `input`,
+which comes with every step; `change` still comes once, on the commit.
+
 Both store a code, take no alpha and put the theme -- the four dynamic
 palettes only, never a status -- on `target` (a selector; empty, `<html>`),
 together with the brand fill of a header and a cover: `--sf-brand` and
@@ -165,9 +172,11 @@ overrides it). A press opens the same window as the field, at its normal size.
 <sf-input-color variant="theme" size="1/2" clearable></sf-input-color>
 ```
 
-- While the colour moves, the page theme follows it after 120 ms of quiet:
-  `SF.ThemePalette.themeFromColor` applied to `target` (`<html>` by default). A chosen colour applies
-  at once and `change` fires once.
+- While the colour moves, the page theme follows it at most every 120 ms,
+  the newest colour each time (since 1.20.5; before, it waited for the
+  pointer to rest): `SF.ThemePalette.themeFromColor` applied to `target`
+  (`<html>` by default). A chosen colour applies at once and `change` fires
+  once.
 - The value is always a code: a palette hue is stored as its tone 50 of the
   static palette.
 - `clearable` adds a button («Вернуть исходный цвет темы» / "Use the original

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.tree",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "title": "Tree",
   "summary": "A tree of entries: folders that open, files and links; one Tab stop walked with the arrows, optional selection, drops of records and files on an entry. Thousands of entries: keyed rows, a window over more than 300.",
   "kind": "smart",
@@ -583,7 +583,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/tree/index.js",
-        "sha256": "e52fced65dfadd381b57f4f98b67340d4272d1a29f9d4615f1a943280f688df8"
+        "sha256": "7933cad3acf9a2da86ad6ca84e0edb27c9a1a1fe269f03029438976afb34f883"
       },
       {
         "path": "src/smart/tree/js/templates/default.js",
@@ -599,7 +599,7 @@
       },
       {
         "path": "src/smart/tree/docs/docs.md",
-        "sha256": "2589fa51ab1921488b651829c58ad0ec0d1a6ab65e6fb1fe59a7ae40882d0cb6"
+        "sha256": "cc79c67b179bfd83fc0ab07c941fd6f5420935efd3c42e3a76207a156d6329d9"
       }
     ],
     "generated_runtime": [

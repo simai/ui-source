@@ -778,6 +778,22 @@
       "reason": "group build 25 (msg-e55380ed): the element's folded dropdown takes {value, label} options; the fold and its dropdown are the element's code, the class button group has none, so it stays as it was",
       "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator GB25 brief item 11",
       "date": "2026-12-02"
+    },
+    {
+      "unit": "smart.tree",
+      "version": "2.6.0",
+      "twin": "component.tree",
+      "reason": "group build 28 (Larena files F8): the entry field hint is the text of the tooltip the element draws for a cut name (measured by the element, TR-14); the class tree has no entries data and no cut-name tooltip, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator GB28 brief item 1",
+      "date": "2026-12-07"
+    },
+    {
+      "unit": "smart.tree-item",
+      "version": "1.4.0",
+      "twin": "component.tree-item",
+      "reason": "group build 28: the node element carries its hint attribute into sf-tree's entry; the class tree item draws no tooltip of its own, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator GB28 brief item 1",
+      "date": "2026-12-07"
     }
   ]
 }

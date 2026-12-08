@@ -19,7 +19,9 @@
 `false` убирает значок; без него значок выбирают `kind`, расширение и место),
 `open-icon`, `closed-icon`, `chevron-open-icon`, `chevron-closed-icon`,
 `open-label`, `close-label` (по умолчанию «Развернуть» и «Свернуть» из файлов
-языка), `item-class`, `container-class`, `name-class`. Свойство `itemsData` —
+языка), `item-class`, `container-class`, `name-class`. Внутри `sf-tree` атрибут
+`hint` — текст подсказки обрезанного имени вместо самого имени (`sf-tree`
+2.6.0). Свойство `itemsData` —
 дочерние узлы данными.
 
 События:
