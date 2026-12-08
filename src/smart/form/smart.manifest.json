@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.form",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "title": "Form",
   "summary": "A form drawn from field descriptions: the label row, «*», «?», hint and error around each control the Framework's field renderers draw, groups, one column that pairs fields from 44rem, an errors summary with links from two errors, the buttons under the fields with the main one first, a view mode with «Изменить», and apply submit, instant or answer (a questionnaire answered once, read-only with «Отправлено» after it) in one component.",
   "kind": "smart",
@@ -174,7 +174,17 @@
     "additionalProperties": false
   },
   "item_contract": {},
-  "contracts": {},
+  "contracts": {
+    "slots": {
+      "type": "object",
+      "description": "The named slots the consumer fills.",
+      "properties": {
+        "footer-action": {
+          "description": "One more action of the edit footer, at the far end of the row of «Сохранить» and «Отмена»; drawn only while editing under apply submit."
+        }
+      }
+    }
+  },
   "methods": {
     "checkValidity": {
       "summary": "Checks every field it shows and shows every error, as «Сохранить» does but without submit: applied when right, refused {reason: invalid} otherwise (§17.4). Moves no focus",
@@ -508,11 +518,11 @@
     "source_artifacts": [
       {
         "path": "src/smart/form/index.js",
-        "sha256": "21dd932516f7107d69d435b20fdbed5cf6bad616009a6088e9059b571545290a"
+        "sha256": "601077c46afa41fdc288525da66013fb11335fd259d7c51944f7f0ba17f708e2"
       },
       {
         "path": "src/smart/form/js/templates/default.js",
-        "sha256": "becad408ee2a962f29bea64e6b9f8148caa4b1d5fe8149418b0a73123e73767f"
+        "sha256": "2258b10ac3add78226b3462f171b0f5bba29831c4dd97316a801c53fd7a875ee"
       },
       {
         "path": "src/smart/form/js/choice-list.js",
@@ -524,7 +534,7 @@
       },
       {
         "path": "src/smart/form/docs.md",
-        "sha256": "42194660be54a037046e8fd0ad58e5efa6ac413a3db4eb778230c60cd32ee4a3"
+        "sha256": "a7723a9829448253d5106373b8c7166a45c20b2454d6ecd14428121c02714d45"
       }
     ],
     "generated_runtime": []

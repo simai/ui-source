@@ -2,7 +2,7 @@
   "$comment": "The source of sf-form's element plumbing (core/js/element-manifest.js), in the 1.4 form (scripts/generate-component-files.mjs writes rule.js, studio.fixture.json, studio.scenario.json, probe.json and smart.manifest.json from it). A new component, made against standard simai.smart-component 1.3.15 and vocabulary 1.1.5: owner decision C182 (2026-11-14; study control/research/2026-11-14-form.md, prototype prototypes/form-study.html), a form drawn from field descriptions over the Framework's field renderers.",
   "id": "smart.form",
   "tag": "sf-form",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "kind": "leaf",
   "family": "form",
   "settings": {
@@ -423,6 +423,11 @@
       }
     }
   },
+  "slots": {
+    "footer-action": {
+      "x-summary": "One more action of the edit footer, the page's own: a quiet button such as «Указать причину» (appearance=\"ghost\", scheme=\"on-surface\"). It stands in the row of «Сохранить» and «Отмена» at the row's far end and wraps under them where the row has no room. Drawn only where those two are: editing under apply submit, footer static or sticky; not in view, under apply instant or answer, nor in a readonly form. The form places the page's node by reference (its listeners and state stay) and sets no size, state or words on it: the page writes size=\"1/2\" in a compact form and disables it while busy. More than one action does not belong here."
+    }
+  },
   "keyboard": {
     "host": {
       "Tab": "reach",
@@ -563,7 +568,8 @@
     "version 1.15.0 (2026-11-23, group build 18, owner decision C422 (DEV msg-dafef266), admin settings study FS-1..FS-5 and FS-7; numbered above 1.14.2, the highest on any origin branch): a minor, settings, values, events and actions added; a form without them draws as 1.14.2 did. FS-1: the field descriptor's origin {value, level, locked, reason, own, above, inherited} and the form's origin words: an own value says under its field «Своё для simai.ru · у всех сайтов: Москва» with «Вернуть общее» (sf-button link 1/3, the cancelable reset-field event, then the upper value as the person's change), a field closed above is read-only with its reason, an inherited value says the host's words only (C422 marks only own and locked); submit carries inherited, the keys equal to their upper value again. FS-2: the value busy -- «Сохранить» loading in its colour, «Отмена» waits, the fields read-only by the window's own hold (C159 (9)), aria-busy; set-errors, a new value and the action saved end it. FS-3: saved-at and «Сохранено в HH:MM» in the state line after a submit not cancelled or the action saved, emptied by the next change. FS-4: guard -- the browser's question on closing the tab and, for a press on a link that leaves the page, the cancelable leave event and the question «Уйти без сохранения?» with C159 (6)'s answers in sf-modal size question; the action confirm-leave for a host's own route. FS-5: readonly and readonly-reason -- the values as text with no «Изменить» and no «Сохранить», the reason where the buttons stand (C348). FS-7: the field type email (module.smart-field-renderers 1.30.0) is drawn like any other; the descriptor declares autocomplete.",
     "version 1.16.0 (2026-11-25, group build 19, study S-B SB-4 and View round 17 return cde9354e; above 1.15.2, the highest on every origin branch): a minor. labels=\"start\": the public variable --sf-form-label-width sets the label column's width from outside (a record card gives one width to the labels of every group and section, so its values start on one axis in reading and editing); without it the column is as wide as the longest label up to 40 % of the row, as before. The start-label layout reads the form's attribute through :where, so a host that lays the fields out in its own columns does so with an ordinary class rule; the attribute's weight (0,3,0) made every start-labelled field span the whole grid and a host had to repeat the attribute to outweigh it. Settings, values, events and keys unchanged.",
     "version 1.16.1 (2026-12-01, pair GB24 cut; above 1.16.0, the highest on every origin branch): a patch. The confirm surface took the state waiting (sf-confirm 1.6.0, module.smart-helpers 1.22.0); a form is not a confirm surface, so answerState reads waiting as open, as before. No setting, value, event or drawing of sf-form changes.",
-    "version 1.17.0 (2026-12-02, group build 25, View r24-d return, msg-b1b1c852; owner decision C165 (3) and FK-11, DEV decision msg-a9419e37): a minor, behaviour. A choice field is drawn as sf-input-choice appearance=\"list\" only where the list lays in a row: up to three short options (a name of at most twenty characters, no description; sf-input-choice's own flow auto rule, listFlow), which wrap where the field has no room and fold to a column below the g2 step (C165 (3)). Four options or more, or one long option, are the dropdown again (1.1.0 to 1.16.1 drew a column of radios or checks for up to five). LIST_MOST is 3. Settings, values, events, keys and words unchanged."
+    "version 1.17.0 (2026-12-02, group build 25, View r24-d return, msg-b1b1c852; owner decision C165 (3) and FK-11, DEV decision msg-a9419e37): a minor, behaviour. A choice field is drawn as sf-input-choice appearance=\"list\" only where the list lays in a row: up to three short options (a name of at most twenty characters, no description; sf-input-choice's own flow auto rule, listFlow), which wrap where the field has no room and fold to a column below the g2 step (C165 (3)). Four options or more, or one long option, are the dropdown again (1.1.0 to 1.16.1 drew a column of radios or checks for up to five). LIST_MOST is 3. Settings, values, events, keys and words unchanged.",
+    "version 1.18.0 (2026-12-08, View round 31 order, ui-control control/evidence/2026-12-07-view-r31 «Gap ordered from SIMAI Framework»; owner decision C460, variant R-B; name and shape by the coordinator's decision q-2472f3908f; above 1.17.0, the highest on the eighty newest refs): a minor, a slot added. footer-action: the page's one more action of the edit footer (a record's group edited in sf-form puts «Указать причину» there), in the row of «Сохранить» and «Отмена» at its far end, wrapping under them where the row has no room. Drawn only in the editing footer of apply submit (static and sticky); the form sets nothing on the node. «Сохранить» and «Отмена» stay one group (--sf-gap--actions: 8, 4 compact); the slotted action is apart by the free room of the row. A form without the slot draws as 1.17.0 did. Settings, values, events, keys and words unchanged."
   ],
   "x-registry": {
     "capabilities": [
@@ -673,6 +679,17 @@
         "After a submit with two errors or more the focus is on the summary; Tab reaches its links, and Enter on a link moves the focus to that field"
       ],
       "focus": "A submit with one error moves the focus to that field, with two or more to the summary. «Изменить» moves it to the first field; returning to view moves it to «Изменить»."
+    },
+    "contracts": {
+      "slots": {
+        "type": "object",
+        "description": "The named slots the consumer fills.",
+        "properties": {
+          "footer-action": {
+            "description": "One more action of the edit footer, at the far end of the row of «Сохранить» and «Отмена»; drawn only while editing under apply submit."
+          }
+        }
+      }
     }
   }
 }

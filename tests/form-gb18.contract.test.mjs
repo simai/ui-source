@@ -15,7 +15,7 @@ const source = () => read('src/smart/form/index.js');
 const template = () => read('src/smart/form/js/templates/default.js');
 
 test('GB18 versions: above every origin branch at the time of writing', () => {
-  assert.equal(form().version, '1.17.0'); // GB25: C165 (3), FK-11 // pair GB24 cut: waiting read as open // group build 18: moved on by the merged branches or a GB15 assembly item
+  assert.equal(form().version, '1.18.0'); // slot footer-action (C460, View round 31 order) // GB25: C165 (3), FK-11 // pair GB24 cut: waiting read as open // group build 18: moved on by the merged branches or a GB15 assembly item
   assert.equal(json('src/smart/checkbox/component.json').version, '1.6.2'); // GB19 touch size (C428)
   assert.equal(json('src/smart/radio/component.json').version, '1.4.6'); // GB19 touch size (C428)
   assert.equal(json('src/smart/switch/component.json').version, '1.10.3'); // GB19 touch size (C428)
