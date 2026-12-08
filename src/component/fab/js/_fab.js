@@ -35,7 +35,7 @@ class Fab extends ComponentObserver {
       'flex',
       'flex-row',
       'flex-nowrap',
-      'justify-center',
+      'content-main-center',
       'items-center',
       'z-7',
       'cursor-pointer',
@@ -76,7 +76,7 @@ class Fab extends ComponentObserver {
     this.icon.classList.add(
       'sf-icon',
       'flex',
-      'justify-center',
+      'content-main-center',
       'items-center',
     );
     this.icon.setAttribute('aria-hidden', 'true');
