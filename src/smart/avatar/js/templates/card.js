@@ -10,13 +10,13 @@ function cardPlaceholder(context) {
     const hue = context.resolvedHue ? ` sf-hue-${context.resolvedHue}` : "";
 
     return html`<div
-      class="sf-avatar-card-placeholder sf-avatar-card-placeholder--text${hue} flex items-center justify-center w-full h-full"
+      class="sf-avatar-card-placeholder sf-avatar-card-placeholder--text${hue} flex items-center content-main-center w-full h-full"
       aria-hidden="true"
     ><span class="sf-avatar-card-initials">${context.text}</span></div>`;
   }
 
   return html`<div
-    class="sf-avatar-card-placeholder sf-avatar-card-placeholder--icon flex items-center justify-center w-full h-full"
+    class="sf-avatar-card-placeholder sf-avatar-card-placeholder--icon flex items-center content-main-center w-full h-full"
     aria-hidden="true"
   ><i class="sf-icon" aria-hidden="true">${context.icon || "person"}</i></div>`;
 }

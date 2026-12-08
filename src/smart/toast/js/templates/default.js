@@ -108,7 +108,7 @@ export function renderToastTemplate(context) {
               data-toast-close
             >
               <span
-                class="sf-close sf-close--size-1 flex justify-center items-center"
+                class="sf-close sf-close--size-1 flex content-main-center items-center"
                 aria-hidden="true"
               >
                 <span class="sf-close-icon"></span>

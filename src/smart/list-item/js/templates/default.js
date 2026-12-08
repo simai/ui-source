@@ -70,7 +70,7 @@ export function renderListItemTemplate(context) {
   }
 
   if ((isOption && context.type === "avatar") || context.type === "color") {
-    wrapClasses.push("justify-between");
+    wrapClasses.push("content-main-between");
   }
 
   const renderLeading = () => {

@@ -5,8 +5,8 @@ function createIcon(name) {
   if (!name) return nothing;
 
   return html`
-    <span class="sf-badge-icon-container flex justify-center items-center">
-      <i class="sf-icon flex justify-center items-center" aria-hidden="true">${name}</i>
+    <span class="sf-badge-icon-container flex content-main-center items-center">
+      <i class="sf-icon flex content-main-center items-center" aria-hidden="true">${name}</i>
     </span>
   `;
 }
@@ -78,7 +78,7 @@ export function renderBadgeTemplate(context) {
     'inline-flex',
     'flex-row',
     'flex-nowrap',
-    'justify-center',
+    'content-main-center',
     'items-center',
     context.rootClass,
   ].filter(Boolean);

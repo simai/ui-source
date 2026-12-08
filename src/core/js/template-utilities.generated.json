@@ -28,8 +28,8 @@
     "place-items/default",
     "position/default",
     "text-overflow/default",
+    "text-wrap/default",
     "transition-property/default",
-    "white-space/default",
     "width/default"
   ],
   "cl-avatar-group": [
