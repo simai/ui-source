@@ -45,7 +45,7 @@ test('the shrunk code trigger: the held box one line narrower and the glyph hidd
   assert.match(core, /:where\(sf-language\[shrink="code"\]\[data-shrunk="true"\]:not\(\[trigger="icon"\], \[trigger="name"\]\)\) \{\s*--sf-language--trigger: calc\(2 \* var\(--sf-language--space-x\) \+ 2 \* var\(--sf-language--text-x\) \+ 2 \* var\(--sf-language--line\)\);/u);
   assert.match(core, /:where\(sf-language\[shrink="code"\]\[data-shrunk="true"\]:not\(\[trigger="icon"\], \[trigger="name"\]\)\) > \.sf-language-parts > sf-button > button > sf-icon:first-child > \* \{\s*display: none !important;/u);
   // The button sheet is unchanged: a site with its own copy of it still hides the glyph with core.
-  assert.equal(json('src/component/buttons/passport.json').version, '1.23.0'); // group build 23 F4: C439, C440 (no shrink change)
+  assert.equal(json('src/component/buttons/passport.json').version, '1.23.1'); // group build 23 F4: C439, C440 (no shrink change)
   assert.doesNotMatch(read('src/component/buttons/scss/_css__buttons_shrink.scss'), /sf-language/u);
 });
 
@@ -55,5 +55,5 @@ test('field renderers 1.30.3: a viewed scale takes the value text, the cell keep
   assert.equal((source.match(/<sf-progress-scale size=\$\{scaleSize\(\)\}/gu) || []).length, 2);
   assert.doesNotMatch(source, /<sf-progress-scale size="1"/u);
   assert.match(source, /type: 'progress-scale', props: \{line: CELL_LINE/u);
-  assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.32.2'); // GB23 F2 (1.32.0, above F1 1.31.0): file list, colour names, include language, number locale // GB26 item 3: the include value framed from its first frame
+  assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.32.3'); // GB23 F2 (1.32.0, above F1 1.31.0): file list, colour names, include language, number locale // GB26 item 3: the include value framed from its first frame
 });

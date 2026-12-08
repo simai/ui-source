@@ -105,5 +105,5 @@ test('F1-F5 versions: above every origin branch at the time of writing', () => {
   assert.equal(version('src/smart/segmented/component.json'), '1.8.6'); // GB18 FL-1: one measure for the fold
   assert.equal(version('src/smart/list-timeline/component.json'), '1.7.0');
   assert.equal(version('src/core/passports/module.smart-helpers.json'), '1.22.0'); // GB19 touch size (C428) // fix/confirm-waiting: confirm-surface state waiting
-  assert.equal(version('src/core/passports/module.smart-field-renderers.json'), '1.32.2') // GB19 B: include view owns no lit DOM // GB18 L6; // FS-9 merged // GB23 F2 (1.32.0, above F1 1.31.0): file list, colour names, include language, number locale // GB26 item 3: the include value framed from its first frame
+  assert.equal(version('src/core/passports/module.smart-field-renderers.json'), '1.32.3') // GB19 B: include view owns no lit DOM // GB18 L6; // FS-9 merged // GB23 F2 (1.32.0, above F1 1.31.0): file list, colour names, include language, number locale // GB26 item 3: the include value framed from its first frame
 });
