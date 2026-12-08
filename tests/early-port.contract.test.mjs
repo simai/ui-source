@@ -107,7 +107,7 @@ test('one request: the first call leaves when core runs, the element takes it wh
   const api = installEarlyPort(world.win);
   assert.equal(world.win.SF.EarlyPort, api);
   assert.equal(world.calls.length, 1, 'the early call left before the element was defined');
-  assert.deepEqual(world.calls[0].body, {intent: 'query.change', payload: {query: QUERY, sequence: 0}, page: '/admin/catalog'});
+  assert.deepEqual(world.calls[0].body, {intent: 'query.change', payload: {query: QUERY, sequence: 1}, page: '/admin/catalog'});
   assert.equal(world.calls[0].init.credentials, 'same-origin');
   assert.ok(islandOf(element), 'the island stays: the element reads its capabilities and first query from it');
   assert.deepEqual([...api.firstTags()].sort(), ['sf-pagination', 'sf-view']);
@@ -150,6 +150,83 @@ test('a query that changed before the element took the answer asks again, and th
   assert.equal(answer.sequence, 1);
   release?.({answer: 'applied', sequence: 0, data: {records: []}});
   assert.deepEqual(world.win.SF.EarlyPort.log.map((entry) => entry.what).slice(-1), ['mismatch']);
+});
+
+// simai.dataview-port: query.change requires `sequence`, an integer from 1. A
+// host that checks it refuses anything else, and a refusal taken as the early
+// answer would be the list's first answer.
+function strictHost(world) {
+  const reply = (sent) => (Number.isInteger(sent.payload?.sequence) && sent.payload.sequence >= 1
+    ? {answer: 'applied', sequence: sent.payload.sequence, data: {records: [{id: 'a'}]}}
+    : {answer: 'refused', reason: 'sequence_invalid'});
+  for (let index = 0; index < 4; index += 1) world.answers.push(reply);
+}
+
+test('the early call carries a sequence the port takes: a host that checks it answers, and that answer is the one adopted', async () => {
+  const world = fakeWindow();
+  strictHost(world);
+  const element = listElement(world);
+  installEarlyPort(world.win);
+  const sent = world.calls[0].body.payload.sequence;
+  assert.equal(sent, 1, 'the first sequence an element sends');
+  assert.ok(Number.isInteger(sent) && sent >= 1, 'query.change: sequence is an integer from 1');
+  world.define('sf-view');
+  await tick();
+  // sf-view numbers its queries from 1: its first refresh sends sequence 1.
+  const answer = await element.connected[0].raise('query.change', {sequence: 1, query: {...QUERY}, reason: 'host-connected'});
+  assert.equal(answer.answer, 'applied', 'not a sequence_invalid refusal');
+  assert.equal(answer.sequence, 1);
+  assert.deepEqual(answer.data, {records: [{id: 'a'}]});
+  assert.equal(world.calls.length, 1, 'one request in all');
+  assert.deepEqual(world.win.SF.EarlyPort.log.map((entry) => entry.what).slice(-1), ['adopt']);
+
+  // The page's registry: the adapter's early raise carries the same sequence.
+  const other = fakeWindow();
+  const {url, ...declared} = DECLARED;
+  void url;
+  listElement(other, declared);
+  const raised = [];
+  installEarlyPort(other.win).register('simai.dataview-port', {port: 'simai.dataview-port', version: '1.12.0',
+    raise: async (intent, payload) => { raised.push(payload); return {answer: 'applied', sequence: payload.sequence, data: {}}; }});
+  assert.equal(raised[0].sequence, 1);
+});
+
+test('empty filters printed as [] and asked as {} are the same call; filters that hold anything are compared as they are', async () => {
+  const PRINTED = {...QUERY, filters: []}; // PHP's empty array
+  assert.equal(callKey({port: 'p', intent: 'query.change', payload: {query: PRINTED}}),
+    callKey({port: 'p', intent: 'query.change', payload: {query: {...QUERY, filters: {}}}}));
+  assert.notEqual(callKey({port: 'p', intent: 'query.change', payload: {query: {...QUERY, filters: ['a']}}}),
+    callKey({port: 'p', intent: 'query.change', payload: {query: {...QUERY, filters: {0: 'a'}}}}), 'only empty is loosened');
+  assert.notEqual(callKey({port: 'p', intent: 'query.change', payload: {query: {...QUERY, sort: []}}}),
+    callKey({port: 'p', intent: 'query.change', payload: {query: {...QUERY, sort: {}}}}), 'only filters');
+
+  const world = fakeWindow();
+  const element = listElement(world, {...DECLARED, first: {intent: 'query.change', payload: {query: PRINTED}}});
+  installEarlyPort(world.win);
+  assert.deepEqual(world.calls[0].body.payload.query.filters, [], 'sent as printed');
+  world.define('sf-view');
+  await tick();
+  const answer = await element.connected[0].raise('query.change', {sequence: 1, query: {...QUERY, filters: {}}, reason: 'host-connected'});
+  assert.equal(answer.answer, 'applied');
+  assert.equal(world.calls.length, 1, 'the early answer is taken');
+  assert.deepEqual(world.win.SF.EarlyPort.log.map((entry) => entry.what).slice(-1), ['adopt']);
+
+  // The other way round, and a filter the page did not print: asked again.
+  for (const [printed, asked, calls] of [
+    [{}, [], 1],
+    [[], {status: {op: 'eq', value: 'open'}}, 2],
+    [{status: {op: 'eq', value: 'open'}}, {}, 2],
+    [{status: {op: 'eq', value: 'open'}}, {status: {op: 'eq', value: 'closed'}}, 2],
+  ]) {
+    const next = fakeWindow();
+    const list = listElement(next, {...DECLARED, first: {intent: 'query.change', payload: {query: {...QUERY, filters: printed}}}});
+    installEarlyPort(next.win);
+    next.define('sf-view');
+    await tick();
+    await list.connected[0].raise('query.change', {sequence: 1, query: {...QUERY, filters: asked}});
+    assert.equal(next.calls.length, calls, `${JSON.stringify(printed)} asked as ${JSON.stringify(asked)}`);
+    assert.deepEqual(next.win.SF.EarlyPort.log.map((entry) => entry.what).slice(-1), [calls === 1 ? 'adopt' : 'mismatch']);
+  }
 });
 
 test('an early answer too old, or from a page restored from the back/forward cache, is not taken', async () => {
