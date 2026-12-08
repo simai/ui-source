@@ -106,7 +106,7 @@ without the parts draws exactly as before. It is a static mark: no copy on a
 click (C319).
 
 ```html
-<span class="sf-badge sf-badge--outline sf-badge--on-surface sf-badge--size-1/2 inline-flex flex-row flex-nowrap justify-center items-center">
+<span class="sf-badge sf-badge--outline sf-badge--on-surface sf-badge--size-1/2 inline-flex flex-row flex-nowrap content-main-center items-center">
   <span class="sf-badge-text-container flex items-center"><span class="sf-badge-text">sf-wizard</span></span>
   <span class="sf-badge-divider" aria-hidden="true"></span>
   <span class="sf-badge-value"><span class="sf-badge-value-label">, версия </span>1.5.3</span>
@@ -140,7 +140,7 @@ the status classes: with `sf-badge--info`, `--success`, `--warning` or
 is drawn in a badge. `BADGE_HUES` in `js/contract.js` lists the names.
 
 ```html
-<span class="sf-badge sf-badge--teal sf-badge--size-1/3 inline-flex flex-row flex-nowrap justify-center items-center">
+<span class="sf-badge sf-badge--teal sf-badge--size-1/3 inline-flex flex-row flex-nowrap content-main-center items-center">
   <span class="sf-badge-text-container flex items-center"><span class="sf-badge-text">Дизайн</span></span>
 </span>
 ```

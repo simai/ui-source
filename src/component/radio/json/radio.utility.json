@@ -3,7 +3,7 @@
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-radio-button .sf-radio-button-box": [
@@ -11,21 +11,21 @@
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
     "gap/var(--sf-radio-button-box--gap)",
-    "justify-content/center (.justify-center)",
+    "justify-content/center (.content-main-center)",
     "align-items/center (.items-center)"
   ],
   ".sf-radio-button .sf-radio-button-container": [
     "display/flex (.flex)",
     "flex-direction/column (.flex-col)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-radio-button .sf-radio-button-top": [
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)",
     "gap/var(--sf-radio-button-top--gap)"
   ],
@@ -33,7 +33,7 @@
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/center (.justify-center)",
+    "justify-content/center (.content-main-center)",
     "align-items/center (.items-center)"
   ]
 }

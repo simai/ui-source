@@ -3,21 +3,21 @@
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-checkbox .sf-checkbox-box": [
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/center (.justify-center)",
+    "justify-content/center (.content-main-center)",
     "align-items/center (.items-center)"
   ],
   ".sf-checkbox .sf-checkbox-container": [
     "display/flex (.flex)",
     "flex-direction/column (.flex-col)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-checkbox .sf-checkbox-top": [
@@ -25,14 +25,14 @@
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
     "gap/var(--sf-checkbox-top--gap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-checkbox .sf-checkbox-label": [
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/center (.justify-center)",
+    "justify-content/center (.content-main-center)",
     "align-items/center (.items-center)"
   ]
 }

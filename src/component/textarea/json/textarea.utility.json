@@ -4,14 +4,14 @@
     "flex-direction/column (.flex-col)",
     "flex-wrap/nowrap (.flex-nowrap)",
     "gap/var(--sf-space-1\\/4)",
-    "justify-content/flex-start (.justify-start)"
+    "justify-content/flex-start (.content-main-start)"
   ],
   ".sf-textarea .sf-textarea-label": [
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
     "gap/var(--sf-space-1\\/4)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-textarea textarea": [],
@@ -21,7 +21,7 @@
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
     "gap/var(--sf-b0)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/center (.items-center)"
   ]
 }

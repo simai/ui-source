@@ -28,7 +28,7 @@
     "src/component/fab/scss/_css_fab.scss",
     "src/component/fab/scss/index.scss"
   ],
-  "content_sha256": "461ae491c40320fb44bf4f4ecc2ab958a54cb83ac9293db40c66149de414aa9f",
+  "content_sha256": "458e562ea4128793748a34fee807e48d0b486aa7a1e0d9be22ddeced9d0bf0b2",
   "dependencies": [
     {
       "id": "core.runtime",

@@ -3,12 +3,12 @@
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/center (.justify-center)",
+    "justify-content/center (.content-main-center)",
     "align-items/center (.items-center)"
   ],
   ".sf-fab .sf-icon": [
     "display/flex (.flex)",
-    "justify-content/center (.justify-center)",
+    "justify-content/center (.content-main-center)",
     "align-items/center (.items-center)"
   ]
 }

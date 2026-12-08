@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.badges",
   "kind": "component",
-  "version": "1.15.0",
+  "version": "1.15.1",
   "owner": "simai/ui-source",
   "files": [
     "src/component/badges/docs/docs.md",
@@ -33,7 +33,7 @@
     "src/component/badges/scss/_css__utility_hint_layout.scss",
     "src/component/badges/scss/index.scss"
   ],
-  "content_sha256": "8c24a87f5d2853d5f995d604fa562115351df0e7ee18d6332273896cac7f78d5",
+  "content_sha256": "aa410d3e98c8c913ad6e306e23c8800a3c07d5b850e31b5c3e1532e3205f2350",
   "dependencies": [
     {
       "id": "core.runtime",

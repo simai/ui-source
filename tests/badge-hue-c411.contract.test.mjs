@@ -62,7 +62,7 @@ test('C411: the constructor and sf-badge draw the class from hue', () => {
   const examples = json('src/smart/badge/examples.json');
   assert.deepEqual(examples.examples.find((entry) => entry.name === 'hue').settings, {text: 'Дизайн', hue: 'teal'});
   assert.ok(json('src/smart/badge/probe.json').probes.some((check) => check.id === 'p-hue'));
-  assert.equal(json('src/component/badges/passport.json').version, '1.15.0'); // GB20: 1.14.0 moved on by the value-label part
+  assert.equal(json('src/component/badges/passport.json').version, '1.15.1'); // GB20: 1.14.0 moved on by the value-label part
 });
 
 test('C411: the public variables still win and say so; the docs list the classes', () => {
