@@ -102,7 +102,7 @@ try {
   await run('one request', `<sf-probe-list id="list"><script type="application/json" data-sf-port>${ISLAND()}</script></sf-probe-list>`, ({host, probe}) => {
     expect(host.length === 1, `one host request, got ${host.length}`);
     expect(host[0].at < probe.definedAt, `the request left before the element was defined (${host[0].at} vs ${probe.definedAt})`);
-    expect(host[0].sent.payload?.sequence === 0 && host[0].sent.intent === 'query.change', 'the early call is the declared one');
+    expect(host[0].sent.payload?.sequence === 1 && host[0].sent.intent === 'query.change', 'the early call is the declared one, with sequence 1');
     expect(probe.connectedAt !== undefined && probe.connectedAt - probe.definedAt < 50, 'the port was handed when the element was defined');
     expect(probe.answers.length === 1 && probe.answers[0].sequence === 1, 'the early answer carries the element\'s sequence');
     expect(probe.log.some((entry) => entry.what === 'adopt'), 'the answer was adopted');
