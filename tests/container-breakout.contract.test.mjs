@@ -33,15 +33,15 @@ test('the page width is the root\'s content box, measured once and inherited as 
   assert.match(sheet, /@property --sf-container-breakout--page \{\s*syntax: "<length>";\s*inherits: true;\s*initial-value: 100vw;\s*\}/u);
   assert.match(block('html:has(.container-breakout)'), /container-type:\s*inline-size;/u);
   assert.match(sheet, /(?:^|[\s}])body \{\s*--sf-container-breakout--page:\s*100cqi;/u);
-  assert.doesNotMatch(sheet, /:has\([^)]*\)\s+body\b/u, 'no :has() ahead of body: every inserted element would send the whole page through a style pass (utility.container 1.2.1)');
+  assert.doesNotMatch(sheet.replace(/^\s*\/\/.*$/gmu, ''), /:has\([^)]*\)\s+body\b/u, 'no :has() ahead of body: every inserted element would send the whole page through a style pass (utility.container 1.2.1)');
   assert.doesNotMatch(sheet, /contain:\s*(?:layout|strict|content)|overflow-x:\s*(?:hidden|clip)/u, 'no layout containment and no clipping of the page');
 });
 
-test('the Loader rule takes container-breakout; the unit moved to 1.2.0', () => {
+test('the Loader rule takes container-breakout; the unit is at 1.2.1', () => {
   const SF = {RuleLoader: {}};
   vm.runInNewContext(read('src/utility/container/default/rule.js'), {SF});
   const rule = SF.RuleLoader['container/default'];
   for (const name of ['container', 'container-flush', 'container-breakout']) assert.ok(rule.test(name), name);
   for (const name of ['container-breakouts', 'md:container-breakout', 'breakout']) assert.ok(!rule.test(name), name);
-  assert.equal(JSON.parse(read('src/utility/container/passport.json')).version, '1.2.0');
+  assert.equal(JSON.parse(read('src/utility/container/passport.json')).version, '1.2.1');
 });
