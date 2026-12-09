@@ -112,8 +112,8 @@ test('sf-menu-context 1.29.0: a link row is a menuitem with hreflang, aria-curre
 });
 
 test('sf-language 1.10.0: the setting, the registry on the shared global, and what a pressed link does', () => {
-  assert.equal(manifest.version, '1.10.3'); // 1.10.3: a press before sf-menu-context is defined
-  assert.equal(generated.version, '1.10.3');
+  assert.equal(manifest.version, '1.10.4'); // 1.10.4: a script in the code decides the direction // 1.10.3: a press before sf-menu-context is defined
+  assert.equal(generated.version, '1.10.4');
   assert.equal(manifest.settings.published.type, 'string');
   assert.equal(generated.inputs.properties.published.default, '');
   assert.match(manifest.settings.href.summary, /\{slug\}.*\{path\}/u);

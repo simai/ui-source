@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {canonicalCode, dirOf, englishName, lookFor, matchLanguage, nameIn, nativeName, normalizeLanguages} from '../src/smart/language/js/languages.js';
+import {RTL_SCRIPTS, RTL_SCRIPT_VARIANTS, canonicalCode, dirOf, englishName, lookFor, matchLanguage, nameIn, nativeName, normalizeLanguages} from '../src/smart/language/js/languages.js';
 
 // sf-language (owner decision 2026-11-06), the site's language picker: what
 // its source promises, held without a browser. The behaviour is probed on the
@@ -16,7 +16,7 @@ const template = read('src/smart/language/js/templates/default.js');
 test('the manifest: a leaf of family language, a form field with one cancellable change and select', () => {
   assert.equal(manifest.tag, 'sf-language');
   assert.equal(manifest.family, 'language');
-  assert.equal(manifest.version, '1.10.3'); // 1.10.3: the wait for the rows is taken before the wait for the menu's code // 1.10.1: address words put in by a function, Space on a link row // language switcher variant 2: published, {slug}/{path}, link rows (localization standard §6) // GB23 F4 (C449): the menu without a search sized by its rows // group build 21 A: shrinkBoxes measures the drawn glyph // group build 20: shrink="code" (its bar gives the glyph up) // reds-before-gb15: 1.7.1 probe only; // C369: trigger icon (1.7.0, above 1.6.1 on fix/lang-follow) // tt and ba back (dispatcher, C278) // C278 follow-up: 1.6.0, CIS language names withdrawn, words through the registry aliases // fix/returns-gb67: TT-11, the trigger's name is the Framework tooltip // group build 5 patch above 1.4.1 on fix/language-first-paint // group build 7: the integrated number (the branch wrote 1.4.2) // queue #70: the field look takes the dropdown of the same size // C282: 1.5.0 moved on by the language-file patch (Russian is a language file) // group build 10: 1.5.2 moved on by the merged branches or a GB10 patch // group build 15: moved on by the merged branches or a GB15 assembly item
+  assert.equal(manifest.version, '1.10.4'); // 1.10.4: a script in the code decides the direction on every engine // 1.10.3: the wait for the rows is taken before the wait for the menu's code // 1.10.1: address words put in by a function, Space on a link row // language switcher variant 2: published, {slug}/{path}, link rows (localization standard §6) // GB23 F4 (C449): the menu without a search sized by its rows // group build 21 A: shrinkBoxes measures the drawn glyph // group build 20: shrink="code" (its bar gives the glyph up) // reds-before-gb15: 1.7.1 probe only; // C369: trigger icon (1.7.0, above 1.6.1 on fix/lang-follow) // tt and ba back (dispatcher, C278) // C278 follow-up: 1.6.0, CIS language names withdrawn, words through the registry aliases // fix/returns-gb67: TT-11, the trigger's name is the Framework tooltip // group build 5 patch above 1.4.1 on fix/language-first-paint // group build 7: the integrated number (the branch wrote 1.4.2) // queue #70: the field look takes the dropdown of the same size // C282: 1.5.0 moved on by the language-file patch (Russian is a language file) // group build 10: 1.5.2 moved on by the merged branches or a GB10 patch // group build 15: moved on by the merged branches or a GB15 assembly item
   assert.deepEqual(Object.keys(manifest.settings), ['languages', 'published', 'items', 'href', 'missing', 'home', 'mode', 'inline-max', 'search-from', 'labels', 'size', 'trigger', 'shrink', 'apply', 'remember', 'label', 'name', 'disabled']);
   assert.deepEqual(manifest.settings.mode.values, ['auto', 'inline', 'menu', 'search', 'field']);
   assert.deepEqual(manifest.settings.size.values, ['1/3', '1/2', '1', '2', '3']);
@@ -76,7 +76,63 @@ test('codes are canonical; an item overrides the name and carries an href; a pat
 
 test('right to left by the language and by the script', () => {
   for (const code of ['ar', 'he', 'fa', 'ur', 'ps', 'ug', 'yi', 'ku-Arab']) assert.equal(dirOf(code), 'rtl', code);
-  for (const code of ['ru', 'en', 'de', 'ja', 'az-Latn', 'tr']) assert.equal(dirOf(code), 'ltr', code);
+  for (const code of ['ru', 'en', 'de', 'ja', 'pa-Guru', 'tr']) assert.equal(dirOf(code), 'ltr', code);
+});
+
+test('a script in the code decides the direction, whatever the engine answers', () => {
+  // An engine of the Node 20 generation reads ku-Arab as ltr; one that went by
+  // the language alone would read ar-Latn as rtl. Both answers are put in here,
+  // so the case holds on every engine that runs it. Punjabi is written in both
+  // directions: pa-Arab right to left, pa-Guru left to right.
+  const own = Object.getOwnPropertyDescriptor(Intl.Locale.prototype, 'getTextInfo');
+  const answer = (direction) => Object.defineProperty(Intl.Locale.prototype, 'getTextInfo', {configurable: true, writable: true, value: () => ({direction})});
+  try {
+    answer('ltr');
+    for (const code of ['ku-Arab', 'ku-arab', 'ku_Arab', 'ar-Arab', 'pa-Arab', 'ur-Aran', 'und-Sidt']) assert.equal(dirOf(code), 'rtl', `${code}, the engine says ltr`);
+    // Without a script the engine is asked, and answered ltr here.
+    assert.equal(dirOf('ar'), 'ltr', 'ar, the engine says ltr');
+    answer('rtl');
+    for (const code of ['ar-Latn', 'pa-Guru', 'ks-Deva', 'ar-latn-EG']) assert.equal(dirOf(code), 'ltr', `${code}, the engine says rtl`);
+    assert.equal(dirOf('en'), 'rtl', 'en, the engine says rtl');
+    // An engine with no answer: the language's own table, else ltr.
+    answer(undefined);
+    for (const [code, direction] of [['ar', 'rtl'], ['he', 'rtl'], ['en', 'ltr'], ['ku-Arab', 'rtl'], ['pa-Arab', 'rtl'], ['pa-Guru', 'ltr']]) assert.equal(dirOf(code), direction, `${code}, the engine says nothing`);
+  } finally {
+    if (own) Object.defineProperty(Intl.Locale.prototype, 'getTextInfo', own);
+    else delete Intl.Locale.prototype.getTextInfo;
+  }
+});
+
+test('the list of right-to-left scripts is the engine\'s own, plus the variants it does not know', () => {
+  // Every four-letter subtag is asked as the script of an undetermined
+  // language (und-Xxxx), through the same Intl.Locale text info dirOf reads.
+  // A script the engine calls right to left and the list does not hold would
+  // turn into ltr, since the list is read first: that is the drift this stops.
+  const letters = 'abcdefghijklmnopqrstuvwxyz';
+  const engine = [];
+  for (const a of letters) for (const b of letters) for (const c of letters) for (const d of letters) {
+    const script = a + b + c + d;
+    try {
+      const locale = new Intl.Locale(`und-${script}`);
+      const info = typeof locale.getTextInfo === 'function' ? locale.getTextInfo() : locale.textInfo;
+      if (info?.direction === 'rtl') engine.push(script);
+    } catch {
+      // Not a script subtag for this engine.
+    }
+  }
+  const missing = engine.filter((script) => !RTL_SCRIPTS.has(script));
+  assert.deepEqual(missing, [], 'scripts the engine calls right to left and the list does not hold');
+  assert.deepEqual(RTL_SCRIPT_VARIANTS, ['aran']);
+  for (const script of RTL_SCRIPT_VARIANTS) assert.ok(RTL_SCRIPTS.has(script), script);
+  for (const script of ['arab', 'hebr', 'sidt', 'aran']) assert.ok(RTL_SCRIPTS.has(script), script);
+  // An engine that reads a script alone (Node 22 and later; Node 20 answers
+  // ltr for und-Arab) is asked the other way too: the list holds nothing the
+  // engine does not call right to left, but the named variants.
+  if (engine.includes('arab')) {
+    const own = [...RTL_SCRIPTS].filter((script) => !engine.includes(script)).sort();
+    assert.deepEqual(own, [...RTL_SCRIPT_VARIANTS].sort(), 'scripts of the list the engine does not call right to left');
+    for (const script of RTL_SCRIPT_VARIANTS) assert.equal(dirOf(`ur-${script}`), 'rtl', script);
+  }
 });
 
 test('the page language picks the value: the same code, else the same primary language', () => {
