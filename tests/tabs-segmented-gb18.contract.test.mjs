@@ -104,6 +104,23 @@ test('FL-1: a resize the observer sees is answered in the next frame, the first 
   assert.match(source, /if \(this\._fitFrame\) cancelAnimationFrame\(this\._fitFrame\);/u);
 });
 
+// 1.8.7, desk remark: the units above read the source text; what a track
+// without a box does is held by the browser probe alone. It runs at the pair
+// twice over: scripts/run-browser-probes.mjs runs every tests/browser/*.browser.mjs,
+// and the dependency graph's impact list names it for smart.segmented.
+test('1.8.7: the without-box probe is in the pair\'s browser sweep and in the impact list of smart.segmented', async () => {
+  const probe = read('tests/browser/segmented-without-box.browser.mjs');
+  assert.match(probe, /nothing read at start/u);
+  assert.match(probe, /nothing read on a render while hidden/u);
+  assert.match(probe, /plate under the option chosen while hidden/u);
+  assert.match(probe, /no ResizeObserver loop notice/u);
+  const {probesFor} = await import('../scripts/dependency-graph.mjs');
+  const named = probesFor(['smart.segmented']);
+  assert.ok(named.includes('segmented-without-box'), named.join(','));
+  assert.ok(named.includes('segmented-fold-loop'), named.join(','));
+  assert.match(read('scripts/run-browser-probes.mjs'), /everything\.filter\(\(name\) => name\.endsWith\('\.browser\.mjs'\)\)/u);
+});
+
 test('Docara admission: sf-tabs has a panels example with a host id and page-owned panels, and the id rule is documented', () => {
   const examples = JSON.parse(read('src/smart/tabs/examples.json')).examples;
   const panels = examples.find((one) => one.name === 'panels');
