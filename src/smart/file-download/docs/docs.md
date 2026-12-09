@@ -177,7 +177,7 @@ above), and the browser fetches one file. Never start several downloads at
 once: the browser asks whether the site may download several files.
 
 ```html
-<div class="flex items-cross-center justify-between gap-1/2">
+<div class="flex items-cross-center content-main-between gap-1/2">
   <div><p class="m-0">Документы к сделке</p><p class="m-0 color-on-surface-variant text-1/2" id="deal-total">3 файла · 1,4 МБ</p></div>
   <sf-button height="low" appearance="tonal" scheme="primary" icon-start="download" text="Скачать всё архивом" aria-describedby="deal-total"></sf-button>
 </div>

@@ -1974,7 +1974,7 @@
                 "container": "bg-surface-container",
                 "primary": "bg-primary-container",
                 "secondary": "bg-secondary-container",
-                "surface": "bg-surface",
+                "surface": "bg-surface-area",
                 "tertiary": "bg-tertiary-container"
               }
             }
@@ -2288,7 +2288,7 @@
               {
                 "part": "content",
                 "values": {
-                  "narrow": "max-w-prose m-inline-auto"
+                  "narrow": "measure m-inline-auto"
                 }
               }
             ]

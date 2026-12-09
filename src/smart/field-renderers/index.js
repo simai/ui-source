@@ -1912,7 +1912,6 @@ class IncludeBlock extends Directive {
         head.className = 'sf-highlight__head sf--highlight-head';
         const wrap = doc.createElement('div');
         wrap.className = 'sf-highlight__wrap sf--highlight-wrap sf-scrollbar';
-        wrap.dataset.sfScrollbar = 'overlay';
         wrap.dataset.sfScrollbarAxis = 'horizontal';
         const pre = doc.createElement('pre');
         pre.className = 'sf-field-include sf-code-surface__scroll sf-scrollbar__viewport';

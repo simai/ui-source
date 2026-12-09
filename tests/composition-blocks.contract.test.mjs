@@ -484,7 +484,7 @@ test('width reaches three elements; a section that sets width full and no space 
   const drawn = await render(layout(section('n', { width: 'narrow' }), section('m', { width: 'normal' }), section('w', { width: 'wide' }), section('f', { width: 'full' })));
   assert.equal(drawn.notices, undefined);
   const part = (id) => drawn.html.slice(drawn.html.lastIndexOf('<section', drawn.html.indexOf(`data-sf-composition-id="${id}"`)), drawn.html.indexOf(`data-sf-composition-id="${id}-p"`));
-  assert.match(part('n'), /<section class="p-y-8" data-sf-composition-id="n"><div class="container m-inline-auto" data-sf-composition-part="frame"><div class="flex flex-col gap-y-3 max-w-prose m-inline-auto" data-sf-composition-part="content">/u);
+  assert.match(part('n'), /<section class="p-y-8" data-sf-composition-id="n"><div class="container m-inline-auto" data-sf-composition-part="frame"><div class="flex flex-col gap-y-3 measure m-inline-auto" data-sf-composition-part="content">/u);
   assert.match(part('m'), /<section class="p-y-8" data-sf-composition-id="m"><div class="container m-inline-auto" data-sf-composition-part="frame"><div class="flex flex-col gap-y-3" data-sf-composition-part="content">/u);
   // max-container-N widens a .container that is its descendant, never one on the same element.
   assert.match(part('w'), /<section class="p-y-8 max-container-7" data-sf-composition-id="w"><div class="container m-inline-auto" data-sf-composition-part="frame">/u);
@@ -515,7 +515,7 @@ test('a renderer that draws no part gets a notice, and its classes go nowhere el
   const inner = { id: 'inner', type: 'layout.section', props: { width: 'narrow' }, slots: { default: [] } };
   const drawn = await render(layout({ id: 'b', type: 'demo.box', props: { width: 'narrow' }, slots: { default: [] } }), { registry });
   assert.deepEqual(drawn.notices.map(({ code, part }) => [code, part]), [['utility_part_missing', 'frame'], ['utility_part_missing', 'content']]);
-  assert.doesNotMatch(drawn.html, /container|max-w-prose/u);
+  assert.doesNotMatch(drawn.html, /container|measure/u);
   assert.ok(inner);
 });
 
@@ -626,7 +626,7 @@ test('the Elements and Layout types draw SIMAI Framework utilities and smart ele
   assert.deepEqual(output.diagnostics, []);
   assert.equal(output.notices, undefined);
   const html = output.html;
-  assert.match(html, /<div data-sf-composition-id="c"><div class="container m-inline-auto container-flush" data-sf-composition-part="frame"><div class="flex flex-col gap-y-3 max-w-prose m-inline-auto" data-sf-composition-part="content">/u, 'a container in a section has no second gutter');
+  assert.match(html, /<div data-sf-composition-id="c"><div class="container m-inline-auto container-flush" data-sf-composition-part="frame"><div class="flex flex-col gap-y-3 measure m-inline-auto" data-sf-composition-part="content">/u, 'a container in a section has no second gutter');
   assert.match(html, /<div data-sf-composition-id="g"><div class="grid grid-col-3 gap-5" data-sf-composition-part="content"><div class="min-w-0"><div class="sf-card"/u, 'a grid keeps its three columns on the phone, gap 5');
   assert.match(html, /<div class="p-top-6" aria-hidden="true" data-sf-composition-id="sp"><\/div>/u);
   assert.match(html, /<div class="flex" data-sf-composition-id="b"><sf-button icon="arrow_forward" icon-position="end" text="Подробнее"><\/sf-button><\/div>/u);

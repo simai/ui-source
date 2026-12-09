@@ -32,8 +32,8 @@ test('a selection the page wrote is brought into view after the row is laid out'
 
 test('versions: sf-tabs 1.7.1 with its note, component.tabs 1.6.1', () => {
   const component = JSON.parse(read('src/smart/tabs/component.json'));
-  assert.equal(component.version, '1.7.1');
-  assert.equal(JSON.parse(read('src/smart/tabs/smart.manifest.json')).version, '1.7.1');
+  assert.equal(component.version, '1.7.2'); // fix/smart-retired-classes: a patch, current class names only
+  assert.equal(JSON.parse(read('src/smart/tabs/smart.manifest.json')).version, '1.7.2');
   assert.equal(JSON.parse(read('src/component/tabs/passport.json')).version, '1.6.1');
   assert.ok(component['x-decisions'].some((line) => line.startsWith('version 1.7.1') && line.includes('View round 28')));
 });

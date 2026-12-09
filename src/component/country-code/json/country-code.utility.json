@@ -4,28 +4,28 @@
     "flex-direction/column (.flex-col)",
     "flex-wrap/nowrap (.flex-nowrap)",
     "gap/var(--sf-space-1\\/4)",
-    "justify-content/flex-start (.justify-start)"
+    "justify-content/flex-start (.content-main-start)"
   ],
   ".sf-country-code .sf-country-code-label": [
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
     "gap/var(--sf-space-1\\/4)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-country-code .sf-country-code-field": [
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/center (.items-center)"
   ],
   ".sf-country-code .sf-country-code-left": [
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/center (.items-center)"
   ],
   ".sf-country-code .sf-country-code-field input": [
@@ -40,12 +40,12 @@
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
     "gap/var(--sf-space-1\\/3)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/center (.items-center)"
   ],
   ".sf-country-code .sf-country-code-flag": [
     "display/flex (.flex)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/center (.items-center)"
   ],
   ".sf-country-code.open .sf-country-code-list": [
@@ -53,7 +53,7 @@
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-country-code.open .sf-country-code-items": [
@@ -61,7 +61,7 @@
     "display/flex (.flex)",
     "flex-direction/column (.flex-col)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-country-code.sf-country-code--size-1.open .sf-country-code-list": [
@@ -69,7 +69,7 @@
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-country-code.sf-country-code--size-1.open .sf-country-code-items": [
@@ -77,7 +77,7 @@
     "display/flex (.flex)",
     "flex-direction/column (.flex-col)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-country-code.sf-country-code--size-2.open .sf-country-code-list": [
@@ -85,7 +85,7 @@
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-country-code.sf-country-code--size-2.open .sf-country-code-items": [
@@ -93,7 +93,7 @@
     "display/flex (.flex)",
     "flex-direction/column (.flex-col)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-country-code.sf-country-code--size-3.open .sf-country-code-list": [
@@ -101,7 +101,7 @@
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-country-code.sf-country-code--size-3.open .sf-country-code-items": [
@@ -109,7 +109,7 @@
     "display/flex (.flex)",
     "flex-direction/column (.flex-col)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-country-code.sf-country-code--size-1\\/3.open .sf-country-code-list": [
@@ -117,7 +117,7 @@
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-country-code.sf-country-code--size-1\\/3.open .sf-country-code-items": [
@@ -125,7 +125,7 @@
     "display/flex (.flex)",
     "flex-direction/column (.flex-col)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-country-code.sf-country-code--size-1\\/2.open .sf-country-code-list": [
@@ -133,7 +133,7 @@
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-country-code.sf-country-code--size-1\\/2.open .sf-country-code-items": [
@@ -141,7 +141,7 @@
     "display/flex (.flex)",
     "flex-direction/column (.flex-col)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/flex-start (.items-start)"
   ]
 }

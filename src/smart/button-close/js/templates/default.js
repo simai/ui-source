@@ -15,7 +15,7 @@ function renderCross(size, rootClass, rootStyle) {
     'sf-close',
     `sf-close--size-${size || '1/3'}`,
     'flex',
-    'justify-center',
+    'content-main-center',
     'items-center',
     rootClass,
   ]

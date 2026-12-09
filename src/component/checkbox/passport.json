@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.checkbox",
   "kind": "component",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "owner": "simai/ui-source",
   "files": [
     "src/component/checkbox/docs/docs.md",
@@ -17,7 +17,7 @@
     "src/component/checkbox/scss/_custom__checkbox.scss",
     "src/component/checkbox/scss/index.scss"
   ],
-  "content_sha256": "63d6afe62ab85d210efc777cbdef430b6e7a004d634bf99184d074334f7b7191",
+  "content_sha256": "e553be19984afdb85b6ff726f5745f6bcf14cd79db477b5c2ed02821aa85a591",
   "dependencies": [
     {
       "id": "core.runtime",

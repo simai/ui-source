@@ -14,6 +14,7 @@ import {
   stepFrom,
 } from '../src/smart/input-quantity/value.mjs';
 import {FIELD_LADDER} from '../src/component/field-size.js';
+import {retiredClassName} from '../src/core/js/utility-class-aliases.js';
 
 // sf-quantity (owner, 2026-10-25): a number field with «−» and «+» over the class
 // component quantity, for the integer fields of the property and data views.
@@ -171,7 +172,12 @@ test('quantity: it draws the class markup, and the class binder leaves it alone'
   assert.match(template, /`sf-quantity--size-\$\{context\.size\}`/u);
   // The layout utilities are those the class constructor applies.
   const utility = JSON.parse(read('src/component/quantity/json/quantity.utility.json'));
-  const classes = (hints) => hints.map((hint) => hint.match(/\(\.([^)]+)\)/u)?.[1]).filter(Boolean).join(' ');
+  // The template writes each of them by its current name (journal class-c212-alignment). The
+  // hint map holds current names too since component.quantity 1.10.2; `current` stays so that
+  // a retired name coming back into the map is read as its twin and caught by the next line.
+  const current = (name) => retiredClassName(name)?.to || name;
+  const classes = (hints) => hints.map((hint) => hint.match(/\(\.([^)]+)\)/u)?.[1]).filter(Boolean).map(current).join(' ');
+  assert.equal(classes(utility['.sf-quantity']), 'flex flex-col flex-nowrap content-main-start');
   assert.ok(template.includes(`root: '${classes(utility['.sf-quantity'])}'`));
   assert.ok(template.includes(`wrap: '${classes(utility['.sf-quantity .sf-quantity-wrap'])}'`));
   assert.ok(template.includes(`count: '${classes(utility['.sf-quantity .sf-quantity-count'])}'`));

@@ -424,7 +424,7 @@ of declaring them again:
 
 | Set | Parameters | Prints |
 | --- | --- | --- |
-| `background` | `background`: surface, container, primary, secondary, tertiary | `bg-surface`, `bg-surface-container`, `bg-primary-container`, … |
+| `background` | `background`: surface, container, primary, secondary, tertiary | `bg-surface-area`, `bg-surface-container`, `bg-primary-container`, … |
 | `spacing` | `padding_y`, `padding_x`: 0..8, per screen | `p-y-*`, `p-x-*` |
 | `width` | `width`: narrow, normal, wide, full (default) | on three elements, see below |
 | `grid` | `columns` 1..12 (default 1), `gap` 0..8, per screen | `grid grid-col-*`, `gap-*` on the `content` part |
@@ -444,12 +444,12 @@ block's own.
 marks with `data-sf-composition-part`, because the container utilities work
 across elements (measured, `docs/foundation-container-width.md`): a
 container is centred by `m-inline-auto`, `max-container-N` widens a container
-that is its descendant, and `container max-w-prose` on one element depends on
+that is its descendant, and `container measure` on one element depends on
 the order of the sheets.
 
 | width | block element | `frame` | `content` |
 | --- | --- | --- | --- |
-| narrow | | `container m-inline-auto` | `max-w-prose m-inline-auto` |
+| narrow | | `container m-inline-auto` | `measure m-inline-auto` |
 | normal | | `container m-inline-auto` | |
 | wide | `max-container-7` | `container m-inline-auto` | |
 | full | | | |

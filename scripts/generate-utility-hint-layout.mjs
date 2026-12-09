@@ -32,6 +32,7 @@ import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import {fileURLToPath} from 'node:url';
+import {retiredClassName} from '../src/core/js/utility-class-aliases.js';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const GENERATOR = 'scripts/generate-utility-hint-layout.mjs';
@@ -42,6 +43,10 @@ export const USE_LINE = `@use "${PARTIAL_STEM}";`;
 // The utility classes a hint may name, with the declarations the utility sheet
 // gives each (src/utility/*/default). A class not listed stops the generator:
 // its value has to be read off the utility sheet before it is written here.
+// Current names only: a hint that still says a retired name (a stylesheet
+// comment written before C212, `justify-center`) is read as its current twin
+// (currentName, core/js/retired-classes.table.js), so the maps, which the
+// component scripts put on the page, hold no retired name.
 export const CLASS_DECLARATIONS = Object.freeze({
   'flex': [['display', 'flex']],
   'inline-flex': [['display', 'inline-flex']],
@@ -50,10 +55,10 @@ export const CLASS_DECLARATIONS = Object.freeze({
   'flex-nowrap': [['flex-wrap', 'nowrap']],
   'flex-wrap': [['flex-wrap', 'wrap']],
   'flex-1': [['flex', '1 1 0%']],
-  'justify-start': [['justify-content', 'flex-start']],
-  'justify-center': [['justify-content', 'center']],
-  'justify-end': [['justify-content', 'flex-end']],
-  'justify-between': [['justify-content', 'space-between']],
+  'content-main-start': [['justify-content', 'flex-start']],
+  'content-main-center': [['justify-content', 'center']],
+  'content-main-end': [['justify-content', 'flex-end']],
+  'content-main-between': [['justify-content', 'space-between']],
   // The items-* utilities set place-items: align-items and justify-items both.
   'items-start': [['align-items', 'start'], ['justify-items', 'start']],
   'items-center': [['align-items', 'center'], ['justify-items', 'center']],
@@ -65,6 +70,9 @@ export const CLASS_DECLARATIONS = Object.freeze({
 export const CLASS_CHILD_DECLARATIONS = Object.freeze({
   'flex-wrap': [['flex-shrink', '0'], ['max-width', '100%'], ['max-inline-size', '100%']],
 });
+
+// A hinted class by its current name (journal class-c212-alignment).
+export const currentName = (name) => retiredClassName(name)?.to || name;
 
 const componentRoot = (root) => path.join(root, 'src/component');
 
@@ -87,7 +95,7 @@ export const hintsOf = (source) => {
     const text = match[1].trim();
     const classes = [];
     for (const group of text.matchAll(/\((\.[^)]*)\)/gu)) {
-      for (const name of group[1].split(/\s+/u).filter(Boolean)) classes.push(name.replace(/^\./u, ''));
+      for (const name of group[1].split(/\s+/u).filter(Boolean)) classes.push(currentName(name.replace(/^\./u, '')));
     }
     const unclassed = text
       .replaceAll(/[a-z-]+\/[^\s(]*\s*\(\.[^)]*\)/gu, ' ')

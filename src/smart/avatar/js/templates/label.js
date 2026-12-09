@@ -21,12 +21,12 @@ export function renderLabelTemplate(context) {
       })}
       <div class="sf-avatar-label-group-container flex flex-col">
         ${context.heading
-          ? html`<div class="sf-avatar-label-group-title${context.noWrap ? ' overflow-hidden wrap-none t-ellipsis' : ''}" title=${context.noWrap ? context.heading : nothing}>
+          ? html`<div class="sf-avatar-label-group-title${context.noWrap ? ' overflow-hidden truncate' : ''}" title=${context.noWrap ? context.heading : nothing}>
               ${context.heading}
             </div>`
           : ""}
         ${context.description
-          ? html`<div class="sf-avatar-label-group-text${context.noWrap ? ' overflow-hidden wrap-none t-ellipsis' : ''}" title=${context.noWrap ? context.description : nothing}>
+          ? html`<div class="sf-avatar-label-group-text${context.noWrap ? ' overflow-hidden truncate' : ''}" title=${context.noWrap ? context.description : nothing}>
               ${context.description}
             </div>`
           : ""}

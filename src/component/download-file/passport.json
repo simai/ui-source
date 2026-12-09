@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.download-file",
   "kind": "component",
-  "version": "1.7.3",
+  "version": "1.7.4",
   "owner": "simai/ui-source",
   "files": [
     "src/component/download-file/docs/docs.md",
@@ -28,7 +28,7 @@
     "src/component/download-file/scss/_css_download-file.scss",
     "src/component/download-file/scss/index.scss"
   ],
-  "content_sha256": "e10354c3d0a11d5ae346af58739ddbac9c8f70d92ec988ba8304bdfbf1421d00",
+  "content_sha256": "2d8d8586554d55ef3ac0d78d8966f4c0cdd736914f93d39f0b1c3b2a12de1506",
   "dependencies": [
     {
       "id": "core.runtime",

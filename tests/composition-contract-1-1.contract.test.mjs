@@ -85,7 +85,7 @@ test('item 2: content.signatures holds parties with role, name, position, date, 
   assert.deepEqual(resolved.diagnostics, []);
   assert.match(resolved.html, /<img src="\/files\/sig-1\.png" alt="Signature" height="64" loading="lazy" decoding="async" data-sf-signature-signature="">/u);
   assert.match(resolved.html, /<img src="\/seal\.png" alt="Seal"[^>]*data-sf-signature-seal="">/u);
-  assert.match(resolved.html, /<div class="weight-5">Customer<\/div>/u);
+  assert.match(resolved.html, /<div class="weight-medium">Customer<\/div>/u);
   // Without an address its place stays and render reports it.
   const unresolved = await render(doc([block]));
   assert.deepEqual(codes(unresolved.diagnostics), ['media_unresolved']);

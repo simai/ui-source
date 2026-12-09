@@ -14,7 +14,7 @@
 // (2026-11-03): `.container` sets no inline margins, so a container is
 // centred only with `m-inline-auto`; `max-container-N` widens a `.container`
 // that is its descendant (`.max-container-N .container`, from the desktop
-// breakpoint), never one on the same element; and `container max-w-prose` on
+// breakpoint), never one on the same element; and `container measure` on
 // one element is decided by which sheet comes later, which the Loader does
 // not fix. So width reaches three elements: the block's own (wide:
 // max-container-7), its `frame` part (the centred container) and its
@@ -38,7 +38,7 @@ export const PARAMETER_SET_OWNER = 'simai/framework';
 // on-surface roles, read on it (the composition sheet switches those roles
 // inside it, as bg-surface-container switches on-surface-variant).
 const BACKGROUND_CLASSES = {
-  surface: 'bg-surface',
+  surface: 'bg-surface-area',
   container: 'bg-surface-container',
   primary: 'bg-primary-container',
   secondary: 'bg-secondary-container',
@@ -86,7 +86,7 @@ export const PARAMETER_SETS = Object.freeze({
         'x-simai-utility': [
           { values: { wide: 'max-container-7' } },
           { part: 'frame', values: { narrow: 'container m-inline-auto', normal: 'container m-inline-auto', wide: 'container m-inline-auto' } },
-          { part: 'content', values: { narrow: 'max-w-prose m-inline-auto' } },
+          { part: 'content', values: { narrow: 'measure m-inline-auto' } },
         ],
       },
     },

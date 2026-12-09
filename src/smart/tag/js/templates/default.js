@@ -148,7 +148,7 @@ function renderStatusBadge(context, textContent) {
         'inline-flex',
         'flex-row',
         'flex-nowrap',
-        'justify-center',
+        'content-main-center',
         'items-center',
         `${context.rootClass || ''}`,
     ].filter(Boolean);

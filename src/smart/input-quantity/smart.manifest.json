@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input-quantity",
-  "version": "1.13.1",
+  "version": "1.13.2",
   "title": "Quantity",
   "summary": "A number field with «−» and «+»: a WAI-ARIA spinbutton with bounds, a step and digits, strict typing in the page's language, ArrowUp/ArrowDown, PageUp/PageDown and Home/End, a held stepper repeats; label, help, error, required, disabled, read-only, the three field sizes and the inherited value as every field has them.",
   "kind": "smart",
@@ -691,7 +691,7 @@
       },
       {
         "path": "src/smart/input-quantity/js/templates/default.js",
-        "sha256": "424cd2a9cbbc28f4534a8eaa909043c7d0218aaa8d902033d8540b10834887ff"
+        "sha256": "ffff673567578f5288066ee39cb0ce6bbe18ce14bc483697da605993eb7e6e03"
       },
       {
         "path": "src/smart/input-quantity/rule.js",

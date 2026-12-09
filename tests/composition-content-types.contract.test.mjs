@@ -68,7 +68,7 @@ const CASES = {
   },
   'content.details': {
     node: { id: 'x', type: 'content.details', data: { summary: [text('More')] }, props: { open: true, layout: 'lines' }, slots: { default: [p('xp', 'Hidden.')] } },
-    html: '<details class="border-bottom-1 border-bottom-solid border-outline-variant p-y-1" data-sf-composition-id="x" open><summary class="weight-5 cursor-pointer">More</summary><div class="p-top-1"><p data-sf-composition-id="xp">Hidden.</p></div></details>',
+    html: '<details class="border-bottom-1 border-bottom-solid border-outline-variant p-y-1" data-sf-composition-id="x" open><summary class="weight-medium cursor-pointer">More</summary><div class="p-top-1"><p data-sf-composition-id="xp">Hidden.</p></div></details>',
   },
   'content.tabs': {
     node: { id: 'tb', type: 'content.tabs', data: { label: 'Install' }, slots: { tabs: [
@@ -162,7 +162,7 @@ test('content.details is the native element: open without a script, closed unles
   const open = await render(documentOf(CASES['content.details'].node));
   assert.match(open.html, /^<article[^>]*><details [^>]*\bopen><summary /u);
   const closed = await render(documentOf({ id: 'x', type: 'content.details', data: { summary: [text('More')] } }));
-  assert.equal(inner(closed.html), '<details class="bg-surface-0 border-1 border-solid border-outline-variant radius-2 p-2" data-sf-composition-id="x"><summary class="weight-5 cursor-pointer">More</summary><div class="p-top-1"></div></details>');
+  assert.equal(inner(closed.html), '<details class="bg-surface-page border-1 border-solid border-outline-variant radius-2 p-2" data-sf-composition-id="x"><summary class="weight-medium cursor-pointer">More</summary><div class="p-top-1"></div></details>');
 });
 
 test('defaults render without their props: an unordered list, a neutral alert, three columns, a code block without a title', async () => {
@@ -170,7 +170,7 @@ test('defaults render without their props: an unordered list, a neutral alert, t
     [{ id: 'l', type: 'content.list', slots: { items: [{ id: 'i', type: 'content.list-item', data: { content: [text('x')] } }] } }, '<ul data-sf-composition-id="l"><li data-sf-composition-id="i">x</li></ul>'],
     [{ id: 'a', type: 'content.alert' }, '<div class="sf-alert sf-alert--neutral sf-alert--default flex items-start" data-sf-composition-id="a"><i class="sf-icon" aria-hidden="true">info</i><div class="sf-alert-wrap flex flex-col flex-1"><div class="sf-alert-content flex flex-col flex-1"></div></div></div>'],
     [{ id: 'g', type: 'content.grid', slots: { default: [p('gp', 'x')] } }, '<div class="grid grid-col-1 md:grid-col-2 lg:grid-col-3 gap-2" data-sf-composition-id="g"><div class="min-w-0"><p data-sf-composition-id="gp">x</p></div></div>'],
-    [{ id: 'k', type: 'content.code', data: { code: 'plain' }, props: { title: 'a <b>' } }, '<figure class="flex flex-col gap-1/2 m-0" data-sf-composition-id="k"><figcaption class="text-1/2 weight-5 color-on-surface-variant">a &lt;b&gt;</figcaption><div class="sf-highlight"><pre><code>plain</code></pre></div></figure>'],
+    [{ id: 'k', type: 'content.code', data: { code: 'plain' }, props: { title: 'a <b>' } }, '<figure class="flex flex-col gap-1/2 m-0" data-sf-composition-id="k"><figcaption class="text-1/2 weight-medium color-on-surface-variant">a &lt;b&gt;</figcaption><div class="sf-highlight"><pre><code>plain</code></pre></div></figure>'],
     [{ id: 'f', type: 'content.figure', data: { src: './a.png', alt: 'A' } }, '<figure class="sf-figure" data-sf-composition-id="f"><div class="sf-figure-media"><img src="./a.png" alt="A" loading="lazy" decoding="async"></div></figure>'],
     [{ id: 'm', type: 'content.media', data: { src: './a.png', alt: 'A' } }, '<div class="grid grid-col-1 md:grid-col-2 gap-3 items-cross-center" data-sf-composition-id="m"><div class="min-w-0"></div><figure class="sf-figure sf-figure--ratio-16x9"><div class="sf-figure-media"><img src="./a.png" alt="A" loading="lazy" decoding="async"></div></figure></div>'],
     [{ id: 's', type: 'content.steps', props: { layout: 'list' }, slots: { steps: [{ id: 's1', type: 'content.step' }] } }, '<ol class="sf-procedure sf-procedure--list" data-sf-composition-id="s"><li class="sf-procedure-step" data-sf-composition-id="s1"><div class="sf-procedure-content"></div></li></ol>'],

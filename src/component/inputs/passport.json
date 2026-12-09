@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.inputs",
   "kind": "component",
-  "version": "1.14.3",
+  "version": "1.14.4",
   "owner": "simai/ui-source",
   "files": [
     "src/component/inputs/docs/docs.md",
@@ -19,7 +19,7 @@
     "src/component/inputs/scss/_field-ladder.scss",
     "src/component/inputs/scss/index.scss"
   ],
-  "content_sha256": "f79da3fbecf3be7b58f26a9562bed9248ae686e7f163c90e307582d88a1e8df1",
+  "content_sha256": "0e83aa55fe1c0dd9996c0d7c55de3362c821166d9320bcaa018739958db05808",
   "dependencies": [
     {
       "id": "core.runtime",

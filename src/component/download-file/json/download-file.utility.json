@@ -4,7 +4,7 @@
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
     "gap/var(--sf-e5)",
-    "justify-content/space-between (.justify-between)",
+    "justify-content/space-between (.content-main-between)",
     "align-items/center (.items-center)"
   ],
   ".sf-download-file .sf-download-file-wrap": [
@@ -12,7 +12,7 @@
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
     "gap/var(--sf-download-file-wrap--gap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/center (.items-center)"
   ]
 }

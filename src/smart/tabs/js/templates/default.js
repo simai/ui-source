@@ -95,7 +95,7 @@ export function errorBadgeClasses(errors) {
   return joinClasses(
     'sf-badge sf-badge--tonal sf-badge--error sf-badge--size-1/3 sf-badge--line-text',
     [...String(errors)].length === 1 ? 'sf-badge--figure' : '',
-    'inline-flex flex-row flex-nowrap justify-center items-center',
+    'inline-flex flex-row flex-nowrap content-main-center items-center',
   );
 }
 

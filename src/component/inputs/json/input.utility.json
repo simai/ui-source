@@ -4,13 +4,13 @@
     "flex-direction/column (.flex-col)",
     "flex-wrap/nowrap (.flex-nowrap)",
     "gap/var(--sf-space-1\\/4)",
-    "justify-content/flex-start (.justify-start)"
+    "justify-content/flex-start (.content-main-start)"
   ],
   ".sf-input .sf-input-field": [
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/center (.items-center)"
   ],
   ".sf-input .sf-input-label": [
@@ -23,7 +23,7 @@
   ],
   ".sf-input .sf-input-field .sf-icon": [
     "display/flex (.flex)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/center (.items-center)"
   ],
   ".sf-input .sf-input-text-container": [
@@ -31,26 +31,26 @@
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/center (.items-center)"
   ],
   ".sf-input .sf-input-group": [
     "display/flex (.flex)",
     "flex-direction/column (.flex-col)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/center (.justify-center)",
+    "justify-content/center (.content-main-center)",
     "align-items/flex-start (.items-start)"
   ],
   ".sf-input .sf-input-text-container-alt": [
     "display/flex (.flex)",
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
-    "justify-content/center (.justify-center)",
+    "justify-content/center (.content-main-center)",
     "align-items/center (.items-center)"
   ],
   ".sf-input .sf-icon-alt": [
     "display/flex (.flex)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/center (.items-center)"
   ],
   ".sf-input .sf-input-hint-text-wrap": [
@@ -59,7 +59,7 @@
     "flex-direction/row (.flex-row)",
     "flex-wrap/nowrap (.flex-nowrap)",
     "gap/var(--sf-b0)",
-    "justify-content/flex-start (.justify-start)",
+    "justify-content/flex-start (.content-main-start)",
     "align-items/center (.items-center)"
   ]
 }

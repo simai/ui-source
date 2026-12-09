@@ -10,10 +10,10 @@ import {fieldWidthClass} from '../../../../component/field-size';
 // field size, as the class draws them; the sheet sizes them one rung below the
 // field and their glyph to the field's own icon (QT-03).
 const LAYOUT = {
-  root: 'flex flex-col flex-nowrap justify-start',
-  label: 'flex flex-row flex-nowrap justify-start items-start',
-  wrap: 'flex flex-row flex-nowrap justify-center items-center',
-  count: 'flex flex-row flex-nowrap justify-start items-center',
+  root: 'flex flex-col flex-nowrap content-main-start',
+  label: 'flex flex-row flex-nowrap content-main-start items-start',
+  wrap: 'flex flex-row flex-nowrap content-main-center items-center',
+  count: 'flex flex-row flex-nowrap content-main-start items-center',
   input: 'flex',
 };
 

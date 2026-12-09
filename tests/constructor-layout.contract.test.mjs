@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
+import {retiredClassName} from '../src/core/js/utility-class-aliases.js';
 
 const read=path=>readFile(new URL(`../src/${path}`,import.meta.url),'utf8');
 const observer=await read('core/js/ComponentObserver.js');
@@ -43,8 +44,12 @@ test('native field min-content size cannot force the surrounding grid wider at t
 // with a 0px mark). Each constructor's private map is the stylesheet's hints,
 // selector for selector, and the constructor applies every selector to the part
 // it builds. Measured: tests/browser/choice-native-smart-geometry.browser.mjs.
+// A stylesheet hint written before C212 says justify-*; the map, which the constructor puts
+// on the page, holds the current name (journal class-c212-alignment), so a hinted class is
+// read as its current twin.
+const current=name=>retiredClassName(name)?.to||name;
 const hintsOf=css=>Object.fromEntries([...css.matchAll(/utility-hint:([^*]*)\*\/\s*\n\s*([^{]+)\{/g)]
-  .map(([,hint,selector])=>[selector.trim(),[...hint.matchAll(/\(\.[^)]+\)/g)].map(([m])=>m.slice(2,-1))]));
+  .map(([,hint,selector])=>[selector.trim(),[...hint.matchAll(/\(\.[^)]+\)/g)].map(([m])=>current(m.slice(2,-1)))]));
 for (const [family,stem,scss,Class,parts] of [
   ['checkbox','checkbox','_css__checkbox.scss','Checkbox',{
     template:'.sf-checkbox', box:'.sf-checkbox .sf-checkbox-box', container:'.sf-checkbox .sf-checkbox-container',
@@ -58,6 +63,7 @@ for (const [family,stem,scss,Class,parts] of [
     const hints=hintsOf(await read(`component/${family}/scss/${scss}`));
     const fromMap=Object.fromEntries(Object.entries(map).map(([selector,values])=>[selector,ComponentObserver.prototype.extractUtilityClasses(values)]));
     assert.deepEqual(fromMap,hints,'the map is the stylesheet hints');
+    for (const classes of Object.values(fromMap)) for (const name of classes) assert.equal(retiredClassName(name),null,`the map holds no retired name: ${name}`);
     for (const selector of Object.values(parts)) assert.ok(fromMap[selector]?.includes('flex'),`${selector} is a flex box`);
     const js=await read(`component/${family}/js/_${family}.js`);
     assert.match(js,new RegExp(`import \\w+ from '\\.\\./json/${stem}\\.utility\\.json'`));

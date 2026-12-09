@@ -54,7 +54,7 @@ test('T4: an icon tab of a strip of links is an <a> in the icon button\'s class 
 });
 
 test('T7: a tab\'s errors are sf-badge line="text" in its class form, a figure round', () => {
-  assert.equal(errorBadgeClasses(2), 'sf-badge sf-badge--tonal sf-badge--error sf-badge--size-1/3 sf-badge--line-text sf-badge--figure inline-flex flex-row flex-nowrap justify-center items-center');
+  assert.equal(errorBadgeClasses(2), 'sf-badge sf-badge--tonal sf-badge--error sf-badge--size-1/3 sf-badge--line-text sf-badge--figure inline-flex flex-row flex-nowrap content-main-center items-center');
   assert.doesNotMatch(errorBadgeClasses(12), /sf-badge--figure/u);
   assert.match(template, /\$\{renderErrorBadge\(item\.errors, 'sf-tabs-errors'\)\}<span class="sf-tabs-said">/u);
   assert.match(template, /aria-hidden="true"><span\s+class="sf-badge-text-container flex items-center"><span class="sf-badge-text">/u);

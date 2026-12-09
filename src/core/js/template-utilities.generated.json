@@ -29,7 +29,6 @@
     "position/default",
     "text-overflow/default",
     "transition-property/default",
-    "white-space/default",
     "width/default"
   ],
   "cl-avatar-group": [

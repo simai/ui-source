@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.country-code",
   "kind": "component",
-  "version": "1.13.2",
+  "version": "1.13.3",
   "owner": "simai/ui-source",
   "files": [
     "src/component/country-code/data/countries.json",
@@ -30,7 +30,7 @@
     "src/component/country-code/scss/_css_country_code_custom.scss",
     "src/component/country-code/scss/index.scss"
   ],
-  "content_sha256": "89daddeabfb00e9b69fdcf3d140cb3a3a1e30fd579b7addee4333b50d29971fc",
+  "content_sha256": "f47a6cd9e628a5e637058d30f6d2594abfe3dad4db7d783e0b3e2cec0b72e115",
   "dependencies": [
     {
       "id": "component.icon-buttons",
