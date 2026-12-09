@@ -91,9 +91,18 @@ test('action documentation covers the complete supported public surface', async 
   assert.match(iconDisabled, /<button [^>]*class="sf-icon-button [^"]*"[^>]*aria-label="[^"]+"[^>]* disabled>/);
   assert.match(iconPressed, /aria-pressed="true"/);
   assert.doesNotMatch(iconPage, /`radius-default`.*(?:норм|вариант)/i);
-  for (const variant of ['default', 'tonal', 'outline', 'surface', 'link']) {
+  // Four looks (C15): `ghost` is the lightest one; `link` was its former name
+  // and `surface` is gone. Both still draw as aliases, and a retired name is
+  // not shown on a component page (D03).
+  for (const variant of ['default', 'tonal', 'outline', 'ghost']) {
     assert.match(iconVariants, new RegExp(`sf-icon-button--${variant}\\b`));
-    assert.match(iconPage, new RegExp(`\`(?:sf-icon-button--)?${variant}\``));
+    assert.match(iconPage, new RegExp(`\`sf-icon-button--${variant}\``));
+    assert.match(iconPage, new RegExp(`\`${variant}\``));
+  }
+  assert.equal((iconVariants.match(/<button /g) || []).length, 4, 'one button per look');
+  for (const retired of ['surface', 'link']) {
+    assert.doesNotMatch(iconVariants, new RegExp(`sf-icon-button--${retired}\\b`));
+    assert.doesNotMatch(iconPage, new RegExp(`sf-icon-button--${retired}\\b`));
   }
   assert.match(fabPage, /кнопк[аиу] «наверх»|возврат[а-я ]+начал/i);
 });

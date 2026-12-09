@@ -85,7 +85,7 @@ test('ui-doc documents each selection owner and its source-backed examples', {
 }, async () => {
   const root = process.env.UI_DOC_ROOT;
   const expectations = {
-    radio: ['components/radio/overview', 'components/radio/state-checked', 'components/radio/state-disabled', 'components/radio/state-error', 'components/radio/sizes', 'components/radio/types'],
+    radio: ['components/radio/overview', 'components/radio/state-checked', 'components/radio/state-disabled', 'components/radio/state-error', 'components/radio/sizes'],
     switch: ['components/switch/overview', 'components/switch/state-checked', 'components/switch/state-disabled', 'components/switch/sizes'],
   };
   // Toggle was replaced by the switch and removed on the 2026-11-01 sweep. While
@@ -118,12 +118,19 @@ test('ui-doc documents each selection owner and its source-backed examples', {
     assert.doesNotMatch(toggleExample, /class="[^"]*\bsf-toggle\b/u, 'no sf-toggle markup is left to copy');
   }
 
-  // The font tiles share their example with the plain radio; read the tile group.
-  const types = await readFile(join(root, 'examples/components/radio/types/index.html'), 'utf8');
-  const font = types.slice(types.indexOf('<fieldset'), types.indexOf('</fieldset>'));
-  assert.match(font, /sf-radio-wrap--type-font/);
-  assert.equal((font.match(/type="radio"/g) || []).length, 3);
-  assert.equal((font.match(/aria-label=/g) || []).length, 3);
+  // C222: the font tiles are a deprecated look (they draw until 2027-01-01,
+  // pinned in the font Radio test above). The radio page shows no example of
+  // them and sends the choice of a typeface to the segmented control.
+  const radioPage = await readFile(join(root, 'content/ru/components/forms/radio.md'), 'utf8');
+  assert.doesNotMatch(radioPage, /id="components\/radio\/types"/);
+  assert.match(radioPage, /\[Сегментный переключатель\]\(\/ru\/smart\/actions\/segmented\/\) — выбор начертания/);
+  const radioExamples = [...radioPage.matchAll(/:::example \{id="(components\/radio\/[a-z-]+)"/g)].map((match) => match[1]);
+  assert.ok(radioExamples.length >= expectations.radio.length);
+  for (const example of radioExamples) {
+    const html = await readFile(join(root, `examples/${example}/index.html`), 'utf8');
+    assert.match(html, /type="radio"/);
+    assert.doesNotMatch(html, /sf-radio-(?:wrap|button)--type-font/);
+  }
 
   for (const kind of ['switch', 'toggle'].filter((name) => expectations[name])) {
     for (const example of expectations[kind]) {

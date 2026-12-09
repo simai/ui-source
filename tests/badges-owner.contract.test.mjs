@@ -136,9 +136,13 @@ test('Badge documentation covers every public axis with runnable examples', {
   for (const scheme of ['neutral', 'primary', 'secondary', 'tertiary', 'info', 'success', 'warning', 'error', 'on-surface']) {
     assert.match(schemes, new RegExp(`sf-badge--${scheme}`));
   }
-  // `danger` is a compatibility alias: the page lists it as deprecated with its
-  // replacement, and examples show only the canonical `error`.
-  assert.match(page, /\| Устаревшие \|[^\n]*`sf-badge--danger` → `sf-badge--error`/);
+  // `danger` is a compatibility alias. A retired name is not described on the
+  // component page (D03): no row of retired names, the class is not named, and
+  // the examples show only the canonical `error`. Where the alias is described
+  // is read by tests/badges-docs-drift.contract.test.mjs.
+  assert.doesNotMatch(page, /\| Устаревшие \|/);
+  assert.doesNotMatch(page, /`sf-badge--danger`/);
+  assert.match(page, /`sf-badge--error`/);
   assert.doesNotMatch(examples, /sf-badge--danger/);
   for (const size of ['1/3', '1/2', '1']) {
     assert.match(sizes, new RegExp(`sf-badge--size-${size.replace('/', '\\/')}`));

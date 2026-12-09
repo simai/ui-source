@@ -92,6 +92,9 @@ test('Breadcrumb documentation covers the public path variants with Framework-on
   assert.match(overview, /aria-current="page"/);
   assert.match(longPath, /data-max-items="4"/);
   assert.match(longPath, /data-expand-label="Показать скрытые уровни"/);
-  assert.match(longLabels, /data-max-items="0"/);
+  // C93 (1): the path folds only when it does not fit, not by a count. No cap
+  // is the default, so the long-labels example carries no data-max-items.
+  assert.doesNotMatch(longLabels, /data-max-items/);
+  assert.match(page, /`data-max-items="4"` добавляет предел по числу пунктов; по умолчанию предела\s+нет/);
   assert.doesNotMatch(examples, /<style\b|style=/);
 });

@@ -54,7 +54,7 @@ test('owner documentation fixes the adapter and lifecycle boundaries', async () 
 });
 
 test('ui-doc presents the supported scenarios as live Framework-only examples', async () => {
-  const page = await readUiDoc('content/ru/components/overlays-media/swiper.md');
+  const page = await readUiDoc('content/ru/components/tools/swiper.md');
   const examplePaths = ['overview', 'responsive', 'lifecycle'];
 
   for (const id of examplePaths) {
