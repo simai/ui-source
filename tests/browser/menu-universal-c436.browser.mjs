@@ -471,32 +471,49 @@ async function flyout(theme, dir) {
   s = await until(page, (one) => one.flyout === '');
   const escapeRoot = await pollPage(page, rootFocus, null, (one) => one === 'orders');
   check(s.flyout === '' && escapeRoot === 'orders', `${label}: Escape closes it and returns focus`, {s, escapeRoot});
-  // A press opens and a second press closes (the switch on and off). A press
-  // is a move, a down and an up; a move starts the rest timer (300 ms), so a
-  // press whose down came 150 ms or more after its move -- the machine, not
-  // the menu -- is not judged: the pair is taken again from a closed flyout,
-  // up to three times. Each is read in the page 100 ms after the press.
+  // A press opens and a second press closes (the switch on and off), and off
+  // stays off. The pair is recorded in the page: every change of the open
+  // flyout (a MutationObserver) and every pointer event, on the page's clock.
+  // The first press is a real click (it moves the pointer onto the root, which
+  // starts the 300 ms rest); the second is a real down and up where the pointer
+  // already is, as soon as the first press drew the flyout. Read from the
+  // record: the flyout drawn after the first press; closed 100 ms after the
+  // second; still closed 450 ms after it, past any rest. A pair whose second
+  // press came 200 ms or more after the pointer arrived (the machine, not the
+  // menu) is taken again, up to three times: within the rest window is where a
+  // pending rest-open and a press meet.
   const peopleRoot = '#m [data-sf-menu-rail-root="people"]';
-  const pressed = async () => {
-    await arm(page, 100);
-    await page.locator(peopleRoot).click();
-    const read = await armed(page);
-    const seen = await inputs(page);
-    const down = seen.find(([kind]) => kind === 'pointerdown')?.[1];
-    const move = seen.filter(([kind, at]) => kind === 'pointermove' && (down === undefined || at <= down)).at(-1)?.[1];
-    return {...read, gap: down === undefined || move === undefined ? 0 : Math.round(down - move)};
-  };
+  const flyoutAt = (log, at) => log.filter(([t]) => t <= at).at(-1)?.[1] ?? '';
   let pair = null;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     await page.mouse.move(dir === 'rtl' ? 10 : 1400, 800);
     await until(page, (one) => one.flyout === '');
-    const first = await pressed();
-    const second = await pressed();
-    pair = {first, second, attempt};
-    if (first.gap < 150 && second.gap < 150) break;
+    await page.evaluate(() => {
+      const menu = document.getElementById('m');
+      const now = () => menu.querySelector('[data-sf-menu-flyout]:not([hidden])')?.dataset.sfMenuFlyout || '';
+      const record = window.__pair = {flyout: [[performance.now(), now()]], input: []};
+      const observer = new MutationObserver(() => { const value = now(); if (value !== record.flyout.at(-1)[1]) record.flyout.push([performance.now(), value]); });
+      observer.observe(menu, {subtree: true, attributes: true, childList: true, attributeFilter: ['hidden', 'data-sf-menu-flyout']});
+      for (const name of ['pointerover', 'pointerdown', 'pointerup']) addEventListener(name, (event) => record.input.push([name, event.timeStamp, Boolean(event.target?.closest?.('[data-sf-menu-rail-root="people"]'))]), true);
+    });
+    await page.locator(peopleRoot).click();
+    await page.waitForFunction(() => window.__pair.flyout.at(-1)[1] === 'people', null, {timeout: SOON, polling: 'raf'}).catch(() => {});
+    await page.mouse.down();
+    await page.mouse.up();
+    const ended = await page.evaluate(() => performance.now());
+    await page.waitForFunction((from) => performance.now() > from + 500, ended, {timeout: 20000, polling: 50});
+    const record = await page.evaluate(() => window.__pair);
+    const arrived = record.input.find(([name, , onRoot]) => name === 'pointerover' && onRoot)?.[1];
+    const downs = record.input.filter(([name]) => name === 'pointerdown').map(([, at]) => at);
+    const ups = record.input.filter(([name]) => name === 'pointerup').map(([, at]) => at);
+    pair = {attempt, arrivedToSecond: arrived === undefined || downs[1] === undefined ? null : Math.round(downs[1] - arrived),
+      afterFirst: flyoutAt(record.flyout, (downs[1] ?? Infinity) - 0.01), at100: flyoutAt(record.flyout, ups[1] + 100), at450: flyoutAt(record.flyout, ups[1] + 450),
+      flyout: record.flyout.map(([at, value]) => [Math.round(at - (arrived ?? 0)), value])};
+    if (pair.arrivedToSecond !== null && pair.arrivedToSecond < 200) break;
   }
-  check(pair.first.flyout === 'people', `${label}: press opens`, pair);
-  check(pair.second.flyout === '', `${label}: second press closes`, pair);
+  check(pair.afterFirst === 'people', `${label}: press opens`, pair);
+  check(pair.at100 === '', `${label}: second press closes`, pair);
+  check(pair.at450 === '', `${label}: off stays off (450 ms after the second press)`, pair);
   const ev = await events(page);
   check(ev.some((one) => one.name === 'sf-menu-toggle' && one.detail.layer === 'flyout' && one.detail.id === 'orders'), `${label}: sf-menu-toggle layer flyout with the root id`);
   check(await page.evaluate(() => window.__shifts) === 0, `${label}: CLS 0`);
