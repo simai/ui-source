@@ -219,6 +219,31 @@ added already loaded (looked for every 100 ms for 10 s after the first icon the
 Loader could not mark) syncs the icons once (core.runtime 1.54.1, probe
 `tests/browser/icon-loaded-document-fonts.browser.mjs`).
 
+With the subset off (`icons.enabled = false`) a page that declares an icon face
+of its own does not fetch the local full font until an icon is set in the
+local family. The Loader used to load every face of the default family the
+icons sheet declares as soon as it was declared, so a page that draws all its
+icons with faces of its own fetched the whole font (about 409 KB) on every
+page and drew nothing with it (docara.io, 2026-12-08). An icon face of the
+page's own is a face in `document.fonts`, not failed, whose family is one of
+the icon fonts (`Symbols Outlined`, `Rounded` or `Sharp` in its name) and is
+neither the local family nor a subset family of the Loader. On such a page the
+wait looks at the icons not marked yet: when one's own first family is the
+local one, the face is loaded as before; when none is and a face of the page
+has loaded, the wait ends there -- the ready event is sent, the family stays
+unasked -- and the first icon set in the local family later (added to the
+page, or given the family by a stylesheet that came late) starts it again and
+waits unseen for the face. While the family stays unasked, an icon set in a
+family that is not an icon font at all (`Acme Glyphs` beside the page's own
+face) is marked once the icons sheet is in: no face the Loader watches will
+settle for it. The sheet is in when its one local face, the outlined one, is
+declared, whatever the icon's own type (rounded, sharp). Every
+other page is unchanged: without an icon face
+of its own -- the default family, with or without an icon at the start, a
+family the Loader does not know, a page whose own face failed -- the local
+font is asked for when the sheet declares it (probe
+`tests/browser/icons-page-face-no-local-font.browser.mjs`, cases A-G).
+
 ## A page without the Loader
 
 core.css holds every `.sf-icon` unseen until it is marked
