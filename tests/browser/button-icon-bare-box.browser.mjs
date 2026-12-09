@@ -71,21 +71,36 @@ for (const [kind, extra] of [['button', ''], ['link', LINK]]) {
 // read as console noise. A line of the page's own text, no control in it, is
 // read on both pages as a guard: a pair whose lines still differ is taken
 // again, up to REFERENCE_TRIES times, and is a failure after that.
+// That pass never sets text in Inter, so a hold right only with the fallback
+// would pass it (acceptance remark, 2026-12-10). A second pass, «inter», sets
+// both pages in Inter without a race: the files are served, and the page
+// declares the very faces of core.css again after it, the same descriptors
+// with font-display: block. The last of equal faces is the one used, and a
+// block face is used whenever it arrives, so after the font set settles both
+// pages draw the text in Inter, on a quiet machine or a loaded one. Each page
+// is asked whether its Inter faces are loaded, and a page without them is a
+// failure, not a retry. The comparison is of the boxes once settled.
 const REFERENCE_TRIES = 3;
-const textFaces = new Set([...readFileSync(join(out, 'core', 'core', 'css', 'core.css'), 'utf8').matchAll(/@font-face\s*\{[^}]*\}/gu)]
-  .filter(([rule]) => /font-family:\s*"Inter Variable"/u.test(rule))
-  .flatMap(([rule]) => [...rule.matchAll(/url\(([^)]+)\)/gu)].map((match) => match[1].replace(/^.*\//u, '').replace(/["']/gu, ''))));
+const FONT_PASSES = ['fallback', 'inter'];
+const interRules = [...readFileSync(join(out, 'core', 'core', 'css', 'core.css'), 'utf8').matchAll(/@font-face\s*\{[^}]*\}/gu)]
+  .map(([rule]) => rule).filter((rule) => /font-family:\s*"Inter Variable"/u.test(rule));
+const textFaces = new Set(interRules
+  .flatMap((rule) => [...rule.matchAll(/url\(([^)]+)\)/gu)].map((match) => match[1].replace(/^.*\//u, '').replace(/["']/gu, ''))));
 if (!textFaces.size) throw new Error('core.css names no Inter Variable face: the probe cannot pin the text face');
 const isTextFace = (url) => textFaces.has(new URL(url).pathname.replace(/^.*\//u, ''));
+// core.css names its files ../<hash>.woff2 from core/css/.
+const interBlock = interRules.map((rule) => rule.replace(/font-display:\s*optional/u, 'font-display: block')
+  .replace(/url\((["']?)\.\.\//gu, `url($1${base}core/`)).join('\n');
+if (!/font-display: block/u.test(interBlock) || /font-display:\s*optional/u.test(interBlock)) throw new Error('the Inter faces of core.css could not be restated as block faces');
 const reference = '<section data-reference><p class="c"><span class="w">Счёт</span> x <span class="w">после</span></p></section>';
 const body = `<main id="stage">${reference}${cases.map((one) => `<section data-case="${one.id}">${one.html}<div class="mark">·</div></section>`).join('\n')}</main>`;
 const pageCss = `.c{margin:0}.row{display:flex;gap:8px;align-items:center}.t{border-collapse:collapse}.t td{padding:4px 8px;border:1px solid}
 .w{display:inline-block;inline-size:6rem;white-space:nowrap;overflow:hidden}.full{inline-size:100%}.num{text-align:right}.pad{--sf-icon-button-padding-block:2px;--sf-icon-button-padding-inline:10px}section{padding:4px 0}`;
-const html = (theme, code) => `<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+const html = (theme, code, font) => `<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="${base}core/css/core.css">
-  <style>${pageCss}</style>
+  ${font === 'inter' ? `<style>${interBlock}</style>` : ''}<style>${pageCss}</style>
   ${code ? `<script>window.sfPath='${base}';</script><script src="${base}core/lang/ru.js"></script><script type="module" src="${base}core/js/core.js"></script>` : ''}
-  <script>window.__cls = 0; new PerformanceObserver((list) => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__cls += entry.value; }).observe({type: 'layout-shift', buffered: true});</script>
+  <script>window.__cls = 0; window.__shifts = []; new PerformanceObserver((list) => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) { window.__cls += entry.value; window.__shifts.push({at: Math.round(entry.startTime), value: entry.value, sources: (entry.sources || []).map((one) => { const node = one.node; const el = node?.nodeType === 1 ? node : node?.parentElement; return (el?.closest?.('section')?.dataset?.case || el?.closest?.('section')?.hasAttribute('data-reference') && 'reference' || '') + ' ' + (el?.localName || '') + '.' + (el?.className || '') + (node?.nodeType === 3 ? ' text' : ''); })}); } }).observe({type: 'layout-shift', buffered: true});</script>
   </head><body style="margin:16px">${body}</body></html>`;
 
 // One reading per case: the control's box (the host before its code, the
@@ -115,14 +130,14 @@ const faces = async () => {
 const browser = await chromium.launch({headless: true, channel: 'chrome', ignoreDefaultArgs: ['--hide-scrollbars']});
 let compared = 0;
 try {
-  for (const [width, theme] of [[1440, 'light'], [1440, 'dark'], [390, 'light'], [390, 'dark']]) {
+  for (const font of FONT_PASSES) for (const [width, theme] of [[1440, 'light'], [1440, 'dark'], [390, 'light'], [390, 'dark']]) {
     for (let load = 1; load <= 3; load += 1) {
-      const view = `${width} ${theme} load ${load}`;
+      const view = `${font} ${width} ${theme} load ${load}`;
       const context = await browser.newContext({viewport: {width, height: 900}, isMobile: width < 768, hasTouch: width < 768});
       await context.route('http://probe.test/**', (route) => route.fulfill({status: 200, contentType: 'text/html; charset=utf-8',
-        body: html(theme, !route.request().url().endsWith('/held'))}));
+        body: html(theme, !route.request().url().endsWith('/held'), font)}));
       await context.route('https://cdn.jsdelivr.net/gh/simai/ui@*/distr/**', (route) => {
-        if (isTextFace(route.request().url())) return route.fulfill({status: 404, body: ''});
+        if (font === 'fallback' && isTextFace(route.request().url())) return route.fulfill({status: 404, body: ''});
         const [product, ...rest] = new URL(route.request().url()).pathname.replace(/^.*\/distr\//u, '').split('/');
         return serve(route, join(out, product, product, ...rest));
       });
@@ -131,15 +146,25 @@ try {
       page.on('console', (message) => {
         if (!['error', 'warning'].includes(message.type())) return;
         const from = message.location()?.url || '';
-        if (from.startsWith('http') && isTextFace(from)) return;
+        if (font === 'fallback' && from.startsWith('http') && isTextFace(from)) return;
         said.push(message.text());
       });
       page.on('pageerror', (error) => failures.push({view, name: 'page error', said: error.message}));
 
       const line = () => document.querySelector('[data-reference]').getBoundingClientRect().height;
+      // The block faces this page declared, by status: in the inter pass both
+      // the Latin and the Cyrillic face the words need are loaded.
+      const inter = () => {
+        const block = [...document.fonts].filter((face) => face.family.replace(/["']/gu, '') === 'Inter Variable' && face.display === 'block');
+        return {block: block.length, loaded: block.filter((face) => face.status === 'loaded').length,
+          words: document.fonts.check('400 1rem "Inter Variable"', 'Счёт после')};
+      };
+      const interOn = [];
       let held = null;
       let drawn = null;
       let cls = 0;
+      let shifts = [];
+      let heldShifts = {cls: 0, shifts: []};
       let tries = 0;
       const lines = [];
       for (;;) {
@@ -147,14 +172,18 @@ try {
         await page.goto('http://probe.test/held');
         await page.evaluate(faces);
         held = await page.evaluate(read);
+        heldShifts = await page.evaluate(() => ({cls: window.__cls, shifts: window.__shifts}));
         const heldLine = await page.evaluate(line);
+        if (font === 'inter') interOn.push(['held', await page.evaluate(inter)]);
 
         await page.goto('http://probe.test/drawn');
         await page.waitForFunction(() => [...document.querySelectorAll('sf-button-icon')].every((host) => host.matches(':defined') && host.querySelector(':scope > button, :scope > a')), null, {timeout: 20000});
         await page.evaluate(faces);
         await page.waitForTimeout(500);
         drawn = await page.evaluate(read);
+        if (font === 'inter') interOn.push(['drawn', await page.evaluate(inter)]);
         cls = await page.evaluate(() => window.__cls);
+        shifts = await page.evaluate(() => window.__shifts);
         const drawnLine = await page.evaluate(line);
         lines.push(`${heldLine}/${drawnLine}`);
         if (heldLine === drawnLine) break;
@@ -174,9 +203,14 @@ try {
         if (off(before.mark, after.mark)) problems.push(`mark under it ${before.mark} -> ${after.mark}`);
         if (problems.length) failures.push({view, id: after.id, name: 'the bare icon button holds the box it draws', problems});
       }
-      if (cls > 0) failures.push({view, name: 'nothing shifts while the icon buttons draw', cls});
+      for (const [which, on] of interOn) if (on.loaded < 2 || !on.words) failures.push({view, name: `the ${which} page sets its text in Inter`, on});
+      // Layout shift is the fallback pass's check. In the inter pass a block
+      // face that arrives after the first layout moves the text by itself: on
+      // GB28 the held page, no control code at all, shifted 0.00196 at 1440
+      // exactly as the drawn page did. Its boxes are still compared above.
+      if (font === 'fallback' && cls > 0) failures.push({view, name: 'nothing shifts while the icon buttons draw', cls, shifts, held: heldShifts});
       if (said.length) failures.push({view, name: 'console', said});
-      console.log(JSON.stringify({view, cases: drawn.length, cls, tries, lines}));
+      console.log(JSON.stringify({view, cases: drawn.length, cls, heldCls: heldShifts.cls, tries, lines, inter: interOn.length ? interOn : undefined}));
       await context.close();
     }
   }
@@ -188,4 +222,4 @@ if (failures.length) {
   console.error(`button-icon bare box: ${failures.length} failure(s) of ${compared} compared`);
   process.exit(1);
 }
-console.log(`button-icon bare box: pass, ${compared} case loads compared (${cases.length} cases x 4 views x 3 loads)`);
+console.log(`button-icon bare box: pass, ${compared} case loads compared (${cases.length} cases x ${FONT_PASSES.length} font passes x 4 views x 3 loads)`);

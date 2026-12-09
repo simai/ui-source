@@ -221,13 +221,39 @@ for (const name of ${JSON.stringify(INPUTS)}) addEventListener(name, (event) => 
   clearTimeout(armed.timer);
   const from = event.timeStamp;
   armed.timer = setTimeout(() => { armed.result = {state: window.__readState(armed.id), late: Math.round(performance.now() - from - armed.ms)}; }, armed.ms);
-}, true);`;
+}, true);
+for (const name of ${JSON.stringify(INPUTS)}) addEventListener(name, (event) => {
+  const watch = window.__watch;
+  if (watch && watch.at === null) watch.from = event.timeStamp;
+}, true);
+new MutationObserver(() => {
+  const watch = window.__watch;
+  if (!watch || watch.at !== null || watch.from === null) return;
+  if (watch.test()) watch.at = performance.now();
+}).observe(document, {subtree: true, childList: true, attributes: true});`;
 // Arm a reading ms after the last input to come; then make the input; then armed().
 const arm = (page, ms, id = 'm') => page.evaluate(([ms, id]) => { window.__inputs = []; window.__armed = {ms, id, timer: 0, result: null}; }, [ms, id]);
 const armed = async (page) => {
   await page.waitForFunction(() => window.__armed?.result, null, {timeout: 20000});
   return page.evaluate(() => { const {result} = window.__armed; window.__armed = null; return {...result.state, late: result.late}; });
 };
+// How long a transition took, in the page clock: watch(page, test) before the
+// input, then took(page). The time runs from the last input event before the
+// change to the mutation that made test() true -- a MutationObserver callback,
+// so it is the moment the menu changed, not the moment Node asked. Polling
+// from Node bounded only the lower side; a menu that opened after 1500 ms
+// passed (acceptance A2, 2026-12-10). The menu's timer may fire late on a
+// busy machine, so the bound is the standard's time plus TOLERANCE.
+const TOLERANCE = 250;
+const watch = (page, test, arg = null) => page.evaluate(([src, arg]) => {
+  const fn = (0, eval)(`(${src})`);
+  window.__watch = {test: () => fn(arg), from: null, at: null};
+}, [test.toString(), arg]);
+const took = async (page) => {
+  await page.waitForFunction(() => window.__watch?.at !== null, null, {timeout: SOON}).catch(() => {});
+  return page.evaluate(() => { const {from, at} = window.__watch; window.__watch = null; return {ms: at === null || from === null ? null : Math.round(at - from), from, at}; });
+};
+const inTime = (t, norm) => t.ms !== null && t.ms >= norm - 20 && t.ms <= norm + TOLERANCE;
 // The inputs since the last arm, as [name, page time].
 const inputs = (page) => page.evaluate(() => window.__inputs.slice());
 const until = async (page, test, id = 'm', within = SOON) => {
@@ -318,12 +344,14 @@ async function overlay(theme, dir) {
   const box0 = await mainBox(page);
   const rail = await center(page, '#m [data-sf-menu-rail]');
   await page.mouse.move(rail.x + 400, rail.y);
+  await watch(page, (id) => window.__readState(id).overlay, 'm');
   await arm(page, 200);
   await page.mouse.move(rail.x, rail.y);
   let s = await armed(page);
   check(!s.overlay, `${label}: closed at 200 ms of rest`, s);
-  s = await until(page, (one) => one.overlay);
-  check(s.overlay, `${label}: open after 300 ms of rest`, s);
+  let t = await took(page);
+  s = await state(page);
+  check(s.overlay && inTime(t, 300), `${label}: open after 300 ms of rest (within ${TOLERANCE} ms)`, {...s, took: t.ms});
   await landed(page, '#m [data-sf-menu-overlay]');
   const top = await page.evaluate(() => {
     const layer = document.querySelector('#m [data-sf-menu-overlay]').getBoundingClientRect();
@@ -334,12 +362,14 @@ async function overlay(theme, dir) {
   check(await mainBox(page) === box0, `${label}: content box unchanged while open`);
   // Leave: closes after 150 ms.
   const away = dir === 'rtl' ? rail.x - 700 : rail.x + 700;
+  await watch(page, (id) => !window.__readState(id).overlay, 'm');
   await arm(page, 60);
   await page.mouse.move(away, rail.y + 300);
   s = await armed(page);
   check(s.overlay, `${label}: still open 60 ms after leaving`, s);
-  s = await until(page, (one) => !one.overlay);
-  check(!s.overlay, `${label}: closed after the 150 ms grace`, s);
+  t = await took(page);
+  s = await state(page);
+  check(!s.overlay && inTime(t, 150), `${label}: closed after the 150 ms grace (within ${TOLERANCE} ms)`, {...s, took: t.ms});
   // A fast sweep opens nothing: read 450 ms after the last move, in the page.
   await arm(page, 450);
   await page.mouse.move(rail.x, rail.y - 40);
@@ -382,6 +412,11 @@ const tipRead = (selector) => {
   const tip = document.getElementById(row?.getAttribute('data-tooltip') || '');
   return {shown: Boolean(tip && !tip.hidden), text: tip?.textContent?.trim() || ''};
 };
+// The tooltip keeps sf-tooltip's own timing (C59; standard menu-c436 section
+// 7), which names no number for the menu. The bound is the one this probe had
+// before the page clock (a read at 900 ms after the rest began); GB28 shows
+// the name 556-586 ms after the last move.
+const TIP_WITHIN = 900;
 const pollPage = async (page, fn, arg, test, within = SOON) => {
   const end = Date.now() + within;
   for (;;) {
@@ -404,9 +439,15 @@ async function tooltips(theme, dir) {
   check(name.onIcon, `${label}: the count stands on the icon`, name);
   check(/Заказы/u.test(name.text) && /12/u.test(name.text), `${label}: the name carries the count`, name.text);
   const at = await center(page, '#m [data-sf-menu-rail-root="files"], #m [data-sf-menu-link="files"]');
+  await watch(page, (selector) => {
+    const row = document.querySelector(selector);
+    const tip = document.getElementById(row?.getAttribute('data-tooltip') || '');
+    return Boolean(tip && !tip.hidden && /Файлы/u.test(tip.textContent));
+  }, '#m [data-sf-menu-link="files"]');
   await page.mouse.move(at.x, at.y);
-  let tip = await pollPage(page, tipRead, '#m [data-sf-menu-link="files"]', (one) => one.shown && /Файлы/u.test(one.text));
-  check(tip.shown && /Файлы/u.test(tip.text), `${label}: rest shows the name`, tip);
+  const shown = await took(page);
+  let tip = await page.evaluate(tipRead, '#m [data-sf-menu-link="files"]');
+  check(tip.shown && /Файлы/u.test(tip.text) && shown.ms !== null && shown.ms <= TIP_WITHIN, `${label}: rest shows the name (within ${TIP_WITHIN} ms)`, {...tip, took: shown.ms});
   await page.keyboard.press('Escape');
   tip = await pollPage(page, tipRead, '#m [data-sf-menu-link="files"]', (one) => !one.shown);
   check(!tip.shown, `${label}: Escape hides it`, tip);
@@ -426,12 +467,14 @@ async function flyout(theme, dir) {
   const box0 = await mainBox(page);
   const orders = await center(page, '#m [data-sf-menu-rail-root="orders"]');
   const people = await center(page, '#m [data-sf-menu-rail-root="people"]');
+  await watch(page, (id) => window.__readState(id).flyout === 'orders', 'm');
   await arm(page, 150);
   await page.mouse.move(orders.x, orders.y);
   let s = await armed(page);
   check(s.flyout === '', `${label}: nothing at 150 ms`, s);
-  s = await until(page, (one) => one.flyout === 'orders');
-  check(s.flyout === 'orders', `${label}: rest opens the root's flyout`, s);
+  let t = await took(page);
+  s = await state(page);
+  check(s.flyout === 'orders' && inTime(t, 300), `${label}: rest opens the root's flyout (300 ms, within ${TOLERANCE} ms)`, {...s, took: t.ms});
   await landed(page, '#m [data-sf-menu-flyout="orders"]');
   const group = await page.evaluate(() => {
     const panel = document.querySelector('#m [data-sf-menu-flyout="orders"]');
@@ -447,12 +490,14 @@ async function flyout(theme, dir) {
   s = await armed(page);
   check(s.flyout === 'people', `${label}: the neighbour root switches at once`, s);
   check(await mainBox(page) === box0, `${label}: content box unchanged`);
+  await watch(page, (id) => window.__readState(id).flyout === '', 'm');
   await arm(page, 200);
   await page.mouse.move(dir === 'rtl' ? 10 : 1400, 800);
   s = await armed(page);
   check(s.flyout === 'people', `${label}: still open within the 300 ms grace`, s);
-  s = await until(page, (one) => one.flyout === '');
-  check(s.flyout === '', `${label}: closes after the grace`, s);
+  t = await took(page);
+  s = await state(page);
+  check(s.flyout === '' && inTime(t, 300), `${label}: closes after the grace (300 ms, within ${TOLERANCE} ms)`, {...s, took: t.ms});
   // Keyboard.
   const inward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
   const outward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
@@ -779,11 +824,13 @@ async function firstPaint() {
 async function reduced() {
   const {page, close} = await open('/menu.html?fl=overlay', {reduced: true});
   const rail = await center(page, '#m [data-sf-menu-rail]');
+  await watch(page, (id) => window.__readState(id).overlay, 'm');
   await arm(page, 200);
   await page.mouse.move(rail.x, rail.y);
   const early = await armed(page);
   check(!early.overlay, 'reduced: the timing stays (closed at 200 ms)', early);
-  await until(page, (one) => one.overlay);
+  const t = await took(page);
+  check(inTime(t, 300), `reduced: the timing stays (open at 300 ms, within ${TOLERANCE} ms)`, t);
   const anim = await page.evaluate(() => {
     const layer = document.querySelector('#m [data-sf-menu-overlay]:not([hidden])');
     return layer ? getComputedStyle(layer).animationName : 'closed';
