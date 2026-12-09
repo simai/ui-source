@@ -131,5 +131,5 @@ test('11. sf-segmented: the folded dropdown takes {value, label} options, not th
   const folded = source.slice(source.indexOf('  foldedOptions() {'), source.indexOf('  foldedOptions() {') + 400);
   assert.match(folded, /label: item\.count !== '' \?/u);
   assert.doesNotMatch(folded, /\btext:/u);
-  assert.equal(json('src/smart/segmented/component.json').version, '1.8.6');
+  assert.equal(json('src/smart/segmented/component.json').version, '1.8.7');
 });
