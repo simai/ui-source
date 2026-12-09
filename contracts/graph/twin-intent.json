@@ -882,6 +882,14 @@
       "reason": "speed study 2026-12-09 (coordinator msg-0cdc378da0b54d259495): the element does not measure its plate or its fold while its track has no box; the measuring and its observers are the element's code, the class button group has none, so it stays as it was",
       "decision": "C251 (owner 2026-11-16): a change meant for one side",
       "date": "2026-12-09"
+    },
+    {
+      "unit": "smart.tabs",
+      "version": "1.7.2",
+      "twin": "component.tabs",
+      "reason": "fix/smart-retired-classes (5121bfd11): the Smart template of a tab's error count badge writes content-main-center where it wrote the retired justify-center (journal class-c212-alignment), a class name only, the same declaration; nothing drawn differently. No file of the class twin component.tabs names the class (its sheet sets justify-content itself), so it stays as it was. Marked by the GB29 integration, where the check against the pair ui-78b0fc470920 asks for it",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; owner decision relayed by the coordinator brief of 2026-12-08: until the retired class names leave on 2027-01-01 the Framework writes only current ones",
+      "date": "2026-12-10"
     }
   ]
 }
