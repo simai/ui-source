@@ -197,6 +197,140 @@ test('another library\'s updateComplete is honoured, and an element that offers 
   }
 });
 
+// Acceptance return R1 of round 2 (2026-12-08): sf-after-render bubbles, so a
+// Smart element inside a part reports on the part too, and it does so first
+// when the part still waits for its sheets. The Smart base's own
+// whenRendered() is run here, lifted from its source, over two elements small
+// enough to read: a listener list each, and an emit that climbs to the parent
+// as a bubbling event does.
+function smartPair() {
+  const source = read('src/core/js/smart-base.js');
+  const start = source.indexOf('  whenRendered(callback = null, options = {}) {');
+  assert.ok(start > 0, 'whenRendered is where the test reads it');
+  const whenRendered = new Function('callback = null', 'options = {}', source.slice(source.indexOf('{', source.indexOf(')', start)) + 1, source.indexOf('\n  }\n', start)));
+  const element = (localName, parent = null) => {
+    const listeners = new Set();
+    const self = {
+      localName,
+      parent,
+      _hasRendered: false,
+      get isRendered() { return self._hasRendered === true; },
+      querySelectorAll: () => [],
+      createRenderDetail: (detail = {}) => ({component: self, ...detail}),
+      runRenderedCallback: (callback, detail, event) => (typeof callback === 'function' ? callback.call(self, detail, event) : undefined),
+      addEventListener: (type, listener) => { if (type === 'sf-after-render') listeners.add(listener); },
+      removeEventListener: (type, listener) => { listeners.delete(listener); },
+      listening: () => listeners.size,
+      whenRendered,
+      // emitComponentEvent('after-render'): the detail names the component,
+      // and the event reaches every ancestor with the same target.
+      render: () => {
+        self._hasRendered = true;
+        const event = {type: 'sf-after-render', target: self, detail: {component: self, changedAttributes: []}};
+        for (let at = self; at; at = at.parent) for (const listener of [...at.listening.all()]) listener.call(at, event);
+      },
+    };
+    self.listening.all = () => listeners;
+    return self;
+  };
+  const parent = element('sf-header-page');
+  const child = element('sf-button-icon', parent);
+  return {parent, child};
+}
+const turns = async (count = 4) => { for (let at = 0; at < count; at += 1) await Promise.resolve(); };
+
+test('whenRendered() ends on the element\'s own render, not on that of a Smart element inside it', async () => {
+  const {parent, child} = smartPair();
+  let calls = 0;
+  let settled = false;
+  const wait = parent.whenRendered(() => { calls += 1; }).then((detail) => { settled = detail; });
+  child.render();
+  await turns();
+  assert.equal(settled, false, 'a child that renders first does not end the parent\'s wait');
+  assert.equal(calls, 0, 'and the callback has not run');
+  assert.equal(parent.listening(), 1, 'the parent still listens');
+  parent.render();
+  await wait;
+  assert.equal(settled.component, parent);
+  assert.equal(calls, 1);
+  assert.equal(parent.listening(), 0, 'the listener is gone once the wait ends');
+  child.render();
+  parent.render();
+  await turns();
+  assert.equal(calls, 1, 'once');
+});
+
+test('whenRendered({next: true}) on a drawn element waits for its own next render too', async () => {
+  const {parent, child} = smartPair();
+  parent.render();
+  let settled = false;
+  const wait = parent.whenRendered(null, {next: true}).then(() => { settled = true; });
+  child.render();
+  await turns();
+  assert.equal(settled, false);
+  parent.render();
+  await wait;
+  assert.equal(settled, true);
+  // A drawn element asked without next answers at once, as it always did.
+  assert.equal((await parent.whenRendered()).immediate, true);
+});
+
+test('an sf-after-render that names no component is judged by its target', async () => {
+  const {parent, child} = smartPair();
+  let settled = false;
+  const wait = parent.whenRendered().then(() => { settled = true; });
+  for (const listener of [...parent.listening.all()]) listener.call(parent, {type: 'sf-after-render', target: child});
+  await turns();
+  assert.equal(settled, false);
+  for (const listener of [...parent.listening.all()]) listener.call(parent, {type: 'sf-after-render', target: parent});
+  await wait;
+  assert.equal(settled, true);
+});
+
+test('a moved part whose child renders before it is waited for until the part itself has drawn', async () => {
+  const before = globalThis.customElements;
+  globalThis.customElements = {get: () => class {}, whenDefined: () => Promise.resolve()};
+  try {
+    const {parent, child} = smartPair();
+    const done = [];
+    drawnPart(child).then(() => done.push('child'));
+    drawnPart(parent).then(() => done.push('part'));
+    await turns();
+    child.render();
+    await turns();
+    assert.deepEqual(done, ['child'], 'the part is not drawn yet: its heading is still out of view');
+    parent.render();
+    await turns();
+    assert.deepEqual(done, ['child', 'part']);
+  } finally {
+    globalThis.customElements = before;
+  }
+});
+
+test('a focus() that did not land is not counted as the move', () => {
+  const source = read('src/core/js/region-navigation.js');
+  const from = source.indexOf('function focusHeading(heading) {');
+  const focusHeading = new Function('heading', source.slice(source.indexOf('{', from) + 1, source.indexOf('\n}\n', from)));
+  const before = globalThis.document;
+  const heading = (shown) => {
+    const self = {attributes: {}, hasAttribute: (key) => key in self.attributes, setAttribute: (key, value) => { self.attributes[key] = value; },
+      focus: () => { if (shown) globalThis.document.activeElement = self; }};
+    return self;
+  };
+  try {
+    globalThis.document = {body: {}, activeElement: null};
+    globalThis.document.activeElement = globalThis.document.body;
+    const hidden = heading(false);
+    assert.equal(focusHeading(hidden), false, 'a heading held out of view takes no focus');
+    assert.equal(hidden.attributes.tabindex, '-1');
+    assert.equal(focusHeading(heading(true)), true);
+  } finally {
+    globalThis.document = before;
+  }
+  assert.match(source, /moved = focusHeading\(drawn\);/u, 'the late move is counted only when it landed');
+  assert.doesNotMatch(source, /moved = true;/u);
+});
+
 test('the wait is written without a timer and without a product name', () => {
   const source = read('src/core/js/region-navigation.js');
   const from = source.indexOf('const headingIn');

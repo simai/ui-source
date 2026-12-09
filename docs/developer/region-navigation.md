@@ -84,9 +84,16 @@ the moved parts is waited for, never with a timer:
 
 1. `customElements.whenDefined(tag)`, when the tag is not defined yet;
 2. then what the element itself offers: the Smart base's `whenRendered()`
-   (it resolves on the element's first `sf-after-render`), or another
+   (it resolves on the element's own first `sf-after-render`), or another
    library's `updateComplete` promise. A Smart component has no
    `updateComplete`.
+
+The element's own render is meant. `sf-after-render` bubbles, and a Smart
+element inside a part (a button in a page head) draws before the part does
+whenever the part's sheet is still on the way: the part's `h1` is in the
+document by then and held out of view, so it takes no focus. `whenRendered()`
+does not end on such a render, and a `focus()` that did not land is not counted
+as the move: the next element to draw tries again.
 
 When a waited element has drawn and a moved part now holds an `h1`, focus moves
 to it, provided no newer navigation has started and focus is still where the
