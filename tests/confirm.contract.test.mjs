@@ -100,7 +100,7 @@ test('sf-confirm: a group named by its question, Escape declines, a dangerous ac
   assert.deepEqual(contract.settings.size.values, ['1/3', '1/2', '1', '2', '3']);
   assert.equal(contract.settings.size.default, '1');
   assert.match(contract.settings.destructive.summary, /2027-01-01/u);
-  assert.equal(contract.version, '1.6.0'); // fix/confirm-waiting: the state waiting from the shared surface (owner 2026-12-01) // group build 19: the window form says its question on a page of its own // group build 8: 1.3.7 moved on by the merged branches or a GB8 patch // 1.4.0: require-text says {name} (C177 follow-up #86) // C282: 1.4.0 moved on by the language-file patch (Russian is a language file) // group build 10: 1.5.1 moved on by the merged branches or a GB10 patch // group build 13: 1.5.5 moved on by the merged branches or a GB11 merge
+  assert.equal(contract.version, '1.6.1'); // GB29: the narrow form by the place's own width (View r36 R1) // fix/confirm-waiting: the state waiting from the shared surface (owner 2026-12-01) // group build 19: the window form says its question on a page of its own // group build 8: 1.3.7 moved on by the merged branches or a GB8 patch // 1.4.0: require-text says {name} (C177 follow-up #86) // C282: 1.4.0 moved on by the language-file patch (Russian is a language file) // group build 10: 1.5.1 moved on by the merged branches or a GB10 patch // group build 13: 1.5.5 moved on by the merged branches or a GB11 merge
   assert.ok(contract.slots.description['x-summary']);
   for (const [name, variable] of Object.entries(contract['css-variables'])) assert.ok(variable['x-summary'], name);
   const source = read('src/smart/confirm/index.js');
@@ -191,7 +191,8 @@ test('waiting (owner decision 2026-12-01): sf-confirm-change 1.11.0 and sf-confi
   // it never runs out by itself (the timer is for an open offer only).
   assert.match(surface, /if \(this\.shownState !== "open"\) return refused\("closed"\);/u);
   assert.match(surface, /if \(!this\.isConnected \|\| this\.state !== "open"\) return;/u);
-  for (const [folder, version] of [['confirm-change', '1.11.0'], ['confirm', '1.6.0']]) {
+  // sf-confirm has moved on since (1.6.1, the narrow form by the place's width); the state is checked at its current number.
+  for (const [folder, version] of [['confirm-change', '1.11.0'], ['confirm', '1.6.1']]) {
     const contract = json(`src/smart/${folder}/component.json`);
     assert.equal(contract.version, version);
     assert.deepEqual(contract.settings.state.values, ['open', 'pending', 'waiting', 'accepted', 'declined', 'expired']);
@@ -205,4 +206,54 @@ test('waiting (owner decision 2026-12-01): sf-confirm-change 1.11.0 and sf-confi
   }
   const record = json('contracts/changes/journal.json').records.find((one) => one.id === 'value-confirm-state-waiting');
   assert.deepEqual(record.items.map((item) => item.component), ['sf-confirm-change', 'sf-confirm']);
+});
+
+test('sf-confirm 1.6.1 (View round 36, return R1): the narrow form of the answers turns on by the width of the place, not only by the screen', () => {
+  const css = read('src/smart/confirm/js/templates/default.css');
+  const script = read('src/smart/confirm/index.js');
+  // The screen's own narrow form stays as it was, at the sm step.
+  const media = css.match(/@media \(width < 32rem\) \{ \/\* below sm \*\/([\s\S]*?)\n  \}\n/u)[1];
+  assert.match(media, /\.sf-confirm--inline \{\s*padding: var\(--sf-confirm-inset, var\(--sf-space-1\\\/2\)\);/u);
+  const phone = media.match(/\.sf-confirm__actions \{([^}]*)\}/u)[1].replace(/\s+/gu, ' ').trim();
+  assert.equal(phone, 'display: grid; grid-template-columns: 1fr 1fr; align-self: stretch; inline-size: 100%;');
+  // The marked row is drawn by the same declarations: nothing new is drawn.
+  const marked = css.match(/\n  \.sf-confirm__actions\[data-narrow\] \{([^}]*)\}/u)[1].replace(/\s+/gu, ' ').trim();
+  assert.equal(marked, phone);
+  const halves = (block) => block.match(/> sf-button > button \{([^}]*)\}/u)[1].replace(/\s+/gu, ' ').trim();
+  assert.equal(halves(css.slice(css.indexOf('.sf-confirm__actions[data-narrow] > sf-button > button'))), halves(media));
+  // One under the other in either narrow form; answers taken away stay away.
+  assert.match(css, /\n  \.sf-confirm__actions\[data-stacked\] \{\s*grid-template-columns: 1fr;\s*\}/u);
+  assert.ok(css.indexOf('.sf-confirm__actions[hidden] { display: none; }') > css.indexOf('.sf-confirm__actions[data-narrow] {'), 'hidden wins over the marked row');
+  assert.equal([...css.matchAll(/\.sf-confirm__actions\[hidden\]/gu)].length, 1);
+  // The row itself is not touched: no wrap, the group's gap.
+  assert.match(css, /\n  \.sf-confirm__actions \{\s*display: flex;\s*order: -1;\s*gap: var\(--sf-gap--actions\);\s*\}/u);
+  // No width of the sheet's own and no container query: the threshold is the
+  // room the row needs, measured against the footer's.
+  assert.doesNotMatch(css, /@container/u);
+  assert.equal([...css.matchAll(/@media/gu)].length, 1);
+  assert.match(script, /const room = usedInlineSize\(actions\.parentElement, view\);/u);
+  assert.match(script, /const need = usedInlineSize\(actions, view\);\s*if \(need <= room \+ WIDTH_GRAIN\) return true;\s*this\._answersNeed = need;\s*return false;/u);
+  assert.match(script, /return room \+ WIDTH_GRAIN >= this\._answersNeed;/u);
+  assert.match(script, /const WIDTH_GRAIN = 1 \/ 64;/u);
+  assert.doesNotMatch(script.slice(script.indexOf('fitsRow(actions, view) {')).split('\n    }\n')[0], /\d{2,}/u, 'no number of its own in the measure');
+  // Below sm the sheet draws the form and the mark is not set; the place is
+  // watched beside the row, and the watch is put again after a change of
+  // form instead of resizing inside its own notice.
+  assert.match(script, /if \(matchesBreakpoint\("sm", \{below: true, view\}\)\) \{[^}]*actions\.removeAttribute\("data-narrow"\);/u);
+  assert.match(script, /if \(actions\.parentElement\) this\._answersObserver\.observe\(actions\.parentElement\);/u);
+  assert.match(script, /observer\.disconnect\(\);\s*this\.ownerDocument\.defaultView\.requestAnimationFrame\(/u);
+  // One word never overflows its own box and never breaks: in the form
+  // taken by the place it is asked against its button, to the same grain and
+  // with no number of its own; below sm the check is not made.
+  assert.match(script, /const byPlace = actions\.hasAttribute\("data-narrow"\);/u);
+  assert.match(script, /if \(!byPlace\) return false;\s*const half = button\.getBoundingClientRect\(\);\s*return drawn\.some\(\(rect\) => rect\.left < half\.left - WIDTH_GRAIN \|\| rect\.right > half\.right \+ WIDTH_GRAIN\);/u);
+  // No bare word of a utility class in the script: the Loader's table of
+  // template utilities reads the script loosely (generate-template-utilities).
+  assert.doesNotMatch(script, /\bconst measure\b/u);
+  const contract = json('src/smart/confirm/component.json');
+  assert.ok(contract['x-decisions'].some((line) => line.startsWith('version 1.6.1 ') && /data-narrow/u.test(line) && /one-word label/u.test(line)));
+  assert.equal(json('src/smart/confirm/smart.manifest.json').version, '1.6.1');
+  const record = json('contracts/changes/journal.json').records.find((one) => one.id === 'behaviour-confirm-narrow-by-own-width');
+  assert.deepEqual(record.items.map((item) => item.component), ['smart.confirm']);
+  assert.match(read('src/smart/confirm/docs.md'), /в узком месте на любом экране/u);
 });

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.confirm",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "title": "Confirmation",
   "summary": "A question put to a person in place -- a delete asked in its row, a member removed, a view reset: what will happen, two answers, a pending state while the answer is applied, the outcome, and an optional time it runs out. Applies nothing; a press is an event.",
   "kind": "smart",
@@ -340,7 +340,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/confirm/index.js",
-        "sha256": "47c33b21059e13b142680f23052e2ae0b6e21f9a934c9018d77c6dff605774d6"
+        "sha256": "4edb0955495e9ea606e1b4108ab3aec33243bbe93ef523c043209a21240dead6"
       },
       {
         "path": "src/smart/confirm/js/templates/default.js",
@@ -348,7 +348,7 @@
       },
       {
         "path": "src/smart/confirm/js/templates/default.css",
-        "sha256": "d81de9b139a3eb31d16902d7cfb94d1abb05ba5d39e076992421a6b013b1888f"
+        "sha256": "8c303c05a174436da0fb852b32ffd2108f9df039c5f1b98641f2b9b58bcbee59"
       },
       {
         "path": "src/smart/confirm/rule.js",
@@ -356,11 +356,11 @@
       },
       {
         "path": "src/smart/confirm/docs.md",
-        "sha256": "50154417f9946acab7c89e21d88f60e0e824e8898c1e5aa0db4087c5f69d7b44"
+        "sha256": "0da4c1534ce34f32aa08e4b92cd00c0cff591b8a2c6329873b6d12ecc10d074d"
       },
       {
         "path": "src/smart/confirm/component.json",
-        "sha256": "134f6a7db9a9bb258aa424f22774ae8b3006bfe2082f860e46b74db5d39e2d9d"
+        "sha256": "4ac5e62af8980489b14be7b7fcf0e9346ce10c47a67fa5762f0b222569bf10c4"
       },
       {
         "path": "src/smart/confirm/lang/en.json",

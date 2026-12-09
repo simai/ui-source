@@ -97,8 +97,6 @@
     gap: var(--sf-gap--actions);
   }
 
-  .sf-confirm__actions[hidden] { display: none; }
-
   /* The window form (appearance="window", decision C39; ui-control
      control/research/2026-11-09-modal-look.md, round 2, option 1), the
      content of an sf-modal size="question". No icon and no bar: the
@@ -195,10 +193,16 @@
     cursor: text;
   }
 
-  /* On a narrow screen the two answers share the width equally in every form
-     (a media query, not a container query: an inline question as wide as its
-     content would otherwise collapse); the inline plate is --sf-space-1/2
-     inside all round. */
+  /* The narrow form: the two answers share the width equally, in every form.
+     It turns on in two ways.
+     - Below sm, by the screen (a media query, not a container query: an inline
+       question as wide as its content would otherwise collapse); the inline
+       plate is --sf-space-1/2 inside all round there.
+     - In a narrow place on any screen (sf-confirm 1.6.1): the answers no
+       longer fit their row even with their labels broken, sf-confirm measures
+       it and marks the row data-narrow. The threshold is the room the row
+       needs, not a width of the sheet's own; while the row fits, it stays the
+       row it was. */
   @media (width < 32rem) { /* below sm */
     .sf-confirm--inline {
       padding: var(--sf-confirm-inset, var(--sf-space-1\/2));
@@ -215,13 +219,29 @@
       inline-size: 100%;
       min-inline-size: 0;
     }
-
-    /* A label too long for its half stands the answers one under the other
-       (sf-confirm measures it: data-stacked). */
-    .sf-confirm__actions[data-stacked] {
-      grid-template-columns: 1fr;
-    }
   }
+
+  .sf-confirm__actions[data-narrow] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-self: stretch;
+    inline-size: 100%;
+  }
+
+  .sf-confirm__actions[data-narrow] > sf-button > button {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  /* A label too long for its half stands the answers one under the other
+     (sf-confirm measures it: data-stacked, set in the narrow form only). */
+  .sf-confirm__actions[data-stacked] {
+    grid-template-columns: 1fr;
+  }
+
+  /* After the narrow form's rules, which are as strong: answers taken away
+     stay away in it too. */
+  .sf-confirm__actions[hidden] { display: none; }
 }
 
 /* Paint (C273): the fill, edge and place colour of these parts stand in
