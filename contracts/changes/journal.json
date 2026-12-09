@@ -1025,7 +1025,7 @@
     {
       "id": "class-button-ghost-to-link",
       "recorded_on": "2026-10-09",
-      "stage": "compat",
+      "stage": "removed",
       "kind": "class",
       "summary": "A button without fill or border is the link appearance.",
       "items": [
@@ -1037,13 +1037,13 @@
       ],
       "deprecated_on": "2026-10-09",
       "remove_after": "2026-12-01",
-      "extended_to": "2026-12-31",
-      "extension_reason": "No consumer use found at the released revisions (ui-view e368613 (view-63928f9bf333), ui-pro 9da937a (pro-9da937a668f8), ui-chart 57f53c1, ui-mail 40a76a2, ui-editor 90cee02, larena-ui 41d30ff; sf-upgrade 2026-12-04). The removal reaches the Framework's own code, docs, tests and generated first-paint and Studio files, more than group build 26 carries beside its port editions; it goes in the sweep group before 2026-12-31 (GB27).",
-      "rewrite": "rename-class",
+      "removed_on": "2026-11-11",
+      "rewrite": "manual",
       "examples": {
         "before": "<button class=\"sf-button sf-button--ghost\">",
         "after": "<button class=\"sf-button sf-button--link\">"
-      }
+      },
+      "manual": "Change nothing: sf-button--ghost is the current name and must not be removed or rewritten. Decision C15 (ui-control control/docs-review/decisions.md) turned this rename back: the look is ghost, and sf-button--link is its former name, which record class-button-link-to-ghost carries until its own remove_after. The record is removed, not compat: the rename no longer holds, so there is no alias to sweep, and the old name of this record (sf-button--ghost) is the name that stays in the code. deprecated_on and remove_after are the policy's dates for the day the rename was recorded and mean nothing further here; removed_on is the day C15 was carried out for the class."
     },
     {
       "id": "class-scrollbar-bare",
@@ -1671,7 +1671,7 @@
     {
       "id": "value-button-ghost-to-link",
       "recorded_on": "2026-10-16",
-      "stage": "compat",
+      "stage": "removed",
       "kind": "value",
       "summary": "The Smart button's ghost appearance is the link appearance under its old name, as the class sf-button--ghost already is.",
       "items": [
@@ -1684,10 +1684,9 @@
       ],
       "deprecated_on": "2026-10-16",
       "remove_after": "2026-12-01",
-      "extended_to": "2026-12-31",
-      "extension_reason": "No consumer use found at the released revisions (ui-view e368613 (view-63928f9bf333), ui-pro 9da937a (pro-9da937a668f8), ui-chart 57f53c1, ui-mail 40a76a2, ui-editor 90cee02, larena-ui 41d30ff; sf-upgrade 2026-12-04). The removal reaches the Framework's own code, docs, tests and generated first-paint and Studio files, more than group build 26 carries beside its port editions; it goes in the sweep group before 2026-12-31 (GB27).",
+      "removed_on": "2026-11-11",
       "rewrite": "manual",
-      "manual": "appearance=\"ghost\" becomes appearance=\"link\".",
+      "manual": "Change nothing: appearance=\"ghost\" is the current name and must not be removed or rewritten. Decision C15 (ui-control control/docs-review/decisions.md) turned this rename back: the look is ghost, and appearance=\"link\" is its former name, which record value-button-link-to-ghost carries until its own remove_after. The record is removed, not compat: the rename no longer holds, so there is no alias to sweep, and the old name of this record (appearance=\"ghost\") is the name that stays in the code. deprecated_on and remove_after are the policy's dates for the day the rename was recorded and mean nothing further here; removed_on is the day C15 was carried out for the button family.",
       "source": "src/smart/buttons/index.js"
     },
     {
