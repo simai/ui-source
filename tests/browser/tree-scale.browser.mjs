@@ -66,10 +66,16 @@ try {
     const frame = () => new Promise((done) => requestAnimationFrame(() => done(now())));
     const stage = () => document.getElementById('stage');
     // Time to a stable DOM, and the rows the change touched: every treeitem
-    // added, removed, or with a mutation inside it.
+    // that stood before the change and had a mutation inside it. A row the
+    // change itself drew is counted in added, not as a rewrite: its own first
+    // steps (an sf-icon in it taking its class a frame later) are not the tree
+    // redrawing anything. Counting them made the expand cases read 50 rows
+    // whenever the icons settled after the row landed -- on a loaded machine,
+    // 10 of 15 runs on GB27 and GB28 alike, never on a quiet one.
     async function settle(t0, root, done, timeout = 120000) {
       let last = t0;
       const rows = new Set();
+      const fresh = new Set();
       let added = 0;
       let removed = 0;
       const rowOf = (node) => (node.nodeType === 1 ? node : node.parentElement)?.closest?.('[role="treeitem"]');
@@ -77,7 +83,11 @@ try {
         last = now();
         for (const m of list) {
           if (m.type === 'childList') {
-            for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches('[role="treeitem"]')) added += 1;
+            for (const n of m.addedNodes) {
+              if (n.nodeType !== 1) continue;
+              if (n.matches('[role="treeitem"]')) { added += 1; fresh.add(n); }
+              for (const inner of n.querySelectorAll('[role="treeitem"]')) fresh.add(inner);
+            }
             for (const n of m.removedNodes) if (n.nodeType === 1 && n.matches('[role="treeitem"]')) removed += 1;
           }
           const row = rowOf(m.target);
@@ -88,9 +98,10 @@ try {
       let seen = -1;
       for (;;) {
         const at = await frame();
-        if (done() && last === seen) { observer.disconnect(); return {ms: Math.round((at - t0) * 10) / 10, rowsTouched: rows.size, added, removed}; }
+        const touched = () => [...rows].filter((one) => !fresh.has(one)).length;
+        if (done() && last === seen) { observer.disconnect(); return {ms: Math.round((at - t0) * 10) / 10, rowsTouched: touched(), added, removed}; }
         seen = last;
-        if (at - t0 > timeout) { observer.disconnect(); return {ms: Math.round(at - t0), timeout: true, rowsTouched: rows.size, added, removed}; }
+        if (at - t0 > timeout) { observer.disconnect(); return {ms: Math.round(at - t0), timeout: true, rowsTouched: touched(), added, removed}; }
       }
     }
     const shapes = {

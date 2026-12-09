@@ -59,7 +59,26 @@ for (const [kind, extra] of [['button', ''], ['link', LINK]]) {
   cases.push({id: `padvars-${kind}`, html: `<div class="c row pad"><span class="w">Счёт</span>${bi(`size="1" ${extra}`)}<span class="w next">после</span></div>`});
 }
 
-const body = `<main id="stage">${cases.map((one) => `<section data-case="${one.id}">${one.html}<div class="mark">·</div></section>`).join('\n')}</main>`;
+// Inter's faces are font-display: optional (core/js/text-fonts.js): a face
+// that is not in by the first frame is not used for the visit, and the page
+// keeps the metric fallback. On a loaded machine one page of a pair got Inter
+// and the other the fallback, a line of text was 1-2 px taller on one of them
+// (38 or 39 px at 1440), and every case under the first line of text moved on
+// one page only: 69-70 failures of 864, all in one view of one load, on GB27
+// and GB28 alike. That is the text face, not the control, so the probe takes
+// the face out of the race: its files are not served, both pages set the text
+// in the fallback on every load, and the 404s of exactly those files are not
+// read as console noise. A line of the page's own text, no control in it, is
+// read on both pages as a guard: a pair whose lines still differ is taken
+// again, up to REFERENCE_TRIES times, and is a failure after that.
+const REFERENCE_TRIES = 3;
+const textFaces = new Set([...readFileSync(join(out, 'core', 'core', 'css', 'core.css'), 'utf8').matchAll(/@font-face\s*\{[^}]*\}/gu)]
+  .filter(([rule]) => /font-family:\s*"Inter Variable"/u.test(rule))
+  .flatMap(([rule]) => [...rule.matchAll(/url\(([^)]+)\)/gu)].map((match) => match[1].replace(/^.*\//u, '').replace(/["']/gu, ''))));
+if (!textFaces.size) throw new Error('core.css names no Inter Variable face: the probe cannot pin the text face');
+const isTextFace = (url) => textFaces.has(new URL(url).pathname.replace(/^.*\//u, ''));
+const reference = '<section data-reference><p class="c"><span class="w">Счёт</span> x <span class="w">после</span></p></section>';
+const body = `<main id="stage">${reference}${cases.map((one) => `<section data-case="${one.id}">${one.html}<div class="mark">·</div></section>`).join('\n')}</main>`;
 const pageCss = `.c{margin:0}.row{display:flex;gap:8px;align-items:center}.t{border-collapse:collapse}.t td{padding:4px 8px;border:1px solid}
 .w{display:inline-block;inline-size:6rem;white-space:nowrap;overflow:hidden}.full{inline-size:100%}.num{text-align:right}.pad{--sf-icon-button-padding-block:2px;--sf-icon-button-padding-inline:10px}section{padding:4px 0}`;
 const html = (theme, code) => `<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -84,13 +103,12 @@ const read = () => [...document.querySelectorAll('section[data-case]')].map((sec
     next: next && [next.left, next.right].map(round), mark: round(mark.top)};
 });
 
-// The text faces load on use (unicode ranges): both pages read once the
-// words' faces came; the words around the control stand in boxes of a fixed
-// width as well, so a load that set them in the metric fallback (Inter
-// Fallback, 1-3 px narrower on these words, seen once in 24 loads) does not
-// move the control.
+// Both pages read once the font set settled (the text faces are not served,
+// above, so that is the fallback's turn); the words around the control stand
+// in boxes of a fixed width as well, so the fallback's narrower words (Inter
+// Fallback, 1-3 px on these words) do not move the control.
 const faces = async () => {
-  await document.fonts.load('400 1rem "Inter Variable"', 'Счёт 1043 после 12 500 ₽ ·');
+  await document.fonts.load('400 1rem "Inter Variable"', 'Счёт 1043 после 12 500 ₽ ·').catch(() => {});
   await document.fonts.ready;
 };
 
@@ -104,24 +122,44 @@ try {
       await context.route('http://probe.test/**', (route) => route.fulfill({status: 200, contentType: 'text/html; charset=utf-8',
         body: html(theme, !route.request().url().endsWith('/held'))}));
       await context.route('https://cdn.jsdelivr.net/gh/simai/ui@*/distr/**', (route) => {
+        if (isTextFace(route.request().url())) return route.fulfill({status: 404, body: ''});
         const [product, ...rest] = new URL(route.request().url()).pathname.replace(/^.*\/distr\//u, '').split('/');
         return serve(route, join(out, product, product, ...rest));
       });
       const page = await context.newPage();
       const said = [];
-      page.on('console', (message) => { if (['error', 'warning'].includes(message.type())) said.push(message.text()); });
+      page.on('console', (message) => {
+        if (!['error', 'warning'].includes(message.type())) return;
+        const from = message.location()?.url || '';
+        if (from.startsWith('http') && isTextFace(from)) return;
+        said.push(message.text());
+      });
       page.on('pageerror', (error) => failures.push({view, name: 'page error', said: error.message}));
 
-      await page.goto('http://probe.test/held');
-      await page.evaluate(faces);
-      const held = await page.evaluate(read);
+      const line = () => document.querySelector('[data-reference]').getBoundingClientRect().height;
+      let held = null;
+      let drawn = null;
+      let cls = 0;
+      let tries = 0;
+      const lines = [];
+      for (;;) {
+        tries += 1;
+        await page.goto('http://probe.test/held');
+        await page.evaluate(faces);
+        held = await page.evaluate(read);
+        const heldLine = await page.evaluate(line);
 
-      await page.goto('http://probe.test/drawn');
-      await page.waitForFunction(() => [...document.querySelectorAll('sf-button-icon')].every((host) => host.matches(':defined') && host.querySelector(':scope > button, :scope > a')), null, {timeout: 20000});
-      await page.evaluate(faces);
-      await page.waitForTimeout(500);
-      const drawn = await page.evaluate(read);
-      const cls = await page.evaluate(() => window.__cls);
+        await page.goto('http://probe.test/drawn');
+        await page.waitForFunction(() => [...document.querySelectorAll('sf-button-icon')].every((host) => host.matches(':defined') && host.querySelector(':scope > button, :scope > a')), null, {timeout: 20000});
+        await page.evaluate(faces);
+        await page.waitForTimeout(500);
+        drawn = await page.evaluate(read);
+        cls = await page.evaluate(() => window.__cls);
+        const drawnLine = await page.evaluate(line);
+        lines.push(`${heldLine}/${drawnLine}`);
+        if (heldLine === drawnLine) break;
+        if (tries >= REFERENCE_TRIES) { failures.push({view, name: 'the reference line of text is set alike on both pages', lines}); break; }
+      }
 
       for (const after of drawn) {
         const before = held.find((one) => one.id === after.id);
@@ -138,7 +176,7 @@ try {
       }
       if (cls > 0) failures.push({view, name: 'nothing shifts while the icon buttons draw', cls});
       if (said.length) failures.push({view, name: 'console', said});
-      console.log(JSON.stringify({view, cases: drawn.length, cls}));
+      console.log(JSON.stringify({view, cases: drawn.length, cls, tries, lines}));
       await context.close();
     }
   }
