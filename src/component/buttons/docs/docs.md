@@ -139,6 +139,17 @@ the Smart `sf-button` projection.
   less; the icons and the keys keep their size. The Smart `sf-button` writes
   it for `overflow="truncate"` and shows the whole label in a tooltip while
   it is cut; a class button gives its own `title` or tooltip.
+- a label wider than its button (1.24.0, owner decision of 2026-12-10, D + B):
+  no class. A button the page makes narrower than its words -- a width of its
+  own, an answer in half a row -- keeps a label that stands alone in the
+  middle; the label gives up the button's side padding first, down to its own
+  inset (`--sf-ui-<size>--text-space-x`, 8 at size 1), and a word still wider
+  than that wraps inside itself onto the next line, the button taller by the
+  line. Nothing is cut and no letter leaves the button. A phrase wraps between
+  its words at the button's own inset, as before. A button as wide as its
+  content, a row of buttons that does not fit, a label beside an icon or keys
+  and `sf-button--truncate` are unchanged. A browser without `calc-size()`
+  wraps the word at the button's own inset.
 
 `radius-default` is the control radius `--sf-radius--ui`, the same as no
 radius class; it stays for the Smart `radius="default"` value. The utility

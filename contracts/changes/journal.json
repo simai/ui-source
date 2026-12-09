@@ -22640,6 +22640,26 @@
       ],
       "manual": "Nothing to rewrite in a page. A host that answered the early call only when its sequence was 0, or took sequence 0 for the mark of the early call, reads 1 now.",
       "source": "src/core/js/early-port.js"
+    },
+    {
+      "recorded_on": "2026-12-09",
+      "stage": "compat",
+      "deprecated_on": "2026-12-09",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-button-long-label-db",
+      "kind": "behaviour",
+      "summary": "component.buttons 1.24.0 (owner decision 2026-12-10 «D + B», ui-control study 2026-12-08-button-long-label): a label that stands alone in a button the page made narrower than its words stands in the middle and gives up the button's side padding first, down to its own inset (--sf-ui-<size>--text-space-x); a word still wider wraps inside itself onto the next line and the button grows by the line. Before, the label kept its start inset and the word ran out past the far edge. A button as wide as its content, a row that does not fit, a label beside an icon or keys and sf-button--truncate are unchanged; a phrase still wraps between its words at the button's own inset.",
+      "items": [
+        {
+          "component": "component.buttons (sf-button)",
+          "from": "a word wider than a narrowed button runs out past its far edge",
+          "to": "the word stands in the middle within the label's inset, or wraps onto a second line and the button grows"
+        }
+      ],
+      "manual": "Nothing to rewrite. A page that set min-inline-size: 0 on a button and counted on its label staying one line now gets a taller button where a word does not fit; overflow=\"truncate\" (sf-button-truncate) keeps one line with an ellipsis.",
+      "source": "src/component/buttons/scss/_css__buttons_custom.scss"
     }
   ]
 }

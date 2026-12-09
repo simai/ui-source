@@ -30,6 +30,44 @@
   flex-shrink: 0;
 }
 
+/* A label wider than its button (component.buttons 1.24.0, owner decision
+   2026-12-10 «D + B», ui-control study 2026-12-08-button-long-label). A
+   button made narrower than its words -- an answer in half a row, a width the
+   page sets -- kept the label's start inset and let the word run out past
+   the far edge.
+   D: the label stands in the middle and gives up the button's side padding
+   first, down to its own inset (--sf-ui-<size>--text-space-x: 8 at size 1,
+   the phone step's own on a phone); the button's border box is the most it
+   may take: 100% of the content box plus the two side paddings.
+   B: a word wider than that wraps inside itself onto the next line and the
+   button grows in height; nothing is cut and nothing leaves the button.
+   Only a label that stands alone (the overlaid spinner is out of flow): next
+   to an icon or keys the label keeps its place. Not a cut label
+   (overflow="truncate"). Nothing changes where the button is as wide as its
+   content: its least and widest content sizes are the ones they were
+   (overflow-wrap: break-word does not lower the least size, and the floor
+   only ever lowers the label's own automatic least size), so a row of
+   buttons that does not fit still keeps every word whole. :where keeps the
+   weight of .sf-button-text-container alone, so a host that cuts its label
+   (segments, menus) still wins. A browser without calc-size() takes the
+   floor 0: the word wraps at the button's own inset, never past it (in an
+   @supports pair: the build keeps one of two declarations of a property). */
+.sf-button:where(:not(.sf-button--truncate):has(> .sf-button-text-container):not(:has(> :not(.sf-button-text-container, .sf-button-spinner--overlay)))) {
+  justify-content: center;
+}
+
+:where(.sf-button:not(.sf-button--truncate):has(> .sf-button-text-container):not(:has(> :not(.sf-button-text-container, .sf-button-spinner--overlay)))) > .sf-button-text-container {
+  display: block;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+@supports (min-inline-size: calc-size(min-content, size)) {
+  :where(.sf-button:not(.sf-button--truncate):has(> .sf-button-text-container):not(:has(> :not(.sf-button-text-container, .sf-button-spinner--overlay)))) > .sf-button-text-container {
+    min-inline-size: calc-size(min-content, min(size, 100% + var(--sf-button--padding-inline-start) + var(--sf-button--padding-inline-end)));
+  }
+}
+
 /* The split button (owner decision C119; ui-control research
    2026-11-13-buttons-system R206): a label part, an ordinary .sf-button, and a
    square arrow part, an .sf-icon-button of the same size and height (the icon

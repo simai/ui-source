@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.buttons",
   "kind": "component",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "owner": "simai/ui-source",
   "files": [
     "src/component/buttons/docs/docs.md",
@@ -20,7 +20,7 @@
     "src/component/buttons/scss/_css__utility_hint_layout.scss",
     "src/component/buttons/scss/index.scss"
   ],
-  "content_sha256": "66135856c301bc6ea02010ff9134d05fac384047bccb2eabcee8d953d2b22891",
+  "content_sha256": "125e7fdb09aae397d8e3ff9fec20d17dbcf7c2ccd2111d16a62475ca756541a9",
   "dependencies": [
     {
       "id": "component.spinner",
