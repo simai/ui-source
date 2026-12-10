@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.button",
-  "version": "1.18.3",
+  "version": "1.19.0",
   "title": "Buttons",
   "summary": "A native button with Framework presentation: size, appearance, colour role or status, optional start and end icons, height and radius. loading sets aria-busy and disables it against repeated activation. Attributes it does not own go to the inner control; a `data-*` is moved there, not copied (the host is display: contents and has no box): select the inner button by it (`[data-action]`, `closest('sf-button')` for the host), and read what was written on the host with `element.dataAttributes`.",
   "kind": "smart",
@@ -335,12 +335,12 @@
       "shortcut": {
         "type": "string",
         "default": "",
-        "description": "A key combination drawn at the end of the button as the kbd component's soft caps in the label's ink: words joined by +, e.g. mod+k (⌘K on a Mac, Ctrl K elsewhere), shift+mod+p (⇧⌘P, Ctrl Shift P), shift+/, / or escape. mod is Cmd on Apple platforms and Ctrl elsewhere. The only input: a page never styles the keys. Also written as aria-keyshortcuts on the inner button. Empty: no keys"
+        "description": "A key combination drawn at the end of the button as the kbd component's soft caps in the label's ink: words joined by +, e.g. mod+k (⌘K on a Mac, Ctrl K elsewhere), shift+mod+p (⇧⌘P, Ctrl Shift P), shift+/, / or escape. mod is Cmd on Apple platforms and Ctrl elsewhere. The only input: a page never styles the keys. Also written as aria-keyshortcuts on the inner button. The id of an action registered with SF.shortcuts (block.duplicate) draws that action's keys. Empty: no keys"
       },
       "shortcut-listen": {
         "type": "boolean",
         "default": false,
-        "description": "The button listens to its shortcut on the page and is pressed by it, as by a click. A combination without mod, ctrl, alt or meta is not heard while focus is in an editable field"
+        "description": "The button listens to its shortcut on the page and is pressed by it, as by a click, through the page's one registry (SF.shortcuts): of two buttons listening for one combination only the later one that can be pressed is. A combination that types a character is not heard while focus is in an editable field; an action's id is drawn, not listened for"
       },
       "shrink": {
         "type": "string",
@@ -766,7 +766,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/button/index.js",
-        "sha256": "5daa3febee36b5424029942294bef9b91dc522c9f3ac9d0a5cb3077b4102abde"
+        "sha256": "fc6ec3a4acf10e4f95638c68b5d3289c9d8a4084a6d4039a3ac5be1d702c8cdb"
       }
     ],
     "generated_runtime": [

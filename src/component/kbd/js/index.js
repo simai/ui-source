@@ -5,6 +5,9 @@
 //
 //   Нажмите <kbd data-sf-shortcut="mod+k"></kbd>, чтобы открыть поиск.
 //
+// or the id of an action registered with SF.shortcuts (component.kbd 1.8.0),
+// whose keys the registry holds: <kbd data-sf-shortcut="block.duplicate">.
+//
 // and this fills it with the caps the shared helper draws for every host
 // (js/shortcut.js shortcutView): ⌘ K on a Mac, Ctrl K elsewhere -- caps stand
 // apart in text, and the + between Windows words is written as the hosts write
@@ -21,7 +24,7 @@
 // Markup added later is filled too (one observer for the document, as the
 // copy route keeps), and so is a changed value, the page's language or a
 // [lang] above a combination.
-import {isApplePlatform, shortcutView} from './shortcut.js';
+import {isApplePlatform, resolveKeys, shortcutView} from './shortcut.js';
 import {spokenText} from './spoken.js';
 import WORDS from '../lang/index.mjs';
 
@@ -51,7 +54,7 @@ export function fillShortcut(element, apple = isApplePlatform()) {
   const value = element.getAttribute(ATTRIBUTE);
   const view = shortcutView(value, apple);
   const spoken = spokenText(view.keys, (word) => say(word, element));
-  const mark = `${value}\u0000${apple}\u0000${spoken}`;
+  const mark = `${value}\u0000${resolveKeys(value)}\u0000${apple}\u0000${spoken}`;
   if (element.__sfShortcut === mark) return false;
   element.__sfShortcut = mark;
   const doc = element.ownerDocument;
@@ -176,4 +179,8 @@ if (typeof document !== 'undefined' && !document.__sfShortcutRoute) {
 
   // SF.language.use() and words a product registers.
   globalThis.SF?.language?.onChange?.(fillAll);
+  // An action's id as the value (data-sf-shortcut="block.duplicate") reads
+  // its keys from the page's registry (SF.shortcuts, core.runtime 1.82.0):
+  // drawn again when the registry changes.
+  globalThis.SF?.shortcuts?.onChange?.(fillAll);
 }

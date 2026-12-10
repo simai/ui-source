@@ -252,10 +252,15 @@ stand apart, so no `+` is drawn between them.
 `shortcut-listen` makes the button listen: the combination pressed anywhere on
 the page presses the button, exactly as a click does (so `sf-button-press`
 follows). It is not heard when another listener already took the key, while the
-button is disabled, loading or not shown, and — for a combination without
-`mod`, `ctrl`, `alt` or `meta`, like `/` — while focus is in an editable field.
-The combination is matched by the physical key too, so `mod+k` works on a
-Russian layout.
+button is disabled, loading or not shown, and — for a combination that types a
+character, like `/` — while focus is in an editable field. The combination is
+matched by the physical key too, so `mod+k` works on a Russian layout. Since
+1.19.0 the button listens through the page's one registry of keyboard shortcuts
+(`SF.shortcuts`, docs/developer/keyboard-shortcuts.md): one listener for every
+button, and of two buttons listening for one combination only the later one
+that can be pressed is pressed; the console names the conflict once.
+`shortcut` also takes the id of a registered action (`block.duplicate`): the
+button draws that action's keys and leaves the listening to the action.
 
 A search trigger that reads like a field:
 

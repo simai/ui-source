@@ -27,6 +27,11 @@ import {files as languageFiles} from "./lang/index.mjs";
 // title, settings and events stay in the language files for the Studio and the
 // docs (localization study LC-2).
 
+// The id each listening button registers under in SF.shortcuts, and the
+// page's counter of them, shared by every bundle's copy of this file.
+const SHORTCUT_IDS = new WeakMap();
+const SHORTCUT_SEQUENCE = Symbol.for("simai.sf.button.shortcutSequence");
+
 const COMPONENT_ATTRIBUTES = new Set([
   "template",
   "size",
@@ -687,32 +692,68 @@ class SfButton extends ButtonElement {
     }
   }
 
-  // shortcut-listen: one keydown listener on the document while the button is
-  // connected and listens. The combination presses the native button -- a
-  // click, so the press event follows as for a person's click -- unless a
-  // listener before it took the key, the button is disabled or loading, or
-  // the combination has no modifier and focus is in a field.
+  // shortcut-listen: the combination presses the native button -- a click,
+  // so the press event follows as for a person's click -- unless a listener
+  // before it took the key, the button is disabled, loading or not drawn, or
+  // the combination types a character and focus is in a field. Since 1.20.0
+  // through the page's one registry (SF.shortcuts, core.runtime 1.82.0): one
+  // document listener for every button, and of two buttons listening for the
+  // same keys only one is pressed -- the later one that can be -- while the
+  // console says the conflict once. A shortcut that names a registered
+  // action ("block.duplicate") is only drawn: the action's own entry hears
+  // the keys. Under a core without the registry the button keeps a listener
+  // of its own, as before.
   syncShortcutListener() {
-    const wanted = Boolean(this.shortcutListen) && Boolean(parseShortcut(this.shortcut));
-    if (wanted && !this._shortcutListener) {
-      this._shortcutListener = (event) => this.handleShortcut(event);
-      globalThis.document?.addEventListener("keydown", this._shortcutListener);
-    } else if (!wanted && this._shortcutListener) {
-      globalThis.document?.removeEventListener("keydown", this._shortcutListener);
-      this._shortcutListener = null;
+    const registry = globalThis.SF?.shortcuts;
+    const named = Boolean(registry?.get?.(String(this.shortcut ?? '').trim()));
+    const wanted = Boolean(this.shortcutListen) && Boolean(parseShortcut(this.shortcut)) && !named;
+    const keys = wanted ? String(this.shortcut).trim() : "";
+    if (this._shortcutListener && this._shortcutListener.keys === keys) return;
+    this.dropShortcutListener();
+    if (!wanted) return;
+    if (typeof registry?.register === "function") {
+      SHORTCUT_IDS.set(this, SHORTCUT_IDS.get(this) ?? `sf-button:${(globalThis[SHORTCUT_SEQUENCE] = (globalThis[SHORTCUT_SEQUENCE] ?? 0) + 1)}`);
+      const stop = registry.register(SHORTCUT_IDS.get(this), keys, () => this.pressFromShortcut(), {
+        label: this.getAttribute("aria-label") || String(this.text || "").trim(),
+        when: () => this.canPressFromShortcut(),
+        // The page chose the keys in its markup: a browser action they take
+        // over is meant.
+        overrides: "browser",
+      });
+      this._shortcutListener = {keys, stop};
+      return;
     }
+    const listener = (event) => this.handleShortcut(event);
+    globalThis.document?.addEventListener("keydown", listener);
+    this._shortcutListener = {keys, stop: () => globalThis.document?.removeEventListener("keydown", listener)};
   }
 
+  dropShortcutListener() {
+    this._shortcutListener?.stop?.();
+    this._shortcutListener = null;
+  }
+
+  canPressFromShortcut() {
+    const button = this.querySelector(".sf-button");
+    return Boolean(button) && !button.disabled && button.getAttribute("aria-disabled") !== "true" && button.getClientRects().length > 0;
+  }
+
+  pressFromShortcut() {
+    if (!this.canPressFromShortcut()) return false;
+    this.querySelector(".sf-button").click();
+    return true;
+  }
+
+  // The button's own listener, under a core without SF.shortcuts.
   handleShortcut(event) {
     if (event.defaultPrevented || event.repeat || event.isComposing) return;
     const parsed = parseShortcut(this.shortcut);
     if (!matchesShortcut(event, parsed)) return;
     const target = event.composedPath?.()[0] ?? event.target;
     if (!isCommandShortcut(parsed) && isEditableTarget(target)) return;
-    const button = this.querySelector(".sf-button");
-    if (!button || button.disabled || button.getAttribute("aria-disabled") === "true" || !button.getClientRects().length) return;
+    if (!this.canPressFromShortcut()) return;
     event.preventDefault();
-    button.click();
+    this.pressFromShortcut();
   }
 
   // §8: a person's press of the native button, sent once as sf-button-press.
@@ -869,10 +910,7 @@ class SfButton extends ButtonElement {
       this.removeEventListener("click", this._pressListener);
       this._pressListener = null;
     }
-    if (this._shortcutListener) {
-      globalThis.document?.removeEventListener("keydown", this._shortcutListener);
-      this._shortcutListener = null;
-    }
+    this.dropShortcutListener();
     if (this._cycleTheme) {
       globalThis.removeEventListener?.("sf-theme-change", this._cycleTheme);
       this._cycleTheme = null;

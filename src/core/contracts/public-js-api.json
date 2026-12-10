@@ -641,6 +641,35 @@
       ]
     },
     {
+      "name": "SF.shortcuts",
+      "status": "public",
+      "layer": "core",
+      "audience": "public",
+      "author": "Registers keyboard shortcuts, finds their conflicts and draws their keys.",
+      "kind": "object",
+      "loaded_by": "core",
+      "summary": "The page's one registry of keyboard shortcuts (core.runtime 1.82.0; owner decision 2026-12-10 on the shortcuts study; docs/foundation-keyboard-shortcuts.md): register(id, keys, handler, {scope, element, label, group, when, overrides, repeat}) answers a function that takes the entry back; keys are the notation (mod+k, shift+/, escape; several separated by spaces, the first drawn), mod is Cmd on a Mac and Ctrl elsewhere, and the physical key is heard, so a Russian layout works. One document listener for every entry; scopes field, component (an element), region (an element) and global, the innermost holding scope wins, then the later registration; when(event) false or a handler answering false passes the key on. A focused field never gets a key that types a character, a named key alone only from an entry of scope field. unregister(id, element), get(id), list({within}), conflicts() ([{kind: duplicate | reserved | browser | typing, keys, ids, text}], each said once on the console), handle(event), run(id, event), onChange(callback). The one parser and formatter every host draws with: parse(value), view(value) ({keys: [{text, square}], join}), format(value) (⇧⌘Z or Ctrl+Shift+Z), aria(value) (aria-keyshortcuts), matches(event, value), isApple(); a registered id is a value too, so sf-menu-context, sf-tooltip, sf-button and <kbd data-sf-shortcut> name an action and draw its keys. enableHelp({keys, label, group}) opts a page in to the help sheet («?» outside a field, mod+/ anywhere); openHelp() and closeHelp() open and close it: an sf-modal listing every entry by group and scope, a chunk of its own fetched on first use. docs/developer/keyboard-shortcuts.md.",
+      "members": [
+        "register",
+        "unregister",
+        "get",
+        "list",
+        "conflicts",
+        "handle",
+        "run",
+        "onChange",
+        "enableHelp",
+        "openHelp",
+        "closeHelp",
+        "parse",
+        "view",
+        "format",
+        "aria",
+        "matches",
+        "isApple"
+      ]
+    },
+    {
       "name": "SF.scrollbars",
       "status": "internal",
       "layer": "core",
