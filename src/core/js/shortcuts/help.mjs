@@ -51,14 +51,19 @@ const SCOPE_ORDER = ['field', 'component', 'region', 'global'];
 // The sheet's body: a heading per group, a row per action -- its name, its
 // scope when it is not the page's, its keys at the end.
 function renderBody(doc, entries, node) {
+  // sf-modal shows a slot holder's children: the holder carries the slot,
+  // the list inside it the layout.
+  const holder = doc.createElement('div');
+  holder.setAttribute('slot', 'content');
   const body = doc.createElement('div');
-  body.setAttribute('slot', 'content');
+  body.setAttribute('data-sf-shortcuts-list', '');
   body.setAttribute('style', 'display:flex;flex-direction:column;gap:var(--sf-space-1)');
+  holder.append(body);
   if (!entries.length) {
     const empty = doc.createElement('p');
     empty.textContent = say('empty', node);
     body.append(empty);
-    return body;
+    return holder;
   }
   const groups = new Map();
   for (const entry of entries) {
@@ -97,7 +102,7 @@ function renderBody(doc, entries, node) {
     section.append(heading, list);
     body.append(section);
   }
-  return body;
+  return holder;
 }
 
 async function defined(doc, tag, ms = 10000) {
