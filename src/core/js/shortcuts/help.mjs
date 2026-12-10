@@ -76,7 +76,7 @@ function renderBody(doc, entries, node) {
     section.setAttribute('style', 'display:flex;flex-direction:column;gap:var(--sf-space-1\\/4)');
     const heading = doc.createElement('h3');
     heading.textContent = name;
-    heading.setAttribute('style', 'margin:0;font-size:var(--sf-text-size-1\\/2);line-height:var(--sf-text-height-1\\/2);font-weight:var(--sf-font-weight-medium);color:var(--sf-on-surface-variant)');
+    heading.setAttribute('style', 'margin:0;font-size:var(--sf-text-size-1\\/2);line-height:var(--sf-text-height-1\\/2);font-weight:var(--sf-weight--medium);color:var(--sf-on-surface-variant)');
     const list = doc.createElement('ul');
     list.setAttribute('style', 'display:flex;flex-direction:column;margin:0;padding:0;list-style:none');
     rows.sort((a, b) => SCOPE_ORDER.indexOf(a.scope) - SCOPE_ORDER.indexOf(b.scope));
