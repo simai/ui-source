@@ -78,6 +78,16 @@ function answersMeasure(actions, view) {
     return [style.columnGap, first?.fontSize, first?.paddingInlineStart, ...buttons.map((button) => button.textContent.trim())].join("\n");
 }
 
+// The width of an element's border box and of its content box, laid out,
+// with their fractions (a transform does not change them).
+function inlineBoxes(element, view) {
+    const style = view.getComputedStyle(element);
+    const sides = ["paddingInlineStart", "paddingInlineEnd", "borderInlineStartWidth", "borderInlineEndWidth"]
+        .reduce((sum, side) => sum + (Number.parseFloat(style[side]) || 0), 0);
+    const size = usedInlineSize(element, view);
+    return style.boxSizing === "border-box" ? {border: size, content: size - sides} : {border: size + sides, content: size};
+}
+
 function answersForm(actions) {
     return `${actions.hasAttribute("data-narrow")}${actions.hasAttribute("data-stacked")}`;
 }
@@ -296,7 +306,11 @@ class SfConfirm extends ConfirmSurface {
         // word has nothing to break at and its own box grows with it, so in
         // the form taken by the place it is asked against its button: a word
         // that runs out of the button does not fit the half (below sm the
-        // halves are the screen's and stay as they were).
+        // halves are the screen's and stay as they were). A label wider than
+        // its button (sf-button 1.24.0) gives up the button's side padding
+        // first and then wraps onto a second line: either is a label that
+        // does not fit its half at the button's own padding (1.6.2), asked as
+        // the label's box against the button's content box, to the same grain.
         const byPlace = actions.hasAttribute("data-narrow");
         const over = [...actions.querySelectorAll("button")].some((button) => {
             const text = button.querySelector(".sf-button-text-container") || button;
@@ -306,6 +320,7 @@ class SfConfirm extends ConfirmSurface {
             const drawn = [...range.getClientRects()].filter((rect) => rect.width > 0);
             if (new Set(drawn.map((rect) => Math.round(rect.top))).size > 1) return true;
             if (!byPlace) return false;
+            if (text !== button && inlineBoxes(text, view).border > inlineBoxes(button, view).content + WIDTH_GRAIN) return true;
             const half = button.getBoundingClientRect();
             return drawn.some((rect) => rect.left < half.left - WIDTH_GRAIN || rect.right > half.right + WIDTH_GRAIN);
         });

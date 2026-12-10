@@ -22679,6 +22679,26 @@
       ],
       "manual": "Nothing to rewrite. A page that set min-inline-size: 0 on a button and counted on its label staying one line now gets a taller button where a word does not fit; overflow=\"truncate\" (sf-button-truncate) keeps one line with an ellipsis.",
       "source": "src/component/buttons/scss/_css__buttons_custom.scss"
+    },
+    {
+      "recorded_on": "2026-12-10",
+      "stage": "compat",
+      "deprecated_on": "2026-12-10",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-confirm-stack-on-label-wrap",
+      "kind": "behaviour",
+      "summary": "sf-confirm 1.6.2 (input for pair GB30, coordinator decision (a)): with sf-button 1.24.0 a label wider than its button gives up the button's side padding and then wraps inside the button. In the form taken by the place (data-narrow) sf-confirm now stands the two answers one under the other when a label does not fit its half at the button's own padding: its box is wider than the button's content box, or it stands on a second line. Before, the label stayed squeezed (or wrapped) in its half and the answers stayed side by side. A label that fits its half keeps the halves; a row that fits is drawn as before; below sm unchanged.",
+      "items": [
+        {
+          "component": "smart.confirm",
+          "from": "in the narrow place a label squeezed into its half by sf-button 1.24.0 keeps the answers side by side",
+          "to": "a label that gives up its button's side padding or wraps stands the answers one under the other (data-stacked)"
+        }
+      ],
+      "manual": "Nothing to rewrite.",
+      "source": "src/smart/confirm/index.js"
     }
   ]
 }

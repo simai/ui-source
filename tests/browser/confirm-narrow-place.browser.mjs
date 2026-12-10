@@ -13,6 +13,11 @@
 // - a place where the row fits with its labels broken: still the row, no mark
 //   (the form changes only when the row does not fit);
 // - the place made wide and narrow again: the row comes back and goes;
+// - a label that wraps in its half (sf-confirm 1.6.2, GB30, coordinator
+//   decision (a): sf-button 1.24.0 wraps a word wider than its button inside
+//   it): a word wider than half the place stands the answers one under the
+//   other, at size 1 and 1/2; the same words in a wide place keep the row;
+//   short labels in the narrow place keep the row, no mark;
 // - a narrow screen (375): the sheet's own narrow form, no mark;
 // - no error reaches the page (a resize loop is one; the bundles' own
 //   publicPath error of a page without a script address is left out, as in
@@ -186,6 +191,29 @@ try {
         await put('560px', ['Подтвердить', 'Отмена']);
         now = await page.evaluate(read);
         if (now.narrow || now.stacked || now.form !== 'beside' || now.wordOut > 0.02) note('one-word answers keep the row in a wide place', now);
+
+        // 5b. A label that wraps in its half (1.6.2): a word wider than half
+        // the place, in the half it breaks onto a second line inside its
+        // button; the answers stand one under the other instead. In a wide
+        // place the same words keep the row; short labels keep it in the
+        // narrow place.
+        const long = ['Достопримечательность', 'Отмена'];
+        for (const size of ['1', '1/2']) {
+          await put('288px', long, size);
+          now = await page.evaluate(read);
+          seen.push({tag, case: `wrapped word, size ${size}`, ...now});
+          if (!now.narrow || !now.stacked || now.form !== 'under') note(`size ${size}: a label that wraps in its half stands the answers one under the other`, now);
+          if (now.wordOut > 0.02 || now.overPlate > 0.02 || now.sideways !== 0 || now.bar !== 0) note(`size ${size}: the wrapped word stands inside its button and the plate`, now);
+          if (Math.abs(now.gap - now.gapToken) > 0.02) note(`size ${size}: the wrapped word's answers are the group's gap apart`, now);
+        }
+        await put('560px', long);
+        now = await page.evaluate(read);
+        seen.push({tag, case: 'wrapped word, wide place', ...now});
+        if (now.narrow || now.stacked || now.form !== 'beside' || now.wordOut > 0.02) note('a long word keeps the row in a wide place', now);
+        await put('288px', ['Да', 'Нет']);
+        now = await page.evaluate(read);
+        seen.push({tag, case: 'short labels', ...now});
+        if (now.narrow || now.stacked || now.form !== 'beside' || now.display !== 'flex') note('short labels keep the row in the narrow place', now);
 
         // 6. A narrow screen: the sheet's own narrow form, no mark.
         await page.setViewportSize({width: 375, height: 700});
