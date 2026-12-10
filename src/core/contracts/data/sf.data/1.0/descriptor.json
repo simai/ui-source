@@ -1,0 +1,189 @@
+{
+  "$schema": "https://ui.simai.io/schemas/sf.data/1.0/descriptor.schema.json",
+  "name": "SIMAI Framework Data Format",
+  "id": "sf.data",
+  "format": "sf.data/1.0",
+  "version": "1.0.2",
+  "status": "frozen",
+  "home": "https://ui.simai.io/sf.data/1.0/",
+  "spec": "https://ui.simai.io/sf.data/1.0/SPEC.md",
+  "changelog": "https://ui.simai.io/sf.data/1.0/CHANGELOG.md",
+  "schemas": {
+    "request": "https://ui.simai.io/schemas/sf.data/1.0/request.schema.json",
+    "response": "https://ui.simai.io/schemas/sf.data/1.0/response.schema.json",
+    "defs": "https://ui.simai.io/schemas/sf.data/1.0/defs.schema.json",
+    "descriptor": "https://ui.simai.io/schemas/sf.data/1.0/descriptor.schema.json"
+  },
+  "registry": "https://ui.simai.io/sf.data/1.0/registry.json",
+  "key_vectors": "https://ui.simai.io/sf.data/1.0/vectors/keys.json",
+  "operations": [
+    "action",
+    "address",
+    "aggregate",
+    "batch",
+    "changes",
+    "count",
+    "describe",
+    "history",
+    "history-read",
+    "move-targets",
+    "purge",
+    "read",
+    "restore",
+    "settings-read",
+    "settings-write",
+    "undelete",
+    "upload-begin",
+    "write",
+    "x-kit-island",
+    "x-kit-reset"
+  ],
+  "extensions": [
+    {
+      "name": "count",
+      "status": "stable",
+      "kit_cases": [
+        "page.count-on-request",
+        "registry.read-operations-carry-cache"
+      ]
+    },
+    {
+      "name": "aggregate",
+      "status": "stable",
+      "kit_cases": [
+        "aggregate.group-and-measure",
+        "aggregate.measure-name-reserved",
+        "aggregate.timezone-rows-types",
+        "aggregate.top-n-and-distinct",
+        "security.hidden-field-in-aggregate"
+      ]
+    },
+    {
+      "name": "tree",
+      "status": "stable",
+      "kit_cases": [
+        "cache.key-is-layout-free",
+        "cache.tags-escaped-and-root",
+        "query.null-and-code-point-order",
+        "tree.move-invalidates-both-parents",
+        "tree.one-level",
+        "tree.search-flattened"
+      ]
+    },
+    {
+      "name": "actions",
+      "status": "stable",
+      "kit_cases": [
+        "action.revision-stale-is-conflict",
+        "action.selected-all-or-nothing",
+        "action.under-filter-confirmed",
+        "action.unknown-not-provided",
+        "action.values-checked",
+        "jobs.long-action-answers-a-job",
+        "write.refused-confirmation-keeps-key"
+      ]
+    },
+    {
+      "name": "reorder",
+      "status": "stable",
+      "kit_cases": [
+        "reorder.position-write"
+      ]
+    },
+    {
+      "name": "settings",
+      "status": "stable",
+      "kit_cases": [
+        "settings.columns-standard",
+        "settings.compare-and-set"
+      ]
+    },
+    {
+      "name": "view",
+      "status": "stable",
+      "kit_cases": []
+    },
+    {
+      "name": "history",
+      "status": "stable",
+      "kit_cases": [
+        "editor.merge-different-blocks",
+        "editor.same-field-last-writer-keeps-history",
+        "history.patch-and-versions",
+        "history.read-is-never-stored",
+        "history.read-version-and-checked-restore",
+        "history.restore-revalidates",
+        "security.hidden-field-out-of-history",
+        "security.invisible-record-not-found"
+      ]
+    },
+    {
+      "name": "files",
+      "status": "stable",
+      "kit_cases": [
+        "files.upload-set-remove"
+      ]
+    },
+    {
+      "name": "changes",
+      "status": "stable",
+      "kit_cases": [
+        "cache.search-and-aggregate-invalidation",
+        "changes.aggregate-never-a-number",
+        "changes.filtered-subscription",
+        "changes.multi-source",
+        "changes.notice-after-write",
+        "changes.notices-per-subscriber",
+        "changes.overflow",
+        "changes.replay-after-reconnect",
+        "changes.since-expired",
+        "changes.sse-stream",
+        "changes.values-only-where-declared",
+        "changes.values-without-hidden-fields"
+      ]
+    },
+    {
+      "name": "address",
+      "status": "stable",
+      "kit_cases": [
+        "address.normalises",
+        "address.strict-and-form-encoding",
+        "island.address-carries-describe"
+      ]
+    },
+    {
+      "name": "group",
+      "status": "stable",
+      "kit_cases": []
+    },
+    {
+      "name": "batch",
+      "status": "stable",
+      "kit_cases": [
+        "batch.answers-in-order",
+        "batch.limits"
+      ]
+    },
+    {
+      "name": "trash",
+      "status": "stable",
+      "kit_cases": [
+        "trash.delete-undelete-purge"
+      ]
+    }
+  ],
+  "kit": {
+    "cases": 115,
+    "run": "python3 kit/run.py --url <endpoint>",
+    "in_process": "python3 kit/run.py --inproc",
+    "mock": "python3 mock/server.py --port <port>",
+    "requires": "python3 (standard library only)"
+  },
+  "client": "SF.Data in SIMAI Framework Core (distr/core/js/core-data.min.js, loaded on demand)",
+  "shipped_at": "distr/core/contracts/data/sf.data/1.0/",
+  "support_window": {
+    "previous_major_months": 24,
+    "from": "the release of the next major"
+  },
+  "change_rules": "https://ui.simai.io/sf.data/1.0/SPEC.md#111-change-rules"
+}
