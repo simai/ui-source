@@ -49,6 +49,7 @@ for (const line of LINES) {
 
   test(`sf.data ${line}: every shipped file equals its hash in the lock; nothing else is shipped`, () => {
     assert.equal(lock.schema, LOCK_SCHEMA);
+    assert.equal(lock.schema_version, 1);
     assert.deepEqual(Object.keys(lock.normativeFiles).sort(), [...SHIPPED].sort());
     for (const name of SHIPPED) {
       const path = join(folder, name);

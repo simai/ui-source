@@ -1,5 +1,6 @@
 {
-  "schema": "simai.sf-data.standard-contract-lock.v1",
+  "schema": "simai.sf-data.standard-contract-lock",
+  "schema_version": 1,
   "standard": "ui-control control/standards/backend-data",
   "format": "sf.data/1.0",
   "version": "1.0.2",

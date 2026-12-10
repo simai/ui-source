@@ -40,7 +40,7 @@ export const SHIPPED = Object.freeze([
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..');
 export const LOCK_NAME = 'contract.lock.json';
-export const LOCK_SCHEMA = 'simai.sf-data.standard-contract-lock.v1';
+export const LOCK_SCHEMA = 'simai.sf-data.standard-contract-lock';
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -77,6 +77,7 @@ export function expectedLock(standard) {
   // extension, after its digest is checked.
   return {
     schema: LOCK_SCHEMA,
+    schema_version: 1,
     standard: 'ui-control control/standards/backend-data',
     format, version, line,
     normativeFiles,
