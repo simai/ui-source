@@ -19,7 +19,12 @@
 //     one: the content of `<meta name="csrf-token">` (or `csrfMeta`), the
 //     meta tag early-port.js reads. A server may require it only as a second
 //     check after the same-origin rule. It is never sent to an endpoint of
-//     another origin. A header is not a format member.
+//     another origin: the endpoint is resolved the way fetch resolves it
+//     (new URL(endpoint, document.baseURI), so `/\host`, `\\host`, leading
+//     spaces, tabs and <base href> count) and the request goes to that
+//     resolved address; a request that carries the token never follows a
+//     redirect (redirect: 'error'), so a same-origin address cannot hand it
+//     on. A header is not a format member.
 //   csrf: 'off' -- never send the token.
 //   headers: extra headers, an object or a function of the request (a bearer
 //     token, a test actor). Never part of the message.
@@ -46,20 +51,35 @@ export function metaContent(doc, name) {
   return doc.querySelector(`meta[name="${safe}"]`)?.getAttribute?.('content') ?? null;
 }
 
+/** The page's own origin, or null (a worker, Node, an opaque origin). */
+function pageOrigin(doc) {
+  const origin = doc?.location?.origin ?? doc?.defaultView?.location?.origin ?? null;
+  return origin && origin !== 'null' ? origin : null;
+}
+
 /**
- * Whether `endpoint` is on the page's own origin: a relative address is; an
- * absolute one only when its origin equals the page's. Without a page origin
- * (a worker, Node) only a relative address counts.
+ * Resolves `endpoint` the way fetch will: against the document's base URL
+ * (<base href> included), with the URL parser's rules (leading C0 and space
+ * stripped, tabs and newlines dropped, `\` read as `/`). Returns {url,
+ * sameOrigin}: url is the resolved address (the endpoint unchanged without a
+ * page), sameOrigin whether it is on the page's own origin. Without a page
+ * origin nothing counts as same-origin.
  */
-export function sameOrigin(endpoint, doc = globalThis.document) {
-  if (!/^[a-z][a-z0-9+.-]*:|^\/\//iu.test(endpoint)) return true;
-  const page = doc?.location?.origin ?? doc?.defaultView?.location?.origin ?? null;
-  if (!page || page === 'null') return false;
+export function resolveEndpoint(endpoint, doc = globalThis.document) {
+  const page = pageOrigin(doc);
+  if (!page) return {url: endpoint, sameOrigin: false};
+  const base = doc?.baseURI || doc?.location?.href || page;
   try {
-    return new URL(endpoint, page).origin === page;
+    const url = new URL(endpoint, base);
+    return {url: url.href, sameOrigin: url.origin === page};
   } catch {
-    return false;
+    return {url: endpoint, sameOrigin: false};
   }
+}
+
+/** Whether `endpoint`, resolved as fetch resolves it, is on the page's own origin. */
+export function sameOrigin(endpoint, doc = globalThis.document) {
+  return resolveEndpoint(endpoint, doc).sameOrigin;
 }
 
 /** Seconds from a Retry-After header (seconds form only), or null. */
@@ -78,15 +98,21 @@ export function httpTransport(endpoint, {
     const run = fetchImpl ?? globalThis.fetch;
     if (typeof run !== 'function') throw new TransportError('no fetch');
     const out = {'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json'};
-    if (csrf === 'auto' && sameOrigin(endpoint, doc)) {
-      const token = metaContent(doc, csrfMeta);
+    const target = resolveEndpoint(endpoint, doc);
+    let token = null;
+    if (csrf === 'auto' && target.sameOrigin) {
+      token = metaContent(doc, csrfMeta);
       if (token) out['X-CSRF-TOKEN'] = token;
     }
     const extra = typeof headers === 'function' ? headers(request) : headers;
     for (const [name, value] of Object.entries(extra ?? {})) if (value != null) out[name] = String(value);
     let response;
     try {
-      response = await run(endpoint, {method: 'POST', credentials, signal, headers: out, body: JSON.stringify(request)});
+      // A request carrying the token never follows a redirect: a 30x would
+      // hand the header to wherever it points.
+      const init = {method: 'POST', credentials, signal, headers: out, body: JSON.stringify(request)};
+      if (token) init.redirect = 'error';
+      response = await run(target.url, init);
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
       throw new TransportError('no response', {cause: error});

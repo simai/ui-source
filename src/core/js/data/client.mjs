@@ -110,7 +110,10 @@ export function createDataClient(options = {}) {
     const early = takeEarly(key, root);
     if (early) {
       const answer = await early;
-      if (answer) return {answer: own(answer), from: 'early', key};
+      // An early read is sent with the transport's defaults; a `forbidden`
+      // refusal may be the client's own options away (a token header the
+      // early read could not know), so the read asks again through them.
+      if (answer && !(answer.answer === 'refused' && answer.reason === 'forbidden')) return {answer: own(answer), from: 'early', key};
     }
     let entry = inflight.get(key);
     if (entry) {

@@ -728,3 +728,137 @@ test('the composition format path: open answers mapped onto the closed shape, cu
   assert.equal(resolve.stateOf('root', 'items').stale.reason, 'transport-failed');
   resolve.close();
 });
+
+// ------------------------------------------------------------ step C round 2 (desk a5eed48fd)
+
+const PAGE = 'http://127.0.0.1:8000';
+const tokenDoc = (extra = {}) => ({
+  querySelector: (selector) => (selector === 'meta[name="csrf-token"]' ? {getAttribute: () => 'tok-A'} : null),
+  location: {origin: PAGE, href: `${PAGE}/page`},
+  baseURI: `${PAGE}/page`,
+  ...extra,
+});
+
+test('R1: the endpoint is resolved as fetch resolves it; every string the URL parser sends to another origin gets no token', async () => {
+  const reply = () => ({body: {answer: 'applied'}});
+  const doc = tokenDoc();
+  const offOrigin = [
+    'http://localhost:9000/data', '//localhost:9000/data', 'HTTP://LOCALHOST:9000/data',
+    '/\\localhost:9000/data', '\\\\localhost:9000/data', ' //localhost:9000/data', '\t//localhost:9000/data',
+    '/\t/localhost:9000/data', '\n//localhost:9000/data', '\u0001//localhost:9000/data',
+  ];
+  for (const endpoint of offOrigin) {
+    const wire = fakeFetch(reply);
+    await httpTransport(endpoint, {fetch: wire.run, document: doc})({op: 'describe'});
+    const {url, init} = wire.calls[0];
+    assert.equal(new URL(url).origin, 'http://localhost:9000', `${JSON.stringify(endpoint)}: sent to the address fetch resolves`);
+    assert.equal('X-CSRF-TOKEN' in init.headers, false, `${JSON.stringify(endpoint)}: no token to another origin`);
+    assert.equal(init.redirect, undefined, `${JSON.stringify(endpoint)}: no token, redirects as fetch does`);
+  }
+  for (const endpoint of ['/data', 'data', `${PAGE}/data`, ' /data', '\t/data']) {
+    const wire = fakeFetch(reply);
+    await httpTransport(endpoint, {fetch: wire.run, document: doc})({op: 'describe'});
+    assert.equal(new URL(wire.calls[0].url).origin, PAGE, `${JSON.stringify(endpoint)}: own origin`);
+    assert.equal(wire.calls[0].init.headers['X-CSRF-TOKEN'], 'tok-A', `${JSON.stringify(endpoint)}: token on the own origin`);
+  }
+  // <base href> on another origin: a relative endpoint resolves there.
+  const based = fakeFetch(reply);
+  await httpTransport('data', {fetch: based.run, document: tokenDoc({baseURI: 'http://localhost:9000/'})})({op: 'describe'});
+  assert.equal(based.calls[0].url, 'http://localhost:9000/data');
+  assert.equal('X-CSRF-TOKEN' in based.calls[0].init.headers, false, 'base href elsewhere: no token');
+  // No page origin (a worker, Node, an opaque origin): nothing is same-origin.
+  const opaque = fakeFetch(reply);
+  await httpTransport('/data', {fetch: opaque.run, document: tokenDoc({location: {origin: 'null'}})})({op: 'describe'});
+  assert.equal('X-CSRF-TOKEN' in opaque.calls[0].init.headers, false);
+});
+
+test('R1: a request carrying the token never follows a redirect (redirect: error); a refused redirect is transport-failed', async () => {
+  const wire = fakeFetch(() => ({body: {answer: 'applied'}}));
+  await httpTransport('/data', {fetch: wire.run, document: tokenDoc()})({op: 'describe'});
+  assert.equal(wire.calls[0].init.headers['X-CSRF-TOKEN'], 'tok-A');
+  assert.equal(wire.calls[0].init.redirect, 'error');
+  const off = fakeFetch(() => ({body: {answer: 'applied'}}));
+  await httpTransport('/data', {csrf: 'off', fetch: off.run, document: tokenDoc()})({op: 'describe'});
+  assert.equal(off.calls[0].init.redirect, undefined, 'no token: nothing to protect');
+  // fetch with redirect: 'error' rejects on a 30x; the client shows unavailable.
+  const redirected = async (url, init) => { if (init.redirect === 'error') throw new TypeError('Failed to fetch'); return {status: 200, headers: {get: () => null}, json: async () => ({answer: 'applied'})}; };
+  const client = createDataClient({transport: httpTransport('/redir307', {fetch: redirected, document: tokenDoc()}), root: {}});
+  const answer = await client.send({op: 'describe'});
+  assert.equal(answer.answer, 'unavailable');
+  assert.equal(answer.reason, 'transport-failed');
+});
+
+test('R2: the early read goes through the transport: the page token on the own origin, redirect error, none to another origin', async () => {
+  const request = {format: 'sf.data/1.0', op: 'read', source: 'orders', query: {page: {size: 2}}};
+  const key = await keys.requestKey(request);
+  const calls = [];
+  const root = {
+    performance: {now: () => 0}, AbortController,
+    fetch: async (url, init) => { calls.push({url, init}); return {status: 200, headers: {get: () => null}, json: async () => ({answer: 'applied', items: []})}; },
+  };
+  const own = host({island: {request_key: key, request}});
+  own.ownerDocument = {...own.ownerDocument, ...tokenDoc()};
+  own.attrs.set('data-sf-endpoint', '/datareq');
+  assert.equal(startEarly(own, {root}), true);
+  assert.equal((await takeEarly(key, root)).answer, 'applied');
+  assert.equal(calls[0].url, `${PAGE}/datareq`);
+  assert.equal(calls[0].init.headers['X-CSRF-TOKEN'], 'tok-A', 'D14: the early read sends the page token');
+  assert.equal(calls[0].init.redirect, 'error');
+  assert.equal(calls[0].init.credentials, 'same-origin');
+
+  const elsewhere = host({island: {request_key: `${key}-x`, request}});
+  elsewhere.ownerDocument = {...elsewhere.ownerDocument, ...tokenDoc()};
+  elsewhere.attrs.set('data-sf-endpoint', '/\\localhost:9000/datareq');
+  assert.equal(startEarly(elsewhere, {root}), true);
+  await takeEarly(`${key}-x`, root);
+  assert.equal(new URL(calls[1].url).origin, 'http://localhost:9000');
+  assert.equal('X-CSRF-TOKEN' in calls[1].init.headers, false, 'never to another origin');
+});
+
+test('R2: an early refused/forbidden is not taken as the answer; the read asks again through the client', async () => {
+  const server = inPageServer();
+  const root = {performance: {now: () => 0}};
+  const request = {format: 'sf.data/1.0', op: 'read', source: 'orders', query: {page: {size: 2}}};
+  const key = await keys.requestKey(request);
+  const element = host({island: {request_key: key, request}});
+  assert.equal(startEarly(element, {root, send: async () => ({answer: 'refused', reason: 'forbidden'})}), true);
+  const client = clientOver(server, {root});
+  const result = await client.bind({source: 'orders', host: element}).read({page: {size: 2}});
+  assert.equal(result.from, 'server');
+  assert.notEqual(result.answer.answer, 'refused');
+});
+
+test('a script carrying both data-sf-data and data-sf-port is never taken, even with a matching key and answer', async () => {
+  const server = inPageServer();
+  const request = {format: 'sf.data/1.0', op: 'read', source: 'orders', query: {page: {size: 2}}};
+  const key = await keys.requestKey(request);
+  const response = await server.handle({...request, sequence: 1});
+  const element = host({island: {request_key: key, request, response}});
+  element.children[0].attrs.set('data-sf-port', '');
+  const root = {performance: {now: () => 0}};
+  assert.equal(readIsland(element), null);
+  assert.equal(takeIsland(element, key, root), null);
+  assert.equal(startEarly(element, {root, send: async () => ({answer: 'applied'})}), false);
+  const result = await clientOver(server, {root}).bind({source: 'orders', host: element}).read({page: {size: 2}});
+  assert.equal(result.from, 'server');
+});
+
+test('an early read is kept for 10 s: taken at 9999 ms, dropped and aborted after 10000 ms', async () => {
+  const request = {format: 'sf.data/1.0', op: 'read', source: 'orders', query: {page: {size: 2}}};
+  const key = await keys.requestKey(request);
+  let clock = 0;
+  const root = {performance: {now: () => clock}, AbortController};
+  let signal = null;
+  const hanging = (message, given) => { signal = given; return new Promise(() => {}); };
+  assert.equal(startEarly(host({island: {request_key: key, request}}), {root, send: hanging}), true);
+  await Promise.resolve();
+  clock = 10001;
+  assert.equal(takeEarly(key, root), null, 'stale: not taken');
+  assert.equal(signal.aborted, true, 'stale and unsettled: aborted');
+  assert.equal(takeEarly(key, root), null, 'and gone');
+
+  clock = 0;
+  assert.equal(startEarly(host({island: {request_key: key, request}}), {root, send: async () => ({answer: 'applied'})}), true);
+  clock = 9999;
+  assert.equal((await takeEarly(key, root)).answer, 'applied', 'fresh: taken');
+});

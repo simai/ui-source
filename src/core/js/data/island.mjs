@@ -43,6 +43,8 @@
 // bundle carries its own copy of this module, and the page has one set of
 // islands.
 
+import {httpTransport} from './transport.mjs';
+
 export const DATA_STATE = Symbol.for('simai.sf.data');
 export const ISLAND_SELECTOR = 'script[type="application/json"][data-sf-data]';
 const PORT_ISLAND = 'script[type="application/json"][data-sf-port]';
@@ -150,6 +152,10 @@ export function endpointOf(host, doc = host?.ownerDocument ?? globalThis.documen
 /**
  * Starts the read of a placeholder island now (no response printed): POST
  * of its request to the host's endpoint, kept for 10 s under its request key.
+ * The request goes through httpTransport with its defaults, so the early read
+ * keeps the same rules as every other read (DECISIONS D14, SPEC §3.5): the
+ * endpoint resolved as fetch resolves it, X-CSRF-TOKEN from the page's meta
+ * tag on the own origin only, no redirect followed while the token rides.
  * Returns true when a read was started.
  */
 export function startEarly(host, {root = globalThis, send = null} = {}) {
@@ -159,14 +165,13 @@ export function startEarly(host, {root = globalThis, send = null} = {}) {
   const state = dataState(root);
   const key = found.island.request_key;
   if (state.early.has(key)) return false;
-  const endpoint = endpointOf(host);
-  const run = send ?? (endpoint && typeof root.fetch === 'function'
-    ? (request, signal) => root.fetch(endpoint, {
-      method: 'POST', credentials: 'same-origin', signal,
-      headers: {'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json'},
-      body: JSON.stringify(request),
-    }).then((response) => response.json())
-    : null);
+  const doc = host.ownerDocument ?? root.document ?? null;
+  const endpoint = endpointOf(host, doc);
+  let run = send;
+  if (!run && endpoint && typeof root.fetch === 'function') {
+    const transport = httpTransport(endpoint, {fetch: (url, init) => root.fetch(url, init), document: doc});
+    run = (request, signal) => transport(request, {signal});
+  }
   if (!run) return false;
   const controller = typeof root.AbortController === 'function' ? new root.AbortController() : null;
   const now = () => (root.performance?.now ? root.performance.now() : Date.now());
