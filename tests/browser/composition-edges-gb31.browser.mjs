@@ -39,6 +39,7 @@ const text = (value) => [{type: 'text', value}];
 const p = (id, value) => ({id, type: 'content.paragraph', data: {content: text(value)}});
 const h = (id, level, value) => ({id, type: 'content.heading', data: {level, content: text(value)}});
 const note = (id, value) => ({id, type: 'content.alert', props: {status: 'info'}, slots: {default: [p(`${id}-p`, value)]}});
+const button = (id, value) => ({id, type: 'element.button', data: {text: value}});
 const blank = (id) => ({id, type: 'content.paragraph', data: {content: []}});
 const spaces = (id) => ({id, type: 'content.paragraph', data: {content: [{type: 'text', value: '   '}, {type: 'break'}]}});
 const long = 'Макет и текст — одно дерево блоков; абзац в две-три строки, чтобы поля было видно. '.repeat(2);
@@ -67,6 +68,10 @@ const document = {
     // A layout grid: each cell a heading or a note first.
     {id: 'grid', type: 'layout.section', slots: {default: [{id: 'grid-g', type: 'layout.grid', slots: {default: [
       h('grid-h', 3, 'Ячейка'), note('grid-note', 'Заметка в ячейке.'), p('grid-p', 'Абзац в ячейке.'),
+    ]}}]}},
+    // Element blocks in an area (ui-editor 675e645 B13): two buttons in a row, three in a row, a button after a paragraph and a paragraph after one.
+    {id: 'buttons', type: 'layout.section', slots: {default: [{id: 'buttons-area', type: 'layout.area', slots: {default: [
+      button('two-1', 'Первая'), button('two-2', 'Вторая'), p('buttons-p', long), button('three-1', 'Раз'), button('three-2', 'Два'), button('three-3', 'Три'), p('buttons-after', 'Абзац после кнопки.'), button('buttons-last', 'Последняя'),
     ]}}]}},
     // A section drawn without a frame (width full, no columns): its blocks are its own children.
     {id: 'bare', type: 'layout.section', props: {width: 'full'}, slots: {default: [h('bare-h', 2, 'Секция без рамки'), p('bare-p', long), p('bare-last', 'Последний.')]}},
@@ -178,7 +183,13 @@ for (const width of [1440, 390]) {
         const heading = document.querySelector('[data-sf-composition-id="starter-h"]');
         const starterSpace = +(box(heading).top - box(starter).top).toFixed(2);
         const sideways = document.documentElement.scrollWidth > document.documentElement.clientWidth;
-        return {blanks, emptyP, edges, gaps, starterSpace, starterPadding: parseFloat(style(starter).paddingTop), sideways};
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;visibility:hidden;inline-size:var(--sf-space-1\\/3);block-size:var(--sf-text--space-bottom)';
+        document.body.append(probe);
+        const space13 = probe.getBoundingClientRect().width;
+        const textSpace = probe.getBoundingClientRect().height;
+        probe.remove();
+        return {blanks, emptyP, edges, gaps, space13, textSpace, starterSpace, starterPadding: parseFloat(style(starter).paddingTop), sideways};
       }, {CONTAINERS, BLANK_IDS});
       record.views[view] = measured;
       for (const [id, count] of measured.blanks) check(count === 0, `${view}: blank paragraph ${id} printed ${count} node(s)`);
@@ -187,6 +198,10 @@ for (const width of [1440, 390]) {
         check(edge.firstMarginTop === 0 && Math.abs(edge.firstOffset) < 0.5, `${view}: ${edge.container} first ${edge.first} (${edge.firstTag}) margin-top ${edge.firstMarginTop}, starts ${edge.firstOffset} px below the content edge`);
         check(edge.lastMarginBottom === 0 && (edge.stretched || Math.abs(edge.lastOffset) < 0.5), `${view}: ${edge.container} last ${edge.last} (${edge.lastTag}) margin-bottom ${edge.lastMarginBottom}, ends ${edge.lastOffset} px above the content edge`);
       }
+      // Element blocks: one group of buttons 8 apart (C105 H5, --sf-space-1/3); a paragraph and a button the text's block space apart.
+      const gap = (pair) => measured.gaps.find((entry) => entry.container === 'buttons-area' && entry.pair === pair)?.space;
+      for (const pair of ['two-1>two-2', 'three-1>three-2', 'three-2>three-3']) check(Math.abs(gap(pair) - measured.space13) < 0.5, `${view}: buttons ${pair} ${gap(pair)} px apart, the group gap is ${measured.space13}`);
+      for (const pair of ['two-2>buttons-p', 'buttons-p>three-1', 'three-3>buttons-after', 'buttons-after>buttons-last']) check(Math.abs(gap(pair) - measured.textSpace) < 0.5, `${view}: ${pair} ${gap(pair)} px apart, the text block space is ${measured.textSpace}`);
       check(Math.abs(measured.starterSpace - measured.starterPadding) < 0.5, `${view}: starter heading ${measured.starterSpace} px below the section top, padding ${measured.starterPadding}`);
       check(!measured.sideways, `${view}: the page scrolls sideways`);
       check(errors.length === 0, `${view}: console ${errors.join(' | ')}`);

@@ -77,7 +77,11 @@ typed in. A port of the renderer (Larena Layout) prints the same.
 The first block of a section, an area or a column has no block-start margin,
 and its last block no block-end margin, whatever the block (a heading, a
 paragraph, a note): the container's own padding alone sets its edge
-(`core.styles`, composition sheet). Between the blocks the gap rules.
+(`core.styles`, composition sheet). Between the blocks the gap rules. In the
+block flow of an area, a column, a grid cell or a section without a frame, an
+element block (a button, an icon button, a badge, an icon, a submit button)
+keeps the text's block space below it, and the gap of one group of buttons
+(`--sf-space-1/3`, 8 px) before another element block.
 
 No rendered HTML carries a `style` attribute: a `content.table` column aligned
 `center` or `end` puts the text-align utility class (`text-center`,
