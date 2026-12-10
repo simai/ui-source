@@ -17,18 +17,16 @@
 // endpoint) or `data-unsupported` (the hook threw; the binding is closed and
 // not kept).
 //
-// This step (migration plan step C) ships the helper only: no component calls
-// it yet, and the Smart base does not install it. Adding connect-data to the
-// Smart base beside connect-port is an additive change to the Smart
-// component standard, made with the first family that reads sf.data (step D).
+// The Smart base carries the action beside connect-port (step D1):
+// smart-base.js calls action.mjs, which reaches this function through
+// SF.Data.connectData() once the chunk core-data is loaded. A class on
+// another base gets it from installDataAction below.
 
 import {clientFor} from './client.mjs';
 import {endpointOf} from './island.mjs';
+import {dataOf} from './action.mjs';
 
-/** The binding an element holds now, or null. */
-export function dataOf(element) {
-  return element?.__sfDataEntry?.binding ?? null;
-}
+export {dataOf};
 
 /** connect-data {source, client | endpoint, query?, select?, locale?, paging?} on `element`. */
 export function connectData(element, params = {}) {
