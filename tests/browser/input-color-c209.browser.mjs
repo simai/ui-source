@@ -24,6 +24,7 @@ import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node
 import {extname, join, resolve} from 'node:path';
 import {chromium} from 'playwright';
 
+if (!process.argv[2]) throw new Error('Build output root is required');
 const out = resolve(process.argv[2]);
 const port = Number(process.argv[3] || 0);
 const outFile = process.argv[4] ? resolve(process.argv[4]) : '';

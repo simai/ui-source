@@ -22,7 +22,7 @@ import {existsSync} from 'node:fs';
 import {join, resolve, sep} from 'node:path';
 import {chromium} from 'playwright';
 
-if (!process.argv[2]) throw new Error('Build output root (or a distr folder) is required');
+if (!process.argv[2]) throw new Error('Build output root is required (or a distr folder)');
 const out = resolve(process.argv[2]);
 const shots = process.argv[3] ? resolve(process.argv[3]) : '';
 const nested = existsSync(join(out, 'core', 'core', 'js', 'core.js'));
