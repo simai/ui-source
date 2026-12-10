@@ -355,6 +355,9 @@
     "src/core/js/scrollbars.js",
     "src/core/js/sets.js",
     "src/core/js/sheet-swipe.js",
+    "src/core/js/shortcuts/help.mjs",
+    "src/core/js/shortcuts/keys.mjs",
+    "src/core/js/shortcuts/registry.mjs",
     "src/core/js/smart-base.js",
     "src/core/js/stableHash.js",
     "src/core/js/tag-aliases.generated.js",
@@ -1069,8 +1072,12 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "d3e845cb0d982e1e33f8685707e044d8f94d014308d63440e7d84110d789e756",
+  "content_sha256": "0ecae6f69230cbf69923da7df14db50d4ed5ac565599185288f9ca22c1c48377",
   "dependencies": [
+    {
+      "id": "component.kbd",
+      "range": "^1.8.0"
+    },
     {
       "id": "core.styles",
       "range": "^1.0.0"
