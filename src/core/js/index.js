@@ -85,6 +85,7 @@ import {installReady} from './ready.js';
 import {applyRememberedIconSubset} from './icon-subset-memory.js';
 import pageStorage from './page-storage.js';
 import {installEarlyPort} from './early-port.js';
+import {installData} from './data/install.mjs';
 import {installPackageRegistration, packageModule, packageModuleId} from './package-modules.js';
 import {holdUndefinedElements, installPendingTags} from './pending-tags.js';
 import {
@@ -121,6 +122,10 @@ if (typeof window !== 'undefined') {
   // The ports declared on elements (data-sf-port islands): their first calls
   // leave now, while the components' code is still on its way (stand 27).
   installEarlyPort(window);
+  // SF.Data, the shared data client (sf.data 1.0): the format's islands
+  // (data-sf-data) are read here and a placeholder island's read leaves now;
+  // the client itself is the chunk core-data, fetched by SF.Data.load().
+  installData(window, {load: () => import(/* webpackChunkName: "core-data" */ './data/index.mjs')});
   if (!SF.loadRuntime) {
     let loading = null;
     const coreScript = () => [...document.scripts]

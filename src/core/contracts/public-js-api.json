@@ -780,6 +780,24 @@
       ]
     },
     {
+      "name": "SF.Data",
+      "status": "internal",
+      "layer": "core",
+      "audience": "internal",
+      "author": "Reads the data of components in the SIMAI Framework Data Format through one shared client per endpoint.",
+      "kind": "object",
+      "loaded_by": "core",
+      "summary": "The shared data client of the SIMAI Framework Data Format sf.data 1.0 (src/core/js/data/). Core installs the island reader at first paint: format, readIsland(host) (the <script type=\"application/json\" data-sf-data> island the host references, by request key sq1:, taken once), scanEarly() (a placeholder island's read leaves before any component's code; never for a host that holds a data-sf-port island, which SF.EarlyPort reads) and stats. load() fetches the chunk core-data and adds createClient({endpoint | transport, csrf: 'auto' | 'off'}: X-CSRF-TOKEN from the csrf-token meta tag beside the same-origin rule, never cross-origin: the endpoint resolved as fetch resolves it, no redirect followed while the token rides; the early read of scanEarly() keeps the same rule), client(endpoint), connectData(element, {source, client | endpoint}), installDataAction, createBlockResolver, httpTransport, functionTransport, requestKey, canonicalRequest, jcs, fallback, applyPatch and newKey. Internal until the first component family reads it and the documentation describes it (migration plan steps D and F2).",
+      "members": [
+        "format",
+        "readIsland",
+        "scanEarly",
+        "load",
+        "connectData",
+        "stats"
+      ]
+    },
+    {
       "name": "SF.ready",
       "status": "public",
       "layer": "core",

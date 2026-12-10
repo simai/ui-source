@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "core.runtime",
   "kind": "core",
-  "version": "1.79.1",
+  "version": "1.80.0",
   "owner": "simai/ui-source",
   "summary": "The core runtime: the Loader, the Smart base, the composition runtime and the contracts it reads; everything under src/core that no token set, font, port or the core sheet claims.",
   "includes": [
@@ -147,6 +147,18 @@
     "src/core/js/copy-feedback.js",
     "src/core/js/core-modules.js",
     "src/core/js/css-url.js",
+    "src/core/js/data/binding.mjs",
+    "src/core/js/data/blocks.mjs",
+    "src/core/js/data/changes.mjs",
+    "src/core/js/data/client.mjs",
+    "src/core/js/data/connect.mjs",
+    "src/core/js/data/index.mjs",
+    "src/core/js/data/install.mjs",
+    "src/core/js/data/island.mjs",
+    "src/core/js/data/keys.mjs",
+    "src/core/js/data/lists.mjs",
+    "src/core/js/data/tags.mjs",
+    "src/core/js/data/transport.mjs",
     "src/core/js/density.js",
     "src/core/js/deprecations.js",
     "src/core/js/device.js",
@@ -1069,7 +1081,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "d3e845cb0d982e1e33f8685707e044d8f94d014308d63440e7d84110d789e756",
+  "content_sha256": "2f3af250a0de6eccc332b73a5d0fd31b7a698a8ce76396e5786e941cad07f5bc",
   "dependencies": [
     {
       "id": "core.styles",
