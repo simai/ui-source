@@ -359,6 +359,9 @@ test('offset pages: page n is page.number n; total, echo and sort as the person 
   assert.deepEqual(first.data.records.map((r) => r.id), ['7', '6']);
   assert.deepEqual(server.reads().at(-1).query, {sort: [{field: 'number', dir: 'desc'}], page: {size: 2}}, 'page 1 has no number; an unsortable key is not sent');
   assert.deepEqual(first.data.echo.sort, [{key: 'number', direction: 'desc'}], 'keys the server added (default: true) are not the person\'s');
+  const unsorted = await port.raise('query.change', view(9));
+  assert.deepEqual(server.reads().at(-1).query.sort, undefined);
+  assert.deepEqual(unsorted.data.echo.sort, [], 'the source\'s default sort (created_at, default: true) is not shown as chosen (V5)');
   const third = await port.raise('query.change', view(2, {page: 3, sort: [{key: 'number', direction: 'desc'}]}));
   assert.deepEqual(server.reads().at(-1).query.page, {size: 2, number: 3});
   assert.deepEqual(third.data.records.map((r) => r.id), ['3', '2']);
@@ -490,6 +493,29 @@ test('a late answer is never shown: the newer query.change wins whichever answer
   assert.equal((await deep).answer, 'unavailable');
   assert.deepEqual((await fresh).data.records.map((r) => r.id), ['1']);
   assert.ok(!walkServer.reads().some((m) => m.query?.page?.after === 'e1:4'), 'the walk sent nothing after the newer request started');
+  // The newer request has started but not sent yet when a walk step is
+  // answered: the walk stops there, or its next step would outrun the newer
+  // request and make the newer answer the late one.
+  const stepServer = ordersServer({paging: ['cursor']});
+  const real = clientOver(stepServer).bind({source: 'orders'});
+  let sendNewer;
+  const newerHeld = new Promise((done) => { sendNewer = done; });
+  const slowStart = Object.create(real);
+  slowStart.read = async (query) => { if (query.search) await newerHeld; return real.read(query); };
+  const stepper = createDataViewPort({binding: slowStart});
+  await stepper.ready;
+  let answerStep;
+  const stepHeld = new Promise((done) => { answerStep = done; });
+  stepServer.hold = async (message) => { if (message.query?.page?.after === 'e1:2') await stepHeld; };
+  const walking = stepper.raise('query.change', view(1, {page: 3}));
+  await tick(1);
+  const starting = stepper.raise('query.change', view(2, {search: 'A-1'}));
+  await tick(1);
+  answerStep();
+  assert.equal((await walking).answer, 'unavailable');
+  sendNewer();
+  assert.deepEqual((await starting).data.records.map((r) => r.id), ['1']);
+  assert.ok(!stepServer.reads().some((m) => m.query?.page?.after === 'e1:4'), 'no step after the newer request started');
 });
 
 test('unavailable keeps the last confirmed data, labelled stale; the view is told, total is not reset; retry reads again', async () => {
