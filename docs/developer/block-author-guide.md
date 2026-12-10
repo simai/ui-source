@@ -733,6 +733,35 @@ blocks with an **export file**:
 - The file holds no Documents, no data and no secrets: pages move with their
   own export.
 
+## Helpers for a block editor
+
+Since core.runtime 1.80.0 `SF.Composition` also gives the helpers an editor of
+blocks (sf-editor) reads and edits a Document with, so the editor takes them
+from the runtime the page already loaded instead of carrying its own copy:
+
+- `isComposed(manifest)`: true when a type manifest is a site block (it has
+  `composed.root`).
+- `textFields(manifest)`: the names of a type's text fields (inline content
+  an author writes), for any type manifest.
+- `isBreakpointValue(value)`: true when a value is given per screen: an object
+  whose keys are all breakpoint names (`UTILITY_BREAKPOINTS`).
+- `isResponsive(schema)`: true when a parameter's schema takes a value per
+  screen.
+- `inlineLength(content)`: the length of inline content in offsets (each
+  character one, each atom and break one).
+- `sliceInline(content, start, end)`: the inline content between two offsets,
+  marks and links kept.
+- `readInlineDom(root, {marks, links, collapse})`: inline content read from a
+  DOM subtree; foreign markup and styles are dropped.
+- `renderInlineDom(document, content)`: inline content drawn as a
+  DocumentFragment, with the element nesting the renderer uses.
+- `textOffset(root, container, offset)`: the offset of a DOM position inside
+  `root`.
+
+They are the same functions the composition modules and sf-editor-inline use
+(`SF.InlineEditor` keeps `readInlineDom`, `renderInlineDom` and `textOffset`).
+An editor that may meet an older core checks for the name before it calls it.
+
 ## Versioning
 
 `version` in `type.json` is the block's version, and `type_version` in

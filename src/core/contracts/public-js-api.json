@@ -299,7 +299,7 @@
       ],
       "kind": "object",
       "loaded_by": "core",
-      "summary": "The composition helpers: fragment descriptors, the page host's outputs, registries of component types and ports, field kinds and the words of the built-in editor manifests (editorFieldMessages; owner sf-composition in SF.language); the one block editor's contracts: the catalogue and variants, layout parameters as utilities, own modifiers, site blocks, named places and the data source port (docs/developer/block-author-guide.md); the catalogue's groups with their icons and words (CATALOGUE_GROUP_TABLE), each built-in type's icon, and parameter defaults a type prints unset (effectiveProps); a type in more than one section (catalogue.also_in, BUILTIN_CATALOGUE_ALSO_IN, entryGroups; catalogue() gives sections), the built-in form types and the accent background. A page and the documentation also call validate(document, registry) (the problems of a document against its types), normalize(document, registry) (the document with its defaults written out), render(document, context) (the document drawn as elements), resolveRecipe(recipe, context) and parseRecipeJson(text) with Recipe (a composition recipe read and resolved into a document), startInlineEdit(element, options) (inline text editing, once sf-editor-inline is loaded), compositionTypeFromSmartManifest(manifest) (a composition type from a Smart manifest), and the tables FRAGMENT_DESCRIPTOR_SCHEMA (the fragment descriptor's schema id), BUILTIN_TYPE_MANIFESTS (the built-in types) and VALUE_TYPES (the port value types).",
+      "summary": "The composition helpers: fragment descriptors, the page host's outputs, registries of component types and ports, field kinds and the words of the built-in editor manifests (editorFieldMessages; owner sf-composition in SF.language); the one block editor's contracts: the catalogue and variants, layout parameters as utilities, own modifiers, site blocks, named places and the data source port (docs/developer/block-author-guide.md); the catalogue's groups with their icons and words (CATALOGUE_GROUP_TABLE), each built-in type's icon, and parameter defaults a type prints unset (effectiveProps); a type in more than one section (catalogue.also_in, BUILTIN_CATALOGUE_ALSO_IN, entryGroups; catalogue() gives sections), the built-in form types and the accent background; since core.runtime 1.80.0 (block standard F5) the helpers a block editor reads and edits with, so sf-editor takes them from the runtime instead of carrying its own copy: isComposed(manifest) and textFields(manifest) (a composed type and its text fields), isBreakpointValue(value) and isResponsive(schema) (a value or a parameter by screen), inlineLength(content) and sliceInline(content, start, end) (inline content measured and cut), readInlineDom(root, options), renderInlineDom(document, content) and textOffset(root, container, offset) (inline content read from and drawn into the DOM, and a DOM position as an offset). A page and the documentation also call validate(document, registry) (the problems of a document against its types), normalize(document, registry) (the document with its defaults written out), render(document, context) (the document drawn as elements), resolveRecipe(recipe, context) and parseRecipeJson(text) with Recipe (a composition recipe read and resolved into a document), startInlineEdit(element, options) (inline text editing, once sf-editor-inline is loaded), compositionTypeFromSmartManifest(manifest) (a composition type from a Smart manifest), and the tables FRAGMENT_DESCRIPTOR_SCHEMA (the fragment descriptor's schema id), BUILTIN_TYPE_MANIFESTS (the built-in types) and VALUE_TYPES (the port value types).",
       "members": [
         "checkFragmentDescriptor",
         "publishEffects",
@@ -357,7 +357,16 @@
         "FRAGMENT_DESCRIPTOR_SCHEMA",
         "BUILTIN_TYPE_MANIFESTS",
         "VALUE_TYPES",
-        "loadEditorWords"
+        "loadEditorWords",
+        "isComposed",
+        "textFields",
+        "isBreakpointValue",
+        "isResponsive",
+        "inlineLength",
+        "sliceInline",
+        "readInlineDom",
+        "renderInlineDom",
+        "textOffset"
       ]
     },
     {
