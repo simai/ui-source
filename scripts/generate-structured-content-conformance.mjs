@@ -26,7 +26,7 @@ registerLanguageFile('ru');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const kit = resolve(root, 'contracts/conformance/structured-content');
-const KIT_VERSION = '3.2.0';
+const KIT_VERSION = '4.0.0';
 
 // ---------------------------------------------------------------------------
 // Building blocks

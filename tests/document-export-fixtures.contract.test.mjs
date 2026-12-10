@@ -22,7 +22,7 @@ const read = (name) => JSON.parse(readFileSync(new URL(name, folder), 'utf8'));
 const matrix = read('matrix.json');
 const fixtures = readdirSync(folder).filter((name) => /^F\d\d-.*\.json$/u.test(name)).sort().map(read);
 // The loss codes of the guarantee table (simai.composition 1.1.0 adds media_unresolved, asset_unresolved, field_missing; 1.2.0 losses_truncated, content_truncated).
-const LOSS_CODES = JSON.parse(readFileSync(new URL('../contracts/standards/simai.composition/1.2.0/standard.json', import.meta.url), 'utf8')).extensions['simai.composition'].loss_codes;
+const LOSS_CODES = JSON.parse(readFileSync(new URL('../contracts/standards/simai.composition/1.3.0/standard.json', import.meta.url), 'utf8')).extensions['simai.composition'].loss_codes;
 const under = (losses, path) => losses.filter((loss) => loss.path === path || loss.path.startsWith(`${path}.`));
 
 test('the fixtures are current: their generator writes the files committed', () => {
