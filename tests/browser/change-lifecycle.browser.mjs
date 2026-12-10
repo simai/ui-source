@@ -53,10 +53,21 @@ try {
   }
 
   // The note itself, on a real component: sf-button with the legacy type.
-  for (const optIn of [false, true]) {
+  // The alias is dated (smart/button/aliases.json): inside its window a page
+  // hears of it only when it opted in; once remove_after has passed the runtime
+  // prints «was due to leave» once whatever the page opted into
+  // (core/js/deprecations.js). The page clock is pinned to a day of each phase,
+  // read from the built aliases.json, so the probe does not expire with the
+  // calendar: it read today's date and went red on 2026-12-02 (GB27, GB28).
+  const typeAlias = JSON.parse(readFileSync(join(smart, 'button', 'aliases.json'), 'utf8')).aliases.find((row) => row.from === 'type');
+  if (!typeAlias?.since || !typeAlias?.remove_after) throw new Error('smart/button/aliases.json names no dated type alias');
+  const dayAfter = (day) => new Date(Date.parse(`${day}T12:00:00Z`) + 86400000);
+  const phases = [['in its window', new Date(`${typeAlias.since}T12:00:00Z`), false], ['after remove_after', dayAfter(typeAlias.remove_after), true]];
+  for (const [phase, clock, expired] of phases) for (const optIn of [false, true]) {
     const page = await browser.newPage();
     const warnings = [];
     page.on('console', (message) => { if (message.type() === 'warning') warnings.push(message.text()); });
+    await page.clock.setFixedTime(clock);
     await page.goto('about:blank');
     if (optIn) await page.evaluate(() => { document.documentElement.dataset.sfDeprecations = 'warn'; });
     await page.addScriptTag({path: join(out, 'core', 'core', 'js', 'smart-base.js')});
@@ -67,14 +78,21 @@ try {
       return {list: globalThis.SF?.deprecations?.list?.() ?? null, appearance: document.querySelector('.sf-button')?.className || ''};
     });
     await page.close();
-    const where = optIn ? 'opted in' : 'by default';
+    const where = `${phase}, ${optIn ? 'opted in' : 'by default'}`;
     const note = (seen.list || []).find((entry) => entry.component === 'sf-button' && entry.from === 'type');
     if (!note) failures.push(`${where}: sf-button type= is not noted in SF.deprecations (${JSON.stringify(seen.list)})`);
     else if (note.to !== 'appearance') failures.push(`${where}: the note names ${note.to}, expected appearance`);
+    else if ((note.expired === true) !== expired) failures.push(`${where}: the note's expired is ${note.expired}, expected ${expired}`);
     if (!seen.appearance.includes('sf-button--outline')) failures.push(`${where}: the legacy name stopped working (${seen.appearance})`);
-    const ours = warnings.filter((text) => text.includes('legacy name'));
-    if (!optIn && ours.length) failures.push(`by default: ${ours.length} console warning(s), expected none`);
-    if (optIn && ours.length !== 1) failures.push(`opted in: ${ours.length} console warnings for two uses, expected one: ${JSON.stringify(ours)}`);
+    const legacy = warnings.filter((text) => text.includes('sf-button') && text.includes('legacy name'));
+    const due = warnings.filter((text) => text.includes('sf-button') && text.includes('was due to leave'));
+    if (expired) {
+      if (due.length !== 1 || legacy.length) failures.push(`${where}: ${due.length} «was due to leave» and ${legacy.length} «legacy name» warnings for two uses, expected one and none: ${JSON.stringify(warnings)}`);
+    } else {
+      if (due.length) failures.push(`${where}: ${due.length} «was due to leave» warning(s) before remove_after, expected none`);
+      if (!optIn && legacy.length) failures.push(`${where}: ${legacy.length} console warning(s), expected none`);
+      if (optIn && legacy.length !== 1) failures.push(`${where}: ${legacy.length} console warnings for two uses, expected one: ${JSON.stringify(legacy)}`);
+    }
   }
 
   // Every legacy name the button still answers to is noted, and a legacy
