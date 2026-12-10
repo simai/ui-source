@@ -890,6 +890,14 @@
       "reason": "fix/smart-retired-classes (5121bfd11): the Smart template of a tab's error count badge writes content-main-center where it wrote the retired justify-center (journal class-c212-alignment), a class name only, the same declaration; nothing drawn differently. No file of the class twin component.tabs names the class (its sheet sets justify-content itself), so it stays as it was. Marked by the GB29 integration, where the check against the pair ui-78b0fc470920 asks for it",
       "decision": "C251 (owner 2026-11-16): a change meant for one side; owner decision relayed by the coordinator brief of 2026-12-08: until the retired class names leave on 2027-01-01 the Framework writes only current ones",
       "date": "2026-12-10"
+    },
+    {
+      "unit": "smart.button",
+      "version": "1.19.0",
+      "twin": "component.buttons",
+      "reason": "feat/sf-shortcuts: shortcut-listen goes through the page's one registry of keyboard shortcuts (SF.shortcuts, core.runtime 1.82.0) and shortcut takes a registered action's id; both are the element's script (its keydown listening and the keys it draws), the class buttons have no listener and draw no keys of their own, so component.buttons stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; the shortcuts registry is the owner's decision of 2026-12-10",
+      "date": "2026-12-10"
     }
   ]
 }
