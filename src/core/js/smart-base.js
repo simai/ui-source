@@ -11,6 +11,7 @@ export { canonicalTag, defineTagAliases, isTag, tagNames, tagSelector } from './
 import { upgradeOwnProperties } from './upgrade-properties.js';
 import { HOST_RUNTIME_MARKS, readHostDataAttributes } from './host-runtime-marks.js';
 import { connectPort as connectHostPort, portOf } from './host-port.js';
+import { connectDataAction, dataOf } from './data/action.mjs';
 import { html, nothing, render } from "lit";
 import {createRef} from "lit/directives/ref.js";
 import {Directive, PartType, directive} from "lit/directive.js";
@@ -724,6 +725,22 @@ class SfBaseElement extends HTMLElement {
   /** The host port the instance holds now (§4.9), or null. */
   get sfPort() {
     return portOf(this);
+  }
+
+  // The base action connect-data {source, client | endpoint} (sf.data 1.0,
+  // migration plan steps C and D1), beside connect-port: the element takes a
+  // binding of the shared data client (SF.Data), kept for the instance's
+  // scope as a port is (§7.7), and the component's optional
+  // onDataConnected(binding, {signal}) runs. Answers a promise of the
+  // outcome. The client is the chunk core-data, loaded on the first call:
+  // nothing of it is in the Smart base (core/js/data/action.mjs).
+  connectData(params) {
+    return connectDataAction(this, params);
+  }
+
+  /** The data binding the instance holds now, or null. */
+  get sfData() {
+    return dataOf(this);
   }
 
   sfOpenScope() {
