@@ -11,6 +11,16 @@
 // ligature one glyph wide, not the letters of its name); likewise the pin
 // button's other glyph after a press at 1440. Fresh contexts, `loads` each,
 // console errors 0.
+//
+// The drawer's own first frame is watched too, from before the «Меню» press.
+// Until 2026-12-09 the drill-in watch began 400 ms after that press, and the
+// drill-in check read the drawer's root glyphs (home, shopping_cart, group,
+// folder) as not drawn in its first frames on GB27 and GB28 alike, 3 of 3: the
+// drawer draws them before their glyphs are in the icon subset (asked about
+// 165 ms after the press, in about 350-450 ms later), and on a loaded machine
+// that tail reached into the drill-in's window. That is the drawer's first
+// opening, not the drill-in, so it has its own check now, and the drill-in
+// watch starts once the drawer's glyphs are in.
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
@@ -123,8 +133,17 @@ try {
       page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
       await page.goto(`${base}/menu.html`);
       await settle(page);
+      await watch(page);
       await page.locator('#m [data-sf-menu-panel-toggle]').click();
       await page.waitForFunction(() => document.querySelector('#m [data-sf-menu-drawer] [data-sf-menu-drill]')?.getClientRects().length, null, {timeout: 5000});
+      await page.waitForTimeout(1600);
+      const opened = (await frames(page)).filter((frame) => frame.glyphs.some((glyph) => glyph.text === 'home'));
+      const openLate = opened.filter((frame) => frame.glyphs.some((glyph) => !glyph.drawn));
+      check(opened.length > 0, `${label}: the drawer's rows drawn after the «Меню» press`, opened.length);
+      check(openLate.length === 0, `${label}: the drawer's glyphs are drawn by the icon font from the drawer's first frame`,
+        {late: openLate.length, from: openLate[0]?.t, until: openLate.at(-1)?.t, first: openLate[0]?.glyphs.filter((glyph) => !glyph.drawn)});
+      // The drill-in is watched from a drawer whose glyphs are in.
+      await page.waitForFunction(() => !window.SF?.Loader?.iconSubsetPending, null, {timeout: 20000});
       await page.waitForTimeout(400);
       await watch(page);
       await page.locator('#m [data-sf-menu-drawer] [data-sf-menu-drill="orders"]').click();
@@ -137,7 +156,7 @@ try {
       const undrawn = got.flatMap((frame) => frame.glyphs.filter((glyph) => !glyph.drawn).map((glyph) => `${frame.t}:${glyph.text}`));
       check(undrawn.length === 0, `${label}: every glyph of the drawer drawn in every frame`, undrawn.slice(0, 12));
       check(!errors.length, `${label}: console clean`, errors);
-      results[label] = {frames: withBack.length, late: late.length, lateUntil: late.at(-1)?.t ?? 0};
+      results[label] = {frames: withBack.length, late: late.length, lateUntil: late.at(-1)?.t ?? 0, drawerLate: openLate.length, drawerLateFrom: openLate[0]?.t ?? null, drawerLateUntil: openLate.at(-1)?.t ?? 0};
       await ctx.close();
     }
     // The desktop: the pin button's other glyph after a press.

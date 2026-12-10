@@ -66,10 +66,25 @@ try {
     const frame = () => new Promise((done) => requestAnimationFrame(() => done(now())));
     const stage = () => document.getElementById('stage');
     // Time to a stable DOM, and the rows the change touched: every treeitem
-    // added, removed, or with a mutation inside it.
+    // that stood before the change and had a mutation inside it. A row the
+    // change itself drew is counted in added, not as a rewrite: its own first
+    // steps (an sf-icon in it taking its class a frame later) are not the tree
+    // redrawing anything. Counting them made the expand cases read 50 rows
+    // whenever the icons settled after the row landed -- on a loaded machine,
+    // 10 of 15 runs on GB27 and GB28 alike, never on a quiet one.
+    // A row is also rewritten when its data-value was drawn before the change
+    // and now stands in a new element: a tree that throws its rows away and
+    // draws them again would otherwise read 0 (acceptance A1, 2026-12-10).
+    // The rows of an expanded branch carry values that were not drawn before,
+    // so they stay in added.
+    const drawnRows = (root) => new Map([...root.querySelectorAll('[role="treeitem"][data-value]')].map((one) => [one.dataset.value, one]));
+    // The rows drawn before the change, read before the change is made.
+    let before = new Map();
+    const start = (root) => { before = drawnRows(root); return now(); };
     async function settle(t0, root, done, timeout = 120000) {
       let last = t0;
       const rows = new Set();
+      const fresh = new Set();
       let added = 0;
       let removed = 0;
       const rowOf = (node) => (node.nodeType === 1 ? node : node.parentElement)?.closest?.('[role="treeitem"]');
@@ -77,7 +92,11 @@ try {
         last = now();
         for (const m of list) {
           if (m.type === 'childList') {
-            for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches('[role="treeitem"]')) added += 1;
+            for (const n of m.addedNodes) {
+              if (n.nodeType !== 1) continue;
+              if (n.matches('[role="treeitem"]')) { added += 1; fresh.add(n); }
+              for (const inner of n.querySelectorAll('[role="treeitem"]')) fresh.add(inner);
+            }
             for (const n of m.removedNodes) if (n.nodeType === 1 && n.matches('[role="treeitem"]')) removed += 1;
           }
           const row = rowOf(m.target);
@@ -88,9 +107,11 @@ try {
       let seen = -1;
       for (;;) {
         const at = await frame();
-        if (done() && last === seen) { observer.disconnect(); return {ms: Math.round((at - t0) * 10) / 10, rowsTouched: rows.size, added, removed}; }
+        const rebuilt = () => [...root.querySelectorAll('[role="treeitem"][data-value]')].filter((one) => before.has(one.dataset.value) && before.get(one.dataset.value) !== one).length;
+        const touched = () => [...rows].filter((one) => !fresh.has(one)).length + rebuilt();
+        if (done() && last === seen) { observer.disconnect(); return {ms: Math.round((at - t0) * 10) / 10, rowsTouched: touched(), rebuilt: rebuilt(), added, removed}; }
         seen = last;
-        if (at - t0 > timeout) { observer.disconnect(); return {ms: Math.round(at - t0), timeout: true, rowsTouched: rows.size, added, removed}; }
+        if (at - t0 > timeout) { observer.disconnect(); return {ms: Math.round(at - t0), timeout: true, rowsTouched: touched(), added, removed}; }
       }
     }
     const shapes = {
@@ -106,7 +127,7 @@ try {
         tree?.remove();
         await frame();
         const items = shapes[shape]('Папка 1');
-        const t0 = now();
+        const t0 = start(stage());
         tree = document.createElement('sf-tree');
         tree.setAttribute('aria-label', 'Структура');
         if (selection) tree.setAttribute('selection', selection);
@@ -118,34 +139,34 @@ try {
       async relabel(shape) {
         const label = `Изменено ${Math.random().toString(36).slice(2, 8)}`;
         const items = shapes[shape](label);
-        const t0 = now();
+        const t0 = start(tree);
         tree.items = items;
         return settle(t0, tree, () => name(tree, 'f0') === label);
       },
       async toggle(value, open) {
-        const t0 = now();
+        const t0 = start(tree);
         row(tree, value).querySelector('.sf-tree-toggle').click();
         return settle(t0, tree, () => row(tree, value)?.getAttribute('aria-expanded') === String(open));
       },
       async select(value) {
-        const t0 = now();
+        const t0 = start(tree);
         row(tree, value).querySelector('.sf-tree-item-name').click();
         return settle(t0, tree, () => row(tree, value)?.getAttribute('aria-selected') === 'true');
       },
       async unselect(value) {
-        const t0 = now();
+        const t0 = start(tree);
         row(tree, value).querySelector('.sf-tree-item-name').click();
         return settle(t0, tree, () => row(tree, value)?.getAttribute('aria-selected') === 'false');
       },
       async key(value, key, expect) {
         row(tree, value).focus();
         await frame();
-        const t0 = now();
+        const t0 = start(tree);
         document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}));
         return settle(t0, tree, () => document.activeElement?.dataset?.value === expect);
       },
       async checkAll(values) {
-        const t0 = now();
+        const t0 = start(tree);
         tree.selectedIds = values;
         return settle(t0, tree, () => row(tree, 'f0-0')?.getAttribute('aria-selected') === 'true');
       },

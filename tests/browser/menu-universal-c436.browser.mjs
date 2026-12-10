@@ -145,6 +145,7 @@ const wanted = (name) => !only || only.has(name);
 async function open(path, {width = 1440, height = 900, theme = 'light', touch = false, reduced = false, storage = null, empty = false} = {}) {
   const context = await browser.newContext({viewport: {width, height}, colorScheme: theme, hasTouch: touch, isMobile: touch && width < 704, reducedMotion: reduced ? 'reduce' : 'no-preference'});
   if (storage) await context.addInitScript((entries) => { for (const [key, value] of entries) localStorage.setItem(key, value); }, Object.entries(storage));
+  await context.addInitScript(armScript);
   const page = await context.newPage();
   const errors = [];
   const infos = [];
@@ -179,7 +180,7 @@ async function open(path, {width = 1440, height = 900, theme = 'light', touch = 
     await context.close();
   }};
 }
-const state = (page, id = 'm') => page.evaluate((one) => {
+function readState(one) {
   const menu = document.getElementById(one);
   const pick = (name) => menu.getAttribute(name);
   return {first: pick('data-first-level'), branches: pick('data-branches'), side: pick('data-side'), collapsed: pick('data-collapsed'), resolved: pick('data-resolved'),
@@ -190,7 +191,87 @@ const state = (page, id = 'm') => page.evaluate((one) => {
     active: document.activeElement?.closest?.('[data-sf-menu-overlay]') ? 'overlay' : document.activeElement?.closest?.('[data-sf-menu-flyout]') ? 'flyout'
       : document.activeElement?.closest?.('[data-sf-menu-drawer]') ? 'drawer' : document.activeElement?.closest?.('[data-sf-menu-rail]') ? 'rail'
         : document.activeElement?.id || document.activeElement?.localName};
-}, id);
+}
+const state = (page, id = 'm') => page.evaluate(readState, id);
+
+// The menu's timings are its own (rest 300 ms, leave grace 150 ms, flyout
+// grace 300 ms), and a check that reads «not yet» or «still» at a moment
+// between them is a statement about the page's clock. Read from Node, that
+// moment was the moment a CDP round trip came back: on a loaded machine
+// (load 28-118) the read landed after the menu's own timer, and the probe
+// failed in a different timed check on almost every run, on GB27 and GB28
+// alike (tooltip at rest, second press, nothing at 150 ms). So such a check is
+// armed in the page before the input: a timer started by the input event
+// itself, ms after the last one, reads the state there. The page runs timers
+// in the order of their deadlines, so it reads before the menu's later timer
+// fires however slow the machine is. Where the input itself is a sequence the
+// machine can stretch (a press is move, down, up), the gap is measured and a
+// stretched sequence is taken again rather than judged.
+// Checks that wait for something to happen (open, close, focus moved) poll
+// until it did, up to SOON ms, instead of reading once after a fixed wait.
+const SOON = 4000;
+const INPUTS = ['pointerover', 'pointerout', 'pointermove', 'pointerdown', 'pointerup', 'click', 'keydown', 'keyup', 'touchstart', 'touchend', 'focusin'];
+const armScript = `window.__readState = ${readState.toString()};
+window.__inputs = [];
+for (const name of ${JSON.stringify(INPUTS)}) addEventListener(name, (event) => {
+  window.__inputs.push([name, event.timeStamp]);
+  if (window.__inputs.length > 200) window.__inputs.splice(0, 100);
+  const armed = window.__armed;
+  if (!armed || armed.result) return;
+  clearTimeout(armed.timer);
+  const from = event.timeStamp;
+  armed.timer = setTimeout(() => { armed.result = {state: window.__readState(armed.id), late: Math.round(performance.now() - from - armed.ms)}; }, armed.ms);
+}, true);
+for (const name of ${JSON.stringify(INPUTS)}) addEventListener(name, (event) => {
+  const watch = window.__watch;
+  if (watch && watch.at === null) watch.from = event.timeStamp;
+}, true);
+new MutationObserver(() => {
+  const watch = window.__watch;
+  if (!watch || watch.at !== null || watch.from === null) return;
+  if (watch.test()) watch.at = performance.now();
+}).observe(document, {subtree: true, childList: true, attributes: true});`;
+// Arm a reading ms after the last input to come; then make the input; then armed().
+const arm = (page, ms, id = 'm') => page.evaluate(([ms, id]) => { window.__inputs = []; window.__armed = {ms, id, timer: 0, result: null}; }, [ms, id]);
+const armed = async (page) => {
+  await page.waitForFunction(() => window.__armed?.result, null, {timeout: 20000});
+  return page.evaluate(() => { const {result} = window.__armed; window.__armed = null; return {...result.state, late: result.late}; });
+};
+// How long a transition took, in the page clock: watch(page, test) before the
+// input, then took(page). The time runs from the last input event before the
+// change to the mutation that made test() true -- a MutationObserver callback,
+// so it is the moment the menu changed, not the moment Node asked. Polling
+// from Node bounded only the lower side; a menu that opened after 1500 ms
+// passed (acceptance A2, 2026-12-10). The menu's timer may fire late on a
+// busy machine, so the bound is the standard's time plus TOLERANCE.
+const TOLERANCE = 250;
+const watch = (page, test, arg = null) => page.evaluate(([src, arg]) => {
+  const fn = (0, eval)(`(${src})`);
+  window.__watch = {test: () => fn(arg), from: null, at: null};
+}, [test.toString(), arg]);
+const took = async (page) => {
+  await page.waitForFunction(() => window.__watch?.at !== null, null, {timeout: SOON}).catch(() => {});
+  return page.evaluate(() => { const {from, at} = window.__watch; window.__watch = null; return {ms: at === null || from === null ? null : Math.round(at - from), from, at}; });
+};
+const inTime = (t, norm) => t.ms !== null && t.ms >= norm - 20 && t.ms <= norm + TOLERANCE;
+// The inputs since the last arm, as [name, page time].
+const inputs = (page) => page.evaluate(() => window.__inputs.slice());
+const until = async (page, test, id = 'm', within = SOON) => {
+  const end = Date.now() + within;
+  for (;;) {
+    const s = await state(page, id);
+    if (test(s) || Date.now() > end) return s;
+    await page.waitForTimeout(25);
+  }
+};
+// A layer read for its box once its opening has run: the state says open from
+// the first frame of the grow, and a box read inside it is not the layer's.
+const landed = (page, selector) => page.evaluate(async (one) => {
+  const layer = document.querySelector(one);
+  if (layer) await Promise.all(layer.getAnimations({subtree: true}).map((animation) => animation.finished.catch(() => {})));
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+}, selector);
+const untilPage = async (page, fn, arg, within = SOON) => page.waitForFunction(fn, arg, {timeout: within, polling: 25}).then((handle) => handle.jsonValue()).catch(() => page.evaluate(fn, arg));
 const center = (page, selector) => page.evaluate((one) => {
   const box = document.querySelector(one).getBoundingClientRect();
   return {x: box.left + box.width / 2, y: box.top + box.height / 2};
@@ -263,12 +344,15 @@ async function overlay(theme, dir) {
   const box0 = await mainBox(page);
   const rail = await center(page, '#m [data-sf-menu-rail]');
   await page.mouse.move(rail.x + 400, rail.y);
+  await watch(page, (id) => window.__readState(id).overlay, 'm');
+  await arm(page, 200);
   await page.mouse.move(rail.x, rail.y);
-  await page.waitForTimeout(200);
-  check(!(await state(page)).overlay, `${label}: closed at 200 ms of rest`);
-  await page.waitForTimeout(250);
-  let s = await state(page);
-  check(s.overlay, `${label}: open after 300 ms of rest`, s);
+  let s = await armed(page);
+  check(!s.overlay, `${label}: closed at 200 ms of rest`, s);
+  let t = await took(page);
+  s = await state(page);
+  check(s.overlay && inTime(t, 300), `${label}: open after 300 ms of rest (within ${TOLERANCE} ms)`, {...s, took: t.ms});
+  await landed(page, '#m [data-sf-menu-overlay]');
   const top = await page.evaluate(() => {
     const layer = document.querySelector('#m [data-sf-menu-overlay]').getBoundingClientRect();
     const hit = document.elementFromPoint(layer.left + layer.width / 2, layer.top + 20);
@@ -278,42 +362,42 @@ async function overlay(theme, dir) {
   check(await mainBox(page) === box0, `${label}: content box unchanged while open`);
   // Leave: closes after 150 ms.
   const away = dir === 'rtl' ? rail.x - 700 : rail.x + 700;
+  await watch(page, (id) => !window.__readState(id).overlay, 'm');
+  await arm(page, 60);
   await page.mouse.move(away, rail.y + 300);
-  await page.waitForTimeout(60);
-  check((await state(page)).overlay, `${label}: still open 60 ms after leaving`);
-  await page.waitForTimeout(250);
-  check(!(await state(page)).overlay, `${label}: closed after the 150 ms grace`);
-  // A fast sweep opens nothing.
+  s = await armed(page);
+  check(s.overlay, `${label}: still open 60 ms after leaving`, s);
+  t = await took(page);
+  s = await state(page);
+  check(!s.overlay && inTime(t, 150), `${label}: closed after the 150 ms grace (within ${TOLERANCE} ms)`, {...s, took: t.ms});
+  // A fast sweep opens nothing: read 450 ms after the last move, in the page.
+  await arm(page, 450);
   await page.mouse.move(rail.x, rail.y - 40);
   await page.mouse.move(rail.x, rail.y + 40, {steps: 4});
   await page.mouse.move(away, rail.y + 300);
-  await page.waitForTimeout(450);
-  check(!(await state(page)).overlay, `${label}: a sweep under 300 ms opens nothing`);
+  s = await armed(page);
+  check(!s.overlay, `${label}: a sweep under 300 ms opens nothing`, s);
   check(await mainBox(page) === box0, `${label}: content box unchanged after closing`);
   // Keyboard: Tab from the button before the column reaches the rail.
   await page.locator('#top').focus();
   await page.keyboard.press('Tab');
-  await page.waitForTimeout(120);
-  s = await state(page);
+  s = await until(page, (one) => one.overlay && one.active === 'overlay');
   check(s.overlay && s.active === 'overlay', `${label}: focus into the rail opens the overlay and moves focus inside`, s);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(120);
-  s = await state(page);
+  s = await until(page, (one) => !one.overlay && one.active === 'rail');
   check(!s.overlay && s.active === 'rail', `${label}: Escape closes and returns focus to the rail`, s);
+  await arm(page, 300);
   await page.keyboard.press('Tab');
-  await page.waitForTimeout(120);
-  s = await state(page);
+  s = await armed(page);
   check(!s.overlay, `${label}: no reopening until focus leaves the rail`, s);
   // Leave the rail and come back: it opens again; Tab out closes.
   await page.locator('#after').focus();
   await page.locator('#top').focus();
   await page.keyboard.press('Tab');
-  await page.waitForTimeout(120);
-  s = await state(page);
+  s = await until(page, (one) => one.overlay);
   check(s.overlay, `${label}: focus back in opens it again`, s);
   for (let i = 0; i < 12 && (await state(page)).overlay; i++) await page.keyboard.press('Tab');
-  await page.waitForTimeout(120);
-  s = await state(page);
+  s = await until(page, (one) => !one.overlay && !['overlay', 'rail'].includes(one.active));
   check(!s.overlay && !['overlay', 'rail'].includes(s.active), `${label}: Tab out of the menu closes it`, s);
   check(await page.evaluate(() => window.__shifts) === 0, `${label}: CLS 0`, await page.evaluate(() => window.__shiftSources));
   const ev = await events(page);
@@ -323,6 +407,24 @@ async function overlay(theme, dir) {
 }
 
 // 4. Rail tooltips.
+const tipRead = (selector) => {
+  const row = selector ? document.querySelector(selector) : document.activeElement;
+  const tip = document.getElementById(row?.getAttribute('data-tooltip') || '');
+  return {shown: Boolean(tip && !tip.hidden), text: tip?.textContent?.trim() || ''};
+};
+// The tooltip keeps sf-tooltip's own timing (C59; standard menu-c436 section
+// 7), which names no number for the menu. The bound is the one this probe had
+// before the page clock (a read at 900 ms after the rest began); GB28 shows
+// the name 556-586 ms after the last move.
+const TIP_WITHIN = 900;
+const pollPage = async (page, fn, arg, test, within = SOON) => {
+  const end = Date.now() + within;
+  for (;;) {
+    const value = await page.evaluate(fn, arg);
+    if (test(value) || Date.now() > end) return value;
+    await page.waitForTimeout(25);
+  }
+};
 async function tooltips(theme, dir) {
   const {page, close} = await open(`/menu.html?fl=rail&theme=${theme}&dir=${dir}&current=home`, {theme});
   const label = `tooltip ${theme} ${dir}`;
@@ -337,32 +439,23 @@ async function tooltips(theme, dir) {
   check(name.onIcon, `${label}: the count stands on the icon`, name);
   check(/Заказы/u.test(name.text) && /12/u.test(name.text), `${label}: the name carries the count`, name.text);
   const at = await center(page, '#m [data-sf-menu-rail-root="files"], #m [data-sf-menu-link="files"]');
+  await watch(page, (selector) => {
+    const row = document.querySelector(selector);
+    const tip = document.getElementById(row?.getAttribute('data-tooltip') || '');
+    return Boolean(tip && !tip.hidden && /Файлы/u.test(tip.textContent));
+  }, '#m [data-sf-menu-link="files"]');
   await page.mouse.move(at.x, at.y);
-  await page.waitForTimeout(900);
-  let tip = await page.evaluate(() => {
-    const row = document.querySelector('#m [data-sf-menu-link="files"]');
-    const tip = document.getElementById(row.getAttribute('data-tooltip') || '');
-    return {shown: Boolean(tip && !tip.hidden), text: tip?.textContent?.trim() || ''};
-  });
-  check(tip.shown && /Файлы/u.test(tip.text), `${label}: rest shows the name`, tip);
+  const shown = await took(page);
+  let tip = await page.evaluate(tipRead, '#m [data-sf-menu-link="files"]');
+  check(tip.shown && /Файлы/u.test(tip.text) && shown.ms !== null && shown.ms <= TIP_WITHIN, `${label}: rest shows the name (within ${TIP_WITHIN} ms)`, {...tip, took: shown.ms});
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
-  tip = await page.evaluate(() => {
-    const row = document.querySelector('#m [data-sf-menu-link="files"]');
-    const tip = document.getElementById(row.getAttribute('data-tooltip') || '');
-    return {shown: Boolean(tip && !tip.hidden)};
-  });
+  tip = await pollPage(page, tipRead, '#m [data-sf-menu-link="files"]', (one) => !one.shown);
   check(!tip.shown, `${label}: Escape hides it`, tip);
   await page.mouse.move(5, 880);
   await page.locator('#m [data-sf-menu-link="home"]').focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
-  await page.waitForTimeout(300);
-  tip = await page.evaluate(() => {
-    const row = document.activeElement;
-    const tip = document.getElementById(row?.getAttribute('data-tooltip') || '');
-    return {shown: Boolean(tip && !tip.hidden), text: tip?.textContent?.trim() || ''};
-  });
+  tip = await pollPage(page, tipRead, '', (one) => one.shown && /Главная/u.test(one.text));
   check(tip.shown && /Главная/u.test(tip.text), `${label}: keyboard focus shows the name`, tip);
   await close(label);
 }
@@ -374,12 +467,15 @@ async function flyout(theme, dir) {
   const box0 = await mainBox(page);
   const orders = await center(page, '#m [data-sf-menu-rail-root="orders"]');
   const people = await center(page, '#m [data-sf-menu-rail-root="people"]');
+  await watch(page, (id) => window.__readState(id).flyout === 'orders', 'm');
+  await arm(page, 150);
   await page.mouse.move(orders.x, orders.y);
-  await page.waitForTimeout(150);
-  check((await state(page)).flyout === '', `${label}: nothing at 150 ms`);
-  await page.waitForTimeout(250);
-  let s = await state(page);
-  check(s.flyout === 'orders', `${label}: rest opens the root's flyout`, s);
+  let s = await armed(page);
+  check(s.flyout === '', `${label}: nothing at 150 ms`, s);
+  let t = await took(page);
+  s = await state(page);
+  check(s.flyout === 'orders' && inTime(t, 300), `${label}: rest opens the root's flyout (300 ms, within ${TOLERANCE} ms)`, {...s, took: t.ms});
+  await landed(page, '#m [data-sf-menu-flyout="orders"]');
   const group = await page.evaluate(() => {
     const panel = document.querySelector('#m [data-sf-menu-flyout="orders"]');
     const root = document.querySelector('#m [data-sf-menu-rail-root="orders"]').getBoundingClientRect();
@@ -389,42 +485,80 @@ async function flyout(theme, dir) {
       first: panel.querySelector('a')?.getAttribute('href')};
   });
   check(group.role === 'group' && group.name === 'Заказы' && group.beside && group.top && group.first === '#orders', `${label}: a group named by its root, beside it, topmost, its page first`, group);
+  await arm(page, 40);
   await page.mouse.move(people.x, people.y);
-  await page.waitForTimeout(40);
-  s = await state(page);
+  s = await armed(page);
   check(s.flyout === 'people', `${label}: the neighbour root switches at once`, s);
   check(await mainBox(page) === box0, `${label}: content box unchanged`);
+  await watch(page, (id) => window.__readState(id).flyout === '', 'm');
+  await arm(page, 200);
   await page.mouse.move(dir === 'rtl' ? 10 : 1400, 800);
-  await page.waitForTimeout(200);
-  check((await state(page)).flyout === 'people', `${label}: still open within the 300 ms grace`);
-  await page.waitForTimeout(250);
-  check((await state(page)).flyout === '', `${label}: closes after the grace`);
+  s = await armed(page);
+  check(s.flyout === 'people', `${label}: still open within the 300 ms grace`, s);
+  t = await took(page);
+  s = await state(page);
+  check(s.flyout === '' && inTime(t, 300), `${label}: closes after the grace (300 ms, within ${TOLERANCE} ms)`, {...s, took: t.ms});
   // Keyboard.
   const inward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
   const outward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+  const rootFocus = () => document.activeElement?.dataset?.sfMenuRailRoot || '';
   await page.locator('#m [data-sf-menu-rail-root="orders"]').focus();
   await page.keyboard.press(inward);
-  await page.waitForTimeout(120);
-  s = await state(page);
+  s = await until(page, (one) => one.flyout === 'orders' && one.active === 'flyout');
   check(s.flyout === 'orders' && s.active === 'flyout', `${label}: ${inward} opens it and moves focus to its first row`, s);
   await page.keyboard.press(outward);
-  await page.waitForTimeout(120);
-  s = await state(page);
-  const focusRoot = await page.evaluate(() => document.activeElement?.dataset?.sfMenuRailRoot || '');
+  s = await until(page, (one) => one.flyout === '');
+  const focusRoot = await pollPage(page, rootFocus, null, (one) => one === 'orders');
   check(s.flyout === '' && focusRoot === 'orders', `${label}: ${outward} closes it and returns focus to the root`, {s, focusRoot});
   await page.keyboard.press(inward);
-  await page.waitForTimeout(120);
+  await until(page, (one) => one.flyout === 'orders');
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(120);
-  s = await state(page);
-  check(s.flyout === '' && await page.evaluate(() => document.activeElement?.dataset?.sfMenuRailRoot) === 'orders', `${label}: Escape closes it and returns focus`, s);
-  // A press opens and a second press closes (the switch on and off).
-  await page.locator('#m [data-sf-menu-rail-root="people"]').click();
-  await page.waitForTimeout(100);
-  check((await state(page)).flyout === 'people', `${label}: press opens`);
-  await page.locator('#m [data-sf-menu-rail-root="people"]').click();
-  await page.waitForTimeout(100);
-  check((await state(page)).flyout === '', `${label}: second press closes`);
+  s = await until(page, (one) => one.flyout === '');
+  const escapeRoot = await pollPage(page, rootFocus, null, (one) => one === 'orders');
+  check(s.flyout === '' && escapeRoot === 'orders', `${label}: Escape closes it and returns focus`, {s, escapeRoot});
+  // A press opens and a second press closes (the switch on and off), and off
+  // stays off. The pair is recorded in the page: every change of the open
+  // flyout (a MutationObserver) and every pointer event, on the page's clock.
+  // The first press is a real click (it moves the pointer onto the root, which
+  // starts the 300 ms rest); the second is a real down and up where the pointer
+  // already is, as soon as the first press drew the flyout. Read from the
+  // record: the flyout drawn after the first press; closed 100 ms after the
+  // second; still closed 450 ms after it, past any rest. A pair whose second
+  // press came 200 ms or more after the pointer arrived (the machine, not the
+  // menu) is taken again, up to three times: within the rest window is where a
+  // pending rest-open and a press meet.
+  const peopleRoot = '#m [data-sf-menu-rail-root="people"]';
+  const flyoutAt = (log, at) => log.filter(([t]) => t <= at).at(-1)?.[1] ?? '';
+  let pair = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await page.mouse.move(dir === 'rtl' ? 10 : 1400, 800);
+    await until(page, (one) => one.flyout === '');
+    await page.evaluate(() => {
+      const menu = document.getElementById('m');
+      const now = () => menu.querySelector('[data-sf-menu-flyout]:not([hidden])')?.dataset.sfMenuFlyout || '';
+      const record = window.__pair = {flyout: [[performance.now(), now()]], input: []};
+      const observer = new MutationObserver(() => { const value = now(); if (value !== record.flyout.at(-1)[1]) record.flyout.push([performance.now(), value]); });
+      observer.observe(menu, {subtree: true, attributes: true, childList: true, attributeFilter: ['hidden', 'data-sf-menu-flyout']});
+      for (const name of ['pointerover', 'pointerdown', 'pointerup']) addEventListener(name, (event) => record.input.push([name, event.timeStamp, Boolean(event.target?.closest?.('[data-sf-menu-rail-root="people"]'))]), true);
+    });
+    await page.locator(peopleRoot).click();
+    await page.waitForFunction(() => window.__pair.flyout.at(-1)[1] === 'people', null, {timeout: SOON, polling: 'raf'}).catch(() => {});
+    await page.mouse.down();
+    await page.mouse.up();
+    const ended = await page.evaluate(() => performance.now());
+    await page.waitForFunction((from) => performance.now() > from + 500, ended, {timeout: 20000, polling: 50});
+    const record = await page.evaluate(() => window.__pair);
+    const arrived = record.input.find(([name, , onRoot]) => name === 'pointerover' && onRoot)?.[1];
+    const downs = record.input.filter(([name]) => name === 'pointerdown').map(([, at]) => at);
+    const ups = record.input.filter(([name]) => name === 'pointerup').map(([, at]) => at);
+    pair = {attempt, arrivedToSecond: arrived === undefined || downs[1] === undefined ? null : Math.round(downs[1] - arrived),
+      afterFirst: flyoutAt(record.flyout, (downs[1] ?? Infinity) - 0.01), at100: flyoutAt(record.flyout, ups[1] + 100), at450: flyoutAt(record.flyout, ups[1] + 450),
+      flyout: record.flyout.map(([at, value]) => [Math.round(at - (arrived ?? 0)), value])};
+    if (pair.arrivedToSecond !== null && pair.arrivedToSecond < 200) break;
+  }
+  check(pair.afterFirst === 'people', `${label}: press opens`, pair);
+  check(pair.at100 === '', `${label}: second press closes`, pair);
+  check(pair.at450 === '', `${label}: off stays off (450 ms after the second press)`, pair);
   const ev = await events(page);
   check(ev.some((one) => one.name === 'sf-menu-toggle' && one.detail.layer === 'flyout' && one.detail.id === 'orders'), `${label}: sf-menu-toggle layer flyout with the root id`);
   check(await page.evaluate(() => window.__shifts) === 0, `${label}: CLS 0`);
@@ -443,23 +577,21 @@ async function drill() {
   const {page, close} = await open('/menu.html?fl=expanded&br=drill&current=home');
   const label = 'drill';
   await page.locator('#m [data-sf-menu-drill="orders"]').focus();
+  const onBack = () => Boolean(document.activeElement?.hasAttribute('data-sf-menu-back'));
+  const onRoot = () => document.activeElement?.dataset?.sfMenuDrill || '';
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(120);
-  let back = await page.evaluate(() => document.activeElement?.hasAttribute('data-sf-menu-back'));
+  let back = await pollPage(page, onBack, null, Boolean);
   check(back, `${label}: Enter goes in, focus on «Назад»`);
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(120);
-  check(await page.evaluate(() => document.activeElement?.dataset?.sfMenuDrill) === 'orders', `${label}: «Назад» returns to the root`);
+  check(await pollPage(page, onRoot, null, (one) => one === 'orders') === 'orders', `${label}: «Назад» returns to the root`);
   await page.keyboard.press('Space');
-  await page.waitForTimeout(120);
+  await pollPage(page, onBack, null, Boolean);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(120);
-  check(await page.evaluate(() => document.activeElement?.dataset?.sfMenuDrill) === 'orders', `${label}: Escape returns to the root`);
+  check(await pollPage(page, onRoot, null, (one) => one === 'orders') === 'orders', `${label}: Escape returns to the root`);
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(120);
+  await pollPage(page, onBack, null, Boolean);
   await page.keyboard.press('ArrowLeft');
-  await page.waitForTimeout(120);
-  check(await page.evaluate(() => document.activeElement?.dataset?.sfMenuDrill) === 'orders', `${label}: ArrowLeft returns to the root`);
+  check(await pollPage(page, onRoot, null, (one) => one === 'orders') === 'orders', `${label}: ArrowLeft returns to the root`);
   back = await page.evaluate(() => Boolean(document.querySelector('#m [data-sf-menu-back]')));
   check(!back, `${label}: back at the roots`);
   await close(label);
@@ -473,23 +605,19 @@ async function shortcut() {
     const label = `shortcut ${fl} ${key}`;
     await page.locator('#main p').click();
     await page.keyboard.press(key);
-    await page.waitForTimeout(100);
-    let s = await state(page);
+    let s = await until(page, (one) => one.first === other && one.collapsed === 'true' && one.pin === 'true');
     check(s.first === other && s.collapsed === 'true' && s.pin === 'true', `${label}: on`, s);
     await page.keyboard.press(key);
-    await page.waitForTimeout(100);
-    s = await state(page);
+    s = await until(page, (one) => one.first === fl && one.collapsed === 'false' && one.pin === 'false');
     check(s.first === fl && s.collapsed === 'false' && s.pin === 'false', `${label}: off`, s);
     const ev = await events(page);
     check(ev.filter((one) => one.name === 'sf-menu-layout' && one.detail.source === 'user').length === 2, `${label}: sf-menu-layout source user twice`, ev.filter((one) => one.name === 'sf-menu-layout'));
     // Pin button.
     await page.locator('#m [data-sf-menu-pin]').click();
-    await page.waitForTimeout(100);
-    s = await state(page);
+    s = await until(page, (one) => one.first === other && one.pin === 'true');
     check(s.first === other && s.pin === 'true', `${label}: pin on`, s);
     await page.locator('#m [data-sf-menu-pin]').click();
-    await page.waitForTimeout(100);
-    s = await state(page);
+    s = await until(page, (one) => one.first === fl && one.pin === 'false');
     check(s.first === fl && s.pin === 'false', `${label}: pin off`, s);
     // In text fields it is bold, not the menu.
     for (const field of ['#field', '#area', '#editable']) {
@@ -535,8 +663,7 @@ async function shortcut() {
     const {page, close} = await open('/menu.html?fl=expanded&two=1');
     await page.locator('#main p').click();
     await page.keyboard.press(META);
-    await page.waitForTimeout(100);
-    const a = await state(page, 'm');
+    const a = await until(page, (one) => one.collapsed === 'true', 'm');
     const b = await state(page, 'm2');
     check(a.collapsed === 'true' && b.collapsed === 'false', 'two menus: only one reacts', {a, b});
     await close('two menus');
@@ -558,8 +685,8 @@ async function phone(theme, dir, side) {
   check(s.first === 'drawer' && s.branches === 'drill', `${label}: a drawer, flyout becomes drill`, s);
   const button = '#m [data-sf-menu-panel-toggle]';
   await page.locator(button).click();
+  s = await until(page, (one) => one.drawer && one.active === 'drawer');
   await page.waitForTimeout(400);
-  s = await state(page);
   const edge = await page.evaluate(() => {
     const panel = document.querySelector('#m .sf-smart-menu-drawer-panel').getBoundingClientRect();
     return {left: Math.round(panel.left), right: Math.round(window.innerWidth - panel.right)};
@@ -567,35 +694,36 @@ async function phone(theme, dir, side) {
   const atLeft = (side === 'end') === (dir === 'rtl');
   check(s.drawer && s.active === 'drawer' && (atLeft ? edge.left === 0 : edge.right === 0), `${label}: «Меню» opens the drawer from the side edge, focus in`, {s, edge});
   check(await page.evaluate(() => document.querySelector('#m [data-sf-menu-panel-toggle]').getAttribute('aria-expanded')) === 'true', `${label}: aria-expanded on`);
+  const onToggle = () => Boolean(document.activeElement?.hasAttribute('data-sf-menu-panel-toggle'));
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
-  s = await state(page);
-  check(!s.drawer && await page.evaluate(() => document.activeElement?.hasAttribute('data-sf-menu-panel-toggle')), `${label}: Escape closes, focus back on «Меню»`, s);
+  s = await until(page, (one) => !one.drawer);
+  check(!s.drawer && await pollPage(page, onToggle, null, Boolean), `${label}: Escape closes, focus back on «Меню»`, s);
   check(await page.evaluate(() => document.querySelector('#m [data-sf-menu-panel-toggle]').getAttribute('aria-expanded')) === 'false', `${label}: aria-expanded off`);
   await page.locator(button).click();
+  await until(page, (one) => one.drawer);
   await page.waitForTimeout(400);
   await page.mouse.click(atLeft ? 380 : 10, 400);
-  await page.waitForTimeout(300);
-  s = await state(page);
-  check(!s.drawer && await page.evaluate(() => document.activeElement?.hasAttribute('data-sf-menu-panel-toggle')), `${label}: the scrim closes it, focus back`, s);
+  s = await until(page, (one) => !one.drawer);
+  check(!s.drawer && await pollPage(page, onToggle, null, Boolean), `${label}: the scrim closes it, focus back`, s);
   await page.locator(button).click();
+  await until(page, (one) => one.drawer);
   await page.waitForTimeout(400);
   await page.locator('#m [data-sf-menu-drawer] [data-sf-menu-link="home"]').click();
-  await page.waitForTimeout(300);
-  s = await state(page);
-  check(!s.drawer && await page.evaluate(() => location.hash) === '#home', `${label}: a followed link closes it`, s);
+  s = await until(page, (one) => !one.drawer);
+  check(!s.drawer && await pollPage(page, () => location.hash, null, (one) => one === '#home') === '#home', `${label}: a followed link closes it`, s);
   // Drill inside the drawer.
+  const inside = () => Boolean(document.querySelector('#m [data-sf-menu-drawer] [data-sf-menu-back]'));
   await page.locator(button).click();
+  await until(page, (one) => one.drawer);
   await page.waitForTimeout(400);
   await page.locator('#m [data-sf-menu-drawer] [data-sf-menu-drill="orders"]').click();
-  await page.waitForTimeout(150);
-  check(await page.evaluate(() => Boolean(document.querySelector('#m [data-sf-menu-drawer] [data-sf-menu-back]'))), `${label}: a root goes inside`);
+  check(await pollPage(page, inside, null, Boolean), `${label}: a root goes inside`);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(150);
+  const outside = await pollPage(page, inside, null, (one) => !one);
   s = await state(page);
-  check(s.drawer && await page.evaluate(() => !document.querySelector('#m [data-sf-menu-drawer] [data-sf-menu-back]')), `${label}: Escape in a drill returns, the drawer stays`, s);
+  check(s.drawer && !outside, `${label}: Escape in a drill returns, the drawer stays`, s);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
+  await until(page, (one) => !one.drawer);
   const ev = await events(page);
   check(ev.some((one) => one.name === 'sf-menu-toggle' && one.detail.layer === 'drawer' && one.detail.id === null), `${label}: sf-menu-toggle layer drawer`);
   const answer = await page.evaluate(() => document.getElementById('m').toggleCollapsed());
@@ -622,7 +750,7 @@ async function tablet() {
   const {page, close} = await open('/menu.html?fl=expanded');
   await events(page);
   await page.setViewportSize({width: 1024, height: 900});
-  await page.waitForTimeout(300);
+  await pollPage(page, () => window.__events.some((one) => one.name === 'sf-menu-layout' && one.detail.source === 'adapt'), null, Boolean);
   const ev = await events(page);
   check(ev.some((one) => one.name === 'sf-menu-layout' && one.detail.source === 'adapt' && one.detail.firstLevel === 'overlay'), 'tablet: sf-menu-layout adapt on the step', ev.filter((one) => one.name === 'sf-menu-layout'));
   await close('tablet step');
@@ -634,27 +762,28 @@ async function touch() {
   const label = 'touch';
   const files = await center(page, '#m [data-sf-menu-link="files"]');
   await page.touchscreen.tap(files.x, files.y);
-  await page.waitForTimeout(500);
+  await pollPage(page, () => location.hash, null, (one) => one === '#files');
+  await page.waitForTimeout(300);
   let s = await state(page);
   check(!s.overlay && await page.evaluate(() => location.hash) === '#files', `${label}: a tap on a page root navigates, no overlay`, s);
   check(s.first === 'rail' && s.resolved.split(' ').includes('R14'), `${label}: the overlay acts as the rail (R14)`, s);
   const orders = await center(page, '#m [data-sf-menu-rail-root="orders"]');
   await page.touchscreen.tap(orders.x, orders.y);
-  await page.waitForTimeout(500);
+  s = await until(page, (one) => one.flyout === 'orders');
+  await page.waitForTimeout(300);
   s = await state(page);
   check(s.flyout === 'orders' && !s.overlay, `${label}: a tap on a root with children opens its flyout`, s);
   await page.touchscreen.tap(orders.x, orders.y);
-  await page.waitForTimeout(300);
-  check((await state(page)).flyout === '', `${label}: a second tap closes it`);
+  s = await until(page, (one) => one.flyout === '');
+  check(s.flyout === '', `${label}: a second tap closes it`, s);
   const pin = await center(page, '#m [data-sf-menu-pin]');
   await page.touchscreen.tap(pin.x, pin.y);
-  await page.waitForTimeout(300);
-  s = await state(page);
+  s = await until(page, (one) => one.pin === 'true' && one.first === 'expanded');
   check(s.pin === 'true' && s.first === 'expanded', `${label}: the pin button by tap: on`, s);
+  await page.waitForTimeout(300);
   const pin2 = await center(page, '#m [data-sf-menu-pin]');
   await page.touchscreen.tap(pin2.x, pin2.y);
-  await page.waitForTimeout(300);
-  s = await state(page);
+  s = await until(page, (one) => one.pin === 'false');
   check(s.pin === 'false', `${label}: the pin button by tap: off`, s);
   const rows = await page.evaluate(() => Math.min(...[...document.querySelectorAll('#m [data-sf-menu-rail] .sf-menu-element')].map((row) => row.getBoundingClientRect().height)));
   runs.touchRow = rows;
@@ -695,10 +824,13 @@ async function firstPaint() {
 async function reduced() {
   const {page, close} = await open('/menu.html?fl=overlay', {reduced: true});
   const rail = await center(page, '#m [data-sf-menu-rail]');
+  await watch(page, (id) => window.__readState(id).overlay, 'm');
+  await arm(page, 200);
   await page.mouse.move(rail.x, rail.y);
-  await page.waitForTimeout(200);
-  check(!(await state(page)).overlay, 'reduced: the timing stays (closed at 200 ms)');
-  await page.waitForTimeout(250);
+  const early = await armed(page);
+  check(!early.overlay, 'reduced: the timing stays (closed at 200 ms)', early);
+  const t = await took(page);
+  check(inTime(t, 300), `reduced: the timing stays (open at 300 ms, within ${TOLERANCE} ms)`, t);
   const anim = await page.evaluate(() => {
     const layer = document.querySelector('#m [data-sf-menu-overlay]:not([hidden])');
     return layer ? getComputedStyle(layer).animationName : 'closed';
@@ -713,8 +845,8 @@ async function legacy() {
   const s = await state(page);
   check(s.first === 'rail' && s.branches === 'flyout', 'legacy: appearance rail draws first-level rail with flyouts', s);
   await page.locator('#m [data-sf-menu-rail-root="orders"]').click();
-  await page.waitForTimeout(150);
-  check((await state(page)).flyout === 'orders', 'legacy: a branch opens as a flyout');
+  const opened = await until(page, (one) => one.flyout === 'orders');
+  check(opened.flyout === 'orders', 'legacy: a branch opens as a flyout', opened);
   const notes = await page.evaluate(() => (globalThis.SF?.deprecations?.list?.() || []).filter((note) => note.component === 'sf-menu' && note.attribute === 'appearance' && note.from === 'rail'));
   check(notes.length === 1 && notes[0].count === 1, 'legacy: the deprecation is noted once', notes);
   await close('legacy');
@@ -726,12 +858,12 @@ async function api() {
   const ev0 = await events(page);
   check(!ev0.some((one) => one.name === 'sf-menu-layout'), 'events: no sf-menu-layout for the first drawing', ev0);
   const answer = await page.evaluate(() => document.getElementById('m').toggleCollapsed());
-  await page.waitForTimeout(100);
+  await pollPage(page, () => window.__events.some((one) => one.name === 'sf-menu-layout' && one.detail.source === 'method'), null, Boolean);
   const ev = await events(page);
   check(answer.outcome === 'applied' && ev.some((one) => one.name === 'sf-menu-layout' && one.detail.source === 'method' && one.detail.firstLevel === 'rail' && one.detail.collapsed === true), 'events: toggleCollapsed applied, sf-menu-layout method', {answer, ev});
   await page.evaluate(() => document.getElementById('m').toggleCollapsed());
   await page.locator('#m [data-sf-menu-pin]').click();
-  await page.waitForTimeout(100);
+  await pollPage(page, () => window.__events.some((one) => one.name === 'sf-menu-layout' && one.detail.source === 'user'), null, Boolean);
   const ev2 = await events(page);
   check(ev2.some((one) => one.name === 'sf-menu-layout' && one.detail.source === 'user'), 'events: the pin button fires sf-menu-layout user', ev2);
   await close('events');
@@ -746,6 +878,7 @@ async function header() {
     check(before.first !== 'drawer', `${label}: the hosted menu is no drawer of its own`, before);
     const button = page.locator('#h .sf-site-header-menu-button button, #h .sf-site-header-menu-button').first();
     await button.click();
+    await pollPage(page, () => document.getElementById('h').hasAttribute('data-open'), null, Boolean);
     await page.waitForTimeout(500);
     const open1 = await page.evaluate(() => ({
       header: document.getElementById('h').hasAttribute('data-open'),
@@ -756,8 +889,7 @@ async function header() {
     }));
     check(open1.header && open1.menuDrawers === 0 && open1.menuButtons === 0 && open1.links >= 2 && open1.first !== 'drawer', `${label}: the header's drawer hosts the menu, no second drawer`, open1);
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
-    check(!(await page.evaluate(() => document.getElementById('h').hasAttribute('data-open'))), `${label}: Escape closes the header drawer`);
+    check(!(await pollPage(page, () => document.getElementById('h').hasAttribute('data-open'), null, (one) => !one)), `${label}: Escape closes the header drawer`);
     await close(label);
   }
 }
