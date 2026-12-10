@@ -18,6 +18,13 @@
 //   tags.mjs       tag matching
 //   connect.mjs    connect-data, the component's helper
 //   blocks.mjs     the format path for composition data blocks
+//
+// Bridges (SPEC §15) come with their family steps (bridges/<port>.mjs). Each
+// is written and tested against the RELEASED port contract the pair carries
+// (ui distr/core/contracts/ports/<port>/<edition>/, read through UI_CORE_ROOT
+// in the gates), never against a ui-source branch alone: the migration plan
+// found ui-source behind the release once (conflict 4). At pair
+// ui-3d3993ba74b4 the two are byte-equal for all six ports.
 
 import {CLIENT_VERSION, FORMAT, clientFor, createDataClient, newKey} from './client.mjs';
 import {base64url, canonicalDatetime, canonicalDecimal, canonicalEcho, canonicalRequest, canonicalValue, jcs, readKey, requestKey, scopeId, sha256, tag, tagPart} from './keys.mjs';
