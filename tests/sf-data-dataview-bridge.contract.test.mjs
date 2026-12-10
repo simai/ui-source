@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import net from 'node:net';
 import {dirname, join, resolve} from 'node:path';
@@ -581,12 +581,19 @@ test('the write slice is not in this block: every other intent of 1.17.0 is unav
 
 // ------------------------------------------------------------------ 3. over HTTP, the reference mock
 
+// The reference mock ships in Core with the standard (plan G1), so the bridge
+// runs over HTTP wherever python3 is there; SF_DATA_MOCK points at another copy.
 function findMock() {
-  const candidates = [process.env.SF_DATA_MOCK, resolve(root, '../ui-control/control/standards/backend-data/mock/server.py')].filter(Boolean);
+  const candidates = [
+    process.env.SF_DATA_MOCK,
+    resolve(root, 'src/core/contracts/data/sf.data/1.0/mock/server.py'),
+    resolve(root, '../ui-control/control/standards/backend-data/mock/server.py'),
+  ].filter(Boolean);
   return candidates.find((path) => existsSync(path)) ?? null;
 }
-const MOCK = findMock();
-const noMock = MOCK ? false : 'set SF_DATA_MOCK=<ui-control>/control/standards/backend-data/mock/server.py to run the bridge over HTTP';
+const PYTHON = spawnSync('python3', ['--version']).status === 0;
+const MOCK = PYTHON ? findMock() : null;
+const noMock = MOCK ? false : (PYTHON ? 'set SF_DATA_MOCK=<ui-control>/control/standards/backend-data/mock/server.py to run the bridge over HTTP' : 'python3 is not available: the bridge over HTTP needs the reference mock');
 
 async function freePort() {
   return new Promise((done, fail) => {
@@ -601,7 +608,7 @@ async function freePort() {
 
 async function startMock() {
   const port = await freePort();
-  const child = spawn('python3', ['-I', MOCK, '--port', String(port)], {stdio: ['ignore', 'pipe', 'pipe']});
+  const child = spawn('python3', ['-I', '-B', MOCK, '--port', String(port)], {stdio: ['ignore', 'pipe', 'pipe']});
   await new Promise((done, fail) => {
     const timer = setTimeout(() => fail(new Error('mock did not start')), 10000);
     child.stdout.on('data', (chunk) => { if (String(chunk).includes('mock on')) { clearTimeout(timer); done(); } });
