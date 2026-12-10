@@ -73,6 +73,10 @@ const document = {
     {id: 'buttons', type: 'layout.section', slots: {default: [{id: 'buttons-area', type: 'layout.area', slots: {default: [
       button('two-1', 'Первая'), button('two-2', 'Вторая'), p('buttons-p', long), button('three-1', 'Раз'), button('three-2', 'Два'), button('three-3', 'Три'), p('buttons-after', 'Абзац после кнопки.'), button('buttons-last', 'Последняя'),
     ]}}]}},
+    // The same blocks with a host's own class on each (sf-editor-node, as sf-editor's canvas marks its blocks; desk return R1).
+    {id: 'host', type: 'layout.section', slots: {default: [{id: 'host-area', type: 'layout.area', slots: {default: [
+      p('host-before', 'Абзац перед кнопками.'), button('host-1', 'Первая'), button('host-2', 'Вторая'), p('host-p', 'Абзац после кнопок.'), button('host-3', 'Ещё'), note('host-note', 'Заметка после кнопки.'), p('host-last', 'Последний.'),
+    ]}}]}},
     // A section drawn without a frame (width full, no columns): its blocks are its own children.
     {id: 'bare', type: 'layout.section', props: {width: 'full'}, slots: {default: [h('bare-h', 2, 'Секция без рамки'), p('bare-p', long), p('bare-last', 'Последний.')]}},
   ]}},
@@ -80,6 +84,9 @@ const document = {
 const BLANK_IDS = ['starter-blank', 'starter-spaces', 'plain-blank'];
 const page = await render(document);
 if (page.diagnostics.length) throw new Error(`render: ${JSON.stringify(page.diagnostics)}`);
+// A host's class on the element blocks of the host area: the spacing must not depend on it.
+page.html = page.html.replace(/<div class="flex" data-sf-composition-id="(host-[0-9])">/gu, '<div class="flex sf-editor-node" data-sf-composition-id="$1">');
+if ((page.html.match(/sf-editor-node/gu) || []).length !== 3) throw new Error('host classes not placed');
 const canvas = await render(document, {preview: true, options: {embedded: true, unknown: 'placeholder'}});
 
 // The containers whose edges are cleared, as the sheet names them.
@@ -201,6 +208,9 @@ for (const width of [1440, 390]) {
       // Element blocks: one group of buttons 8 apart (C105 H5, --sf-space-1/3); a paragraph and a button the text's block space apart.
       const gap = (pair) => measured.gaps.find((entry) => entry.container === 'buttons-area' && entry.pair === pair)?.space;
       for (const pair of ['two-1>two-2', 'three-1>three-2', 'three-2>three-3']) check(Math.abs(gap(pair) - measured.space13) < 0.5, `${view}: buttons ${pair} ${gap(pair)} px apart, the group gap is ${measured.space13}`);
+      const hostGap = (pair) => measured.gaps.find((entry) => entry.container === 'host-area' && entry.pair === pair)?.space;
+      check(Math.abs(hostGap('host-1>host-2') - measured.space13) < 0.5, `${view}: host-classed buttons ${hostGap('host-1>host-2')} px apart, the group gap is ${measured.space13}`);
+      for (const pair of ['host-2>host-p', 'host-3>host-note', 'host-before>host-1']) check(Math.abs(hostGap(pair) - measured.textSpace) < 0.5, `${view}: host-classed ${pair} ${hostGap(pair)} px apart, the text block space is ${measured.textSpace}`);
       for (const pair of ['two-2>buttons-p', 'buttons-p>three-1', 'three-3>buttons-after', 'buttons-after>buttons-last']) check(Math.abs(gap(pair) - measured.textSpace) < 0.5, `${view}: ${pair} ${gap(pair)} px apart, the text block space is ${measured.textSpace}`);
       check(Math.abs(measured.starterSpace - measured.starterPadding) < 0.5, `${view}: starter heading ${measured.starterSpace} px below the section top, padding ${measured.starterPadding}`);
       check(!measured.sideways, `${view}: the page scrolls sideways`);
