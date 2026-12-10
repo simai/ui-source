@@ -41,7 +41,7 @@
     "src/core/scss/mix/_mix__window-footer.scss",
     "src/core/scss/vars/_sf_var__display.scss"
   ],
-  "content_sha256": "29b7efbdfc435ac1649ca2cde9c48aa0eb3974451c50dc7a92c541f984874a8f",
+  "content_sha256": "63e483e415bdd296a6989b109b588831ba6d1909da73dd193cc24a392b6b42fd",
   "dependencies": [
     {
       "id": "font.inter",
