@@ -18,6 +18,13 @@
 //   it): a word wider than half the place stands the answers one under the
 //   other, at size 1 and 1/2; the same words in a wide place keep the row;
 //   short labels in the narrow place keep the row, no mark;
+// - at the threshold (desk return R1 of 1.6.2, mutant m4): «Да» / «Нет» at
+//   size 1 in a 208 px place at 1440 take the narrow form, and in their
+//   halves the labels would give up only part of the button's padding (less
+//   than their own text inset): the answers stand one under the other;
+// - below sm the screen's halves are unchanged by 1.6.2 (mutant m5): at a 511
+//   px screen «Достопримечательность» / «Отмена» at size 1 keep the halves,
+//   the word giving up part of its padding without standing them under;
 // - a narrow screen (375): the sheet's own narrow form, no mark;
 // - no error reaches the page (a resize loop is one; the bundles' own
 //   publicPath error of a page without a script address is left out, as in
@@ -215,12 +222,33 @@ try {
         seen.push({tag, case: 'short labels', ...now});
         if (now.narrow || now.stacked || now.form !== 'beside' || now.display !== 'flex') note('short labels keep the row in the narrow place', now);
 
+        // 5c. At the threshold: the label's own text inset counts. «Да» /
+        // «Нет» at size 1 in 208 px: in halves each label would keep its
+        // text but not all of the button's padding, so they stand one under
+        // the other (the desk measured it from 196 to 214 px).
+        await put('208px', ['Да', 'Нет'], '1');
+        now = await page.evaluate(read);
+        seen.push({tag, case: 'threshold, short labels 208', ...now});
+        if (!now.narrow || !now.stacked || now.form !== 'under') note('at the threshold: labels that would give up part of their padding in halves stand the answers one under the other', now);
+        if (now.wordOut > 0.02 || now.overPlate > 0.02 || now.sideways !== 0) note('at the threshold: the answers stand inside their buttons and the plate', now);
+
         // 6. A narrow screen: the sheet's own narrow form, no mark.
         await page.setViewportSize({width: 375, height: 700});
         await put('343px');
         now = await page.evaluate(read);
         seen.push({tag, case: 'narrow screen', ...now});
         if (now.narrow || now.display !== 'grid' || now.overPlate > 0.02 || now.sideways !== 0) note('below sm the sheet draws the narrow form, without the mark', now);
+
+        // 6b. Just below sm (511): the screen's halves as in 1.6.1. The long
+        // word gives up part of its padding in its half and stays on one
+        // line: the halves stay (the coordinator's decision: nothing changes
+        // below sm).
+        await page.setViewportSize({width: 511, height: 700});
+        await put('463px', long, '1');
+        now = await page.evaluate(read);
+        seen.push({tag, case: 'below sm 511, long word', ...now});
+        if (now.narrow || now.stacked || now.form !== 'beside' || now.display !== 'grid') note('below sm: a word that gives up part of its padding keeps the screen\'s halves', now);
+        if (now.wordOut > 0.02 || now.overPlate > 0.02 || now.sideways !== 0) note('below sm: the long word stands inside its button and the plate', now);
 
         // The resize loop of the screen's own form (data-stacked set inside
         // the watch's notice) is gone with the same change.
