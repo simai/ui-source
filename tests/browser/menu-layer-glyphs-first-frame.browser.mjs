@@ -12,7 +12,8 @@
 //
 // Each view (390 drawer, 1440 rail flyout; LTR and RTL; light and dark) is a
 // fresh context, `loads` times; the layer is opened by a real press on a page
-// at rest (fonts loaded, no subset pending), and every animation frame from
+// at rest (fonts loaded, no subset pending, every visible glyph of the menu
+// drawn by the icon font), and every animation frame from
 // before the press records each visible glyph of the menu and whether the
 // icon font draws it (one glyph about a line wide, not the letters of its
 // name). Console errors 0.
@@ -114,10 +115,32 @@ const watch = (target) => target.evaluate(() => {
   };
   requestAnimationFrame(tick);
 });
-const settle = (target) => target.waitForFunction(() => {
-  const menu = document.getElementById('m');
-  return menu?.hasAttribute('data-first-level') && document.fonts.status === 'loaded' && !window.SF?.Loader?.iconSubsetPending;
-}, null, {timeout: 20000}).then(() => target.waitForTimeout(800));
+// The page at rest before the press: the menu drawn, no subset pending, and
+// every visible glyph of the menu drawn by the icon font. document.fonts.status
+// and iconSubsetPending alone turn ready before the subset face is even added
+// (desk return R1-P, 2026-12-10: under load 30-75 the press came at ~1150 ms,
+// the faces loaded at 1180-1430 ms, and the page's own glyphs -- menu, home,
+// left_panel_open -- were undrawn in the «late» frames). A page whose own
+// glyphs are not drawn in 20 s fails loudly instead of being measured.
+const settle = async (target, label) => {
+  await target.waitForFunction(() => {
+    const menu = document.getElementById('m');
+    return menu?.hasAttribute('data-first-level') && document.fonts.status === 'loaded' && !window.SF?.Loader?.iconSubsetPending;
+  }, null, {timeout: 20000});
+  const drawn = await target.waitForFunction(() => {
+    const glyphs = [...document.getElementById('m').querySelectorAll('.sf-icon')].filter((node) => node.getClientRects().length);
+    if (!glyphs.length) return false;
+    return glyphs.every((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const width = range.getBoundingClientRect().width;
+      const size = parseFloat(getComputedStyle(node).fontSize) || 16;
+      return width > 0 && width <= size * 1.6;
+    });
+  }, null, {timeout: 20000, polling: 'raf'}).then(() => true).catch(() => false);
+  if (!drawn) throw new Error(`${label}: settle: the menu's own glyphs were not drawn by the icon font within 20 s; nothing measured`);
+  await target.waitForTimeout(400);
+};
 
 const VIEWS = [
   // The phone's drawer: the «Меню» press opens it; its first frame holds the root rows.
@@ -142,7 +165,7 @@ try {
           tab.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
           try {
             await tab.goto(`${base}/menu.html?${view.query}&dir=${dir}&theme=${theme}`);
-            await settle(tab);
+            await settle(tab, label);
             await watch(tab);
             await tab.locator(view.press).click();
             await tab.waitForFunction((one) => document.querySelector(one)?.getClientRects().length, view.shown, {timeout: 5000});
