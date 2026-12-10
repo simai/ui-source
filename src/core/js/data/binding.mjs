@@ -324,6 +324,18 @@ export function createBinding(client, {
     return exchange('read', buildRead(first), 'replace');
   }
 
+  /**
+   * Reads `query` exactly as given, its `page.after` / `page.before` kept: a
+   * page reached by a cursor the caller holds (the dataview bridge's numbered
+   * pages over a cursor source, bridges/dataview-port.mjs). The answer
+   * replaces what is shown; `more()` continues from it.
+   */
+  async function readAt(query) {
+    await loadDescribe();
+    state.query = copy(query) ?? {};
+    return exchange('read', buildRead(state.query), 'replace');
+  }
+
   /** Show more: the next page of the same query, appended. */
   async function more() {
     if (!state.page?.has_more) return null;
@@ -648,7 +660,7 @@ export function createBinding(client, {
   const binding = {
     source,
     client,
-    read, more, older, retry, refresh: retry, count, aggregate,
+    read, readAt, more, older, retry, refresh: retry, count, aggregate,
     write, save, patch, create, remove, action, confirm, withReason, takeCurrent,
     edit, release, writeSettings, follow, unfollow, close,
     offers, columns, describe: loadDescribe,
