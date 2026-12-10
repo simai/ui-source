@@ -7,7 +7,7 @@ import test from 'node:test';
 // control/standards/backend-data/). The consumer rules of SPEC §4 and §5.9,
 // the island of §14, the keys of §12 and their 19 vectors
 // (tests/fixtures/sf-data/keys.json, a byte copy of the frozen
-// vectors/keys.json), the HTTP binding §3.5 with both CSRF modes, writes,
+// vectors/keys.json), the HTTP binding §3.5 with both CSRF modes (auto, off; DECISIONS D14), writes,
 // conflict, confirmation, the `changes` extension, open-list fallbacks, and
 // the format path for composition blocks. No component reads SF.Data yet.
 
@@ -541,35 +541,47 @@ function fakeFetch(reply) {
   return {run, calls};
 }
 
-test('csrf: origin sends no token and relies on same-origin; header sends X-CSRF-TOKEN from the meta tag; auto sends it when the page has one', async () => {
-  const doc = {querySelector: (selector) => (selector === 'meta[name="csrf-token"]' ? {getAttribute: () => 'tok-1'} : selector === 'meta[name="x-token"]' ? {getAttribute: () => 'tok-2'} : null)};
-  const origin = fakeFetch(() => ({body: {answer: 'applied'}}));
-  await httpTransport('/data', {fetch: origin.run, document: doc})({op: 'describe'});
-  const sent = origin.calls[0].init;
+test('csrf: auto (default) sends X-CSRF-TOKEN from the meta tag when the page has one, never cross-origin; off never sends it (D14, §3.5)', async () => {
+  const meta = (selector) => (selector === 'meta[name="csrf-token"]' ? {getAttribute: () => 'tok-1'} : selector === 'meta[name="x-token"]' ? {getAttribute: () => 'tok-2'} : null);
+  const doc = {querySelector: meta, location: {origin: 'https://site.test'}};
+  const reply = () => ({body: {answer: 'applied'}});
+
+  const auto = fakeFetch(reply);
+  await httpTransport('/data', {fetch: auto.run, document: doc})({op: 'describe'});
+  const sent = auto.calls[0].init;
   assert.equal(sent.method, 'POST');
-  assert.equal(sent.credentials, 'same-origin');
+  assert.equal(sent.credentials, 'same-origin', 'the same-origin rule always');
   assert.equal(sent.headers['Content-Type'], 'application/json; charset=utf-8');
-  assert.equal('X-CSRF-TOKEN' in sent.headers, false, 'the format rule: no token');
+  assert.equal(sent.headers['X-CSRF-TOKEN'], 'tok-1', 'the default sends the page\'s token');
 
-  const header = fakeFetch(() => ({body: {answer: 'applied'}}));
-  await httpTransport('/data', {csrf: 'header', fetch: header.run, document: doc})({op: 'describe'});
-  assert.equal(header.calls[0].init.headers['X-CSRF-TOKEN'], 'tok-1');
-  const named = fakeFetch(() => ({body: {answer: 'applied'}}));
-  await httpTransport('/data', {csrf: 'header', csrfMeta: 'x-token', fetch: named.run, document: doc})({op: 'describe'});
+  const none = fakeFetch(reply);
+  await httpTransport('/data', {fetch: none.run, document: {querySelector: () => null, location: doc.location}})({op: 'describe'});
+  assert.equal('X-CSRF-TOKEN' in none.calls[0].init.headers, false, 'no meta tag, no token');
+
+  const named = fakeFetch(reply);
+  await httpTransport('/data', {csrfMeta: 'x-token', fetch: named.run, document: doc})({op: 'describe'});
   assert.equal(named.calls[0].init.headers['X-CSRF-TOKEN'], 'tok-2');
-  // auto: the token when the page provides one, nothing when it does not.
-  const auto = fakeFetch(() => ({body: {answer: 'applied'}}));
-  await httpTransport('/data', {csrf: 'auto', fetch: auto.run, document: doc})({op: 'describe'});
-  await httpTransport('/data', {csrf: 'auto', fetch: auto.run, document: {querySelector: () => null}})({op: 'describe'});
-  assert.equal(auto.calls[0].init.headers['X-CSRF-TOKEN'], 'tok-1');
-  assert.equal('X-CSRF-TOKEN' in auto.calls[1].init.headers, false);
-  assert.throws(() => httpTransport('/data', {csrf: 'cookie'}), /csrf is one of origin, header, auto/u);
 
-  // Through the client: the option reaches the transport.
-  const viaClient = fakeFetch(() => ({body: {answer: 'applied'}}));
-  await createDataClient({endpoint: '/data', csrf: 'header', fetch: viaClient.run, document: doc, root: {}}).send({op: 'describe'});
+  // Same origin written absolutely gets it; another origin never does.
+  const absolute = fakeFetch(reply);
+  await httpTransport('https://site.test/data', {fetch: absolute.run, document: doc})({op: 'describe'});
+  await httpTransport('https://api.other.test/data', {fetch: absolute.run, document: doc})({op: 'describe'});
+  await httpTransport('//api.other.test/data', {fetch: absolute.run, document: doc})({op: 'describe'});
+  assert.equal(absolute.calls[0].init.headers['X-CSRF-TOKEN'], 'tok-1');
+  assert.equal('X-CSRF-TOKEN' in absolute.calls[1].init.headers, false, 'never cross-origin');
+  assert.equal('X-CSRF-TOKEN' in absolute.calls[2].init.headers, false, 'never cross-origin (scheme-relative)');
+
+  const off = fakeFetch(reply);
+  await httpTransport('/data', {csrf: 'off', fetch: off.run, document: doc})({op: 'describe'});
+  assert.equal('X-CSRF-TOKEN' in off.calls[0].init.headers, false);
+  assert.equal(off.calls[0].init.credentials, 'same-origin');
+  assert.throws(() => httpTransport('/data', {csrf: 'header'}), /csrf is one of auto, off/u);
+
+  // Through the client: the default reaches the transport, the token is never a message member.
+  const viaClient = fakeFetch(reply);
+  await createDataClient({endpoint: '/data', fetch: viaClient.run, document: doc, root: {}}).send({op: 'describe'});
   assert.equal(viaClient.calls[0].init.headers['X-CSRF-TOKEN'], 'tok-1');
-  assert.equal(viaClient.calls[0].init.body.includes('csrf'), false, 'the token is never a message member');
+  assert.equal(viaClient.calls[0].init.body.includes('tok-1'), false);
 });
 
 test('the body decides, never the status: 429 answers are read, a body without answer is a transport failure (§3.5)', async () => {

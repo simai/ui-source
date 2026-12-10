@@ -58,7 +58,7 @@ export const transportFailed = (detail = {}) => ({format: FORMAT, answer: 'unava
 export function createDataClient(options = {}) {
   const {
     endpoint = null, transport: given = null, locale = null, root = globalThis,
-    coalesce = 250, csrf = 'origin', csrfMeta, headers = null, credentials, fetch: fetchImpl, document: doc,
+    coalesce = 250, csrf = 'auto', csrfMeta, headers = null, credentials, fetch: fetchImpl, document: doc,
   } = options;
   const transport = given
     ?? (endpoint ? httpTransport(endpoint, {csrf, csrfMeta, headers, credentials, fetch: fetchImpl, document: doc ?? root.document}) : null);

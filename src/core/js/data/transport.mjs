@@ -12,18 +12,15 @@
 //   one request; every answer is read from the body whatever the status (a
 //   server may send 429 rate-limited and 503 temporarily-unavailable with
 //   Retry-After; their bodies carry `retry_after`).
-//   csrf: 'origin' (default) -- the format's rule: no token, the request is
-//     same-origin with cookies (`credentials: 'same-origin'`) and the server
-//     checks Origin / Sec-Fetch-Site (§3.5, R11).
-//   csrf: 'header' -- for a host whose framework still asks for a token
-//     (Laravel's CSRF middleware): the content of `<meta name="csrf-token">`
-//     (or `csrfMeta`) goes in X-CSRF-TOKEN, read the way early-port.js reads
-//     it. A header is not a format member, so sending one is allowed. Which
-//     one Larena takes is decided in migration step A.
-//   csrf: 'auto' -- the token when the page provides one (the meta tag is
-//     there), nothing otherwise: one setting for pages of a server that
-//     accepts both same-origin and the token (Larena's position, coordinator
-//     msg-73c56ae0, 2026-12-10).
+//   The request always relies on the same-origin rule (§3.5, R11): cookies
+//   go with `credentials: 'same-origin'` and the server checks Origin /
+//   Sec-Fetch-Site. Beside it (DECISIONS D14, SPEC 1.0.1 §3.5):
+//   csrf: 'auto' (default) -- X-CSRF-TOKEN is sent whenever the page provides
+//     one: the content of `<meta name="csrf-token">` (or `csrfMeta`), the
+//     meta tag early-port.js reads. A server may require it only as a second
+//     check after the same-origin rule. It is never sent to an endpoint of
+//     another origin. A header is not a format member.
+//   csrf: 'off' -- never send the token.
 //   headers: extra headers, an object or a function of the request (a bearer
 //     token, a test actor). Never part of the message.
 //
@@ -39,7 +36,7 @@ export class TransportError extends Error {
   }
 }
 
-export const CSRF_MODES = Object.freeze(['origin', 'header', 'auto']);
+export const CSRF_MODES = Object.freeze(['auto', 'off']);
 const DEFAULT_CSRF_META = 'csrf-token';
 
 /** The content of a `<meta name="…">`, or null. */
@@ -49,6 +46,22 @@ export function metaContent(doc, name) {
   return doc.querySelector(`meta[name="${safe}"]`)?.getAttribute?.('content') ?? null;
 }
 
+/**
+ * Whether `endpoint` is on the page's own origin: a relative address is; an
+ * absolute one only when its origin equals the page's. Without a page origin
+ * (a worker, Node) only a relative address counts.
+ */
+export function sameOrigin(endpoint, doc = globalThis.document) {
+  if (!/^[a-z][a-z0-9+.-]*:|^\/\//iu.test(endpoint)) return true;
+  const page = doc?.location?.origin ?? doc?.defaultView?.location?.origin ?? null;
+  if (!page || page === 'null') return false;
+  try {
+    return new URL(endpoint, page).origin === page;
+  } catch {
+    return false;
+  }
+}
+
 /** Seconds from a Retry-After header (seconds form only), or null. */
 function retryAfterHeader(response) {
   const value = response?.headers?.get?.('retry-after');
@@ -56,7 +69,7 @@ function retryAfterHeader(response) {
 }
 
 export function httpTransport(endpoint, {
-  csrf = 'origin', csrfMeta = DEFAULT_CSRF_META, headers = null,
+  csrf = 'auto', csrfMeta = DEFAULT_CSRF_META, headers = null,
   credentials = 'same-origin', fetch: fetchImpl = null, document: doc = globalThis.document,
 } = {}) {
   if (typeof endpoint !== 'string' || !endpoint) throw new TypeError('httpTransport: endpoint is required');
@@ -65,7 +78,7 @@ export function httpTransport(endpoint, {
     const run = fetchImpl ?? globalThis.fetch;
     if (typeof run !== 'function') throw new TransportError('no fetch');
     const out = {'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json'};
-    if (csrf === 'header' || csrf === 'auto') {
+    if (csrf === 'auto' && sameOrigin(endpoint, doc)) {
       const token = metaContent(doc, csrfMeta);
       if (token) out['X-CSRF-TOKEN'] = token;
     }

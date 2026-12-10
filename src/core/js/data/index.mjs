@@ -6,7 +6,7 @@
 // Files (src/core/js/data/):
 //   keys.mjs       RFC 8785, canonical request, request key sq1:, canonical
 //                  echo, read key sd1:, scope id, tags (SPEC §12)
-//   transport.mjs  httpTransport (POST JSON, csrf 'origin' | 'header'),
+//   transport.mjs  httpTransport (POST JSON, csrf 'auto' | 'off'),
 //                  functionTransport, the change stream address and parser
 //   island.mjs     the island a host references, taken once; early reads
 //   client.mjs     createDataClient / clientFor: send, read (island, early,
