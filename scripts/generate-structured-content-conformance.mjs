@@ -26,7 +26,7 @@ registerLanguageFile('ru');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const kit = resolve(root, 'contracts/conformance/structured-content');
-const KIT_VERSION = '4.0.0';
+const KIT_VERSION = '5.0.0';
 
 // ---------------------------------------------------------------------------
 // Building blocks
@@ -72,7 +72,12 @@ add('document-locale', 'A Document\'s locale changes nothing a block without wor
 block('heading-default', 'A heading without a level is an h2.', 'content.heading', { id: 'h', type: 'content.heading', data: { content: [text('Title')] } });
 for (const level of [1, 2, 3, 4, 5, 6]) block(`heading-level-${level}`, `A heading of level ${level} is an h${level}.`, 'content.heading', { id: 'h', type: 'content.heading', data: { level, content: [text(`Level ${level}`)] } });
 block('paragraph', 'A paragraph is a p.', 'content.paragraph', p('p', 'One paragraph.'));
-block('paragraph-empty', 'A paragraph with no runs is an empty p.', 'content.paragraph', { id: 'p', type: 'content.paragraph', data: { content: [] } });
+// Kit 5.0.0 (GB31, Larena msg-7ea1bb19): a paragraph with nothing to read
+// prints nothing -- no inline node, or white space and soft breaks only.
+block('paragraph-empty', 'A paragraph with no inline node prints nothing: no empty p.', 'content.paragraph', { id: 'p', type: 'content.paragraph', data: { content: [] } });
+block('paragraph-blank', 'A paragraph of white space only (spaces, tab, line feed, the no-break space, in marks or not) and soft breaks prints nothing.', 'content.paragraph', { id: 'p', type: 'content.paragraph', data: { content: [text(' \t '), text('\u00a0', ['strong']), br(), text('\n  ', ['em', 'code'])] } });
+add('paragraph-blank-between', 'A blank paragraph between two paragraphs leaves no node between them.', ['content.paragraph'], content([p('a', 'Before.'), { id: 'b', type: 'content.paragraph', data: { content: [text('   ')] } }, p('c', 'After.')]));
+block('paragraph-blank-link', 'A link is never blank: a paragraph holding only a link of white space is drawn.', 'content.paragraph', { id: 'p', type: 'content.paragraph', data: { content: [text(' '), link('/a', text(' '))] } });
 
 block('list-default', 'A list without parameters is unordered.', 'content.list', { id: 'l', type: 'content.list', slots: { items: [item('a', 'One'), item('b', 'Two')] } });
 block('list-ordered', 'An ordered list is an ol.', 'content.list', { id: 'l', type: 'content.list', props: { ordered: true }, slots: { items: [item('a', 'One'), item('b', 'Two')] } });

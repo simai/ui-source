@@ -1,7 +1,7 @@
 {
   "schema": "simai.composition.structured-content-conformance",
   "schema_version": 1,
-  "version": "4.0.0",
+  "version": "5.0.0",
   "summary": "Documents any renderer of structured content must draw, and what it must draw: every content type with its defaults and each parameter value, the inline model, escaping, the html@1 cleaning, the outlet, and invalid Documents with their diagnostics.",
   "document": {
     "schema": "simai.composition.document",
@@ -40,7 +40,7 @@
   "comparison": "README.md#comparing-html",
   "normalization": "normalization.json",
   "counts": {
-    "cases": 310,
+    "cases": 313,
     "alert": 10,
     "break": 1,
     "card": 6,
@@ -64,7 +64,7 @@
     "media": 9,
     "outlet": 6,
     "page": 1,
-    "paragraph": 2,
+    "paragraph": 5,
     "quote": 1,
     "signatures": 3,
     "steps": 7,
@@ -86,6 +86,9 @@
     "heading-level-6",
     "paragraph",
     "paragraph-empty",
+    "paragraph-blank",
+    "paragraph-blank-between",
+    "paragraph-blank-link",
     "list-default",
     "list-ordered",
     "list-ordered-false",

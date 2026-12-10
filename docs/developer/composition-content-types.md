@@ -66,6 +66,19 @@ tel); anything else is `unsafe_url`. A picture's `src` and a file's `href` may
 instead hold a media reference, `media:<id>` (see
 [Media references](#media-references)).
 
+A paragraph with nothing to read prints nothing (conformance kit 5.0.0,
+edition 1.4.0): a `content.paragraph` with no inline node, or whose inline
+nodes are only text runs of white space (ASCII white space and the no-break
+space U+00A0, in any marks) and soft breaks, draws no `p` and no node in its
+place. Drawn for an editor (`options.editing`, or an editor's canvas:
+`options.unknown: 'placeholder'` or `preview: true`) it stays, so it can be
+typed in. A port of the renderer (Larena Layout) prints the same.
+
+The first block of a section, an area or a column has no block-start margin,
+and its last block no block-end margin, whatever the block (a heading, a
+paragraph, a note): the container's own padding alone sets its edge
+(`core.styles`, composition sheet). Between the blocks the gap rules.
+
 No rendered HTML carries a `style` attribute: a `content.table` column aligned
 `center` or `end` puts the text-align utility class (`text-center`,
 `text-end`) on its cells, which the `table-frame` sheet honours from the first

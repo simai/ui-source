@@ -764,6 +764,22 @@ const MARK_ELEMENTS = Object.freeze({ strong: 'strong', em: 'em', code: 'code', 
 export const FIELD_BLANK = '________';
 // The pictures of a party of content.signatures (contract edition 1.1).
 const SIGNATURE_PICTURES = Object.freeze(['signature', 'seal']);
+// A paragraph's blank content (structured content kit 5.0.0): every inline
+// node a text run of white space only (ASCII white space -- tab, line feed,
+// form feed, carriage return, space -- and the no-break space U+00A0, in any
+// marks) or a soft break. An empty list is blank. A link, an atom or a form
+// field is never blank: it draws something, or says what is missing.
+const BLANK_TEXT = /^[\t\n\f\r \u00a0]*$/u;
+function isBlankInline(content) {
+  if (!Array.isArray(content)) return true;
+  return content.every((inline) => (inline?.type === 'text' && typeof inline.value === 'string' && BLANK_TEXT.test(inline.value)) || inline?.type === 'break');
+}
+// Drawn for an editor: the block standard's options.editing, or an editor's
+// canvas as sf-editor draws it today (unknown: 'placeholder', preview: true).
+// A publishing host passes none of them.
+function drawnForEditor(context) {
+  return context?.options?.editing === true || context?.options?.unknown === 'placeholder' || context?.preview === true;
+}
 function renderInline(content) {
   return (content || []).map((inline) => {
     if (inline.type === 'link') return `<a href="${escapeHtml(inline.href)}">${renderInline(inline.children)}</a>`;
@@ -983,7 +999,12 @@ const BUILTIN_RENDERERS = {
     return `<div class="sf-composition-columns grid${gap}" data-sf-composition-id="${escapeHtml(node.id)}"${columns}>${(slots.columnsList || []).map((child) => `<div class="sf-composition-column">${child}</div>`).join('')}</div>`;
   },
   'content.heading': ({ node }) => `<h${node.data.level || 2} data-sf-composition-id="${escapeHtml(node.id)}">${renderInline(node.data.content)}</h${node.data.level || 2}>`,
-  'content.paragraph': ({ node }) => `<p data-sf-composition-id="${escapeHtml(node.id)}">${renderInline(node.data.content)}</p>`,
+  // A paragraph with nothing to read prints nothing on a page (GB31, Larena
+  // msg-7ea1bb19; kit 5.0.0): no inline node, or only white space and soft
+  // breaks. Drawn for an editor it stays, so it can be typed in.
+  'content.paragraph': ({ node, context }) => (isBlankInline(node.data.content) && !drawnForEditor(context)
+    ? ''
+    : `<p data-sf-composition-id="${escapeHtml(node.id)}">${renderInline(node.data.content)}</p>`),
   'layout.regions': ({ node, slots }) => `<div class="sf-composition-regions" data-sf-composition-id="${escapeHtml(node.id)}"><div class="sf-composition-regions-grid">${slots.regions || ''}</div></div>`,
   'layout.region': ({ node, slots, context }) => {
     const props = node.props;

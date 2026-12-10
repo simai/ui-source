@@ -144,21 +144,28 @@
     }
 }
 
-// The content part of a section or a container (layout.section 1.2.0,
-// layout.container; visual parity 2026-11-04): the part's padding alone sets
-// the inset. Its first block has no block-start margin and its last no
-// block-end margin -- a heading's own margin used to add to the section's
-// padding (an h2 stood 32 px lower than the prototype's). Between the blocks
-// the gap rules: in the flex column of the rhythm (C212 (4): gap-y-*, no
-// space-y-*) and in a grid alike, every block starts where the gap ends, its
-// own block margins cleared, a component's own rule for them too (sf.components
-// sits above sf.utilities); an author's sf.overrides rule still wins.
+// The edges of a container (layout.section 1.2.0, layout.container; visual
+// parity 2026-11-04; GB31, Larena msg-8deb8ea5): the container's padding
+// alone sets the inset. The first block of a section, an area or a column has
+// no block-start margin and its last no block-end margin, whatever the block
+// -- a heading's own margin used to add to the section's padding (an h2 stood
+// 32 px lower than the prototype's; 56 px over an area's first heading on
+// Larena's page). The containers: the content part of a framed section or a
+// container, a section drawn without a frame, an area (layout.area), a column
+// of layout.columns and a cell of layout.grid. Nested containers each clear
+// their own edges (a column in a section, a note in a column); a block's
+// inside (a note's own text) is the block's own. Specific enough (0,2,1) to
+// beat a component's own margin rule; an author's sf.overrides rule still
+// wins. Between the blocks the gap rules: in the flex column of the rhythm
+// (C212 (4): gap-y-*, no space-y-*) and in a grid alike, every block starts
+// where the gap ends, its own block margins cleared, a component's own rule
+// for them too (sf.components sits above sf.utilities).
 @layer sf.components {
-    :where([data-sf-composition-part="content"]) > :first-child {
+    :is([data-sf-composition-part="content"], section[data-sf-composition-id], [data-sf-composition-area], .sf-composition-column, :where([data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id]))) > :first-child {
         margin-block-start: 0;
     }
 
-    :where([data-sf-composition-part="content"]) > :last-child {
+    :is([data-sf-composition-part="content"], section[data-sf-composition-id], [data-sf-composition-area], .sf-composition-column, :where([data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id]))) > :last-child {
         margin-block-end: 0;
     }
 
