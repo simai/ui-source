@@ -199,7 +199,9 @@
 // button, an icon button, a badge, an icon and a form's submit button stand in
 // their own block, a <div class="flex"> (elementBlock), which has no margin of
 // its own -- two of them in a row in an area touched, and a paragraph after
-// one stood on it. In the block flow of an area, a section drawn without a
+// one stood on it. The element block is the bare <div class="flex"> (and the
+// utilities a Document sets on it): a block whose root is a component's
+// (content.alert's sf-alert, also flex) is not one. In the block flow of an area, a section drawn without a
 // frame, a column or a grid cell such a block now takes the role spacing of
 // the text blocks around it: below it the text's own block space
 // (--sf-text--space-bottom, as a paragraph), and before another element block
@@ -210,11 +212,11 @@
 // edge rule above (sf.components) keeps 0 at the container's edge. In the
 // flex or grid content part the gap rules, as for every block.
 @layer sf.base {
-    :where([data-sf-composition-area], section[data-sf-composition-id], .sf-composition-column, [data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id])) > :where([data-sf-composition-id].flex:not(.flex-col)) {
+    :where([data-sf-composition-area], section[data-sf-composition-id], .sf-composition-column, [data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id])) > :where(div[data-sf-composition-id].flex:not(.flex-col, [class*="sf-"])) {
         margin-block-end: var(--sf-text--space-bottom);
     }
 
-    :where([data-sf-composition-area], section[data-sf-composition-id], .sf-composition-column, [data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id])) > :where([data-sf-composition-id].flex:not(.flex-col)):has(+ [data-sf-composition-id].flex:not(.flex-col)) {
+    :where([data-sf-composition-area], section[data-sf-composition-id], .sf-composition-column, [data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id])) > :where(div[data-sf-composition-id].flex:not(.flex-col, [class*="sf-"])):has(+ div[data-sf-composition-id].flex:not(.flex-col, [class*="sf-"])) {
         margin-block-end: var(--sf-space-1\/3);
     }
 }
