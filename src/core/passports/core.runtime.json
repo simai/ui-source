@@ -147,8 +147,10 @@
     "src/core/js/copy-feedback.js",
     "src/core/js/core-modules.js",
     "src/core/js/css-url.js",
+    "src/core/js/data/action.mjs",
     "src/core/js/data/binding.mjs",
     "src/core/js/data/blocks.mjs",
+    "src/core/js/data/bridges/dataview-port.mjs",
     "src/core/js/data/changes.mjs",
     "src/core/js/data/client.mjs",
     "src/core/js/data/connect.mjs",
@@ -1081,7 +1083,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "2f3af250a0de6eccc332b73a5d0fd31b7a698a8ce76396e5786e941cad07f5bc",
+  "content_sha256": "c102413110c5c7cef73e69308952775a0460d3ff9d7b1bbf331b175b2ab00ecd",
   "dependencies": [
     {
       "id": "core.styles",
