@@ -836,7 +836,7 @@ class SfSmartMenu extends MenuElement {
     if (!this._flyoutId) return false;
     const id = this._flyoutId;
     this.setFlyout('', 'user');
-    this._flyRestHold = id;
+    this.holdRailRest(id);
     this.whenRendered(() => this.focusRailItem(id), {next: true});
     return true;
   }
@@ -1094,7 +1094,7 @@ class SfSmartMenu extends MenuElement {
       if (this.railFlyouts) {
         const closing = this._flyoutId === id;
         this.setFlyout(closing ? '' : id, 'user');
-        this._flyRestHold = closing ? id : '';
+        this.holdRailRest(closing ? id : '');
       } else if (this.drawnView.firstLevel === 'overlay') {
         this._overlayHold = false;
         this.setOverlayOpen(true, 'user');
@@ -1159,6 +1159,15 @@ class SfSmartMenu extends MenuElement {
     if (timer === undefined) return;
     clearTimeout(timer);
     this._hoverTimers.delete(key);
+  }
+
+  // A root whose flyout a press or Escape closed while the mouse is on it
+  // rests closed until the pointer has left it (GB31 return R2): the mouse
+  // that stays, or moves inside the root, does not reopen what was closed.
+  // A root the mouse is not on is not held.
+  holdRailRest(id) {
+    const root = id ? this.railList()?.querySelector(`[data-sf-menu-rail-root="${CSS.escape(id)}"]`) : null;
+    this._flyRestHold = root?.matches(':hover') ? id : '';
   }
 
   // A rail root's flyout by a resting mouse (C436 sections 5, 7): 300 ms on

@@ -21,6 +21,8 @@
 //    inside the root (onto its icon): closed 450 ms after the move.
 // C. the pointer leaves the root and comes back: the rest opens it again
 //    (the press held it closed only while the pointer stayed).
+// D. a flyout Escape closed while the mouse was off the menu holds nothing:
+//    the mouse coming from outside the menu and resting on the root opens it.
 // Console errors 0.
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -198,6 +200,20 @@ try {
           const back = await tab.waitForFunction(() => document.querySelector('#m [data-sf-menu-flyout="people"]:not([hidden])'), null, {timeout: 4000}).then(() => true).catch(() => false);
           result.back = back;
           check(back, `${label}: C after leaving the root, a rest on it opens the flyout again`, back);
+
+          // D. Escape by the keyboard with the mouse off the menu holds nothing:
+          // a mouse that then comes from outside the menu and rests on the root opens it.
+          await away(tab, dir);
+          await tab.mouse.move(dir === 'rtl' ? 1430 : 10, 10);
+          await tab.locator(ROOT).focus();
+          await tab.keyboard.press(dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
+          await tab.waitForFunction(() => document.querySelector('#m [data-sf-menu-flyout="people"]:not([hidden])'), null, {timeout: 4000}).catch(() => {});
+          await tab.keyboard.press('Escape');
+          await tab.waitForFunction(() => !document.querySelector('#m [data-sf-menu-flyout]:not([hidden])'), null, {timeout: 4000}).catch(() => {});
+          await tab.mouse.move(edge.x, edge.y, {steps: 4});
+          const keyed = await tab.waitForFunction(() => document.querySelector('#m [data-sf-menu-flyout="people"]:not([hidden])'), null, {timeout: 4000}).then(() => true).catch(() => false);
+          result.keyed = keyed;
+          check(keyed, `${label}: D closed by Escape with the mouse away, a rest on the root opens it`, keyed);
           check(!errors.length, `${label}: console clean`, errors);
         } catch (error) {
           failures.push(`${label}: ${error.message.split('\n')[0]}`);
