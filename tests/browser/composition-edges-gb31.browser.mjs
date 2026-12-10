@@ -94,6 +94,11 @@ const server = createServer((request, response) => {
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
     return response.end(html(path === '/page' ? page.html : canvas.html, url.searchParams.get('theme')));
   }
+  // The browser asks for a page icon once per origin; the probe has none to give.
+  if (path === '/favicon.ico') {
+    response.writeHead(204);
+    return response.end();
+  }
   const match = path.match(/^\/distr\/([^/]+)\/(.+)$/u);
   const file = match && parts[match[1]] ? join(parts[match[1]], match[2]) : '';
   if (!file || !existsSync(file) || statSync(file).isDirectory()) {
@@ -134,7 +139,7 @@ for (const width of [1440, 390]) {
       const context = await browser.newContext({viewport: {width, height: 900}});
       const tab = await context.newPage();
       const errors = [];
-      tab.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+      tab.on('console', (message) => { if (message.type() === 'error') errors.push(`${message.text()} ${message.location()?.url ?? ''}`); });
       tab.on('pageerror', (error) => errors.push(String(error)));
       await tab.goto(`${origin}/page?theme=${theme}`);
       await settle(tab);
