@@ -26,6 +26,10 @@ import { REGION_ELEMENTS, describeRegions, validateRegionRules } from './regions
 import { INLINE_MARKS, inlineComponentView, inlineLength, inlineText, isFieldFilled, isInlineField, marksIn, normalizeInline, replaceRange, setLink, sliceInline, toggleMark } from './inline-model.mjs';
 import { readInlineDom, renderInlineDom, textOffset } from './inline-dom.mjs';
 import {
+  IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, checkFieldValue, checkMarks as readMarks, emptyFieldValue, emptyItem, inPlaceKind,
+  markWriter, placeProblems, readMarkup, textOf, validatePlaces, withNodeAttribute,
+} from './block-standard.mjs';
+import {
   ENDPOINT_EXTENSION,
   VALUE_TYPES,
   checkPortValue,
@@ -514,6 +518,28 @@ function renderEmbedded(options) {
 // text, its id kept for the editor's selection, nothing of its data or slots.
 const unknownPlaceholder = (node) => `<div class="sf-composition-unknown" role="note" data-sf-composition-type="${escapeHtml(node.type)}" data-sf-composition-id="${escapeHtml(node.id)}">${escapeHtml(node.type)}</div>`;
 
+// options.editing (the block standard, core.runtime 1.81.0): the Document is
+// drawn for an editor, and the renderers write the marks that tie the drawing
+// to field paths, list items, tables and places (block-standard.mjs). The
+// default, false, is what a publishing host keeps: the HTML carries no mark.
+function renderEditing(options) {
+  const editing = options?.editing === undefined ? false : options.editing;
+  if (typeof editing !== 'boolean') throw new TypeError(`composition_editing_invalid:${String(editing)}`);
+  return editing;
+}
+
+// The editor manifests a node's fields are read from: the SIMAI Framework's
+// own and a host's (options.editorManifests), by type and exact version.
+let builtinEditors = null;
+function editorManifestIndex(given) {
+  builtinEditors = builtinEditors || new Map(BUILTIN_EDITOR_MANIFESTS.map((entry) => [`${entry.type}@${entry.type_version}`, entry]));
+  if (!Array.isArray(given) || given.length === 0) return builtinEditors;
+  const index = new Map(builtinEditors);
+  for (const entry of given) if (isPlainObject(entry) && typeof entry.type === 'string') index.set(`${entry.type}@${entry.type_version}`, entry);
+  return index;
+}
+const inPlaceFields = (index, manifest) => (index.get(`${manifest?.type}@${manifest?.version}`)?.fields || []).filter((field) => isPlainObject(field) && field.plane === 'data' && inPlaceKind(field));
+
 /**
  * Validates a Document: {valid, diagnostics, notices?}. Each diagnostic and
  * notice carries {code, pointer, node?, path, message}: pointer a JSON
@@ -560,7 +586,9 @@ function checkDocument(document, registry = undefined, options = {}) {
 
   const ids = new Set();
   let nodeCount = 0;
-  const visit = (node, path, depth) => {
+  const editors = editorManifestIndex(options.editorManifests);
+  // lineage: the ancestors, outermost first, {type, depth} (the place's depth).
+  const visit = (node, path, depth, lineage = []) => {
     nodeCount += 1;
     if (nodeCount > limits.maxNodes) return;
     if (depth > limits.maxDepth) diagnostics.push(diagnostic('depth_limit', path, 'Composition is too deeply nested'));
@@ -586,7 +614,18 @@ function checkDocument(document, registry = undefined, options = {}) {
     // An unknown profile is one diagnostic ($.profile): no type lists it, so a
     // per-node check would repeat it once for every node of the Document.
     if (knownProfile && !manifest.profiles.includes(document.profile)) diagnostics.push(diagnostic('type_profile_unsupported', `${path}.type`, `${node.type} does not support ${document.profile}`));
+    const before = diagnostics.length;
     validateJsonSchema(node.data || {}, manifest.data_schema, `${path}.data`, diagnostics);
+    // The block standard (F4): a field edited in place holds what its kind
+    // says, within its limits. Where the schema already refused the value its
+    // reason stands alone; the kind adds what the schema cannot say.
+    const refused = diagnostics.slice(before).map((entry) => entry.path);
+    for (const field of inPlaceFields(editors, manifest)) {
+      const at = `${path}.data.${field.target}`;
+      if (refused.some((entry) => entry === at || entry.startsWith(`${at}.`) || entry.startsWith(`${at}[`))) continue;
+      const data = isPlainObject(node.data) ? node.data : {};
+      diagnostics.push(...checkFieldValue(field, data[field.target], at, { present: field.target in data }));
+    }
     // A layout parameter may hold a value per breakpoint (utilities.mjs): each
     // value is checked on its own, the rest of the props as before.
     const responsive = checkResponsiveProps(node.props || {}, manifest.props_schema, `${path}.props`, validateJsonSchema);
@@ -657,7 +696,9 @@ function checkDocument(document, registry = undefined, options = {}) {
         if (childManifest && slot.types && !slot.types.includes(child.type)) diagnostics.push(diagnostic('slot_child_type_forbidden', `${path}.slots.${slotName}[${index}]`, `${child.type} is not allowed in this slot`));
         if (childManifest && slot.categories && !slot.categories.includes(childManifest.category)) diagnostics.push(diagnostic('slot_child_category_forbidden', `${path}.slots.${slotName}[${index}]`, `${childManifest.category} is not allowed in this slot`));
         if (childManifest && slot.groups && !entryGroups(catalogueEntry(childManifest)).some((group) => slot.groups.map(catalogueGroup).includes(group))) diagnostics.push(diagnostic('slot_child_group_forbidden', `${path}.slots.${slotName}[${index}]`, `${child.type} is not in a group this place accepts (${slot.groups.join(', ')})`));
-        visit(child, `${path}.slots.${slotName}[${index}]`, depth + 1);
+        // The block standard (F2): accepts none, exclude, depth.
+        if (childManifest) diagnostics.push(...placeProblems(slot, node.type, child, lineage, `${path}.slots.${slotName}[${index}]`));
+        visit(child, `${path}.slots.${slotName}[${index}]`, depth + 1, [...lineage, { type: node.type, depth: slot.depth }]);
       });
     }
     for (const [slotName, slot] of Object.entries(manifest.slots || {})) {
@@ -864,7 +905,10 @@ function renderSignatures(node) {
   return `<div class="flex flex-col gap-2" data-sf-signatures=""${id(node)}>${title}<div class="grid grid-col-1 md:grid-col-2 gap-3">${parties}</div></div>`;
 }
 
-function renderTable(node) {
+// Without marks (a published page): the writer answers '' for every mark.
+const NO_MARKS = markWriter(false);
+
+function renderTable(node, marks = NO_MARKS) {
   const { rows } = node.data;
   const header = node.props?.header ?? 'row';
   const headRow = header === 'row' || header === 'both';
@@ -878,29 +922,31 @@ function renderTable(node) {
   const row = (cells, inHead) => `<tr>${cells.map((content, index) => (inHead
     ? cell(content, index, 'th', 'col')
     : headColumn && index === 0 ? cell(content, index, 'th', 'row') : cell(content, index, 'td', null))).join('')}</tr>`;
-  const caption = Array.isArray(node.data.caption) ? `<caption>${renderInline(node.data.caption)}</caption>` : '';
+  // Drawn for editing, an empty caption is drawn too, so it can be typed in place.
+  const caption = Array.isArray(node.data.caption) || marks.editing ? `<caption${marks.field('caption')}>${renderInline(node.data.caption)}</caption>` : '';
   const head = headRow ? `<thead>${row(rows[0], true)}</thead>` : '';
   const body = (headRow ? rows.slice(1) : rows).map((cells) => row(cells, false)).join('');
-  return `<div class="table-frame"${id(node)}><table class="table">${caption}${head}${body ? `<tbody>${body}</tbody>` : ''}</table></div>`;
+  return `<div class="table-frame"${id(node)}><table class="table"${marks.table('rows')}>${caption}${head}${body ? `<tbody>${body}</tbody>` : ''}</table></div>`;
 }
 
-function renderCode(node) {
+function renderCode(node, marks = NO_MARKS) {
   const lang = node.props?.lang;
   const language = lang ? ` class="language-${escapeHtml(lang)}" data-lang="${escapeHtml(lang)}"` : '';
   const lines = node.props?.numbers === true ? ' data-lines' : '';
-  const code = `<div class="sf-highlight"${node.props?.title ? '' : id(node)}><pre><code${language}${lines}>${escapeHtml(node.data.code)}</code></pre></div>`;
+  const code = `<div class="sf-highlight"${node.props?.title ? '' : id(node)}><pre><code${language}${lines}${marks.field('code')}>${escapeHtml(node.data.code)}</code></pre></div>`;
   if (!node.props?.title) return code;
   return `<figure class="flex flex-col gap-1/2 m-0"${id(node)}><figcaption class="text-1/2 weight-medium color-on-surface-variant">${escapeHtml(node.props.title)}</figcaption>${code}</figure>`;
 }
 
-function renderTabs(node, slots) {
+function renderTabs(node, slots, marks = NO_MARKS) {
   const tabs = node.slots.tabs;
   const panels = slots.tabsList || [];
   const label = node.data?.label ? ` aria-label="${escapeHtml(node.data.label)}"` : '';
   // The first tab is selected; the tabs runtime adds roles, ids and keys.
   const buttons = tabs.map((tab, index) => `<button type="button" class="sf-button sf-button--default sf-button--primary sf-button--size-1${index === 0 ? ' selected' : ''}"><span class="sf-button-text-container">${escapeHtml(tab.data.label)}</span></button>`).join('');
-  const bodies = tabs.map((tab, index) => `<div class="sf-tabs-main-tab${index === 0 ? ' selected' : ''}"${id(tab)}${index === 0 ? '' : ' hidden'}>${panels[index] || ''}</div>`).join('');
-  return `<div class="sf-tabs sf-tabs--underline flex flex-col"${id(node)}><div class="sf-tabs-top-container"><div class="sf-tabs-top flex"${label}>${buttons}</div></div><div class="sf-tabs-main-container">${bodies}</div></div>`;
+  // A tab's panel is the tab's element and holds its place (default).
+  const bodies = tabs.map((tab, index) => `<div class="sf-tabs-main-tab${index === 0 ? ' selected' : ''}"${id(tab)}${marks.slot('default')}${index === 0 ? '' : ' hidden'}>${panels[index] || ''}</div>`).join('');
+  return `<div class="sf-tabs sf-tabs--underline flex flex-col"${id(node)}><div class="sf-tabs-top-container"><div class="sf-tabs-top flex"${label}>${buttons}</div></div><div class="sf-tabs-main-container"${marks.slot('tabs')}>${bodies}</div></div>`;
 }
 
 function renderSteps(node, slots) {
@@ -976,13 +1022,13 @@ const BUILTIN_RENDERERS = {
     const inner = framed ? `<div data-sf-composition-part="frame"><div${rhythm(props)} data-sf-composition-part="content">${slots.default || ''}</div></div>` : (slots.default || '');
     return `<section data-sf-composition-id="${escapeHtml(node.id)}">${inner}</section>`;
   },
-  'layout.columns': ({ node, slots }) => {
+  'layout.columns': ({ node, slots, marks = NO_MARKS }) => {
     const columns = Number.isInteger(node.props?.columns) ? ` data-composition-columns="${node.props.columns}"` : '';
     // A grid of one column on the phone unless columns says otherwise; the
     // columns and gap utilities are added from the props (1.1.0). No gap given
     // keeps the type's own gap.
     const gap = node.props?.gap === undefined ? ' gap-4' : '';
-    return `<div class="sf-composition-columns grid${gap}" data-sf-composition-id="${escapeHtml(node.id)}"${columns}>${(slots.columnsList || []).map((child) => `<div class="sf-composition-column">${child}</div>`).join('')}</div>`;
+    return `<div class="sf-composition-columns grid${gap}" data-sf-composition-id="${escapeHtml(node.id)}"${columns}${marks.slot('columns')}>${(slots.columnsList || []).map((child) => `<div class="sf-composition-column">${child}</div>`).join('')}</div>`;
   },
   'content.heading': ({ node }) => `<h${node.data.level || 2} data-sf-composition-id="${escapeHtml(node.id)}">${renderInline(node.data.content)}</h${node.data.level || 2}>`,
   'content.paragraph': ({ node }) => `<p data-sf-composition-id="${escapeHtml(node.id)}">${renderInline(node.data.content)}</p>`,
@@ -1114,20 +1160,24 @@ const BUILTIN_RENDERERS = {
     })));
   },
   'content.document': ({ node, slots }) => `<article${id(node)}>${node.data?.title ? `<h1>${escapeHtml(node.data.title)}</h1>` : ''}${slots.default || ''}</article>`,
-  'content.list': ({ node, slots }) => {
+  'content.list': ({ node, slots, marks = NO_MARKS }) => {
     const ordered = node.props?.ordered === true;
     const start = ordered && Number.isInteger(node.props?.start) && node.props.start !== 1 ? ` start="${node.props.start}"` : '';
-    return `<${ordered ? 'ol' : 'ul'}${start}${id(node)}>${slots.items || ''}</${ordered ? 'ol' : 'ul'}>`;
+    return `<${ordered ? 'ol' : 'ul'}${start}${id(node)}${marks.slot('items')}>${slots.items || ''}</${ordered ? 'ol' : 'ul'}>`;
   },
-  'content.list-item': ({ node, slots }) => `<li${id(node)}>${renderInline(node.data.content)}${slots.default || ''}</li>`,
+  // Drawn for editing, the item's text and its place (a nested list, more
+  // paragraphs) each stand in an element of their own, so both are marked.
+  'content.list-item': ({ node, slots, marks = NO_MARKS }) => (marks.editing
+    ? `<li${id(node)}><span${marks.field('content')}>${renderInline(node.data.content)}</span><div${marks.slot('default')}>${slots.default || ''}</div></li>`
+    : `<li${id(node)}>${renderInline(node.data.content)}${slots.default || ''}</li>`),
   'content.quote': ({ node, slots }) => `<blockquote${id(node)}>${slots.default || ''}</blockquote>`,
-  'content.code': ({ node }) => renderCode(node),
+  'content.code': ({ node, marks = NO_MARKS }) => renderCode(node, marks),
   'content.divider': ({ node }) => `<hr class="sf-divider sf-divider-horizontal"${id(node)}>`,
   // A page break (contract edition 1.1) is for the paged outputs: the screen
   // keeps an empty, hidden mark where it stands.
   'content.page-break': ({ node }) => `<div data-sf-page-break="" aria-hidden="true" hidden${id(node)}></div>`,
   'content.signatures': ({ node }) => renderSignatures(node),
-  'content.table': ({ node }) => renderTable(node),
+  'content.table': ({ node, marks = NO_MARKS }) => renderTable(node, marks),
   'content.figure': ({ node }) => {
     const fit = node.props?.fit === 'contain' ? ' sf-figure--contain' : '';
     const caption = Array.isArray(node.data.caption) ? `<figcaption class="sf-figure-caption">${renderInline(node.data.caption)}</figcaption>` : '';
@@ -1146,7 +1196,7 @@ const BUILTIN_RENDERERS = {
     const frame = lines ? 'border-bottom-1 border-bottom-solid border-outline-variant p-y-1' : 'bg-surface-page border-1 border-solid border-outline-variant radius-2 p-2';
     return `<details class="${frame}"${id(node)}${node.props?.open === true ? ' open' : ''}><summary class="weight-medium cursor-pointer">${renderInline(node.data.summary)}</summary><div class="p-top-1">${slots.default || ''}</div></details>`;
   },
-  'content.tabs': ({ node, slots }) => renderTabs(node, slots),
+  'content.tabs': ({ node, slots, marks = NO_MARKS }) => renderTabs(node, slots, marks),
   // A tab is drawn by its tabs: the panel is theirs, the content its own.
   'content.tab': ({ slots }) => slots.default || '',
   'content.steps': ({ node, slots }) => renderSteps(node, slots),
@@ -1217,6 +1267,9 @@ export async function render(document, context = {}) {
 async function renderDocument(document, context = {}) {
   const registry = normalizeRegistry(context.registry);
   renderEmbedded(context.options);
+  const editing = renderEditing(context.options);
+  const marks = markWriter(editing);
+  const editors = editing ? editorManifestIndex(context.options?.editorManifests) : null;
   const resolveSource = typeof context.resolveSource === 'function' ? context.resolveSource : null;
   const resolveMedia = typeof context.media === 'function' ? context.media : null;
   const normalized = await normalize(document, registry, { ...(context.options || {}), ...(resolveSource ? { resolveSource } : {}) });
@@ -1377,8 +1430,16 @@ async function renderDocument(document, context = {}) {
         return printed.html;
       },
     };
-    const html = await renderer({ node, slots, context, elements, resolvedBindings, ...(bindingStates ? { bindingStates } : {}), utilities, manifest, routes: routes.get(node.id), endpoint: endpointName(node), outlet: node.type === 'content.outlet' ? outlet : undefined, locale: normalized.document.locale ?? 'en' });
+    const html = await renderer({ node, slots, context, elements, marks, resolvedBindings, ...(bindingStates ? { bindingStates } : {}), utilities, manifest, routes: routes.get(node.id), endpoint: endpointName(node), outlet: node.type === 'content.outlet' ? outlet : undefined, locale: normalized.document.locale ?? 'en' });
     let drawn = withClasses(html, node.id, utilities);
+    // A text drawn as a picture of itself (a formula, a diagram) that the
+    // renderer did not mark is marked on the block's element: an editor edits
+    // its source beside the drawing (block standard, F3).
+    if (editing) {
+      for (const field of inPlaceFields(editors, manifest)) {
+        if (field.constraints?.view === 'drawn' && !String(drawn).includes(`${MARK_ATTRIBUTES.field}="${escapeHtml(field.target)}"`)) drawn = withNodeAttribute(drawn, node.id, MARK_ATTRIBUTES.field, field.target);
+      }
+    }
     // A parameter that reaches an inner element (a set's part): the renderer
     // marks it data-sf-composition-part; classes for a part it did not draw
     // are reported, never placed elsewhere.
@@ -1500,6 +1561,7 @@ export function validateTypeManifest(manifest, registry = undefined, options = {
   diagnostics.push(...validateModifierUtilities(manifest));
   diagnostics.push(...validateUtilityDeclarations(expandParameterSets(manifest)));
   diagnostics.push(...validateDataDeclarations(manifest, options.shapes));
+  diagnostics.push(...validatePlaces(manifest));
   let resolved = normalizeRegistry(registry);
   if (resolved.types.get(manifest.type) !== manifest) {
     const others = [...resolved.types.values()].filter((entry) => entry.type !== manifest.type);
@@ -1571,6 +1633,25 @@ export function upgradeComposed(document, registry = undefined) {
 }
 
 /** The markup of a smart element a block prints, from its manifest inputs: {html, diagnostics} (elements.mjs). */
+/**
+ * The block standard's check of a drawing made for editing (F3/F4): render
+ * the Document with options.editing, then read its marks against the fields
+ * and places its types declare. {valid, diagnostics, warnings}; the codes are
+ * in block-standard.mjs (checkMarks). options.editorManifests: a host's
+ * editor manifests besides the SIMAI Framework's.
+ */
+export function checkMarks(html, document, registry = undefined, options = {}) {
+  const resolved = normalizeRegistry(registry);
+  const editors = editorManifestIndex(options.editorManifests);
+  return readMarks(html, {
+    document,
+    manifestFor: (node) => resolved.types.get(node.type),
+    fieldsFor: (node) => inPlaceFields(editors, resolved.types.get(node.type)),
+    // Inline content is compared as the text the SIMAI Framework draws of it.
+    inlineText: (content) => textOf(readMarkup(renderInline(content)).root),
+  });
+}
+
 export function printElement(name, inputs = {}) {
   return printElementWith(name, inputs, validateJsonSchema);
 }
@@ -1708,6 +1789,16 @@ export const Composition = Object.freeze({
   readInlineDom,
   renderInlineDom,
   textOffset,
+  // Block standard F1-F4 (core.runtime 1.81.0): fields edited in place,
+  // places, marks and their check.
+  IN_PLACE_FIELD_KINDS,
+  MARK_ATTRIBUTES,
+  checkFieldValue,
+  checkMarks,
+  emptyFieldValue,
+  emptyItem,
+  inPlaceKind,
+  validatePlaces,
 });
 
 if (typeof globalThis !== 'undefined') {
@@ -1736,3 +1827,4 @@ export { BINDING_STATES, DATA_EXTENSION, DATA_SHAPES, RUNTIME_OWNER, SOURCE_PORT
 export { PARAMETER_SETS, PARAMETER_SET_NAMES, effectiveProps, expandParameterSets, parameterSetFields, parameterSetParts, utilityPartClasses, validateParameterSets, withParameterSetFields };
 export { PRINTED_ELEMENTS, elementInputs };
 export { inlineLength, isBreakpointValue, isComposed, isResponsive, readInlineDom, renderInlineDom, sliceInline, textFields, textOffset };
+export { IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, checkFieldValue, emptyFieldValue, emptyItem, inPlaceKind, validatePlaces };

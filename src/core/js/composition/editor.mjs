@@ -2,6 +2,7 @@ import { canonical, isPlainObject, stableStringify } from './canonical.mjs';
 import { isSchema } from './schema-name.mjs';
 import { expandParameterSets } from './parameter-sets.mjs';
 import { isResponsive } from './utilities.mjs';
+import { checkInPlaceSchema, inPlaceKind } from './block-standard.mjs';
 
 const SCHEMA = 'simai.composition.editor-manifest.v1';
 const MANIFEST_FIELDS = new Set(['schema', 'schema_version', 'type', 'type_version', 'applies_to', 'fields']);
@@ -10,6 +11,9 @@ const FIELD_FIELDS = new Set([
   'key', 'plane', 'target', 'property', 'constraints', 'group', 'visibility',
   'choices', 'default', 'label_key', 'help_key', 'capability_hints',
   'permission_hints', 'owner',
+  // The block standard (core.runtime 1.81.0): a list's item and a text
+  // field's placeholder word.
+  'item', 'placeholder_key',
 ]);
 const PROPERTY_FIELDS = new Set(['type', 'version']);
 const PLANES = new Set(['props', 'data', 'presentation']);
@@ -174,7 +178,10 @@ export function validateEditorManifest(editorManifest, given, options = {}) {
     } else if (PLANES.has(field.plane) && isPlainObject(typeManifest)) {
       const schema = field.plane === 'props' ? typeManifest.props_schema : typeManifest.data_schema;
       if (!isPlainObject(schema?.properties) || !(field.target in schema.properties)) diagnostics.push(diagnostic('editor_destination_unknown', `${path}.target`, `${destination} is not declared by the type manifest`));
+      // A field edited in place is the node's data, of the shape its kind says.
+      else if (inPlaceKind(field)) diagnostics.push(...checkInPlaceSchema(field, schema.properties[field.target], `${path}`));
     }
+    if (inPlaceKind(field) && field.plane !== 'data') diagnostics.push(diagnostic('editor_in_place_plane', `${path}.plane`, 'A field edited in place is the node\'s data'));
   });
   return { valid: diagnostics.length === 0, diagnostics };
 }

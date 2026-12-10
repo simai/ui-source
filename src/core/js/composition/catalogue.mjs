@@ -261,6 +261,10 @@ export function slotAccepts(registry, parentManifest, slotName, childType) {
   const child = registry?.types instanceof Map ? registry.types.get(childType) : undefined;
   if (!slot || !child) return false;
   if (parentManifest.mode === 'leaf') return false;
+  // The block standard's places (type manifest 1.7.0): a place that accepts
+  // none, and a type a place excludes.
+  if (slot.accepts === 'none') return false;
+  if (Array.isArray(slot.exclude) && slot.exclude.includes(childType)) return false;
   if (slot.types && !slot.types.includes(childType)) return false;
   if (slot.categories && !slot.categories.includes(child.category)) return false;
   if (slot.groups) {
@@ -284,6 +288,10 @@ export function slotPlaces(manifest) {
     ...(slot.groups ? { groups: slot.groups } : {}),
     ...(slot.label_key ? { label_key: slot.label_key } : {}),
     ...(slot.empty_key ? { empty_key: slot.empty_key } : {}),
+    ...(slot.role ? { role: slot.role } : {}),
+    ...(slot.accepts ? { accepts: slot.accepts } : {}),
+    ...(slot.exclude ? { exclude: slot.exclude } : {}),
+    ...(Number.isInteger(slot.depth) ? { depth: slot.depth } : {}),
   }));
 }
 
