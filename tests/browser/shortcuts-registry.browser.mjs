@@ -5,6 +5,9 @@
 // headless Chromium, as a Mac and as Windows, each view three loads (a fresh
 // page every load):
 // - mod is Cmd on the Mac and Ctrl on Windows: the other modifier runs nothing;
+// - a German layout (QWERTZ, desk return R1): the key printing z (code KeyY)
+//   runs mod+z (undo) and the key printing y (code KeyZ) runs mod+y (redo),
+//   through the registry and on two sf-buttons;
 // - a Russian layout: the key KeyE typing «у» with the modifier runs mod+e, and
 //   «?» typed as Shift+7 opens the help (keys sent through the DevTools
 //   protocol with the Russian characters and the physical codes);
@@ -38,6 +41,8 @@ const page = (dir = 'ltr') => `${head(dir)}<body>
   <sf-button id="b1" text="Один" shortcut="mod+j" shortcut-listen></sf-button>
   <sf-button id="b2" text="Два" shortcut="mod+j" shortcut-listen></sf-button>
   <sf-button id="undo" text="Вернуть" shortcut="shift+mod+z"></sf-button>
+  <sf-button id="bz" text="Отменить" shortcut="mod+z" shortcut-listen></sf-button>
+  <sf-button id="by" text="Повторить" shortcut="mod+y" shortcut-listen></sf-button>
   <kbd id="combo" data-sf-shortcut="shift+mod+z"></kbd>
   <kbd id="byid" data-sf-shortcut="page.save"></kbd>
   <input id="field" type="text" aria-label="Поле">
@@ -102,7 +107,7 @@ async function open(browser, os, path) {
 
 // A key as the DevTools protocol sends it on a Russian layout: the
 // character typed, the physical code, the modifiers.
-async function russianKey(tab, {key, code, keyCode, modifiers = 0, text}) {
+async function layoutKey(tab, {key, code, keyCode, modifiers = 0, text}) {
   const cdp = await tab.context().newCDPSession(tab);
   await cdp.send('Input.dispatchKeyEvent', {type: text ? 'keyDown' : 'rawKeyDown', key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, modifiers, text, unmodifiedText: text});
   await cdp.send('Input.dispatchKeyEvent', {type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, modifiers});
@@ -137,9 +142,30 @@ try {
 
         // A Russian layout: the key KeyE types «у».
         await tab.evaluate(() => { window.__ran.length = 0; });
-        await russianKey(tab, {key: 'у', code: 'KeyE', keyCode: 69, modifiers: spec.cdpMod});
+        await layoutKey(tab, {key: 'у', code: 'KeyE', keyCode: 69, modifiers: spec.cdpMod});
         seen.russian = await tab.evaluate(() => window.__ran.slice());
         if (JSON.stringify(seen.russian) !== '["save"]') fail(view, `mod+e on a Russian layout ran ${JSON.stringify(seen.russian)}`);
+
+        // QWERTZ: z and y swap places; the printed key decides.
+        await tab.evaluate(() => {
+          window.__ran.length = 0;
+          window.__zy = [];
+          for (const id of ['bz', 'by']) document.getElementById(id).addEventListener('sf-button-press', () => window.__zy.push(id));
+          SF.shortcuts.register('edit.undo', 'mod+z', () => { window.__ran.push('undo'); }, {scope: 'region', element: document.getElementById('field').parentElement});
+          SF.shortcuts.register('edit.redo', 'mod+y', () => { window.__ran.push('redo'); }, {scope: 'region', element: document.getElementById('field').parentElement});
+        });
+        await layoutKey(tab, {key: 'z', code: 'KeyY', keyCode: 90, modifiers: spec.cdpMod});
+        await layoutKey(tab, {key: 'y', code: 'KeyZ', keyCode: 89, modifiers: spec.cdpMod});
+        seen.qwertz = await tab.evaluate(() => window.__ran.slice());
+        if (JSON.stringify(seen.qwertz) !== '["undo","redo"]') fail(view, `QWERTZ mod+z, mod+y ran ${JSON.stringify(seen.qwertz)}`);
+        // The buttons alone: the region entries leave.
+        await tab.evaluate(() => { SF.shortcuts.unregister('edit.undo'); SF.shortcuts.unregister('edit.redo'); });
+        await layoutKey(tab, {key: 'z', code: 'KeyY', keyCode: 90, modifiers: spec.cdpMod});
+        await layoutKey(tab, {key: 'y', code: 'KeyZ', keyCode: 89, modifiers: spec.cdpMod});
+        await tab.waitForTimeout(150);
+        seen.qwertzButtons = await tab.evaluate(() => window.__zy.slice());
+        if (JSON.stringify(seen.qwertzButtons) !== '["bz","by"]') fail(view, `QWERTZ on two sf-buttons pressed ${JSON.stringify(seen.qwertzButtons)}`);
+        await tab.evaluate(() => { window.__ran.length = 0; });
 
         // The display reads the registry: an id draws its keys.
         seen.byId = await tab.evaluate(() => [...document.querySelectorAll('#byid > kbd')].map((cap) => cap.textContent));
@@ -172,7 +198,7 @@ try {
         await tab.keyboard.press('KeyJ');
         if (os === 'win') {
           // «?» on a Russian layout is Shift+7.
-          await russianKey(tab, {key: '?', code: 'Digit7', keyCode: 55, modifiers: 8, text: '?'});
+          await layoutKey(tab, {key: '?', code: 'Digit7', keyCode: 55, modifiers: 8, text: '?'});
         } else {
           await tab.keyboard.press('Shift+Slash');
         }

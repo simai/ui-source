@@ -40,9 +40,15 @@ is [developer/keyboard-shortcuts.md](developer/keyboard-shortcuts.md).
 4. **Logical order, any direction** (owner 2026-12-10). A combination reads
    Ctrl Shift Z under `dir="rtl"` too; the kbd group keeps the left-to-right
    order.
-5. **Any keyboard layout** (owner 2026-12-10). A letter, a digit and the
-   common punctuation are matched by the physical key as well as by the
-   character, so `mod+k` works where that key types «л».
+5. **Any keyboard layout, the printed key first** (owner 2026-12-10; desk
+   return R1, 2026-12-11). The key a combination names is the key that
+   prints it: `mod+z` is the key that types z on QWERTY, QWERTZ and AZERTY
+   alike, wherever it sits. The physical key (`KeyboardEvent.code`) stands
+   in only when the key pressed prints no character of that kind: a letter
+   binding when it prints no Latin letter (Cyrillic, Greek, a Mac's Option
+   glyph), so `mod+k` works where that key types «л»; a digit binding when
+   it prints no digit (AZERTY's top row). Matching both at once made one
+   press on QWERTZ, where Z and Y swap places, fit `mod+z` and `mod+y`.
 6. **Scopes, innermost first** (owner 2026-12-10). `field` (a field
    element), `component` (a component's element), `region` (an area of the
    page) and `global`. A scope holds while the key's target is inside its

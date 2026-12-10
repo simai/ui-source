@@ -220,16 +220,22 @@ export function ariaKeyShortcuts(parsed, apple = isApplePlatform()) {
   return [...names, key === ' ' ? 'Space' : key].join('+');
 }
 
-// Whether the event's key is the combination's key: by the character it
-// typed, or by the physical key (KeyboardEvent.code) for a letter, a digit or
-// the punctuation above, so mod+k is heard on a Russian layout too, where
-// the key types «л».
+// Whether the event's key is the combination's key. The printed key
+// (KeyboardEvent.key) decides first. The physical key (KeyboardEvent.code)
+// stands in only when the printed key is not a key of the same kind: a letter
+// binding hears its code when the key printed no Latin letter (Cyrillic,
+// Greek, a Mac's Option glyph), a digit binding when it printed no digit
+// (AZERTY's & é "), punctuation as before. So mod+k works where the key types
+// «л», while on QWERTZ, where Z and Y swap places, mod+z is the key that
+// prints z and never the one in Y's place (desk return R1, 2026-12-11: the
+// code match made one press fit both mod+z and mod+y).
 function sameKey(event, key) {
   const name = KEY_NAMES[key];
   if (name) return event.key === name;
-  if (String(event.key).toLowerCase() === key) return true;
-  if (/^[a-z]$/u.test(key)) return event.code === `Key${key.toUpperCase()}`;
-  if (/^[0-9]$/u.test(key)) return event.code === `Digit${key}`;
+  const printed = String(event.key);
+  if (printed.toLowerCase() === key) return true;
+  if (/^[a-z]$/u.test(key)) return !/^[a-z]$/iu.test(printed) && event.code === `Key${key.toUpperCase()}`;
+  if (/^[0-9]$/u.test(key)) return !/^[0-9]$/u.test(printed) && event.code === `Digit${key}`;
   return PUNCTUATION_CODES[key] !== undefined && event.code === PUNCTUATION_CODES[key];
 }
 

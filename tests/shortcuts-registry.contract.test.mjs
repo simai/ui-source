@@ -111,6 +111,28 @@ test('The physical key is heard: mod+k on a Russian layout, where the key types 
   assert.equal(help, 1);
 });
 
+test('The printed key wins over the physical one: QWERTZ keeps undo on mod+z and redo on mod+y (desk R1)', () => {
+  for (const apple of [true, false]) {
+    const registry = createShortcutRegistry(fakeDocument(), {apple});
+    const body = new FakeElement('body');
+    const ran = [];
+    registry.register('edit.undo', 'mod+z', () => ran.push('undo'));
+    registry.register('edit.redo', 'mod+y', () => ran.push('redo'));
+    const held = apple ? {metaKey: true} : {ctrlKey: true};
+    // German layout: the key that prints z sits where Y is (code KeyY), and y where Z is.
+    registry.handle(press(body, {key: 'z', code: 'KeyY', ...held}));
+    registry.handle(press(body, {key: 'y', code: 'KeyZ', ...held}));
+    assert.deepEqual(ran, ['undo', 'redo'], apple ? 'Mac' : 'Windows');
+    // A key that prints no Latin letter is heard by its place: Cyrillic «я» on KeyZ.
+    registry.handle(press(body, {key: 'я', code: 'KeyZ', ...held}));
+    assert.deepEqual(ran, ['undo', 'redo', 'undo']);
+  }
+  const event = (key, code) => ({key, code, ctrlKey: true, metaKey: false, altKey: false, shiftKey: false});
+  // AZERTY's top row prints & with no Shift: mod+1 is heard by its place; a digit printed decides by itself.
+  assert.equal(keys.matchesShortcut(event('&', 'Digit1'), keys.parseShortcut('mod+1'), false), true);
+  assert.equal(keys.matchesShortcut(event('2', 'Digit1'), keys.parseShortcut('mod+1'), false), false);
+});
+
 test('The innermost scope wins; when() false passes the key on', async () => {
   await quiet(async () => {
     const registry = createShortcutRegistry(fakeDocument(), {apple: false});
