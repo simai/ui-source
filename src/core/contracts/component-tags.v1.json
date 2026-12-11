@@ -872,7 +872,7 @@
     {
       "tag": "sf-tabs",
       "package": "smart",
-      "version": "1.7.2",
+      "version": "1.7.3",
       "loaderLoaded": true,
       "rule": "cl-tabs",
       "id": "smart.tabs"

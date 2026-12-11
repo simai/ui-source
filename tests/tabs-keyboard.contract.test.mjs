@@ -12,6 +12,8 @@ function setup({vertical = false, rtl = false, selected = 0, disabled = [1]} = {
     attrs = new Map();
     querySelector() {return null;}
     setAttribute(k, v) {this.attrs.set(k, v);}
+    // sf-tabs 1.7.3 reads overflow in focusTab (a scrolling row moves itself).
+    getAttribute(k) {return this.attrs.get(k) ?? null;}
     focus() {focused = Number(this.dataset.sfTabIndex);}
   }
   class Base extends Element {
@@ -193,4 +195,15 @@ test('Tabs documentation sends a segmented switch to the button group and explai
   assert.match(docs, /scheme="outline"/);
   assert.match(docs, /<sf-segmented aria-label="Вид"/);
   assert.match(docs, /Tabs are for panels/);
+});
+// sf-tabs 1.7.3 round 2: a page that answers a key's change by selecting
+// another tab in the same task has the last word; the focus follows it.
+test('Tabs focus follows a selection the page wrote while a key was handled', () => {
+  const {host, press} = setup({disabled: []});
+  const own = host.selectTab;
+  host.selectTab = (index) => { own(index); if (Number(index) === 2) own(0); };
+  assert.deepEqual(press(1, 'End'), {selected: 0, focused: 0, prevented: true, changes: [2, 0]});
+  host.selectTab = own;
+  // Without an answer the focus goes where the key went.
+  assert.equal(press(0, 'End').focused, 2);
 });

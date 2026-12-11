@@ -133,7 +133,8 @@ test('sf-tabs: sf-tabs-change with data only, manual activation over deferred pa
   const {rows} = readAliasTable(json('src/smart/tabs/aliases.json'), {tag: 'sf-tabs'});
   assert.deepEqual(rows.map((row) => [row.from, row.to, row.mode]), [['sf-tab-change', 'sf-tabs-change', 'split']]);
   const source = read('src/smart/tabs/index.js');
-  assert.match(source, /if \(!this\.manualActivation\) this\.selectTab\(nextIndex, \{ person: true \}\);/u);
+  // sf-tabs 1.7.3 round 2 names the mode once (automatic) for the focus that follows a page's answer.
+  assert.match(source, /const automatic = !this\.manualActivation;\s*if \(automatic\) this\.selectTab\(nextIndex, \{ person: true \}\);/u);
   assert.match(source, /goTo\(index\) \{\s*return this\.selectTab\(index\?\.index \?\? index, \{ person: false \}\);/u);
   assert.match(source, /key: String\(item\.id \?\? item\.key \?\? index\)/u);
   assert.doesNotMatch(source, /tabsSequence|emitComponentEvent\(/u, 'no module counter (#41); events through sfEmit');
