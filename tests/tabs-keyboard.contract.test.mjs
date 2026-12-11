@@ -12,6 +12,8 @@ function setup({vertical = false, rtl = false, selected = 0, disabled = [1]} = {
     attrs = new Map();
     querySelector() {return null;}
     setAttribute(k, v) {this.attrs.set(k, v);}
+    // sf-tabs 1.7.3 reads overflow in focusTab (a scrolling row moves itself).
+    getAttribute(k) {return this.attrs.get(k) ?? null;}
     focus() {focused = Number(this.dataset.sfTabIndex);}
   }
   class Base extends Element {

@@ -39,6 +39,7 @@ const ROWS = [
   {id: 'mixed', labels: MIXED, box: 'min(100%, 560px)'},
   {id: 'fade', labels: MIXED, box: 'min(100%, 560px)', fade: true},
   {id: 'fadew', labels: MIXED, box: 'min(100%, 560px)', fade: true},
+  {id: 'fadewmany', labels: MANY, box: '100%', fade: true},
 ];
 const body = (dir) => `<main dir="${dir}" style="display:flex;flex-direction:column;gap:24px">${ROWS.map((row) => `<div style="inline-size:${row.box}"><sf-tabs id="${row.id}" overflow="scroll"${row.fade ? ' class="sf-tabs--edge-fade"' : ''} active-index="0" aria-label="Разделы" items='${items(row.labels)}'></sf-tabs></div>`).join('')}</main>`;
 
@@ -115,7 +116,7 @@ async function view({width, dir, theme, load}) {
     return read;
   };
 
-  for (const row of ROWS.filter((one) => one.id !== 'fadew')) {
+  for (const row of ROWS.filter((one) => !one.id.startsWith('fadew'))) {
     const {id, labels, fade} = row;
     await tab.evaluate((key) => document.getElementById(key).scrollIntoView({block: 'center'}), id);
     await clickFirst(tab, id);
@@ -139,19 +140,23 @@ async function view({width, dir, theme, load}) {
     }
   }
 
-  // A written index on a faded row: the marks at both ends.
-  const written = async (index) => {
-    await tab.evaluate((value) => document.getElementById('fadew').setAttribute('active-index', String(value)), index);
-    await settle(tab, 'fadew');
-    return tab.evaluate(READ, 'fadew');
-  };
-  const wend = await written(MIXED.length - 1);
-  const wmid = await written(6);
-  const whome = await written(0);
-  ok(`${at} fadew: a written last index stands whole in view, mark «start»`, wend.inView && wend.edge === 'start', wend);
-  ok(`${at} fadew: a written middle index stands clear of the fades, mark «both»`, wmid.inView && wmid.clearOfFade && wmid.edge === 'both', wmid);
-  ok(`${at} fadew: a written first index stands whole in view, mark «end»`, whome.inView && whome.edge === 'end', whome);
-  record.marks.written = {end: [wend.edge, wend.scroll, wend.max], middle: [wmid.edge, wmid.scroll], home: [whome.edge, whome.scroll]};
+  // A written index on a faded row: the marks at both ends (a row of 13
+  // tabs of mixed widths and one of 40).
+  for (const [id, labels] of [['fadew', MIXED], ['fadewmany', MANY]]) {
+    const written = async (index) => {
+      await tab.evaluate(([key, value]) => document.getElementById(key).setAttribute('active-index', String(value)), [id, index]);
+      await settle(tab, id);
+      return tab.evaluate(READ, id);
+    };
+    await tab.evaluate((key) => document.getElementById(key).scrollIntoView({block: 'center'}), id);
+    const wend = await written(labels.length - 1);
+    const wmid = await written(Math.floor(labels.length / 2));
+    const whome = await written(0);
+    ok(`${at} ${id}: a written last index stands whole in view, mark «start»`, wend.inView && wend.edge === 'start', wend);
+    ok(`${at} ${id}: a written middle index stands clear of the fades, mark «both»`, wmid.inView && wmid.clearOfFade && wmid.edge === 'both', wmid);
+    ok(`${at} ${id}: a written first index stands whole in view, mark «end»`, whome.inView && whome.edge === 'end', whome);
+    record.marks[id] = {end: [wend.edge, wend.scroll, wend.max], middle: [wmid.edge, wmid.scroll], home: [whome.edge, whome.scroll]};
+  }
   ok(`${at}: console clean`, errors.length === 0, errors.join(' | '));
   evidence[at] = record;
   await context.close();
