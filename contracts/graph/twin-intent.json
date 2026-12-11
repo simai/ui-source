@@ -906,6 +906,14 @@
       "reason": "GB31 returns R1 and R2 (fix/sf-menu-r1-r2): the element asks its closed layers' glyphs of the icon subset with its first drawing and drops a pending rail rest when a press decides the flyout; both are the element's script (icon preloading and hover timers), the class menu has neither, so it stays as it was",
       "decision": "C251 (owner 2026-11-16): a change meant for one side",
       "date": "2026-12-10"
+    },
+    {
+      "unit": "smart.button",
+      "version": "1.19.0",
+      "twin": "component.buttons",
+      "reason": "feat/sf-shortcuts: shortcut-listen goes through the page's one registry of keyboard shortcuts (SF.shortcuts, core.runtime 1.82.0) and shortcut takes a registered action's id; both are the element's script (its keydown listening and the keys it draws), the class buttons have no listener and draw no keys of their own, so component.buttons stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; the shortcuts registry is the owner's decision of 2026-12-10",
+      "date": "2026-12-10"
     }
   ]
 }

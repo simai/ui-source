@@ -253,6 +253,11 @@ $bare-controls: 'button, [role="button"], [role="combobox"], [role="searchbox"]'
     box-shadow: none;
     font: inherit;
     line-height: inherit;
+    // A combination reads in its logical order on every page: Ctrl Shift Z,
+    // ⇧⌘Z, never reversed under dir="rtl" (component.kbd 1.8.0; the
+    // shortcuts study 2026-12-10 found Z Shift Ctrl there). Keyboards print
+    // the keys in Latin, and the platforms keep the order in RTL menus.
+    direction: ltr;
     unicode-bidi: isolate;
     vertical-align: top;
     white-space: nowrap;

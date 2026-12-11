@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.kbd",
   "kind": "component",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "owner": "simai/ui-source",
   "files": [
     "src/component/kbd/docs/docs.md",
@@ -27,8 +27,12 @@
     "src/component/kbd/scss/_kbd.scss",
     "src/component/kbd/scss/index.scss"
   ],
-  "content_sha256": "0bfc5c339a3740d7106a79e84f7557095b048d52aa2e138e52ee9921d7e8ba4b",
+  "content_sha256": "d29badaa71566434fc2b8ee6620e3d17f62ac62eef32017d26f5e27f6a778603",
   "dependencies": [
+    {
+      "id": "core.runtime",
+      "range": "^1.82.0"
+    },
     {
       "id": "core.styles",
       "range": "^1.15.0"

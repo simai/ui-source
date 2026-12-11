@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "core.runtime",
   "kind": "core",
-  "version": "1.81.0",
+  "version": "1.82.0",
   "owner": "simai/ui-source",
   "summary": "The core runtime: the Loader, the Smart base, the composition runtime and the contracts it reads; everything under src/core that no token set, font, port or the core sheet claims.",
   "includes": [
@@ -369,6 +369,9 @@
     "src/core/js/scrollbars.js",
     "src/core/js/sets.js",
     "src/core/js/sheet-swipe.js",
+    "src/core/js/shortcuts/help.mjs",
+    "src/core/js/shortcuts/keys.mjs",
+    "src/core/js/shortcuts/registry.mjs",
     "src/core/js/smart-base.js",
     "src/core/js/stableHash.js",
     "src/core/js/tag-aliases.generated.js",
@@ -1083,8 +1086,12 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "9cf2fc76aa922731fef071928b3928d85f360bfa021c175f1c8e6c3d786ac3db",
+  "content_sha256": "7bcdf9588c8282907da35ebdab13fbc6879f19cbc43700d92bfab4433eb99abf",
   "dependencies": [
+    {
+      "id": "component.kbd",
+      "range": "^1.8.0"
+    },
     {
       "id": "core.styles",
       "range": "^1.0.0"

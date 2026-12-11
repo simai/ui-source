@@ -132,7 +132,9 @@ test('Kbd in a bare button, combobox or searchbox takes the control step', async
 
 test('Hosts render shortcuts through the shared view and never style a key', async () => {
   const [view, button, menu, search, buttonSheet, menuSheet, searchSheet, adminSheet] = await Promise.all([
-    read('src/component/kbd/js/shortcut.js'),
+    // The one formatter lives in core since core.runtime 1.82.0; the kbd
+    // helper re-exports it.
+    read('src/core/js/shortcuts/keys.mjs'),
     read('src/smart/button/js/templates/default.js'),
     read('src/smart/menu-context/js/templates/default.js'),
     read('src/smart/search/js/templates/default.js'),
