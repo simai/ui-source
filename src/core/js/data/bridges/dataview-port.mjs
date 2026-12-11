@@ -55,8 +55,12 @@
 // Deviation from the adapter, kept on purpose: the adapter gave money, time
 // and html columns the property_type words `money`, `time`, `html`; the
 // released column schema lists none of them (property_type is an enum and
-// columns are additionalProperties: false), so such a column carries no
-// property_type and formatFieldValue draws its value.
+// columns are additionalProperties: false). A money column is `number`, as
+// a decimal is: the View asks formatFieldValue only from a typed cell, and
+// the numeric cell takes the host's text first, so «2 500,50 ₽» is drawn
+// (desk return R1, D1 round 1; an untyped money cell was blank). A time or
+// html column has no enum word whose cell asks the host and carries none:
+// the View prints the stored text («09:30»).
 //
 // Retirement (SPEC §15): this bridge is retired when every consumer of
 // simai.dataview-port reads sf.data directly (connectData) and the server
@@ -80,8 +84,8 @@ const OPS_TO_FORMAT = {eq: 'eq', ne: 'ne', gt: 'gt', gte: 'gte', lt: 'lt', lte: 
 const OPS_TO_PORT = Object.fromEntries(Object.entries(OPS_TO_FORMAT).map(([port, format]) => [format, port]));
 
 // Format value type -> the port's property_type (released enum). A type the
-// port has no word for gets none: money, time, html, list, object, localized.
-const PROPERTY_TYPE = {string: 'string', text: 'text', url: 'string', integer: 'integer', number: 'number', decimal: 'number', boolean: 'boolean', date: 'date', datetime: 'datetime', enum: 'choice', ref: 'record', file: 'file'};
+// port has no word for gets none: time, html, list, object, localized.
+const PROPERTY_TYPE = {string: 'string', text: 'text', url: 'string', integer: 'integer', number: 'number', decimal: 'number', money: 'number', boolean: 'boolean', date: 'date', datetime: 'datetime', enum: 'choice', ref: 'record', file: 'file'};
 
 // The five list places of columns[].list (since 1.15.0).
 const LIST_PLACES = new Set(['status', 'title', 'supporting', 'fact', 'hidden']);

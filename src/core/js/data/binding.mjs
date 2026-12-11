@@ -212,6 +212,10 @@ export function createBinding(client, {
    * 'prepend'). Returns {answer, late, from}.
    */
   async function exchange(kind, request, how) {
+    // A closed binding sends nothing: its answer would be dropped as late
+    // anyway (desk remark, D1 round 1). The local answer says so without a
+    // reason the server would give.
+    if (state.closed) return {answer: local('unavailable', 'transport-failed', {closed: true}), late: true, from: 'none'};
     const sequence = nextSequence(kind);
     const sentAt = state.epoch;
     const message = {...request, sequence};
