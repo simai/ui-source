@@ -15,23 +15,44 @@ export function listItemOf(item) {
   return row;
 }
 
+// The failure state of a first read; an element without load-failed (an
+// older one) only ends its loading.
+function failedFirst(element, failure) {
+  if (typeof element.loadFailed === 'function') element.loadFailed(failure);
+  else if (element.loading) element.loading = false;
+}
+
 export const listData = Object.freeze({
   start({element}) {
     if (!(element.items?.length)) element.loading = true;
   },
-  draw({element}, view) {
-    element.setItems(view.items.map(listItemOf), {hasMore: view.page.hasMore});
+  // A list a pager follows (data-sf-for) draws no more of its own: neither
+  // Show more nor the end of the list asks for the next page.
+  draw({element, paged}, view) {
+    element.setItems(view.items.map(listItemOf), {hasMore: view.page.hasMore && !paged()});
   },
-  empty({element}) {
-    element.loading = false;
+  // Nothing shown and the read failed: the failure state, «Повторить» when
+  // the source is unavailable (never the empty state, which says there is
+  // nothing).
+  empty({element}, failure) {
+    failedFirst(element, failure);
   },
-  failed({element}, kind) {
+  failed(ctx, kind) {
+    const {element} = ctx;
     if (kind === 'more') element.moreFailed();
+    else if (!ctx.shown()) failedFirst(element, ctx.failure());
     else if (element.loading) element.loading = false;
   },
   events: {
     'load-more'(ctx, detail) {
-      if ((detail.direction ?? 'after') === 'after') ctx.more();
+      if ((detail.direction ?? 'after') !== 'after') return;
+      // Paged: the request ends without a read (the rows drawn again, with
+      // no more of their own).
+      if (ctx.paged()) ctx.redraw();
+      else ctx.more();
+    },
+    retry(ctx) {
+      ctx.retry();
     },
   },
 });

@@ -15,7 +15,11 @@
 // rules every component shares:
 //   - status ready: the adapter draws the records (mapped by items.mjs);
 //   - status stale: the last items stay, nothing new is shown;
-//   - refused or unavailable with nothing shown: the adapter's empty state;
+//   - refused or unavailable with nothing shown: the adapter's failure state
+//     (empty(ctx, failure), failure = {kind, text} from ctx.failure()): an
+//     error with «Повторить» when the source is unavailable, no access when it
+//     is forbidden, the host's sentence for any other refusal; a ready answer
+//     with no records is the component's empty state, never a failure;
 //   - a request the component makes (Show more, an earlier page, a page
 //     change, a branch opened) drives the binding, unless a listener on the
 //     page cancelled the event; a continuation that is not applied tells the
@@ -26,6 +30,11 @@
 // "After the build"): followFor() waits for that element's followData and
 // follows the same binding -- its state in, its requests out. An element
 // with its own data-sf-source keeps its own binding and ignores data-sf-for.
+// While a pager follows it, the followed element is paged
+// (element.__sfDataPager is the pager): its own continuation does not run
+// (ctx.more() does nothing and reports no failure, the adapter draws no more
+// of its own), and its first read is the pager's page (the pager adapter's
+// lead(): its page-size, its current page by number over an offset source).
 
 /** Connects the element to its data-sf-source once; null when it names none. */
 export function connectDeclared(element) {
@@ -54,6 +63,15 @@ export function followData(element, binding, {signal = null, items = null} = {},
   if (!kit || typeof kit.itemOf !== 'function') throw new Error('data-unsupported');
   let shown = false;
   let stopped = false;
+  // What a failed read with nothing shown is (SPEC §3.4): an unavailable
+  // source offers to try again, a forbidden one says there is no access, any
+  // other refusal is the host's sentence (its message) alone.
+  const failure = () => {
+    const reason = binding.reason ?? null;
+    const text = binding.message ?? null;
+    if (binding.status === 'refused') return {kind: reason === 'forbidden' ? 'no-access' : 'refused', reason, text};
+    return {kind: 'error', reason: reason ?? 'transport-failed', text};
+  };
   const roles = () => kit.rolesOf(binding.schema, binding.view, element.getAttribute?.('data-sf-fields') ?? null);
   const view = () => {
     const map = roles();
@@ -65,7 +83,7 @@ export function followData(element, binding, {signal = null, items = null} = {},
       status: binding.status,
     };
   };
-  const ctx = {element, binding, kit, signal, view, roles};
+  const ctx = {element, binding, kit, signal, view, roles, failure, shown: () => shown, paged: () => Boolean(element.__sfDataPager)};
   const draw = () => {
     if (stopped) return;
     if (binding.status === 'ready') {
@@ -74,7 +92,7 @@ export function followData(element, binding, {signal = null, items = null} = {},
     } else if (binding.status === 'stale') {
       adapter.stale?.(ctx, view());
     } else if ((binding.status === 'refused' || binding.status === 'unavailable') && !shown) {
-      adapter.empty?.(ctx);
+      adapter.empty?.(ctx, failure());
     }
   };
   const off = binding.onChange((_binding, reason) => {
@@ -90,10 +108,19 @@ export function followData(element, binding, {signal = null, items = null} = {},
     if (!stopped) adapter.failed?.(ctx, kind, null);
     throw error;
   });
-  ctx.more = () => continued(binding.more(), 'more');
+  // A paged element's own continuation does not run: the pager reads its
+  // pages; nothing failed, so nothing is reported.
+  ctx.more = () => (ctx.paged() ? Promise.resolve(null) : continued(binding.more(), 'more'));
   ctx.older = () => continued(binding.older(), 'older');
   ctx.read = (query) => continued(binding.read(query), 'read');
   ctx.readAt = (query) => continued(binding.readAt(query), 'read');
+  // «Повторить» of the failure state: the same query once more.
+  ctx.retry = () => continued(binding.retry(), 'read');
+  // Draws what is shown again (a pager came or went: the continuation the
+  // adapter draws changes); only a ready binding has anything to draw.
+  ctx.redraw = () => {
+    if (!stopped && binding.status === 'ready') draw();
+  };
   // A whole small list (a menu, a tree level): the first page at the
   // source's largest size, then Show more until has_more is false.
   ctx.readAll = async (query = {}) => {
@@ -112,7 +139,7 @@ export function followData(element, binding, {signal = null, items = null} = {},
     adapter.stop?.(ctx);
     if (element.__sfDataFollow === controller) element.__sfDataFollow = null;
   };
-  const controller = {view, more: ctx.more, older: ctx.older, read: ctx.read, readAt: ctx.readAt, readAll: ctx.readAll, stop, ctx};
+  const controller = {view, more: ctx.more, older: ctx.older, read: ctx.read, readAt: ctx.readAt, readAll: ctx.readAll, retry: ctx.retry, redraw: ctx.redraw, stop, ctx};
   element.__sfDataFollow?.stop?.();
   element.__sfDataFollow = controller;
   // Elements following this one by data-sf-for take the new binding.
@@ -136,8 +163,22 @@ export function followData(element, binding, {signal = null, items = null} = {},
   }
   adapter.start?.(ctx);
   if (binding.status === 'ready') draw();
-  else Promise.resolve(adapter.first ? adapter.first(ctx) : ctx.read()).catch(() => {});
+  else if (ctx.paged()) {
+    // The first read of a paged element is the pager's page.
+    Promise.resolve(leadOf(element.__sfDataPager, binding)).then((lead) => {
+      if (stopped) return null;
+      if (lead) return lead.at ? ctx.readAt(lead.query) : ctx.read(lead.query);
+      return adapter.first ? adapter.first(ctx) : ctx.read();
+    }).catch(() => {});
+  } else Promise.resolve(adapter.first ? adapter.first(ctx) : ctx.read()).catch(() => {});
   return controller;
+}
+
+// The first query of an element a pager follows: the pager adapter's lead(),
+// null when it has none.
+function leadOf(pager, binding) {
+  const lead = pager?.__sfDataFor?.adapter?.lead;
+  return typeof lead === 'function' ? lead(pager, binding) : null;
 }
 
 /**
@@ -156,7 +197,7 @@ export function followFor(element, adapter = {}) {
     if (!ctx?.binding || (signal && signal.aborted)) return;
     followData(element, ctx.binding, {signal, items: ctx.kit}, adapter);
   };
-  const entry = {target: null, stop: null};
+  const entry = {target: null, stop: null, adapter};
   const attach = () => {
     const root = element.getRootNode?.() ?? element.ownerDocument ?? null;
     const target = root?.getElementById?.(id) ?? element.ownerDocument?.getElementById?.(id) ?? null;
@@ -164,7 +205,17 @@ export function followFor(element, adapter = {}) {
     entry.target = target;
     const followers = target.__sfDataFollowers ?? (target.__sfDataFollowers = new Set());
     followers.add(take);
-    entry.stop = () => followers.delete(take);
+    // The target is paged while the pager follows it: its own continuation
+    // stops, and what it shows is drawn again without it.
+    target.__sfDataPager = element;
+    entry.stop = () => {
+      followers.delete(take);
+      if (target.__sfDataPager === element) {
+        target.__sfDataPager = null;
+        target.__sfDataFollow?.redraw?.();
+      }
+    };
+    target.__sfDataFollow?.redraw?.();
     if (target.__sfDataFollow) take(target.__sfDataFollow);
     return true;
   };

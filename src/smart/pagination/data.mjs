@@ -123,14 +123,23 @@ export const paginationData = Object.freeze({
 /**
  * sf-pagination following another element's binding (data-sf-for): that
  * element reads the first page, the pagination does not; its page changes
- * read through the same binding. A numbered look over a source that pages by
- * offset needs the page number and the total: when the first page came
- * without them, page 1 is read once by number.
+ * read through the same binding. While it follows, the element is paged
+ * (follow.mjs): its own continuation (Show more, the end of a list) does not
+ * run, and its first read is lead(): the page-size the page wrote on the
+ * pagination and, in a numbered look over a source that pages by offset,
+ * the pagination's current page by number.
+ *
+ * The page's page-size always wins over the answer's. A page that came at
+ * another size (the element read before the pagination followed it, or a new
+ * query without a size), or without a number over an offset source, is read
+ * again at the page's size -- by number over offset, the first page over a
+ * cursor -- and the pagination draws nothing from it meanwhile, so the wrong
+ * size is never written into page-size. A query that already asked for the
+ * page's size and number is not read again (a source that caps the size
+ * answers it once, not in a loop).
  */
 export const paginationFollower = Object.freeze({
   ...paginationData,
-  // The page size the page wrote on the pagination: the first page the
-  // other element read draws its own size into the attribute.
   start(ctx) {
     paginationData.start(ctx);
     ctx.pageSize = sizeOf(ctx.element);
@@ -138,11 +147,27 @@ export const paginationFollower = Object.freeze({
   first(ctx) {
     return ctx.binding.describe();
   },
+  async lead(element, binding) {
+    await binding.describe();
+    const ctx = {element, binding, pageSize: sizeOf(element)};
+    if (offsetFor(ctx)) return {at: true, query: pageQuery(ctx, {number: Math.max(1, Number(element.current) || 1)})};
+    return {at: false, query: pageQuery(ctx, {})};
+  },
   draw(ctx, view) {
-    paginationData.draw(ctx, view);
-    if (!ctx.numbered && view.page.number === null && offsetFor(ctx)) {
-      ctx.numbered = true;
-      ctx.readAt(pageQuery(ctx, {number: Math.max(1, Number(ctx.element.current) || 1)}));
+    const asked = ctx.binding.query?.page ?? {};
+    const want = ctx.pageSize;
+    const sizeWrong = Boolean(want && view.page.size && view.page.size !== want && asked.size !== want);
+    const offset = offsetFor(ctx);
+    const numberMissing = offset && view.page.number === null && asked.number == null;
+    if (sizeWrong || numberMissing) {
+      if (offset) {
+        ctx.readAt(pageQuery(ctx, {number: Math.max(1, Number(ctx.element.current) || 1)}));
+      } else {
+        ctx.pendingCursor = 1;
+        ctx.read(pageQuery(ctx, {}));
+      }
+      return;
     }
+    paginationData.draw(ctx, want ? {...view, page: {...view.page, size: want}} : view);
   },
 });

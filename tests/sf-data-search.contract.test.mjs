@@ -71,6 +71,7 @@ class Stand extends EventTarget {
   emit(verb, detail) { return this.dispatchEvent(new CustomEvent(this.sfEventName(verb), {detail, cancelable: true})); }
   setItems(items, {hasMore = false} = {}) { this.calls.push(['setItems', items.map((item) => item.id), hasMore]); this.items = items; this.hasMore = hasMore; this.loading = false; }
   moreFailed() { this.calls.push(['moreFailed']); }
+  count(name) { return this.calls.filter((call) => call[0] === name).length; }
 }
 
 // sf-search as data.mjs sees it: the hooks the element gives the adapter.
@@ -447,7 +448,11 @@ test('sf-pagination data-sf-for: the list\'s page state in, a page change read t
   await until(() => pager.getAttribute('total') === '23', 'the total from the list\'s binding');
   assert.equal(pager.getAttribute('current'), '1');
   assert.deepEqual(list.items.map((row) => row.id), ['1', '2', '3', '4', '5'], 'the list shows the pager\'s page');
-  assert.equal(server.calls.filter((m) => m.op === 'read').length, 2, 'the list\'s first read, then page 1 by number once');
+  // The list is paged from its first read: the pager's page (size 5, page 1
+  // by number over an offset source), read once (desk return R1 (3)).
+  const reads = server.calls.filter((m) => m.op === 'read');
+  assert.equal(reads.length, 1, 'one read: the pager\'s page');
+  assert.deepEqual(reads[0].query.page, {size: 5, number: 1});
   pager.emit('change', {previous: 1, current: 2});
   await until(() => pager.getAttribute('current') === '2' && list.items[0]?.id === '6', 'page 2');
   assert.equal(server.calls.at(-1).query.page.number, 2);
@@ -461,6 +466,127 @@ test('sf-pagination data-sf-for: the list\'s page state in, a page change read t
   // The pager's scope ends: it stops following.
   pager.scope.abort();
   assert.equal(pager.__sfDataFor, null);
+});
+
+// A source that names offset paging first and answers its own default size
+// (20) with a page number when none was asked for -- the desk's `staff` (R1);
+// cursor-first, it answers by cursor without a number.
+function pagedServer({rows = 36, paging = ['offset', 'cursor']} = {}) {
+  const data = Array.from({length: rows}, (_, i) => ({id: String(i + 1), revision: 'r1', title: `Row ${i + 1}`}));
+  const schema = {revision: 's1', fields: {title: {type: 'string'}}};
+  const offsetFirst = paging[0] === 'offset';
+  const server = {
+    calls: [],
+    async handle(message) {
+      server.calls.push(copy(message));
+      if (message.op === 'describe') return {format: 'sf.data/1.0', answer: 'applied', formats: ['1.0'], sources: {things: {label: 'Things', schema, paging, max_page_size: 20}}};
+      const q = message.query ?? {};
+      const size = Math.min(20, q.page?.size ?? 20);
+      let start = 0;
+      if (q.page?.after !== undefined) start = Number(q.page.after);
+      else if (q.page?.number) start = (q.page.number - 1) * size;
+      const page_ = {size, has_more: start + size < data.length};
+      if (page_.has_more) page_.next = String(start + size);
+      if (q.page?.number || (offsetFirst && q.page?.after === undefined)) { page_.number = Math.floor(start / size) + 1; page_.total = data.length; }
+      const answer = {format: 'sf.data/1.0', sequence: message.sequence, answer: 'applied', records: copy(data.slice(start, start + size)), page: page_, echo: {page: {size}}};
+      if (message.known_schema !== schema.revision) answer.schema = schema;
+      return answer;
+    },
+  };
+  return server;
+}
+const clientFor = (server) => createDataClient({transport: functionTransport((message) => server.handle(message)), coalesce: 0, root: {}});
+const ids = (stand) => stand.items.map((row) => row.id);
+
+test('sf-pagination data-sf-for (R1 1, 2): the followed list is paged while the pager follows it -- no more of its own, its load-more reads nothing', async () => {
+  page.clear();
+  const server = pagedServer({paging: ['cursor']});
+  const list = new Stand('sf-list', {id: 'paged-list', 'data-sf-source': 'things'});
+  await connect(list, listData, clientFor(server));
+  await until(() => list.count('setItems') === 1, 'the list\'s own first page');
+  assert.equal(list.hasMore, true, 'alone, the list draws its own continuation');
+  const pager = new Stand('sf-pagination', {'data-sf-for': 'paged-list', appearance: 'numbers', 'page-size': '20'});
+  const entry = followFor(pager, paginationFollower);
+  assert.equal(list.__sfDataPager, pager, 'paged while followed');
+  assert.equal(list.count('setItems'), 2, 'drawn again at once');
+  assert.equal(list.hasMore, false, 'paged: no Show more, no end-of-list request');
+  // The list's own request (a scroll to its end before the redraw): no read,
+  // no failure, drawn again without more.
+  const before = server.calls.length;
+  list.emit('load-more', {direction: 'after'});
+  await tick(20);
+  assert.equal(server.calls.length, before, 'nothing read');
+  assert.equal(list.count('moreFailed'), 0, 'not a failure');
+  assert.equal(list.hasMore, false);
+  assert.deepEqual(await list.__sfDataFollow.more(), null, 'more() is a no-op while paged');
+  // The pager stops following: the list draws its own continuation again.
+  pager.scope.abort();
+  assert.equal(entry.target.__sfDataPager, null);
+  assert.equal(list.hasMore, true);
+});
+
+test('sf-pagination data-sf-for (R1 3): over an offset-first source the list\'s first read is the pager\'s page -- page-size 5, page 1 by number; page 2 stays after the list asks for more', async () => {
+  page.clear();
+  const server = pagedServer();
+  const list = new Stand('sf-list', {id: 'staff-list', 'data-sf-source': 'things'});
+  const pager = new Stand('sf-pagination', {'data-sf-for': 'staff-list', appearance: 'numbers', 'page-size': '5'});
+  followFor(pager, paginationFollower);
+  await connect(list, listData, clientFor(server));
+  await until(() => pager.getAttribute('total') === '36', 'the total');
+  const reads = () => server.calls.filter((m) => m.op === 'read');
+  assert.equal(reads().length, 1);
+  assert.deepEqual(reads()[0].query.page, {size: 5, number: 1});
+  assert.deepEqual(ids(list), ['1', '2', '3', '4', '5']);
+  assert.equal(pager.getAttribute('page-size'), '5', 'the page\'s size is kept');
+  assert.equal(list.hasMore, false);
+  pager.emit('change', {previous: 1, current: 2});
+  // The list's end comes into reach as the person scrolls to the pager.
+  list.emit('load-more', {direction: 'after'});
+  await until(() => pager.getAttribute('current') === '2' && ids(list)[0] === '6', 'page 2');
+  await tick(30);
+  assert.deepEqual(ids(list), ['6', '7', '8', '9', '10'], 'page 2 alone, not pages 1 and 2');
+  assert.equal(reads().length, 2, 'the list\'s request read nothing');
+  assert.ok(!pager.calls.some((call) => call[1] === 'page-size' && call[2] !== '5'), 'page-size never written other than 5');
+});
+
+test('sf-pagination data-sf-for (R1 4): a first page at another size is read again at the page\'s size, the wrong size never written; a capped size is not read in a loop', async () => {
+  // A numbered pager reads by number whenever the source pages by offset at
+  // all; a cursor-only source is read again from its first page.
+  for (const paging of [['offset', 'cursor'], ['cursor']]) {
+    page.clear();
+    const server = pagedServer({paging});
+    const list = new Stand('sf-list', {id: 'late-pager', 'data-sf-source': 'things'});
+    // The list reads before the pager follows it: its own default size (20).
+    await connect(list, listData, clientFor(server));
+    await until(() => list.count('setItems') === 1, `${paging[0]}: the list's own first page`);
+    assert.equal(list.items.length, 20);
+    const pager = new Stand('sf-pagination', {'data-sf-for': 'late-pager', appearance: 'numbers', 'page-size': '5'});
+    followFor(pager, paginationFollower);
+    await until(() => list.items.length === 5 && pager.getAttribute('has-next') === '', `${paging[0]}: read again at 5`);
+    const last = server.calls.filter((m) => m.op === 'read').at(-1);
+    assert.equal(last.query.page.size, 5);
+    if (paging[0] === 'offset') {
+      assert.equal(last.query.page.number, 1, 'offset: by number');
+      assert.equal(pager.getAttribute('total'), '36');
+    } else {
+      assert.equal(last.query.page.number, undefined, 'cursor: the first page');
+    }
+    assert.ok(!pager.calls.some((call) => call[1] === 'page-size' && call[2] === '20'), `${paging[0]}: 20 never written into page-size`);
+    assert.equal(pager.getAttribute('page-size'), '5');
+    assert.equal(server.calls.filter((m) => m.op === 'read').length, 2, `${paging[0]}: read again once`);
+  }
+  // A size the source caps (page-size 50 over max 20): asked once, drawn at
+  // the page's size, never read again in a loop.
+  page.clear();
+  const capped = pagedServer();
+  const list = new Stand('sf-list', {id: 'capped', 'data-sf-source': 'things'});
+  const pager = new Stand('sf-pagination', {'data-sf-for': 'capped', appearance: 'numbers', 'page-size': '50'});
+  followFor(pager, paginationFollower);
+  await connect(list, listData, clientFor(capped));
+  await until(() => pager.getAttribute('total') === '36', 'capped: drawn');
+  await tick(30);
+  assert.equal(capped.calls.filter((m) => m.op === 'read').length, 1, 'capped: one read');
+  assert.equal(pager.getAttribute('page-size'), '50', 'the page\'s page-size wins over the answer\'s');
 });
 
 test('sf-pagination data-sf-for: its own data-sf-source keeps its own binding; an unknown id follows nothing', async () => {
