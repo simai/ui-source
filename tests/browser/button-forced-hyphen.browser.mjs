@@ -24,13 +24,15 @@
 //     as wide as their content keep their width and one line;
 //   - the console stays clean.
 // --record writes every button's geometry, to compare a base run with a
-// candidate run (unforced rows unchanged). --mutant=always turns hyphens on for
+// candidate run (unforced rows unchanged). --browser=webkit|firefox: no
+// calc-size() there, so nothing may be hyphenated and no class written.
+// --mutant=always turns hyphens on for
 // every label (what option B must not do) and must go red.
 import {createServer} from 'node:http';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {join, resolve, sep} from 'node:path';
-import {chromium} from 'playwright';
+import playwright from 'playwright';
 
 if (!process.argv[2]) throw new Error('Build output root is required');
 const out = resolve(process.argv[2]);
@@ -40,6 +42,7 @@ const channel = option('channel', '');
 const record = option('record', '');
 const shots = option('shots', '');
 const mutant = option('mutant', '');
+const engine = option('browser', 'chromium');
 const mounts = [
   ['/distr/core/', join(out, 'core', 'core')],
   ['/distr/rule/', join(out, 'core', 'rule')],
@@ -140,6 +143,9 @@ const measure = () => {
     const lines = new Set(rects.map((rect) => Math.round(rect.top + rect.height / 2))).size;
     return {rects, lines, hyphens: Math.max(0, rects.length - lines)};
   };
+  // The room rule needs calc-size(): without it the button never hyphenates
+  // (acceptance return R1, WebKit) and breaks as 1.24.0 did.
+  const calcSize = CSS.supports('min-inline-size', 'calc-size(min-content, size)');
   const dictionaries = {};
   for (const ref of document.querySelectorAll('[data-ref]')) dictionaries[ref.dataset.ref] = lineInfo(ref).hyphens > 0;
 
@@ -195,14 +201,14 @@ const measure = () => {
     };
   });
   ruler.remove();
-  return {dictionaries, buttons};
+  return {dictionaries, buttons, calcSize};
 };
 
 const failures = [];
 const report = {views: 0, buttons: 0, forced: 0, hyphenated: 0, forcedWithoutDictionary: 0, forcedNoBreakPoint: 0, unforced: 0, dictionaries: null};
 const recorded = {};
 const GRAIN = 0.5;
-const browser = await chromium.launch({...(channel ? {channel} : {}), ignoreDefaultArgs: ['--hide-scrollbars']});
+const browser = await playwright[engine].launch(engine === 'chromium' ? {...(channel ? {channel} : {}), ignoreDefaultArgs: ['--hide-scrollbars']} : {});
 if (shots) await mkdir(shots, {recursive: true});
 try {
   for (let load = 1; load <= loads; load += 1) {
@@ -230,20 +236,21 @@ try {
             };
             requestAnimationFrame(tick);
           }));
-          const {dictionaries, buttons} = await page.evaluate(measure);
+          const {dictionaries, buttons, calcSize} = await page.evaluate(measure);
+          report.calcSize = calcSize;
           report.dictionaries = dictionaries;
           report.views += 1;
           report.buttons += buttons.length;
           if (record) recorded[`load ${load} ${view}`] = buttons;
 
           for (const item of buttons) {
-            const forced = item.alone && !item.cut && item.lines >= 2 && item.word > item.room + GRAIN;
+            const forced = calcSize && item.alone && !item.cut && item.lines >= 2 && item.word > item.room + GRAIN;
             const dictionary = Boolean(dictionaries[item.lang]);
             if (forced) report.forced += 1; else report.unforced += 1;
             // The class says the measure: on a forced label alone, never elsewhere.
             if (item.hasClass !== forced && mutant !== 'always') failures.push({where, check: forced ? 'a forced label carries sf-button--hyphens' : 'a label that is not forced carries no sf-button--hyphens', item});
-            if (item.hyphens > 0 && !item.hasClass && mutant !== 'always') failures.push({where, check: 'a hyphen only under sf-button--hyphens', item});
-            if (!forced && item.hyphens > 0) failures.push({where, check: 'no hyphen on a label that is not forced', item});
+            if (item.hyphens > 0 && !item.hasClass && mutant !== 'always' && engine === 'chromium') failures.push({where, check: 'a hyphen only under sf-button--hyphens', item});
+            if (!forced && item.hyphens > 0 && engine === 'chromium') failures.push({where, check: 'no hyphen on a label that is not forced', item});
             if (!forced && item.cssHyphens === 'auto') failures.push({where, check: 'hyphenation is off on a label that is not forced', item});
             // The component's part: hyphenation is on for a forced label. Where
             // the browser then puts a hyphen is its dictionary's: a piece of at
@@ -267,7 +274,7 @@ try {
             }
           }
           // The cases this page is built for (so a silent page cannot pass).
-          for (const lang of ['ru', 'de']) {
+          for (const lang of calcSize ? ['ru', 'de'] : []) {
             if (!buttons.some((item) => item.lang === lang && item.kind === 'forced' && item.word > item.room + GRAIN)) failures.push({where, check: `the page forces a ${lang} word`});
           }
           for (const item of buttons.filter((entry) => ['auto', 'auto-icon', 'tight', 'toolbar'].includes(entry.kind))) {

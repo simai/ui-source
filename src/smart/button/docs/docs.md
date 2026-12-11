@@ -132,7 +132,8 @@ Main attributes:
   hyphen: the element measures its drawn label and turns hyphenation on for
   it alone (`sf-button--hyphens`, component.buttons 1.25.0), in the language
   of the button or the page (`lang`). Where the browser has no dictionary for
-  that language the word breaks without the sign. A label that fits, a label
+  that language, or no `calc-size()` (WebKit, Firefox today), the word breaks
+  without the sign. A label that fits, a label
   beside an icon or keys and a row of buttons that does not fit are never
   hyphenated.
   A saved filter's name on «Фильтр» is the case it was made for:

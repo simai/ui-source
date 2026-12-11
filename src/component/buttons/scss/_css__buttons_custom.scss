@@ -80,15 +80,16 @@
    sign. No piece shorter than three letters. The label keeps the room D gives
    it (the button's border box less its own inset), which the lower least size
    would otherwise give back to the button's padding. */
-:where(.sf-button.sf-button--hyphens:not(.sf-button--truncate):has(> .sf-button-text-container):not(:has(> :not(.sf-button-text-container, .sf-button-spinner--overlay)))) > .sf-button-text-container {
-  -webkit-hyphens: auto;
-  hyphens: auto;
-  hyphenate-limit-chars: 6 3 3;
-}
-
+/* Only where the room rule works (calc-size(), as D): without it the label
+   would shrink to a sliver once hyphenation lowers its least size, and the
+   pieces would spill out of the button (WebKit, acceptance return R1). The
+   element writes the class only there too (canHyphenate). */
 @supports (min-inline-size: calc-size(min-content, size)) {
   :where(.sf-button.sf-button--hyphens:not(.sf-button--truncate):has(> .sf-button-text-container):not(:has(> :not(.sf-button-text-container, .sf-button-spinner--overlay)))) > .sf-button-text-container {
     min-inline-size: calc(100% + var(--sf-button--padding-inline-start) + var(--sf-button--padding-inline-end));
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    hyphenate-limit-chars: 6 3 3;
   }
 }
 

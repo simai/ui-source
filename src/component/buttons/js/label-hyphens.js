@@ -40,6 +40,21 @@ const FONT = [
 
 const GRAIN = 0.5;
 
+/**
+ * Whether this browser keeps the label's room while it hyphenates: the room
+ * rule is a calc-size() floor (D, 1.24.0). Without it (WebKit, Firefox today)
+ * hyphens: auto would let the label shrink to a sliver and its pieces spill
+ * out of the button, so there the word breaks as in 1.24.0, without the sign
+ * (option B: where B cannot be drawn it looks like A).
+ */
+export function canHyphenate() {
+  try {
+    return Boolean(globalThis.CSS?.supports?.('min-inline-size', 'calc-size(min-content, size)'));
+  } catch {
+    return false;
+  }
+}
+
 function ruler(doc) {
   const root = globalThis.SF = globalThis.SF || {};
   let span = root.__sfButtonRuler;
@@ -87,7 +102,7 @@ export function labelRoom(label, style = getComputedStyle(label)) {
  * breaks it: the case option B hyphenates. A label on one line is not.
  */
 export function forcesWord(label) {
-  if (!label?.isConnected) return false;
+  if (!label?.isConnected || !canHyphenate()) return false;
   const button = label.parentElement;
   try {
     if (!button?.matches(LABEL_ALONE)) return false;

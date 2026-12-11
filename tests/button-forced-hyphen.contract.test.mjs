@@ -15,8 +15,10 @@ test('option B: hyphens only under sf-button--hyphens, on a label that stands al
   const block = sheet.slice(sheet.indexOf('/* A word wider than its button breaks'), sheet.indexOf('/* The split button'));
   assert.ok(block.length > 200, 'the option B block is found');
   const label = `:where(.sf-button.sf-button--hyphens${ALONE}) > .sf-button-text-container {`;
-  assert.ok(block.includes(`${label}\n  -webkit-hyphens: auto;\n  hyphens: auto;\n  hyphenate-limit-chars: 6 3 3;\n}`), 'hyphens on the measured label');
-  assert.ok(block.includes(`@supports (min-inline-size: calc-size(min-content, size)) {\n  ${label}\n    min-inline-size: calc(100% + var(--sf-button--padding-inline-start) + var(--sf-button--padding-inline-end));\n  }\n}`), 'the label keeps the room D gives it');
+  // Hyphens and the room together, and only where calc-size() keeps the room
+  // (acceptance R1: without it the label shrank to a sliver in WebKit).
+  assert.ok(block.includes(`@supports (min-inline-size: calc-size(min-content, size)) {\n  ${label}\n    min-inline-size: calc(100% + var(--sf-button--padding-inline-start) + var(--sf-button--padding-inline-end));\n    -webkit-hyphens: auto;\n    hyphens: auto;\n    hyphenate-limit-chars: 6 3 3;\n  }\n}`), 'hyphens and the room under calc-size support');
+  assert.equal((block.match(/^\s+hyphens: auto;$/gmu) ?? []).length, 1, 'no hyphens outside the @supports block');
   // Every hyphens declaration of the sheet sits under the measured class.
   const rules = [...sheet.matchAll(/([^{}]+)\{[^{}]*\bhyphens:\s*auto/gu)].map((match) => match[1]);
   assert.ok(rules.length >= 1);
@@ -28,8 +30,10 @@ test('option B: sf-button measures its own label and writes the class', () => {
   assert.ok(helper.includes(`export const LABEL_ALONE = '.sf-button${ALONE}';`), 'the same label as the sheet');
   assert.match(helper, /export function forcesWord\(label\)/u);
   assert.match(helper, /height < line \* 1\.5\) return false/u, 'a label on one line is not measured further');
+  assert.match(helper, /if \(!label\?\.isConnected \|\| !canHyphenate\(\)\) return false;/u, 'no class where calc-size() is missing');
   const element = read('src/smart/button/index.js');
   assert.match(element, /import \{ forcesWord \} from "\.\.\/\.\.\/component\/buttons\/js\/label-hyphens\.js";/u);
+  assert.match(element, /if \(this\._sfHyphenChanged\) \{/u, 'at most one change a frame');
   assert.match(element, /new ResizeObserver\(\(\) => this\.measureHyphens\(\)\)/u);
   assert.match(element, /hyphenLabel\(\) \{\n\s*if \(this\.truncates\(\)\) return null;/u, 'a cut label is never hyphenated');
   const template = read('src/smart/button/js/templates/default.js');

@@ -21,7 +21,7 @@
     "src/component/buttons/scss/_css__utility_hint_layout.scss",
     "src/component/buttons/scss/index.scss"
   ],
-  "content_sha256": "9d940bed8a93ef3c197dfc636983e7a35cc8c4601ce817a7b61ac14e725a6d3c",
+  "content_sha256": "b6fad307d7c3313387c7a161866ea61ca4e35c0b2a2b5c7b1f4656bbbfafc151",
   "dependencies": [
     {
       "id": "component.spinner",

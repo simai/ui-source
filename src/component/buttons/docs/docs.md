@@ -158,7 +158,9 @@ the Smart `sf-button` projection.
   takes `hyphens: auto` (no piece under three letters) and keeps the room D
   gives it. The dictionary is the browser's for the language of the button or
   the page (`lang`); where the browser has none, the word breaks as above,
-  without the sign. Not on every label: hyphenation lowers a label's least
+  without the sign. Only where the browser has `calc-size()` (the room rule
+  of D): elsewhere (WebKit, Firefox today) the class is not written and the
+  sheet draws no hyphens, so the label cannot shrink out of its button. Not on every label: hyphenation lowers a label's least
   size, so a row that does not fit would break its short words.
 
 `radius-default` is the control radius `--sf-radius--ui`, the same as no

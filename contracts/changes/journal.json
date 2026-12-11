@@ -22709,7 +22709,7 @@
       "owner": "ui-source",
       "id": "behaviour-button-forced-hyphen",
       "kind": "behaviour",
-      "summary": "component.buttons 1.25.0 and sf-button 1.20.0 (owner decision 2026-12-10, option B: hyphenate only labels whose longest word is wider than the button): sf-button measures its drawn label and, while the label stands alone in the button, is not cut and its widest word is wider than the room it has, writes sf-button--hyphens; the sheet turns hyphens: auto on for that label alone (no piece under three letters) and keeps the room D gives it. The dictionary is the browser's for the lang of the button or the page; without one the word breaks as in 1.24.0, without the sign. Labels that fit, rows that do not fit, labels beside an icon or keys and sf-button--truncate are unchanged.",
+      "summary": "component.buttons 1.25.0 and sf-button 1.20.0 (owner decision 2026-12-10, option B: hyphenate only labels whose longest word is wider than the button): sf-button measures its drawn label and, while the label stands alone in the button, is not cut and its widest word is wider than the room it has, writes sf-button--hyphens; the sheet turns hyphens: auto on for that label alone (no piece under three letters) and keeps the room D gives it. The dictionary is the browser's for the lang of the button or the page; without one the word breaks as in 1.24.0, without the sign. Labels that fit, rows that do not fit, labels beside an icon or keys and sf-button--truncate are unchanged. Only where the browser has calc-size(); elsewhere (WebKit, Firefox today) nothing changes.",
       "items": [
         {
           "component": "component.buttons (sf-button)",

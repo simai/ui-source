@@ -614,9 +614,23 @@ class SfButton extends ButtonElement {
   // gives decides it, not the text. The browser's dictionary for the lang of
   // the button or the page sets the hyphens; without one the word breaks as
   // before. A label that fits, on one or more lines, is left as it is.
+  // At most one change a frame: a second one asked in the same frame (the
+  // label's box moved again after the first) waits for the next frame, so the
+  // observer is never fed a write in the frame it delivers.
   measureHyphens() {
     const on = forcesWord(this.hyphenLabel());
     if (on === Boolean(this._sfHyphens)) return;
+    if (this._sfHyphenChanged) {
+      if (!this._sfHyphenFrame) {
+        this._sfHyphenFrame = requestAnimationFrame(() => {
+          this._sfHyphenFrame = 0;
+          this.measureHyphens();
+        });
+      }
+      return;
+    }
+    this._sfHyphenChanged = true;
+    requestAnimationFrame(() => { this._sfHyphenChanged = false; });
     this._sfHyphens = on;
     this.requestComponentUpdate("hyphens");
   }
