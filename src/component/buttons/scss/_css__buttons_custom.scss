@@ -68,6 +68,31 @@
   }
 }
 
+/* A word wider than its button breaks with a hyphen (component.buttons
+   1.25.0, owner decision 2026-12-10, option B: hyphenate only labels whose
+   longest word is wider than the button). Not on every label: hyphens: auto
+   lowers the label's least content size, so a row of buttons that does not
+   fit would narrow them and break short words. sf-button measures its label
+   (js/label-hyphens.js) and writes sf-button--hyphens while the widest word
+   is wider than the label's room; a class button may write the class itself.
+   The dictionary is the browser's for the label's language (lang of the
+   button or the page); without one the word breaks as before, without the
+   sign. No piece shorter than three letters. The label keeps the room D gives
+   it (the button's border box less its own inset), which the lower least size
+   would otherwise give back to the button's padding. */
+/* Only where the room rule works (calc-size(), as D): without it the label
+   would shrink to a sliver once hyphenation lowers its least size, and the
+   pieces would spill out of the button (WebKit, acceptance return R1). The
+   element writes the class only there too (canHyphenate). */
+@supports (min-inline-size: calc-size(min-content, size)) {
+  :where(.sf-button.sf-button--hyphens:not(.sf-button--truncate):has(> .sf-button-text-container):not(:has(> :not(.sf-button-text-container, .sf-button-spinner--overlay)))) > .sf-button-text-container {
+    min-inline-size: calc(100% + var(--sf-button--padding-inline-start) + var(--sf-button--padding-inline-end));
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    hyphenate-limit-chars: 6 3 3;
+  }
+}
+
 /* The split button (owner decision C119; ui-control research
    2026-11-13-buttons-system R206): a label part, an ordinary .sf-button, and a
    square arrow part, an .sf-icon-button of the same size and height (the icon

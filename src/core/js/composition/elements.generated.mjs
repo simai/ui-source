@@ -362,7 +362,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.button",
-    "version": "1.19.0"
+    "version": "1.20.0"
   },
   "sf-button-icon": {
     "inputs": {
