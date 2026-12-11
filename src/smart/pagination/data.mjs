@@ -8,8 +8,10 @@
 //     the first page;
 //   - Show more (appearance more) reads the next page of the same query,
 //     appended, and current is the number of portions shown.
-// The pagination draws no records: a page that shows them reads the same
-// binding (element.sfData). Pure: Node tests run it.
+// The pagination draws no records: a page that shows them puts the records'
+// element and the pagination on one binding with data-sf-for="<id>" on the
+// pagination (paginationFollower below; follow.mjs followFor). Pure: Node
+// tests run it.
 
 const NUMBERED = new Set(['field', 'numbers', 'arrows']);
 
@@ -51,7 +53,7 @@ function pageQuery(ctx, page) {
   delete out.page.after;
   delete out.page.before;
   delete out.page.number;
-  const size = sizeOf(ctx.element) ?? ctx.binding.page?.size;
+  const size = ctx.pageSize ?? sizeOf(ctx.element) ?? ctx.binding.page?.size;
   if (size) out.page.size = size;
   Object.assign(out.page, page);
   if (!Object.keys(out.page).length) delete out.page;
@@ -115,5 +117,32 @@ export const paginationData = Object.freeze({
       ctx.element.setAttribute('show-more-busy', '');
       ctx.more();
     },
+  },
+});
+
+/**
+ * sf-pagination following another element's binding (data-sf-for): that
+ * element reads the first page, the pagination does not; its page changes
+ * read through the same binding. A numbered look over a source that pages by
+ * offset needs the page number and the total: when the first page came
+ * without them, page 1 is read once by number.
+ */
+export const paginationFollower = Object.freeze({
+  ...paginationData,
+  // The page size the page wrote on the pagination: the first page the
+  // other element read draws its own size into the attribute.
+  start(ctx) {
+    paginationData.start(ctx);
+    ctx.pageSize = sizeOf(ctx.element);
+  },
+  first(ctx) {
+    return ctx.binding.describe();
+  },
+  draw(ctx, view) {
+    paginationData.draw(ctx, view);
+    if (!ctx.numbered && view.page.number === null && offsetFor(ctx)) {
+      ctx.numbered = true;
+      ctx.readAt(pageQuery(ctx, {number: Math.max(1, Number(ctx.element.current) || 1)}));
+    }
   },
 });

@@ -20,6 +20,12 @@
 //     change, a branch opened) drives the binding, unless a listener on the
 //     page cancelled the event; a continuation that is not applied tells the
 //     component it failed (its moreFailed / earlierFailed / error row).
+//
+// A component that draws no records of its own (sf-pagination) can follow
+// the binding of another element instead: data-sf-for="<id>" (design D3,
+// "After the build"): followFor() waits for that element's followData and
+// follows the same binding -- its state in, its requests out. An element
+// with its own data-sf-source keeps its own binding and ignores data-sf-for.
 
 /** Connects the element to its data-sf-source once; null when it names none. */
 export function connectDeclared(element) {
@@ -109,6 +115,10 @@ export function followData(element, binding, {signal = null, items = null} = {},
   const controller = {view, more: ctx.more, older: ctx.older, read: ctx.read, readAt: ctx.readAt, readAll: ctx.readAll, stop, ctx};
   element.__sfDataFollow?.stop?.();
   element.__sfDataFollow = controller;
+  // Elements following this one by data-sf-for take the new binding.
+  for (const follower of [...(element.__sfDataFollowers ?? [])]) {
+    try { follower(controller); } catch { /* a follower's failure is its own */ }
+  }
   if (signal && typeof signal.addEventListener === 'function') {
     if (signal.aborted) stop();
     else signal.addEventListener('abort', stop, {once: true});
@@ -128,6 +138,50 @@ export function followData(element, binding, {signal = null, items = null} = {},
   if (binding.status === 'ready') draw();
   else Promise.resolve(adapter.first ? adapter.first(ctx) : ctx.read()).catch(() => {});
   return controller;
+}
+
+/**
+ * Follows the binding of the element named by data-sf-for (an id in the same
+ * document or shadow root) with `adapter`, as soon as that element follows
+ * one, and again whenever it takes another. Null when the element names no
+ * target, or carries its own data-sf-source.
+ */
+export function followFor(element, adapter = {}) {
+  const id = element?.getAttribute?.('data-sf-for');
+  if (!id || element.hasAttribute?.('data-sf-source')) return null;
+  if (element.__sfDataFor) return element.__sfDataFor;
+  const signal = element.sfScope ?? null;
+  const take = (target) => {
+    const ctx = target?.ctx;
+    if (!ctx?.binding || (signal && signal.aborted)) return;
+    followData(element, ctx.binding, {signal, items: ctx.kit}, adapter);
+  };
+  const entry = {target: null, stop: null};
+  const attach = () => {
+    const root = element.getRootNode?.() ?? element.ownerDocument ?? null;
+    const target = root?.getElementById?.(id) ?? element.ownerDocument?.getElementById?.(id) ?? null;
+    if (!target || target === element) return false;
+    entry.target = target;
+    const followers = target.__sfDataFollowers ?? (target.__sfDataFollowers = new Set());
+    followers.add(take);
+    entry.stop = () => followers.delete(take);
+    if (target.__sfDataFollow) take(target.__sfDataFollow);
+    return true;
+  };
+  element.__sfDataFor = entry;
+  const end = () => {
+    entry.stop?.();
+    element.__sfDataFollow?.stop?.();
+    if (element.__sfDataFor === entry) element.__sfDataFor = null;
+  };
+  if (signal && typeof signal.addEventListener === 'function') signal.addEventListener('abort', end, {once: true});
+  if (!attach()) {
+    // The target may stand later in the page: tried again once it is parsed.
+    const doc = element.ownerDocument;
+    if (doc?.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => { if (element.__sfDataFor === entry) attach(); }, {once: true});
+    else globalThis.queueMicrotask?.(() => { if (element.__sfDataFor === entry && !entry.target) attach(); });
+  }
+  return entry;
 }
 
 /** Items nested by parent: a record whose parent is not in the list is a root. */

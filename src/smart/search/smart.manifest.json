@@ -416,7 +416,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/search/index.js",
-        "sha256": "625d3876cd3da38c604b62dc272d149cdfa026d7d46ef855bca3f2a305d7cb0b"
+        "sha256": "cad4d7cc1e1be5b7c980ea99b8753c488501f8ebdb8fb2cc99e5ce9164725748"
       },
       {
         "path": "src/smart/search/js/templates/default.js",

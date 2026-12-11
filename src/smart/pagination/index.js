@@ -7,8 +7,8 @@ import { breakpointMedia } from "../../core/js/breakpoints.js";
 import { EDGE_MARGIN, scrollerOf, watchEdge } from "../../core/js/reading-position.js";
 import { renderPaginationTemplate } from "./js/templates/default";
 import { isDestructiveAction } from "./js/actions.js";
-import {connectDeclared, followData} from "../../core/js/data/follow.mjs";
-import {paginationData} from "./data.mjs";
+import {connectDeclared, followData, followFor} from "../../core/js/data/follow.mjs";
+import {paginationData, paginationFollower} from "./data.mjs";
 import manifest from "./component.json";
 import aliases from "./aliases.json";
 import {files as languageFiles} from "./lang/index.mjs";
@@ -1055,6 +1055,9 @@ class SfPagination extends PaginationElement {
   onConnected() {
     super.onConnected?.();
     connectDeclared(this);
+    // Without its own data-sf-source, the binding of the element data-sf-for
+    // names (design D3, "After the build"); followFor ignores it otherwise.
+    followFor(this, paginationFollower);
     this._sfNarrow = breakpointMedia("sm", { below: true });
     if (this._sfNarrow) {
       this._sfNarrow.addEventListener?.("change", () => {
