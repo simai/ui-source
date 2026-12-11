@@ -368,7 +368,8 @@ test('offset pages: page n is page.number n; total, echo and sort as the person 
   assert.equal(third.data.echo.page, 3);
   assert.equal(third.data.echo.per_page, 2);
   // Columns: the view stream's order, enum options with the badge scheme,
-  // money / time / html without a port word, list places of the five only.
+  // money as number (the View's numeric cell asks formatFieldValue first:
+  // desk return R1), time / html without a port word, list places of the five only.
   const byKey = Object.fromEntries(third.data.columns.map((column) => [column.key, column]));
   assert.deepEqual(Object.keys(byKey), ['number', 'status', 'total', 'created_at', 'slot', 'body']);
   assert.equal(byKey.number.role, 'title');
@@ -376,7 +377,8 @@ test('offset pages: page n is page.number n; total, echo and sort as the person 
   assert.equal(byKey.status.list, 'status');
   assert.equal(byKey.total.list, undefined, 'badge is not a list place');
   assert.deepEqual(byKey.status.options.map((o) => o.scheme), ['info', 'error', 'neutral']);
-  for (const key of ['total', 'slot', 'body']) assert.equal(byKey[key].property_type, undefined, `${key}: no port word`);
+  assert.equal(byKey.total.property_type, 'number', 'money is drawn by a typed cell, which asks formatFieldValue');
+  for (const key of ['slot', 'body']) assert.equal(byKey[key].property_type, undefined, `${key}: no port word`);
   assert.equal(byKey.created_at.property_type, 'date');
   // Values the port has no renderer for are drawn by formatFieldValue.
   assert.match(port.formatFieldValue({key: 'total'}, {amount: '1234567.50', currency: 'RUB'}), /^1\s234\s567,50\s₽$/u);
@@ -752,4 +754,21 @@ test('the Smart base carries connect-data beside connect-port and takes nothing 
   assert.match(base, /get sfData\(\) \{\s*return dataOf\(this\);\s*\}/u);
   // connect.mjs keeps one dataOf: the one the base reads.
   assert.match(readFileSync(join(root, 'src/core/js/data/connect.mjs'), 'utf8'), /import \{dataOf\} from '\.\/action\.mjs';/u);
+});
+
+test('a closed binding sends nothing: a read, a page more and a count after close answer locally as late', async () => {
+  const server = ordersServer();
+  const binding = clientOver(server).bind({source: 'orders', query: {page: {size: 2}}});
+  await binding.read();
+  const sent = server.calls.length;
+  binding.close();
+  const read = await binding.read();
+  const more = await binding.more();
+  const count = await binding.count();
+  assert.equal(server.calls.length, sent, 'nothing went to the server after close');
+  assert.equal(read.late, true);
+  assert.equal(read.answer.closed, true);
+  assert.equal(read.answer.local, true);
+  assert.equal(count.late, true);
+  assert.ok(more === null || more.late === true);
 });
