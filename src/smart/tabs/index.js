@@ -508,6 +508,9 @@ class SfTabs extends TabsElement {
     }
     this._resizeObserver?.disconnect();
     this.watchRowScroll(null);
+    this._endWatched?.removeEventListener('scrollend', this._onRowEnd);
+    this._endWatched = null;
+    this._rowGoal = null;
     this._observed = null;
     this._observedTrigger = null;
     this._observedTabs = null;
@@ -1587,15 +1590,28 @@ class SfTabs extends TabsElement {
   // the previous movement is still in flight lands where it should (1.7.3: a
   // relative scrollBy over a movement in flight, and the browser's own
   // focus scroll that cancelled it, left the selected tab cut at the edge,
-  // GB28 acceptance N1.1).
+  // GB28 acceptance N1.1). While a smooth movement runs, the tab is measured
+  // where the row is going, not where it stands: two presses in one frame
+  // (End then Home) found the tab in view before the first movement had
+  // started and left the row to finish it, the selected tab out of view
+  // (1.7.3 round 2, desk return R1).
   keepTabInView(list, target, { instant = false } = {}) {
-    if (list.scrollWidth <= list.clientWidth + 1) return;
+    if (list.scrollWidth <= list.clientWidth + 1) {
+      this._rowGoal = null;
+      return;
+    }
     const style = getComputedStyle(list);
     const rtl = style.direction === 'rtl';
     const padStart = parseFloat(style.scrollPaddingInlineStart) || 0;
     const padEnd = parseFloat(style.scrollPaddingInlineEnd) || 0;
     const row = list.getBoundingClientRect();
-    const box = target.getBoundingClientRect();
+    const now = target.getBoundingClientRect();
+    // Where the row is going: the place the last smooth movement asked for,
+    // while it is fresh; the tab stands that much further along there.
+    const goal = this.rowGoal(list);
+    const from = goal ?? list.scrollLeft;
+    const shift = from - list.scrollLeft;
+    const box = {left: now.left - shift, right: now.right - shift, width: now.width};
     const left = row.left + (rtl ? padEnd : padStart);
     const right = row.right - (rtl ? padStart : padEnd);
     let delta = 0;
@@ -1606,10 +1622,37 @@ class SfTabs extends TabsElement {
     if (Math.abs(delta) < 0.5) return;
     const room = list.scrollWidth - list.clientWidth;
     // ltr scrolls 0..room, rtl -room..0.
-    const place = Math.min(rtl ? 0 : room, Math.max(rtl ? -room : 0, list.scrollLeft + delta));
+    const place = Math.min(rtl ? 0 : room, Math.max(rtl ? -room : 0, from + delta));
     const still = instant || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    this._rowGoal = still ? null : {list, left: place, at: performance.now()};
+    if (!still) this.watchRowEnd(list);
     // instant, not auto: auto follows the row's scroll-behavior.
     list.scrollTo({left: place, behavior: still ? 'instant' : 'smooth'});
+  }
+
+  // The place a smooth movement of the row is heading for, or null when none
+  // runs: it ends at scrollend, and a second at the latest (an engine without
+  // scrollend, or a person who took the row with the wheel on the way).
+  rowGoal(list) {
+    const goal = this._rowGoal;
+    if (!goal || goal.list !== list) return null;
+    if (performance.now() - goal.at > 1000) {
+      this._rowGoal = null;
+      return null;
+    }
+    return goal.left;
+  }
+
+  watchRowEnd(list) {
+    if (this._endWatched === list) return;
+    this._endWatched?.removeEventListener('scrollend', this._onRowEnd);
+    this._endWatched = list;
+    // A scrollend that arrives in the frame the goal was set belongs to the
+    // movement the new one cut short.
+    this._onRowEnd ??= () => {
+      if (this._rowGoal && performance.now() - this._rowGoal.at > 32) this._rowGoal = null;
+    };
+    list.addEventListener('scrollend', this._onRowEnd, {passive: true});
   }
 
   // A selection the page wrote (active-index, selected, new items with their
@@ -2105,9 +2148,17 @@ class SfTabs extends TabsElement {
         : (currentEnabledIndex + direction + enabledItems.length) % enabledItems.length;
     const nextIndex = enabledItems[nextEnabledIndex].index;
     // Over deferred panels the arrows only move the focus (§7.2.1).
-    if (!this.manualActivation) this.selectTab(nextIndex, { person: true });
+    const automatic = !this.manualActivation;
+    if (automatic) this.selectTab(nextIndex, { person: true });
     this.syncTabSemantics();
-    this.focusTab(nextIndex);
+    // A page that answered the change by selecting another tab in the same
+    // task (goTo in its handler) has the last word: the focus follows its
+    // selection, which the row keeps in view, rather than leaving the focus
+    // and the row on a tab that is no longer selected (1.7.3 round 2). A
+    // disabled tab selects nothing and keeps the focus (R184 T9).
+    const after = this.activeIndex;
+    const answered = automatic && after !== nextIndex && !this.computedItems[nextIndex]?.disabled;
+    this.focusTab(answered ? after : nextIndex);
   };
 }
 

@@ -18,6 +18,15 @@
 //   end and «end» back at its start, in rtl as in ltr (before 1.7.3 rtl
 //   stopped the row one pixel short of its end and the mark stayed «both»),
 //   after the keys and after a written index.
+// - Two presses in one frame, both ways (1.7.3 round 2, desk return R1: the
+//   second press found its tab in view before the first movement had started
+//   and the row finished the first movement, the selected tab out of view):
+//   End then Home, Home then End, the back arrow from the first tab (wrap to
+//   the last) then forward (wrap to the first), and forward from the last
+//   then back. A page that answers a key's change with goTo in the same task
+//   (End answered with the first tab, Home with the last). The row comes to
+//   rest with the selected tab whole, clear of a drawn fade, and clamped at
+//   the row's start or end.
 //
 // 1440, 768 and 390; ltr and rtl; light and dark; three loads. A clean console.
 import {chromium} from 'playwright';
@@ -133,6 +142,49 @@ async function view({width, dir, theme, load}) {
     ok(`${at} ${id}: after each of ${steps.count} arrow / Home / End presses the selected tab is whole in view and focused${fade ? ', clear of a drawn fade' : ''}`, bad.length === 0, bad.slice(0, 4));
     ok(`${at} ${id}: ten presses without a pause rest on «${labels[10]}» whole in view`, burst.selected === labels[10] && burst.focused && burst.inView && (!fade || burst.clearOfFade), burst);
     record.walks[id] = {presses: steps.count, bad: bad.length, first: bad.slice(0, 2), burst: [burst.selected, burst.out]};
+    // Two presses in one frame: sent from the page in one task, as real
+    // trusted key events cannot be, and through the keyboard back to back.
+    const rest = async (expected, clamp) => {
+      await settle(tab, id);
+      const read = await tab.evaluate(READ, id);
+      const clamped = clamp === 'start' ? Math.abs(read.scroll) <= 1 : Math.abs(Math.abs(read.scroll) - read.max) <= 1;
+      return {...read, good: read.selected === expected && read.focused && read.inView && (!fade || read.clearOfFade) && clamped};
+    };
+    const flips = {};
+    const flip = async (name, first, second, expected, clamp, setup) => {
+      await tab.keyboard.press(setup); await settle(tab, id);
+      await tab.keyboard.press(first);
+      await tab.keyboard.press(second);
+      const read = await rest(expected, clamp);
+      flips[name] = read;
+      ok(`${at} ${id}: ${name} with no pause rests on «${expected}» whole${fade ? ', clear of a drawn fade' : ''}, the row at its ${clamp}`, read.good, read);
+    };
+    await flip('End then Home', 'End', 'Home', labels[0], 'start', 'Home');
+    await flip('Home then End', 'Home', 'End', labels.at(-1), 'end', 'End');
+    await flip('back from the first then forward', back, forward, labels[0], 'start', 'Home');
+    await flip('forward from the last then back', forward, back, labels.at(-1), 'end', 'End');
+    // One task: two key events dispatched on the focused tab together.
+    await tab.keyboard.press('Home'); await settle(tab, id);
+    await tab.evaluate(() => {
+      const target = document.activeElement;
+      for (const key of ['End', 'Home']) target.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}));
+    });
+    const task = await rest(labels[0], 'start');
+    flips['End and Home in one task'] = task;
+    ok(`${at} ${id}: End and Home in one task rest on «${labels[0]}» whole, the row at its start`, task.good, task);
+    // A page answering the key's change with goTo in the same task.
+    for (const [key, answer, clamp, setup] of [['End', 0, 'start', 'Home'], ['Home', labels.length - 1, 'end', 'End']]) {
+      await tab.keyboard.press(setup); await settle(tab, id);
+      await tab.evaluate(([key, value]) => {
+        const element = document.getElementById(key);
+        element.addEventListener('sf-tabs-change', () => element.goTo(value), {once: true});
+      }, [id, answer]);
+      await tab.keyboard.press(key);
+      const read = await rest(labels[answer], clamp);
+      flips[`${key} answered with goTo(${answer})`] = read;
+      ok(`${at} ${id}: ${key} answered by the page with goTo(${answer}) in the same task rests on «${labels[answer]}» whole, the row at its ${clamp}`, read.good, read);
+    }
+    record.walks[id].flips = Object.fromEntries(Object.entries(flips).map(([name, read]) => [name, [read.selected, read.scroll, read.max, read.out, read.edge]]));
     if (fade) {
       ok(`${at} ${id}: the edge mark reads «start» at the row's end after End`, end.edge === 'start', end);
       ok(`${at} ${id}: the edge mark reads «end» back at the row's start after Home`, home.edge === 'end', home);

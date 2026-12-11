@@ -44,10 +44,13 @@ function row({rtl = false, scroll = 0, scrollWidth = 1000, pad = 0} = {}) {
 const styleOf = (list) => ({direction: list.rtl ? 'rtl' : 'ltr', scrollPaddingInlineStart: `${list.pad}px`, scrollPaddingInlineEnd: `${list.pad}px`});
 const tab = (left, width) => ({getBoundingClientRect: () => ({left, right: left + width, width}), getClientRects: () => [1]});
 const keep = method('\n  keepTabInView(list, target, { instant = false } = {}) {', 'list, target, { instant = false } = {}')(styleOf);
+const rowGoal = method('\n  rowGoal(list) {', 'list')(styleOf);
+// A host with the goal bookkeeping; watchRowEnd only adds a listener.
+const host = () => ({rowGoal, watchRowEnd() {}});
 
 test('a tab half under the far edge is moved whole into view to an absolute place', () => {
   const list = row({scroll: 100});
-  keep.call({}, list, tab(250, 120));
+  keep.call(host(), list, tab(250, 120));
   assert.equal(list.calls.length, 1);
   assert.equal(list.calls[0].by, undefined, 'scrollTo, not a relative scrollBy over a movement in flight');
   assert.equal(list.calls[0].left, 170, 'the row moves by the 70 px the tab stands past the edge');
@@ -55,16 +58,48 @@ test('a tab half under the far edge is moved whole into view to an absolute plac
 
 test('rtl: the place stays inside -room..0 and a tab past the start edge comes back', () => {
   const list = row({rtl: true, scroll: -650, pad: 16});
-  keep.call({}, list, tab(-40, 100));
+  keep.call(host(), list, tab(-40, 100));
   assert.equal(list.calls[0].left, -700, 'clamped to the row\'s room (700), not past it');
   const back = row({rtl: true, scroll: 0, pad: 16});
-  keep.call({}, back, tab(290, 60));
+  keep.call(host(), back, tab(290, 60));
   assert.equal(back.calls[0].left, 0, 'never past 0 in rtl');
+});
+
+test('two presses in one frame: the second is measured where the first movement goes (desk R1)', () => {
+  // End: the last tab, past the end; the smooth movement has not started.
+  const list = row({scroll: 0});
+  const tabs = host();
+  keep.call(tabs, list, tab(900, 100));
+  assert.equal(list.calls.at(-1).left, 700);
+  // Home in the same frame: the first tab stands in view now, but not where
+  // the row is going (700 px on); the row is sent back.
+  keep.call(tabs, list, tab(0, 100));
+  assert.equal(list.calls.length, 2, 'the second press moves the row');
+  assert.equal(list.calls.at(-1).left, 0);
+  // rtl, the same flip.
+  const back = row({rtl: true, scroll: 0});
+  const rtlTabs = host();
+  keep.call(rtlTabs, back, tab(-600, 100));
+  assert.equal(back.calls.at(-1).left, -600);
+  keep.call(rtlTabs, back, tab(200, 100));
+  assert.equal(back.calls.at(-1).left, 0);
+});
+
+test('a goal older than a second is not trusted; an instant move leaves none', () => {
+  const list = row({scroll: 0});
+  const tabs = host();
+  tabs._rowGoal = {list, left: 700, at: performance.now() - 1500};
+  keep.call(tabs, list, tab(20, 100));
+  assert.equal(list.calls.length, 0, 'measured where the row stands');
+  assert.equal(tabs._rowGoal, null);
+  keep.call(tabs, list, tab(900, 100), {instant: true});
+  assert.equal(list.calls.at(-1).behavior, 'instant');
+  assert.equal(tabs._rowGoal, null);
 });
 
 test('a tab already whole in view does not move the row', () => {
   const list = row({scroll: 100});
-  keep.call({}, list, tab(20, 100));
+  keep.call(host(), list, tab(20, 100));
   assert.equal(list.calls.length, 0);
 });
 
