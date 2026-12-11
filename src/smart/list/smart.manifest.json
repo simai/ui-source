@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.list",
-  "version": "1.26.0",
+  "version": "1.27.0",
   "title": "List",
   "summary": "A list a person acts on -- conversations, letters, templates, files, members, versions: rows from data drawn as sf-list-item, grouped by day or by key, one Tab stop, the open row, row actions in one shared menu, rename in place, the next page at the end, an empty state. Fetches nothing; every request is an event.",
   "kind": "smart",
@@ -935,7 +935,7 @@
       },
       {
         "path": "src/smart/list/component.json",
-        "sha256": "717ef45fb3bea6a897b8d06800e12503212cc9434db91a06134036463d603d2d"
+        "sha256": "24fe08a9b55c5fe2619575d3baec1e23c71d8842d28e9d0db6fef0587bc558cf"
       },
       {
         "path": "src/smart/list/lang/en.json",

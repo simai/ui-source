@@ -15,7 +15,7 @@ const json = (path) => JSON.parse(read(path));
 test('both are the Framework\'s, family list, registered and in the rule', () => {
   const names = json('contracts/registry/names.json');
   const flat = JSON.stringify(names);
-  for (const [folder, tag, version] of [['list', 'sf-list', '1.26.0'], ['list-feed', 'sf-list-feed', '1.5.5']]) { // VS-SITE-4: list-feed 1.5.5, entries drawn again on a language change // group build 13: list-feed moved on by the merged branches // C282: both patched for the language file // group build 7: list-feed's patch for moved files // group build 8: both patched for the C185 dot sheet in their first-paint sheet lists
+  for (const [folder, tag, version] of [['list', 'sf-list', '1.27.0'], ['list-feed', 'sf-list-feed', '1.6.0']]) { // sf.data D3+D4: data-sf-source: list 1.27.0, list-feed 1.6.0 // VS-SITE-4: list-feed 1.5.5, entries drawn again on a language change // group build 13: list-feed moved on by the merged branches // C282: both patched for the language file // group build 7: list-feed's patch for moved files // group build 8: both patched for the C185 dot sheet in their first-paint sheet lists
     const contract = json(`src/smart/${folder}/component.json`);
     assert.equal(contract.tag, tag);
     assert.equal(contract.family, 'list', folder);

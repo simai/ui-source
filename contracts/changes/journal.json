@@ -22659,6 +22659,56 @@
       ],
       "manual": "Nothing to rewrite. A host that made the answers wrap or stack in its own small place (a rule on .sf-confirm__actions) can drop that rule: the element does it by itself.",
       "source": "src/smart/confirm/index.js"
+    },
+    {
+      "recorded_on": "2026-12-11",
+      "stage": "compat",
+      "deprecated_on": "2026-12-11",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-sf-data-page-lists-and-search",
+      "kind": "behaviour",
+      "summary": "core.runtime 1.85.0 (SIMAI Framework Data Format sf.data 1.0, migration plan steps D3+D4): page-fed lists and the search panel read an sf.data source by attribute. An element with data-sf-source (and data-sf-endpoint or the sf-data-endpoint meta tag) connects itself through core/js/data/follow.mjs and draws the source through its own properties; data-sf-fields overrides the field of a role (title, link, image, caption, icon, badge, description); sf-pagination with data-sf-for=\"<id>\" follows the binding of that element; sf-search answers its own simai.search-port from the source. An addition: without the attributes no chunk is loaded and every element draws as before.",
+      "items": [
+        {
+          "component": "sf-list",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: records become its items, Show more reads the next page of the same query"
+        },
+        {
+          "component": "sf-list-feed",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: records in display order, the earlier button reads the page before the first shown"
+        },
+        {
+          "component": "sf-pagination",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: the page stream becomes its attributes and its requests drive the binding; data-sf-for=\"<id>\" follows another element's binding"
+        },
+        {
+          "component": "sf-tree",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: roots with query.parent null, lazy branches read on opening"
+        },
+        {
+          "component": "sf-menu",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: the source read whole, nested by parent"
+        },
+        {
+          "component": "sf-gallery",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: records with a picture become slides"
+        },
+        {
+          "component": "sf-search",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: the panel's port answered from the source (query.search, scopes by aggregate with data-sf-scope-field, recent queries in the settings layer personal; data-sf-more is the address of the «all results» row)"
+        }
+      ],
+      "manual": "Nothing to rewrite. A page that feeds these elements by their properties or a host port keeps working; to read an sf.data source instead, give the element data-sf-source (and an endpoint), and sf-pagination data-sf-for=\"<id>\" of the list it pages.",
+      "source": "src/core/js/data/follow.mjs; src/core/js/data/items.mjs; src/smart/{list,list-feed,pagination,tree,menu,gallery,search}/data.mjs and index.js"
     }
   ]
 }
