@@ -25,7 +25,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async (path) => JSON.parse(await readFile(resolve(root, path), 'utf8'));
 const regionEditor = BUILTIN_EDITOR_MANIFESTS.find(({ type }) => type === 'layout.region');
 const field = (key) => regionEditor.fields.find((entry) => entry.key === key);
-const hostPropertyTypes = [{ type: 'string', version: 1 }, { type: 'string', version: 2 }, { type: 'integer', version: 1 }, { type: 'boolean', version: 1 }];
+// text@1 since editor fields 1.5.0 (the block standard F5): the heading's text.
+const hostPropertyTypes = [{ type: 'string', version: 1 }, { type: 'string', version: 2 }, { type: 'integer', version: 1 }, { type: 'boolean', version: 1 }, { type: 'text', version: 1 }];
 
 test('publishes four kinds and maps every published field to exactly one', () => {
   assert.deepEqual(BUILTIN_FIELD_KINDS.map(({ kind, status }) => `${kind}:${status}`), ['choice:formalized-existing', 'integer:formalized-existing', 'text:new', 'toggle:new']);
@@ -38,7 +39,7 @@ test('publishes four kinds and maps every published field to exactly one', () =>
 
 test('region editor manifest binds the exact registered type and host Property identities', () => {
   const type = createRegistry().types.get('layout.region');
-  assert.deepEqual(validateEditorManifest(regionEditor, type, { propertyTypes: hostPropertyTypes }), { valid: true, diagnostics: [] });
+  assert.deepEqual(validateEditorManifest(regionEditor, type, { propertyTypes: hostPropertyTypes }), { valid: true, diagnostics: [], warnings: [] });
   const withoutBoolean = validateEditorManifest(regionEditor, type, { propertyTypes: hostPropertyTypes.slice(0, 3) });
   assert.ok(withoutBoolean.diagnostics.some(({ code }) => code === 'editor_property_registration_unknown'));
   assert.equal(regionEditor.fields.some(({ key }) => key === 'name'), false, 'structural region identity is not editable');

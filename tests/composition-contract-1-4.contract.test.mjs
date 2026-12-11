@@ -70,7 +70,8 @@ test('a blank paragraph prints nothing on a page and stays drawn for an editor',
   for (const content of blank) {
     assert.equal((await render(page(content))).html, '<article data-sf-composition-id="root"></article>', JSON.stringify(content));
     for (const context of [{ options: { editing: true } }, { options: { unknown: 'placeholder' } }, { preview: true }]) {
-      assert.match((await render(page(content), context)).html, /<p data-sf-composition-id="p">/u, `${JSON.stringify(content)} ${JSON.stringify(context)}`);
+      // Drawn for editing it also carries the block standard F5 field mark (core.runtime 1.84.0).
+      assert.match((await render(page(content), context)).html, /<p data-sf-composition-id="p"( data-sf-composition-field="content")?>/u, `${JSON.stringify(content)} ${JSON.stringify(context)}`);
     }
   }
   // Something to read, or something that says what is missing, is drawn.

@@ -71,6 +71,8 @@
     "sf.composition.content_list.start": "Beginnen bei",
     "sf.composition.content_list.start_help": "Die Nummer des ersten Eintrags",
     "sf.composition.content_list_item.content": "Text",
+    "sf.composition.content_paragraph.content": "Text",
+    "sf.composition.content_heading.content": "Text",
     "sf.composition.content_code.code": "Code",
     "sf.composition.content_code.lang": "Sprache",
     "sf.composition.content_code.lang_help": "Die Programmiersprache, für die Hervorhebung",

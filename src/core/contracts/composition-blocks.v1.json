@@ -1,5 +1,20 @@
 {
   "block_standard": {
+    "conversions": {
+      "field": "converts_to",
+      "keys": [
+        "type",
+        "map",
+        "losses",
+        "content_lost"
+      ],
+      "losses": [
+        "formatting",
+        "children"
+      ],
+      "max": 50,
+      "place_address": "slot:<name>"
+    },
     "field_kinds": [
       {
         "constraints": {
@@ -114,6 +129,11 @@
       "role": [
         "body"
       ]
+    },
+    "quick": {
+      "field": "quick",
+      "max": 5,
+      "min": 3
     },
     "render_option": "editing",
     "table": {

@@ -71,6 +71,8 @@
     "sf.composition.content_list.start": "開始番号",
     "sf.composition.content_list.start_help": "最初の項目の番号",
     "sf.composition.content_list_item.content": "テキスト",
+    "sf.composition.content_paragraph.content": "テキスト",
+    "sf.composition.content_heading.content": "テキスト",
     "sf.composition.content_code.code": "コード",
     "sf.composition.content_code.lang": "言語",
     "sf.composition.content_code.lang_help": "ハイライト用のプログラミング言語",

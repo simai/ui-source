@@ -17,6 +17,7 @@
 
 import { canonical, isPlainObject } from './canonical.mjs';
 import { schemaFields } from './schema-name.mjs';
+import { QUICK_MAX, isInPlaceField } from './block-standard.mjs';
 
 export const COMPOSED_EXTENSION = 'simai.composition:composed';
 export const COMPOSED_RENDERER = 'composed';
@@ -192,11 +193,18 @@ export function composedEditorManifest(manifest, registry, editorManifests) {
     if (!target) return diagnostics.push(diagnostic('composed_exposed_path_unknown', at, `No block ${entry.path} in the tree`));
     const editor = byType.get(`${target.type}@${target.version}`);
     const [plane, name] = String(entry.target).split('.');
-    const field = editor?.fields?.find((candidate) => candidate.plane === plane && candidate.target === name);
+    // A field edited in place (the block standard) is a text of the site
+    // block, typed on the canvas (data.texts), not a parameter of its form.
+    const field = editor?.fields?.find((candidate) => candidate.plane === plane && candidate.target === name && !isInPlaceField(candidate));
     if (!field) return diagnostics.push(diagnostic('composed_editor_field_missing', at, `${target.type}@${target.version} declares no editor field for ${entry.target}; the parameter has no form field`, { key: entry.key }));
     const value = node[plane]?.[name];
+    const copied = { ...field };
+    delete copied.quick;
     fields.push(canonical({
-      ...field,
+      ...copied,
+      // The block standard F5: the gear of a site block opens its first
+      // exposed parameters, at most QUICK_MAX: the author lists the main first.
+      ...(fields.length < QUICK_MAX ? { quick: true } : {}),
       key: entry.key,
       plane: 'props',
       target: entry.key,

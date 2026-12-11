@@ -335,11 +335,12 @@ test('the fixture Document holding every type validates', async () => {
 
 test('editor manifests bind each parameterised type and map every field to one kind', () => {
   const registry = createRegistry();
-  const withEditor = ['content.list', 'content.list-item', 'content.code', 'content.table', 'content.figure', 'content.alert', 'content.details', 'content.tabs', 'content.tab', 'content.steps', 'content.grid', 'content.card', 'content.media', 'content.file', 'content.diagram', 'content.math'];
+  const withEditor = ['content.paragraph', 'content.heading', 'content.quote', 'content.list', 'content.list-item', 'content.code', 'content.table', 'content.figure', 'content.alert', 'content.details', 'content.tabs', 'content.tab', 'content.steps', 'content.grid', 'content.card', 'content.media', 'content.file', 'content.diagram', 'content.math'];
   for (const type of withEditor) {
     const manifest = BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === type);
     assert.ok(manifest, type);
-    assert.deepEqual(validateEditorManifest(manifest, registry.types.get(type)), { valid: true, diagnostics: [] }, type);
+    // Since the block standard F5 the conversions name registered targets and no block warns of too few quick fields.
+    assert.deepEqual(validateEditorManifest(manifest, registry.types.get(type), { types: registry.types }), { valid: true, diagnostics: [], warnings: [] }, type);
     assert.deepEqual(validateFieldKinds(manifest), [], type);
     for (const field of manifest.fields) assert.ok(resolveFieldKind(field), `${type}.${field.key}`);
   }
@@ -361,7 +362,9 @@ test('editor manifests bind each parameterised type and map every field to one k
     for (const key of required) assert.ok(offered.has(key), `${type} offers data.${key}`);
   }
   // content.list-item has one field since core.runtime 1.81.0: its text, edited in place (the block standard).
-  for (const type of ['content.document', 'content.quote', 'content.divider', 'content.step', 'content.html', 'content.outlet']) {
+  // content.quote has a manifest without fields since 1.84.0: it declares its conversions (F5).
+  assert.deepEqual(BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'content.quote').fields, []);
+  for (const type of ['content.document', 'content.divider', 'content.step', 'content.html', 'content.outlet']) {
     assert.equal(BUILTIN_EDITOR_MANIFESTS.some((entry) => entry.type === type), false, `${type} has no parameters`);
   }
 });

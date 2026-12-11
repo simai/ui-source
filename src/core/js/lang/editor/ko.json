@@ -71,6 +71,8 @@
     "sf.composition.content_list.start": "시작 번호",
     "sf.composition.content_list.start_help": "첫 항목의 번호",
     "sf.composition.content_list_item.content": "텍스트",
+    "sf.composition.content_paragraph.content": "텍스트",
+    "sf.composition.content_heading.content": "텍스트",
     "sf.composition.content_code.code": "코드",
     "sf.composition.content_code.lang": "언어",
     "sf.composition.content_code.lang_help": "강조 표시용 프로그래밍 언어",

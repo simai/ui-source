@@ -71,6 +71,8 @@
     "sf.composition.content_list.start": "Start at",
     "sf.composition.content_list.start_help": "The number of the first item",
     "sf.composition.content_list_item.content": "Text",
+    "sf.composition.content_paragraph.content": "Text",
+    "sf.composition.content_heading.content": "Text",
     "sf.composition.content_code.code": "Code",
     "sf.composition.content_code.lang": "Language",
     "sf.composition.content_code.lang_help": "The programming language, for highlighting",

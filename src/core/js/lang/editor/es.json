@@ -71,6 +71,8 @@
     "sf.composition.content_list.start": "Empezar en",
     "sf.composition.content_list.start_help": "El número del primer elemento",
     "sf.composition.content_list_item.content": "Texto",
+    "sf.composition.content_paragraph.content": "Texto",
+    "sf.composition.content_heading.content": "Texto",
     "sf.composition.content_code.code": "Código",
     "sf.composition.content_code.lang": "Lenguaje",
     "sf.composition.content_code.lang_help": "El lenguaje de programación, para el resaltado",

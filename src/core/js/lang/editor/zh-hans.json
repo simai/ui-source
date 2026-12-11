@@ -71,6 +71,8 @@
     "sf.composition.content_list.start": "起始编号",
     "sf.composition.content_list.start_help": "第一项的编号",
     "sf.composition.content_list_item.content": "文本",
+    "sf.composition.content_paragraph.content": "文本",
+    "sf.composition.content_heading.content": "文本",
     "sf.composition.content_code.code": "代码",
     "sf.composition.content_code.lang": "语言",
     "sf.composition.content_code.lang_help": "用于高亮的编程语言",

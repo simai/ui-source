@@ -71,6 +71,8 @@
     "sf.composition.content_list.start": "Inizia da",
     "sf.composition.content_list.start_help": "Il numero del primo elemento",
     "sf.composition.content_list_item.content": "Testo",
+    "sf.composition.content_paragraph.content": "Testo",
+    "sf.composition.content_heading.content": "Testo",
     "sf.composition.content_code.code": "Codice",
     "sf.composition.content_code.lang": "Linguaggio",
     "sf.composition.content_code.lang_help": "Il linguaggio di programmazione, per l’evidenziazione",

@@ -2,10 +2,11 @@ import { canonical, isPlainObject, stableStringify } from './canonical.mjs';
 import { isSchema } from './schema-name.mjs';
 import { expandParameterSets } from './parameter-sets.mjs';
 import { isResponsive } from './utilities.mjs';
-import { checkInPlaceSchema, inPlaceKind } from './block-standard.mjs';
+import { checkInPlaceSchema, inPlaceKind, validateConversions, validateQuickFields } from './block-standard.mjs';
 
 const SCHEMA = 'simai.composition.editor-manifest.v1';
-const MANIFEST_FIELDS = new Set(['schema', 'schema_version', 'type', 'type_version', 'applies_to', 'fields']);
+// converts_to: the blocks this block turns into (the block standard F5).
+const MANIFEST_FIELDS = new Set(['schema', 'schema_version', 'type', 'type_version', 'applies_to', 'fields', 'converts_to']);
 const APPLIES_FIELDS = new Set(['views', 'presets', 'modifiers']);
 const FIELD_FIELDS = new Set([
   'key', 'plane', 'target', 'property', 'constraints', 'group', 'visibility',
@@ -14,6 +15,8 @@ const FIELD_FIELDS = new Set([
   // The block standard (core.runtime 1.81.0): a list's item and a text
   // field's placeholder word.
   'item', 'placeholder_key',
+  // F5: a main field the frame's gear opens.
+  'quick',
 ]);
 const PROPERTY_FIELDS = new Set(['type', 'version']);
 const PLANES = new Set(['props', 'data', 'presentation']);
@@ -103,6 +106,19 @@ function validateAppliesTo(value, typeManifest, diagnostics) {
   }
 }
 
+// The type manifests a conversion's targets are read from: options.types, a
+// Map of type name to manifest or a registry holding one; parameter sets
+// expanded. Without it the targets are not looked up.
+function targetTypes(options) {
+  const types = options?.types instanceof Map ? options.types : options?.types?.types instanceof Map ? options.types.types : null;
+  return types ? (name) => (types.has(name) ? expandParameterSets(types.get(name)) : undefined) : undefined;
+}
+
+/**
+ * Validates an editor manifest against its type: {valid, diagnostics,
+ * warnings}. options.propertyTypes: the host's property types;
+ * options.types: the registered types its conversions name (block standard F5).
+ */
 export function validateEditorManifest(editorManifest, given, options = {}) {
   const diagnostics = [];
   // A type's parameter sets are its props too (parameter-sets.mjs).
@@ -183,7 +199,11 @@ export function validateEditorManifest(editorManifest, given, options = {}) {
     }
     if (inPlaceKind(field) && field.plane !== 'data') diagnostics.push(diagnostic('editor_in_place_plane', `${path}.plane`, 'A field edited in place is the node\'s data'));
   });
-  return { valid: diagnostics.length === 0, diagnostics };
+  // The block standard F5: the gear's quick fields and the conversions.
+  const quick = validateQuickFields(editorManifest);
+  diagnostics.push(...quick.diagnostics);
+  diagnostics.push(...validateConversions(editorManifest, isPlainObject(typeManifest) ? typeManifest : {}, targetTypes(options)));
+  return { valid: diagnostics.length === 0, diagnostics, warnings: quick.warnings };
 }
 
 const BREAKPOINT_KEYS = new Set(['xs', 'sm', 'md', 'lg', 'xl', 'xxl']);

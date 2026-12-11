@@ -6,6 +6,7 @@
   "fields": [
     {
       "key": "author",
+      "quick": true,
       "plane": "data",
       "target": "author",
       "property": {
@@ -30,6 +31,7 @@
     },
     {
       "key": "role",
+      "quick": true,
       "plane": "data",
       "target": "role",
       "property": {
@@ -78,6 +80,7 @@
     },
     {
       "key": "align",
+      "quick": true,
       "plane": "props",
       "target": "align",
       "property": {
@@ -107,6 +110,7 @@
     },
     {
       "key": "size",
+      "quick": true,
       "plane": "props",
       "target": "size",
       "property": {

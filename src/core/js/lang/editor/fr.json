@@ -71,6 +71,8 @@
     "sf.composition.content_list.start": "Commencer à",
     "sf.composition.content_list.start_help": "Le numéro du premier élément",
     "sf.composition.content_list_item.content": "Texte",
+    "sf.composition.content_paragraph.content": "Texte",
+    "sf.composition.content_heading.content": "Texte",
     "sf.composition.content_code.code": "Code",
     "sf.composition.content_code.lang": "Langage",
     "sf.composition.content_code.lang_help": "Le langage de programmation, pour la coloration",

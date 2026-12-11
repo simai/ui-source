@@ -214,6 +214,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "placement",
             "visibility": "visible"
           },
@@ -238,6 +239,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "label",
             "visibility": "visible"
           },
@@ -293,6 +295,7 @@
               "type": "boolean",
               "version": 1
             },
+            "quick": true,
             "target": "sticky",
             "visibility": "collapsed"
           }
@@ -379,6 +382,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "background",
             "visibility": "visible"
           },
@@ -404,6 +408,7 @@
               "type": "integer",
               "version": 1
             },
+            "quick": true,
             "target": "padding_y",
             "visibility": "visible"
           },
@@ -459,6 +464,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "width",
             "visibility": "visible"
           },
@@ -624,6 +630,7 @@
               "type": "integer",
               "version": 1
             },
+            "quick": true,
             "target": "columns",
             "visibility": "visible"
           },
@@ -649,6 +656,7 @@
               "type": "integer",
               "version": 1
             },
+            "quick": true,
             "target": "gap",
             "visibility": "visible"
           }
@@ -666,9 +674,73 @@
       "kinds": [
         "integer",
         "choice",
-        "toggle"
+        "toggle",
+        "text-run"
       ],
       "manifest": {
+        "converts_to": [
+          {
+            "content_lost": false,
+            "losses": [
+              "level"
+            ],
+            "map": {
+              "align": "align",
+              "content": "content",
+              "hidden": "hidden"
+            },
+            "type": "content.paragraph"
+          },
+          {
+            "content_lost": false,
+            "losses": [
+              "level",
+              "align",
+              "hidden"
+            ],
+            "map": {
+              "content": "slot:default"
+            },
+            "type": "content.quote"
+          },
+          {
+            "content_lost": false,
+            "losses": [
+              "level",
+              "align",
+              "hidden"
+            ],
+            "map": {
+              "content": "slot:default"
+            },
+            "type": "content.alert"
+          },
+          {
+            "content_lost": false,
+            "losses": [
+              "level",
+              "align",
+              "hidden"
+            ],
+            "map": {
+              "content": "slot:items"
+            },
+            "type": "content.list"
+          },
+          {
+            "content_lost": true,
+            "losses": [
+              "formatting",
+              "level",
+              "align",
+              "hidden"
+            ],
+            "map": {
+              "content": "code"
+            },
+            "type": "content.code"
+          }
+        ],
         "fields": [
           {
             "capability_hints": [
@@ -692,6 +764,7 @@
               "type": "integer",
               "version": 1
             },
+            "quick": true,
             "target": "level",
             "visibility": "collapsed"
           },
@@ -721,6 +794,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "align",
             "visibility": "visible"
           },
@@ -743,7 +817,31 @@
               "type": "boolean",
               "version": 1
             },
+            "quick": true,
             "target": "hidden",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.data.content"
+            ],
+            "constraints": {
+              "enter": "split",
+              "inline": "rich"
+            },
+            "group": "basic",
+            "key": "content",
+            "label_key": "sf.composition.content_heading.content",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "text",
+              "version": 1
+            },
+            "target": "content",
             "visibility": "visible"
           }
         ],
@@ -795,6 +893,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "placement",
             "visibility": "visible"
           },
@@ -819,6 +918,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "label",
             "visibility": "visible"
           },
@@ -874,6 +974,7 @@
               "type": "boolean",
               "version": 1
             },
+            "quick": true,
             "target": "sticky",
             "visibility": "collapsed"
           }
@@ -926,6 +1027,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "placement",
             "visibility": "visible"
           },
@@ -950,6 +1052,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "label",
             "visibility": "visible"
           },
@@ -1009,6 +1112,7 @@
               "type": "boolean",
               "version": 1
             },
+            "quick": true,
             "target": "sticky",
             "visibility": "collapsed"
           }
@@ -1061,6 +1165,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "placement",
             "visibility": "visible"
           },
@@ -1084,6 +1189,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "label",
             "visibility": "visible"
           },
@@ -1139,6 +1245,7 @@
               "type": "boolean",
               "version": 1
             },
+            "quick": true,
             "target": "sticky",
             "visibility": "collapsed"
           }
@@ -1191,6 +1298,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "placement",
             "visibility": "visible"
           },
@@ -1216,6 +1324,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "label",
             "visibility": "visible"
           },
@@ -1271,6 +1380,7 @@
               "type": "boolean",
               "version": 1
             },
+            "quick": true,
             "target": "sticky",
             "visibility": "collapsed"
           }
@@ -1324,6 +1434,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "placement",
             "visibility": "visible"
           },
@@ -1348,6 +1459,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "label",
             "visibility": "visible"
           },
@@ -1403,6 +1515,7 @@
               "type": "boolean",
               "version": 1
             },
+            "quick": true,
             "target": "sticky",
             "visibility": "collapsed"
           }
@@ -1456,6 +1569,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "placement",
             "visibility": "visible"
           },
@@ -1480,6 +1594,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "label",
             "visibility": "visible"
           },
@@ -1535,6 +1650,7 @@
               "type": "boolean",
               "version": 2
             },
+            "quick": true,
             "target": "sticky",
             "visibility": "collapsed"
           }
@@ -1587,6 +1703,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "placement",
             "visibility": "visible"
           },
@@ -1611,6 +1728,7 @@
               "type": "string",
               "version": 1
             },
+            "quick": true,
             "target": "label",
             "visibility": "visible"
           },
@@ -1666,6 +1784,7 @@
               "type": "boolean",
               "version": 1
             },
+            "quick": true,
             "target": "sticky",
             "visibility": "collapsed"
           }
@@ -1718,6 +1837,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "placement",
             "visibility": "visible"
           },
@@ -1742,6 +1862,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "label",
             "visibility": "visible"
           },
@@ -1797,6 +1918,7 @@
               "type": "boolean",
               "version": 1
             },
+            "quick": true,
             "target": "sticky",
             "visibility": "collapsed"
           }
@@ -1849,6 +1971,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "placement",
             "visibility": "visible"
           },
@@ -1873,6 +1996,7 @@
               "type": "string",
               "version": 2
             },
+            "quick": true,
             "target": "label",
             "visibility": "visible"
           },
@@ -1928,6 +2052,7 @@
               "type": "boolean",
               "version": 1
             },
+            "quick": true,
             "target": "sticky",
             "visibility": "collapsed"
           }
@@ -1957,6 +2082,10 @@
       },
       {
         "type": "boolean",
+        "version": 1
+      },
+      {
+        "type": "text",
         "version": 1
       }
     ],

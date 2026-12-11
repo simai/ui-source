@@ -40,6 +40,19 @@ removed and no default changes; the type now prints its content part as a
 flex column one gap apart (`flex flex-col gap-y-3`, a Document's own gap as
 `gap-*`) instead of the retired `space-y-*`.
 
+1.5.0 (2026-12-11, the block standard F5, core.runtime 1.84.0): the editor
+manifest takes two optional, additive keys. A field may say `quick: true`: it
+is one of the 3 to 5 main fields the frame's gear opens. A manifest may list
+`converts_to`: the blocks it turns into, each with its field map, its losses
+and `content_lost`. The four locked manifests mark their quick fields
+(`layout.section`: background, width, padding_y; `layout.columns`:
+columns, gap; `content.heading`: level, align, hidden; `layout.region`:
+placement, label, sticky). The `content.heading` manifest adds its in-place
+`content` field last (`text@1`, inline rich, Enter splits: the data it
+already held) and its conversions into the paragraph, quote, list, alert and
+code. No other field changes; a manifest without the new keys is read as
+before. The field kinds are unchanged.
+
 ## Файлы
 
 - README.md — этот текст, нормативный.

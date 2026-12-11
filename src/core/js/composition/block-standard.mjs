@@ -14,6 +14,9 @@ import { isPlainObject } from './canonical.mjs';
 //   and a place.
 // - The check (F4): validate refuses a Document that breaks a declared field
 //   or place with a named reason; checkMarks reads a drawing made for editing.
+// - The gear and the conversions (F5, core.runtime 1.84.0): quick fields the
+//   frame's gear opens, and converts_to, the blocks a block turns into, with
+//   its field map and what is lost.
 //
 // The stored Document does not change: a field kind describes data the node
 // already holds.
@@ -400,6 +403,180 @@ export function placeProblems(slot, ownerType, child, lineage, path) {
   return problems;
 }
 
+// ------------------------------------------- the gear and the conversions (F5)
+
+// The gear of a block's frame opens its main fields: an editor manifest field
+// marks itself quick: true. At most QUICK_MAX per block; a block with
+// QUICK_MIN or more fields for the gear marks at least QUICK_MIN (a warning
+// below). A field edited in place is typed on the canvas: it is not quick. A
+// hidden field is not shown, so the gear skips it and it does not count.
+export const QUICK_MAX = 5;
+export const QUICK_MIN = 3;
+
+// The fields the gear can show: not edited in place, not hidden.
+const gearFields = (fields) => fields.filter((field) => isPlainObject(field) && !isInPlaceField(field) && field.visibility !== 'hidden');
+
+/** The quick rules of an editor manifest: {diagnostics, warnings}. */
+export function validateQuickFields(editorManifest) {
+  const diagnostics = [];
+  const warnings = [];
+  const fields = Array.isArray(editorManifest?.fields) ? editorManifest.fields : [];
+  let quick = 0;
+  fields.forEach((field, index) => {
+    if (!isPlainObject(field) || field.quick === undefined) return;
+    const path = `$.fields[${index}].quick`;
+    if (typeof field.quick !== 'boolean') diagnostics.push(diagnostic('field_quick_invalid', path, 'quick is a boolean'));
+    else if (field.quick && isInPlaceField(field)) diagnostics.push(diagnostic('field_quick_in_place', path, 'A field edited in place is typed on the canvas, not in the gear'));
+    // A hidden field is not shown: the gear skips it, as a host may hide any field.
+    else if (field.quick && field.visibility !== 'hidden') quick += 1;
+  });
+  if (quick > QUICK_MAX) diagnostics.push(diagnostic('field_quick_too_many', '$.fields', `${quick} quick fields, at most ${QUICK_MAX}`));
+  const gear = gearFields(fields).length;
+  if (gear >= QUICK_MIN && quick < QUICK_MIN) warnings.push(diagnostic('field_quick_few', '$.fields', `${quick} quick fields of ${gear}: the gear opens ${QUICK_MIN} to ${QUICK_MAX}`));
+  return { diagnostics, warnings };
+}
+
+// A block converts into another (converts_to on its editor manifest): each
+// entry names the target type, a map of the source's addresses to the
+// target's, the losses and whether content is lost. An address is a field of
+// the block (a property of its data or its props, parameter sets included)
+// or one of its places, written slot:<name>. Besides the source's unmapped
+// fields and places, a loss may be one of these words: formatting (inline
+// content written as plain text: marks, links and inline atoms go) and
+// children (a place's blocks beyond the first, or those the target place does
+// not take). content_lost is true when a loss is content: a data field of
+// text, a place, formatting or children; the editor then asks the user first.
+// One conversion is one undo step.
+export const CONVERSION_LOSSES = Object.freeze(['formatting', 'children']);
+export const CONVERSION_KEYS = Object.freeze(['type', 'map', 'losses', 'content_lost']);
+export const CONVERSION_MAX = 50;
+const SLOT_ADDRESS = /^slot:([a-z][a-z0-9-]*)$/u;
+const FIELD_ADDRESS = /^[a-z][a-z0-9_]*$/u;
+
+/** How a schema stores text: 'plain' (a string), 'rich' (inline content), or null. */
+export function textForm(schema) {
+  if (!isPlainObject(schema)) return null;
+  // A string with a closed list of values is a setting, not text.
+  if (schema.type === 'string') return schema.enum || 'const' in schema ? null : 'plain';
+  const options = schema.type === 'array' && isPlainObject(schema.items) ? schema.items.oneOf || schema.items.anyOf : null;
+  return Array.isArray(options) && options.some((entry) => entry?.properties?.type?.const === 'text') ? 'rich' : null;
+}
+
+// One address of a block: {plane, key, schema} for a field, {slot, place} for
+// a place, or null when the block has no such address.
+function addressOf(manifest, address) {
+  if (typeof address !== 'string') return null;
+  const slot = SLOT_ADDRESS.exec(address);
+  if (slot) return isPlainObject(manifest?.slots?.[slot[1]]) ? { slot: slot[1], place: manifest.slots[slot[1]] } : null;
+  if (!FIELD_ADDRESS.test(address)) return null;
+  for (const plane of ['data', 'props']) {
+    const properties = manifest?.[`${plane}_schema`]?.properties;
+    if (isPlainObject(properties) && isPlainObject(properties[address])) return { plane, key: address, schema: properties[address] };
+  }
+  return null;
+}
+
+// Every address of a block: its data and props fields and its places.
+function addressesOf(manifest) {
+  const list = [];
+  for (const plane of ['data', 'props']) list.push(...Object.keys(isPlainObject(manifest?.[`${plane}_schema`]?.properties) ? manifest[`${plane}_schema`].properties : {}));
+  list.push(...Object.keys(isPlainObject(manifest?.slots) ? manifest.slots : {}).map((name) => `slot:${name}`));
+  return list;
+}
+
+const sameJson = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+const PLACE_TAKES = ['types', 'categories', 'groups', 'accepts', 'exclude'];
+// Whether a target place takes every block the source place holds.
+const placeTakesAll = (source, target) => PLACE_TAKES.every((key) => sameJson(source[key], target[key]))
+  && (!Number.isInteger(target.max) || (Number.isInteger(source.max) && source.max <= target.max));
+
+// Whether a lost address is content: a data field of text or a place.
+const contentAddress = (manifest, address) => {
+  if (CONVERSION_LOSSES.includes(address)) return true;
+  const found = addressOf(manifest, address);
+  return Boolean(found && (found.slot || (found.plane === 'data' && textForm(found.schema))));
+};
+
+/**
+ * The conversion rules of an editor manifest's converts_to: [{code, path,
+ * message}]. source is the block's type manifest, parameter sets expanded;
+ * typeOf(name) answers a target's, or undefined when the target is not
+ * registered (left unchecked when no typeOf is given).
+ */
+export function validateConversions(editorManifest, source, typeOf = undefined) {
+  const problems = [];
+  const entries = editorManifest?.converts_to;
+  if (entries === undefined) return problems;
+  if (!Array.isArray(entries) || entries.length > CONVERSION_MAX) return [diagnostic('conversion_invalid', '$.converts_to', `converts_to is a list of at most ${CONVERSION_MAX} entries`)];
+  const targets = new Set();
+  entries.forEach((entry, index) => {
+    const path = `$.converts_to[${index}]`;
+    if (!isPlainObject(entry)) {
+      problems.push(diagnostic('conversion_invalid', path, 'A conversion is an object'));
+      return;
+    }
+    for (const key of Object.keys(entry)) if (!CONVERSION_KEYS.includes(key)) problems.push(diagnostic('conversion_invalid', `${path}.${key}`, `Unknown conversion key ${key}`));
+    if (typeof entry.type !== 'string' || !TYPE_NAME.test(entry.type)) problems.push(diagnostic('conversion_invalid', `${path}.type`, 'type names the target block'));
+    else if (entry.type === editorManifest.type) problems.push(diagnostic('conversion_invalid', `${path}.type`, 'A block does not convert into itself'));
+    else if (targets.has(entry.type)) problems.push(diagnostic('conversion_target_duplicate', `${path}.type`, `${entry.type} is named twice`));
+    else targets.add(entry.type);
+    if (!isPlainObject(entry.map)) problems.push(diagnostic('conversion_invalid', `${path}.map`, 'map is an object of source address to target address'));
+    if (!Array.isArray(entry.losses) || entry.losses.some((loss) => typeof loss !== 'string') || new Set(entry.losses).size !== entry.losses.length) problems.push(diagnostic('conversion_invalid', `${path}.losses`, 'losses is a list of distinct addresses and loss words'));
+    if (typeof entry.content_lost !== 'boolean') problems.push(diagnostic('conversion_invalid', `${path}.content_lost`, 'content_lost is a boolean'));
+    if (problems.some((problem) => problem.path.startsWith(path))) return;
+    const target = typeof typeOf === 'function' ? typeOf(entry.type) : null;
+    if (target === undefined) {
+      problems.push(diagnostic('conversion_target_unknown', `${path}.type`, `${entry.type} is not a registered block`));
+      return;
+    }
+    const losses = new Set(entry.losses);
+    const needs = new Set();
+    const usedTargets = new Set();
+    for (const [from, to] of Object.entries(entry.map)) {
+      const at = `${path}.map.${from}`;
+      const left = addressOf(source, from);
+      const right = target ? addressOf(target, to) : (typeof to === 'string' && (SLOT_ADDRESS.test(to) || FIELD_ADDRESS.test(to)) ? {} : null);
+      if (!left) problems.push(diagnostic('conversion_field_unknown', at, `${from} is not a field or place of ${editorManifest.type}`));
+      if (!right) problems.push(diagnostic('conversion_field_unknown', at, `${String(to)} is not a field or place of ${entry.type}`));
+      if (typeof to === 'string' && usedTargets.has(to)) problems.push(diagnostic('conversion_field_duplicate', at, `${to} is mapped twice`));
+      usedTargets.add(to);
+      if (!left || !right || !target) continue;
+      const fromText = left.slot ? 'rich' : textForm(left.schema);
+      const toText = right.slot ? 'rich' : textForm(right.schema);
+      if (left.slot && right.slot) {
+        if (!placeTakesAll(left.place, right.place)) needs.add('children');
+      } else if (left.slot || right.slot || (fromText && toText)) {
+        // Text into a place starts its first block; a place into text keeps its first block's text.
+        if (!fromText || !toText) problems.push(diagnostic('conversion_field_mismatch', at, `${from} and ${to} are not both text or places`));
+        if (left.slot && !right.slot) needs.add('children');
+        if (fromText === 'rich' && toText === 'plain') needs.add('formatting');
+      } else if (!sameJson(left.schema, right.schema)) {
+        problems.push(diagnostic('conversion_field_mismatch', at, `${from} and ${to} hold values of different shapes`));
+      }
+    }
+    for (const address of addressesOf(source)) if (!(address in entry.map) && !losses.has(address)) problems.push(diagnostic('conversion_loss_unlisted', `${path}.losses`, `${address} is neither mapped nor listed as lost`));
+    for (const word of needs) if (!losses.has(word)) problems.push(diagnostic('conversion_loss_unlisted', `${path}.losses`, `${word} is lost and not listed`));
+    for (const loss of entry.losses) {
+      if (CONVERSION_LOSSES.includes(loss)) continue;
+      if (!addressOf(source, loss)) problems.push(diagnostic('conversion_loss_unknown', `${path}.losses`, `${loss} is not a field, place or loss word of ${editorManifest.type}`));
+      else if (loss in entry.map) problems.push(diagnostic('conversion_loss_unknown', `${path}.losses`, `${loss} is mapped and listed as lost`));
+    }
+    const lost = needs.size > 0 || entry.losses.some((loss) => contentAddress(source, loss));
+    if (lost && entry.content_lost !== true) problems.push(diagnostic('conversion_content_lost_missing', `${path}.content_lost`, 'Content is lost: content_lost is true, so the editor asks first'));
+    if (!lost && entry.content_lost === true) problems.push(diagnostic('conversion_content_lost_unneeded', `${path}.content_lost`, 'No content is lost: content_lost is false'));
+    if (target) {
+      const mapped = new Set(Object.values(entry.map));
+      for (const key of Array.isArray(target.data_schema?.required) ? target.data_schema.required : []) {
+        if (!mapped.has(key)) problems.push(diagnostic('conversion_target_required', `${path}.map`, `${entry.type} requires ${key}; nothing is mapped to it`));
+      }
+      for (const [name, place] of Object.entries(isPlainObject(target.slots) ? target.slots : {})) {
+        if (Number.isInteger(place?.min) && place.min > 0 && !mapped.has(`slot:${name}`)) problems.push(diagnostic('conversion_target_required', `${path}.map`, `${entry.type} holds at least ${place.min} in slot:${name}; nothing is mapped to it`));
+      }
+    }
+  });
+  return problems;
+}
+
 // ---------------------------------------------------------------- the marks
 
 const escapeAttribute = (value) => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -633,6 +810,7 @@ export function checkMarks(html, { document, fieldsFor, manifestFor, inlineText 
 }
 
 export default {
-  IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, checkFieldValue, checkInPlaceSchema, checkMarks, emptyFieldValue, emptyItem,
-  inPlaceKind, isInPlaceField, markWriter, placeProblems, validateInPlaceField, validatePlaces,
+  CONVERSION_LOSSES, IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, QUICK_MAX, QUICK_MIN, checkFieldValue, checkInPlaceSchema, checkMarks,
+  emptyFieldValue, emptyItem, inPlaceKind, isInPlaceField, markWriter, placeProblems, textForm, validateConversions, validateInPlaceField,
+  validatePlaces, validateQuickFields,
 };
