@@ -136,7 +136,10 @@ export const paginationData = Object.freeze({
  * cursor -- and the pagination draws nothing from it meanwhile, so the wrong
  * size is never written into page-size. A query that already asked for the
  * page's size and number is not read again (a source that caps the size
- * answers it once, not in a loop).
+ * answers it once, not in a loop). Before the first page is drawn that read
+ * is the pagination's current page (a page that opens on page 3); after it,
+ * a page without a number is a new query (a search narrowed the list), read
+ * from page 1 -- its number and total come with it.
  */
 export const paginationFollower = Object.freeze({
   ...paginationData,
@@ -161,13 +164,14 @@ export const paginationFollower = Object.freeze({
     const numberMissing = offset && view.page.number === null && asked.number == null;
     if (sizeWrong || numberMissing) {
       if (offset) {
-        ctx.readAt(pageQuery(ctx, {number: Math.max(1, Number(ctx.element.current) || 1)}));
+        ctx.readAt(pageQuery(ctx, {number: ctx.followed ? 1 : Math.max(1, Number(ctx.element.current) || 1)}));
       } else {
         ctx.pendingCursor = 1;
         ctx.read(pageQuery(ctx, {}));
       }
       return;
     }
+    ctx.followed = true;
     paginationData.draw(ctx, want ? {...view, page: {...view.page, size: want}} : view);
   },
 });

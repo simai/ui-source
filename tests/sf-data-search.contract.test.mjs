@@ -589,6 +589,25 @@ test('sf-pagination data-sf-for (R1 4): a first page at another size is read aga
   assert.equal(pager.getAttribute('page-size'), '50', 'the page\'s page-size wins over the answer\'s');
 });
 
+test('sf-pagination data-sf-for (desk remark 1): a new query read on page 2 brings the pager to page 1 with its number and total, offset-first and cursor-first', async () => {
+  for (const paging of [['offset', 'cursor'], ['cursor', 'offset']]) {
+    page.clear();
+    const server = pagedServer({paging});
+    const list = new Stand('sf-list', {id: 'narrowed', 'data-sf-source': 'things'});
+    const pager = new Stand('sf-pagination', {'data-sf-for': 'narrowed', appearance: 'numbers', 'page-size': '5'});
+    followFor(pager, paginationFollower);
+    await connect(list, listData, clientFor(server));
+    await until(() => pager.getAttribute('total') === '36', `${paging[0]}: page 1`);
+    pager.emit('change', {previous: 1, current: 2});
+    await until(() => pager.getAttribute('current') === '2' && ids(list)[0] === '6', `${paging[0]}: page 2`);
+    // The list's query is read anew (as a search narrowing it would be).
+    await list.__sfDataFollow.read({page: {size: 5}});
+    await until(() => pager.getAttribute('current') === '1' && ids(list)[0] === '1', `${paging[0]}: back to page 1`);
+    assert.equal(pager.getAttribute('total'), '36', `${paging[0]}: the total comes with page 1`);
+    assert.equal(pager.getAttribute('page-size'), '5');
+  }
+});
+
 test('sf-pagination data-sf-for: its own data-sf-source keeps its own binding; an unknown id follows nothing', async () => {
   page.clear();
   new Stand('sf-list', {id: 'a'});
