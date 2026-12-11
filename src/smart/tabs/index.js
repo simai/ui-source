@@ -1578,6 +1578,17 @@ class SfTabs extends TabsElement {
     // The selection this row has answered: followSelection asks once for each.
     this._keptRow = list;
     this._keptKey = this.selected;
+    this.keepTabInView(list, target, { instant });
+  }
+
+  // One tab brought whole into the row's view: the selected one, or the one
+  // the arrows moved the focus to (manual activation). The row is moved to an
+  // absolute place, worked out from where it stands now, so a press made while
+  // the previous movement is still in flight lands where it should (1.7.3: a
+  // relative scrollBy over a movement in flight, and the browser's own
+  // focus scroll that cancelled it, left the selected tab cut at the edge,
+  // GB28 acceptance N1.1).
+  keepTabInView(list, target, { instant = false } = {}) {
     if (list.scrollWidth <= list.clientWidth + 1) return;
     const style = getComputedStyle(list);
     const rtl = style.direction === 'rtl';
@@ -1593,9 +1604,12 @@ class SfTabs extends TabsElement {
     else if (box.left < left) delta = box.left - left;
     else if (box.right > right) delta = box.right - right;
     if (Math.abs(delta) < 0.5) return;
+    const room = list.scrollWidth - list.clientWidth;
+    // ltr scrolls 0..room, rtl -room..0.
+    const place = Math.min(rtl ? 0 : room, Math.max(rtl ? -room : 0, list.scrollLeft + delta));
     const still = instant || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     // instant, not auto: auto follows the row's scroll-behavior.
-    list.scrollBy({left: delta, behavior: still ? 'instant' : 'smooth'});
+    list.scrollTo({left: place, behavior: still ? 'instant' : 'smooth'});
   }
 
   // A selection the page wrote (active-index, selected, new items with their
@@ -1629,9 +1643,13 @@ class SfTabs extends TabsElement {
     const row = this.scrollRow();
     let edge = '';
     if (row && this.edgeFade() && row.scrollWidth > row.clientWidth + 1) {
+      // A row of fractional width ends on a whole pixel: in rtl Chrome stops
+      // the row one pixel short of scrollWidth - clientWidth at its end (and
+      // at 1, not 0, back at its start), so a pixel of rounding is not a
+      // hidden tab (1.7.3, GB28 acceptance N1.3: the mark stayed «both»).
       const offset = Math.abs(row.scrollLeft);
-      const start = offset > 0.5;
-      const end = offset + row.clientWidth < row.scrollWidth - 0.5;
+      const start = offset > 1;
+      const end = offset + row.clientWidth < row.scrollWidth - 1;
       edge = start && end ? 'both' : start ? 'start' : end ? 'end' : '';
     }
     if (edge) {
@@ -2005,7 +2023,16 @@ class SfTabs extends TabsElement {
     if (this.manualActivation || this.computedItems[index]?.disabled) {
       for (const tab of this.tabTargets) if (tab) tab.tabIndex = tab === target ? 0 : -1;
     }
-    target.focus();
+    // A scrolling row is moved by sf-tabs alone: the browser's focus scroll
+    // stops the row's smooth movement and leaves a tab half under the edge
+    // in view as it is (1.7.3, GB28 acceptance N1.1).
+    const list = this.scrollRow();
+    if (!list) {
+      target.focus();
+      return;
+    }
+    target.focus({ preventScroll: true });
+    if (target.getClientRects().length) this.keepTabInView(list, target);
   }
 
   // «Ещё», when it stands: the arrows reach it after the last tab in the row
