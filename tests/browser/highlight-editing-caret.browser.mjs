@@ -39,16 +39,19 @@ const cases = {
     html: `<pre><code id="c" data-lang="js" class="language-js" contenteditable="true">const a = 1;</code></pre>${readOnly}`,
     start: 'const a = 1;',
     leave: 'button',
+    token: 'hljs-comment:// ok',
   },
   host: {
     html: `<div id="host" contenteditable="true"><p id="p">Text before.</p><pre><code id="c" data-lang="js" class="language-js">let x = 2;</code></pre></div>${readOnly}`,
     start: 'let x = 2;',
     leave: 'paragraph',
+    token: 'hljs-comment:// ok',
   },
   empty: {
     html: `<pre><code id="c" data-lang="js" class="language-js" contenteditable="true"></code></pre>${readOnly}`,
     start: '',
     leave: 'button',
+    token: 'hljs-keyword:if',
   },
 };
 const types = {'.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml'};
@@ -88,6 +91,7 @@ const state = (tab) => tab.evaluate(() => {
     caret,
     collapsed: selection.isCollapsed,
     spans: code.querySelectorAll('span[class^="hljs-"]').length,
+    tokens: [...code.querySelectorAll('span[class^="hljs-"]')].map((span) => `${span.className}:${span.textContent}`),
     highlighted: code.dataset.highlighted === 'yes',
     active: document.activeElement?.id || document.activeElement?.tagName || null,
     readOnlySpans: document.getElementById('ro').querySelectorAll('span[class^="hljs-"]').length,
@@ -158,11 +162,14 @@ try {
             const code = document.getElementById('c');
             return code.textContent === want && code.querySelector('span.hljs-comment, span.hljs-keyword');
           }, text.trim(), {timeout: 4000}).catch(() => {});
+          // While the user typed, the block was left as typed: the typed
+          // token is not coloured yet. After leaving it is.
           await settle(tab);
           const left = await state(tab);
           steps.push({step: 'leave', want: {text: text.trim()}, seen: left, whileEditing: editing});
           if (left.text !== text.trim()) fail(`leave: text ${JSON.stringify(left.text)}, want ${JSON.stringify(text.trim())}`);
-          if (!left.spans || !left.highlighted) fail(`leave: not coloured again (${left.spans} spans, highlighted ${left.highlighted})`);
+          if (editing.tokens.includes(spec.token)) fail(`while editing: ${spec.token} already coloured (the block was drawn under the caret)`);
+          if (!left.highlighted || !left.tokens.includes(spec.token)) fail(`leave: not coloured again (${JSON.stringify(left.tokens)}, want ${spec.token})`);
           if (!left.readOnlySpans) fail('read-only block not highlighted');
         } catch (error) {
           fail(`threw ${String(error).split('\n')[0]}`);
