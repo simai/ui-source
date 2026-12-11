@@ -597,8 +597,10 @@ the editor (sf-editor) edits it there without knowing the block: it types
 text, adds, moves and removes list items, edits table cells, rows and
 columns, and drops blocks into the block's places. The block writes no
 editing code. It declares three things: its fields by kind, its places, and
-the marks its renderer writes. The stored Document does not change: a field
-kind describes data the node already holds.
+the marks its renderer writes. Since core.runtime 1.84.0 it also names the
+main fields its frame's gear opens and the blocks it converts into. The
+stored Document does not change: a field kind describes data the node
+already holds.
 
 ### Fields edited in place
 
@@ -629,8 +631,16 @@ data (`plane: "data"`), and its `target` is the key it is kept under.
 
 - `enter` says what Enter does in a text: `next` (the default) moves to the
   next field, or adds an item at the end of an item's last field; `newline`
-  types a new line (code, a formula); `split` splits the block (a list
-  item). A text whose Enter is not `newline` holds no line break.
+  types a new line (code, a formula); `split` splits the block (a
+  paragraph, a heading, a list item). A text whose Enter is not `newline`
+  holds no line break.
+- Enter in a `split` text divides the block at the caret: the block keeps
+  the text before it and its settings; the text after it starts a new block
+  right after it, of the same type, whose other fields start by kind (a
+  field edited in place its empty value, a panel field its default or
+  nothing). A heading's new block may be a paragraph: the editor turns it
+  into one by the heading's conversion to `content.paragraph`, which loses no
+  text. Enter on an empty last list item leaves the list.
 - `view: "drawn"` says the block draws a picture of the text (a formula, a
   diagram), not the text: the editor edits the source beside the drawing.
 - `placeholder_key` is the word an empty text shows.
@@ -652,7 +662,99 @@ data (`plane: "data"`), and its `target` is the key it is kept under.
 The SIMAI Framework's own fields: `content.table` `rows` (a table of rich
 cells, up to 1000 rows and 50 columns) and `caption`, `content.code`
 `code` (Enter types a new line), `content.math` and `content.diagram`
-`source` (drawn), `content.list-item` `content` (Enter splits the item).
+`source` (drawn), `content.list-item` `content` (Enter splits the item),
+and since 1.84.0 `content.paragraph` and `content.heading` `content`
+(inline content, Enter splits the block; drawn for editing, the `p` or
+`h1`-`h6` element is the field's mark).
+
+### The gear: quick fields
+
+The frame of a chosen block carries a gear. It opens the block's main
+fields, the ones the editor manifest marks `quick: true`; the rest stay in
+the panel.
+
+1. A block marks at most 5 quick fields (`field_quick_too_many`).
+2. A block with 3 or more fields for the gear (fields not edited in place
+   and not hidden) marks at least 3; fewer is a warning, `field_quick_few`.
+   A block with fewer than 3 marks the ones it has.
+3. `quick` is a boolean (`field_quick_invalid`); a field edited in place is
+   typed on the canvas and is never quick (`field_quick_in_place`). A hidden
+   field is skipped by the gear and does not count.
+4. A site block's gear opens its first exposed parameters, at most 5: list
+   the main ones first.
+
+```json
+{"key": "appearance", "plane": "props", "target": "appearance", "quick": true, ...}
+```
+
+`SF.Composition.QUICK_MAX` (5) and `QUICK_MIN` (3) hold the numbers.
+`validateEditorManifest` answers `{valid, diagnostics, warnings}`; the
+block check prints the warning.
+
+### Conversions
+
+A block may say which blocks it turns into: `converts_to` on its editor
+manifest, one entry per target.
+
+```json
+"converts_to": [
+  {"type": "content.heading", "map": {"content": "content", "align": "align", "hidden": "hidden"}, "losses": [], "content_lost": false},
+  {"type": "content.code", "map": {"content": "code"}, "losses": ["formatting", "align", "hidden"], "content_lost": true},
+  {"type": "content.list", "map": {"content": "slot:items"}, "losses": ["align", "hidden"], "content_lost": false}
+]
+```
+
+- `map` takes each source address to a target address. An address is a
+  field of the block (a property of its data or its props, parameter sets
+  included) or one of its places, `slot:<name>`.
+- Field to field: the value is copied. Two texts (a string or inline
+  content) map onto each other: plain text becomes one run of inline
+  content, a new line a line break; inline content written as plain text
+  keeps its text, a line break a new line where Enter types one and a space
+  elsewhere, and loses its marks, links and inline atoms: the loss
+  `formatting`. Other fields map only onto a field of the same schema.
+- Text to a place: the text starts the place's first block, of the place's
+  one declared type (a list's item) or else `content.paragraph`, in that
+  block's text field. A place to text: the place's first block gives its
+  text (its first text field; none gives an empty text); the other blocks
+  go: the loss `children`. A place to a place: the blocks move; where the
+  target place does not take every block the source place holds (the same
+  types, categories, groups, accepts and exclude, and room for as many),
+  the loss is `children`.
+- `losses` lists every field and place of the source that is not mapped,
+  and the words `formatting` and `children` where the map drops them.
+- `content_lost` is true when content may go: a data field of text, a
+  place, `formatting` or `children`. A setting (a level, an alignment, a
+  status) goes without it. When it is true the editor asks the user to
+  confirm before converting.
+
+Rules for an editor that converts:
+
+1. It offers only the targets a block declares, and asks the user first
+   when the entry's `content_lost` is true.
+2. One conversion is one undo step: the new block replaces the old one, in
+   its place, with the same id, in one change of the history.
+3. Every target field nothing maps to starts by kind, as a new block does
+   (a required one is always mapped: `conversion_target_required`).
+4. The result is validated as any edit; a value the target refuses is not
+   written.
+
+`validateEditorManifest(manifest, type, {types})` checks the entries
+against the registered types (`types`: a registry's `types` map; without
+it the targets are not looked up): `conversion_invalid` (the shape),
+`conversion_target_unknown`, `conversion_target_duplicate`,
+`conversion_field_unknown` (an address missing on either side),
+`conversion_field_duplicate`, `conversion_field_mismatch` (a text onto a
+setting, or settings of different shapes), `conversion_loss_unlisted`,
+`conversion_loss_unknown`, `conversion_content_lost_missing`,
+`conversion_content_lost_unneeded` and `conversion_target_required`.
+
+The SIMAI Framework's own: `content.paragraph`, `content.heading`,
+`content.quote`, `content.list`, `content.alert` (a callout) and
+`content.code` convert into each other both ways, 26 entries; a list does
+not turn into a quote or an alert, nor those into a list, since a list's
+blocks are its items. `content.quote` has an editor manifest without fields
+for its conversions.
 
 ### Places
 
@@ -833,7 +935,9 @@ const form = SF.Composition.composedEditorFields(manifest, instance, {registry, 
 Framework's own are always read). A target whose type declares no field for
 it has no form field: `composed_editor_field_missing`, a warning in the
 check. Texts are not in the form; the editor edits them in place by their
-path.
+path (a field edited in place is never exposed as a parameter, and the tree
+of a site block drawn for editing carries no marks). The gear opens the
+first five exposed parameters (`quick`).
 
 ### Where site blocks live
 

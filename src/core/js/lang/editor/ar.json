@@ -71,6 +71,8 @@
     "sf.composition.content_list.start": "البدء من",
     "sf.composition.content_list.start_help": "رقم العنصر الأول",
     "sf.composition.content_list_item.content": "النص",
+    "sf.composition.content_paragraph.content": "النص",
+    "sf.composition.content_heading.content": "النص",
     "sf.composition.content_code.code": "الشيفرة",
     "sf.composition.content_code.lang": "اللغة",
     "sf.composition.content_code.lang_help": "لغة البرمجة، لتلوين الشيفرة",

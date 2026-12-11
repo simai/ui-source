@@ -26,8 +26,8 @@ import { REGION_ELEMENTS, describeRegions, validateRegionRules } from './regions
 import { INLINE_MARKS, inlineComponentView, inlineLength, inlineText, isFieldFilled, isInlineField, marksIn, normalizeInline, replaceRange, setLink, sliceInline, toggleMark } from './inline-model.mjs';
 import { readInlineDom, renderInlineDom, textOffset } from './inline-dom.mjs';
 import {
-  IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, checkFieldValue, checkMarks as readMarks, emptyFieldValue, emptyItem, inPlaceKind,
-  markWriter, placeProblems, readMarkup, textOf, validatePlaces, withNodeAttribute,
+  CONVERSION_LOSSES, IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, QUICK_MAX, QUICK_MIN, checkFieldValue, checkMarks as readMarks, emptyFieldValue,
+  emptyItem, inPlaceKind, markWriter, placeProblems, readMarkup, textOf, validatePlaces, withNodeAttribute,
 } from './block-standard.mjs';
 import {
   ENDPOINT_EXTENSION,
@@ -1030,8 +1030,9 @@ const BUILTIN_RENDERERS = {
     const gap = node.props?.gap === undefined ? ' gap-4' : '';
     return `<div class="sf-composition-columns grid${gap}" data-sf-composition-id="${escapeHtml(node.id)}"${columns}${marks.slot('columns')}>${(slots.columnsList || []).map((child) => `<div class="sf-composition-column">${child}</div>`).join('')}</div>`;
   },
-  'content.heading': ({ node }) => `<h${node.data.level || 2} data-sf-composition-id="${escapeHtml(node.id)}">${renderInline(node.data.content)}</h${node.data.level || 2}>`,
-  'content.paragraph': ({ node }) => `<p data-sf-composition-id="${escapeHtml(node.id)}">${renderInline(node.data.content)}</p>`,
+  // Drawn for editing, the element is the text field itself (block standard F5, E6).
+  'content.heading': ({ node, marks = NO_MARKS }) => `<h${node.data.level || 2} data-sf-composition-id="${escapeHtml(node.id)}"${marks.field('content')}>${renderInline(node.data.content)}</h${node.data.level || 2}>`,
+  'content.paragraph': ({ node, marks = NO_MARKS }) => `<p data-sf-composition-id="${escapeHtml(node.id)}"${marks.field('content')}>${renderInline(node.data.content)}</p>`,
   'layout.regions': ({ node, slots }) => `<div class="sf-composition-regions" data-sf-composition-id="${escapeHtml(node.id)}"><div class="sf-composition-regions-grid">${slots.regions || ''}</div></div>`,
   'layout.region': ({ node, slots, context }) => {
     const props = node.props;
@@ -1430,12 +1431,14 @@ async function renderDocument(document, context = {}) {
         return printed.html;
       },
     };
-    const html = await renderer({ node, slots, context, elements, marks, resolvedBindings, ...(bindingStates ? { bindingStates } : {}), utilities, manifest, routes: routes.get(node.id), endpoint: endpointName(node), outlet: node.type === 'content.outlet' ? outlet : undefined, locale: normalized.document.locale ?? 'en' });
+    // Inside a site block's tree (depth > 0) nothing is marked: its texts are
+    // the instance's (data.texts), not fields of the Document's nodes.
+    const html = await renderer({ node, slots, context, elements, marks: depth > 0 ? NO_MARKS : marks, resolvedBindings, ...(bindingStates ? { bindingStates } : {}), utilities, manifest, routes: routes.get(node.id), endpoint: endpointName(node), outlet: node.type === 'content.outlet' ? outlet : undefined, locale: normalized.document.locale ?? 'en' });
     let drawn = withClasses(html, node.id, utilities);
     // A text drawn as a picture of itself (a formula, a diagram) that the
     // renderer did not mark is marked on the block's element: an editor edits
     // its source beside the drawing (block standard, F3).
-    if (editing) {
+    if (editing && depth === 0) {
       for (const field of inPlaceFields(editors, manifest)) {
         if (field.constraints?.view === 'drawn' && !String(drawn).includes(`${MARK_ATTRIBUTES.field}="${escapeHtml(field.target)}"`)) drawn = withNodeAttribute(drawn, node.id, MARK_ATTRIBUTES.field, field.target);
       }
@@ -1799,6 +1802,12 @@ export const Composition = Object.freeze({
   emptyItem,
   inPlaceKind,
   validatePlaces,
+  // Block standard F5 (core.runtime 1.84.0): the gear's quick fields and the
+  // conversions between blocks; validateEditorManifest checks both, the
+  // conversions' targets against options.types.
+  CONVERSION_LOSSES,
+  QUICK_MAX,
+  QUICK_MIN,
 });
 
 if (typeof globalThis !== 'undefined') {
@@ -1827,4 +1836,4 @@ export { BINDING_STATES, DATA_EXTENSION, DATA_SHAPES, RUNTIME_OWNER, SOURCE_PORT
 export { PARAMETER_SETS, PARAMETER_SET_NAMES, effectiveProps, expandParameterSets, parameterSetFields, parameterSetParts, utilityPartClasses, validateParameterSets, withParameterSetFields };
 export { PRINTED_ELEMENTS, elementInputs };
 export { inlineLength, isBreakpointValue, isComposed, isResponsive, readInlineDom, renderInlineDom, sliceInline, textFields, textOffset };
-export { IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, checkFieldValue, emptyFieldValue, emptyItem, inPlaceKind, validatePlaces };
+export { CONVERSION_LOSSES, IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, QUICK_MAX, QUICK_MIN, checkFieldValue, emptyFieldValue, emptyItem, inPlaceKind, validatePlaces };

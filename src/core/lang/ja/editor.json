@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 390,
-    "translated": 390,
+    "words": 392,
+    "translated": 392,
     "share": 100
   },
   "words": {
@@ -86,6 +86,8 @@
       "sf.composition.content_list.start": "開始番号",
       "sf.composition.content_list.start_help": "最初の項目の番号",
       "sf.composition.content_list_item.content": "テキスト",
+      "sf.composition.content_paragraph.content": "テキスト",
+      "sf.composition.content_heading.content": "テキスト",
       "sf.composition.content_code.code": "コード",
       "sf.composition.content_code.lang": "言語",
       "sf.composition.content_code.lang_help": "ハイライト用のプログラミング言語",

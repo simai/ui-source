@@ -359,8 +359,10 @@ export async function checkBlock(folder, options = {}) {
     }
   }
   if (block.editor !== undefined) {
-    const checked = composition.validateEditorManifest(block.editor, type);
+    // The block standard F5: conversions name registered blocks; too few quick fields is a warning.
+    const checked = composition.validateEditorManifest(block.editor, type, registryProblem ? {} : { types: composition.extendRegistry([type], {}).types });
     checked.diagnostics.forEach(({ code, path, message }) => add('manifest', code, `editor.json ${path}`, message));
+    (checked.warnings || []).forEach(({ code, path, message }) => warn('manifest', code, `editor.json ${path}`, message));
     composition.validateFieldKinds(block.editor).forEach(({ code, path, message }) => add('manifest', code, `editor.json ${path}`, message));
     (Array.isArray(block.editor.fields) ? block.editor.fields : []).forEach((field, index) => {
       if (field?.owner === 'simai/framework') add('manifest', 'editor_owner_foreign', `editor.json $.fields[${index}].owner`, 'simai/framework owns the built-in fields; a block names its own owner');

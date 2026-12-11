@@ -13,7 +13,7 @@ import { BUILTIN_CATALOGUE, BUILTIN_CATALOGUE_ALSO_IN, BUILTIN_CATALOGUE_ICONS, 
 import { BINDING_STATES, DATA_SHAPES, SOURCE_PORT } from '../src/core/js/composition/data.mjs';
 import { UTILITY_BREAKPOINTS } from '../src/core/js/composition/utilities.mjs';
 import { parameterSetTable } from '../src/core/js/composition/parameter-sets.mjs';
-import { IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, SLOT_ACCEPTS, SLOT_ROLES, TABLE_HEADERS, TEXT_ENTER, TEXT_INLINE, TEXT_VIEW } from '../src/core/js/composition/block-standard.mjs';
+import { CONVERSION_KEYS, CONVERSION_LOSSES, CONVERSION_MAX, IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, QUICK_MAX, QUICK_MIN, SLOT_ACCEPTS, SLOT_ROLES, TABLE_HEADERS, TEXT_ENTER, TEXT_INLINE, TEXT_VIEW } from '../src/core/js/composition/block-standard.mjs';
 import { registerLanguageFile } from './language-file-node.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -122,6 +122,10 @@ const blocksOutput = `${JSON.stringify(JSON.parse(stableStringify({
     marks: MARK_ATTRIBUTES,
     render_option: 'editing',
     places: { role: SLOT_ROLES, accepts: SLOT_ACCEPTS, exclude: 'type names', depth: '1..16, levels of the block\'s own type inside each other' },
+    // Since core.runtime 1.84.0 (F5): the gear's quick fields and the
+    // conversions between blocks (editor manifest converts_to).
+    quick: { field: 'quick', max: QUICK_MAX, min: QUICK_MIN },
+    conversions: { field: 'converts_to', keys: CONVERSION_KEYS, losses: CONVERSION_LOSSES, place_address: 'slot:<name>', max: CONVERSION_MAX },
   },
 })), null, 2)}\n`;
 const current = (path) => { try { return readFileSync(path, 'utf8'); } catch { return null; } };

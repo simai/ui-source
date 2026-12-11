@@ -9,8 +9,8 @@
   "status": "reviewed",
   "review": "The language the Framework's words are written in (C177); a language file since C282.",
   "coverage": {
-    "words": 390,
-    "translated": 390,
+    "words": 392,
+    "translated": 392,
     "share": 100
   },
   "words": {
@@ -86,6 +86,8 @@
       "sf.composition.content_list.start": "Начать с",
       "sf.composition.content_list.start_help": "Номер первого пункта",
       "sf.composition.content_list_item.content": "Текст",
+      "sf.composition.content_paragraph.content": "Текст",
+      "sf.composition.content_heading.content": "Текст",
       "sf.composition.content_code.code": "Код",
       "sf.composition.content_code.lang": "Язык",
       "sf.composition.content_code.lang_help": "Язык программирования для подсветки",

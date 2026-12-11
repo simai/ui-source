@@ -71,6 +71,8 @@
     "sf.composition.content_list.start": "Начать с",
     "sf.composition.content_list.start_help": "Номер первого пункта",
     "sf.composition.content_list_item.content": "Текст",
+    "sf.composition.content_paragraph.content": "Текст",
+    "sf.composition.content_heading.content": "Текст",
     "sf.composition.content_code.code": "Код",
     "sf.composition.content_code.lang": "Язык",
     "sf.composition.content_code.lang_help": "Язык программирования для подсветки",
