@@ -141,7 +141,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.badge",
-    "version": "1.9.0"
+    "version": "1.9.1"
   },
   "sf-button": {
     "inputs": {
@@ -362,7 +362,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.button",
-    "version": "1.18.3"
+    "version": "1.20.0"
   },
   "sf-button-icon": {
     "inputs": {

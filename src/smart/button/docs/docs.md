@@ -127,6 +127,14 @@ Main attributes:
   keyboard focus show the whole label in the Framework's tooltip (the host's
   `title` when the page wrote one, which the browser then does not draw over
   it); a label that fits draws none. The accessible name is the whole label.
+  With `wrap` (1.20.0, owner decision of 2026-12-10, option B) a button the
+  page makes narrower than a word of its label breaks that word with a
+  hyphen: the element measures its drawn label and turns hyphenation on for
+  it alone (`sf-button--hyphens`, component.buttons 1.25.0), in the language
+  of the button or the page (`lang`). Where the browser has no dictionary for
+  that language the word breaks without the sign. A label that fits, a label
+  beside an icon or keys and a row of buttons that does not fit are never
+  hyphenated.
   A saved filter's name on «Фильтр» is the case it was made for:
 
   ```html

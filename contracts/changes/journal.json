@@ -22699,6 +22699,26 @@
       ],
       "manual": "Nothing to rewrite.",
       "source": "src/smart/confirm/index.js"
+    },
+    {
+      "recorded_on": "2026-12-11",
+      "stage": "compat",
+      "deprecated_on": "2026-12-11",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-button-forced-hyphen",
+      "kind": "behaviour",
+      "summary": "component.buttons 1.25.0 and sf-button 1.20.0 (owner decision 2026-12-10, option B: hyphenate only labels whose longest word is wider than the button): sf-button measures its drawn label and, while the label stands alone in the button, is not cut and its widest word is wider than the room it has, writes sf-button--hyphens; the sheet turns hyphens: auto on for that label alone (no piece under three letters) and keeps the room D gives it. The dictionary is the browser's for the lang of the button or the page; without one the word breaks as in 1.24.0, without the sign. Labels that fit, rows that do not fit, labels beside an icon or keys and sf-button--truncate are unchanged.",
+      "items": [
+        {
+          "component": "component.buttons (sf-button)",
+          "from": "a word wider than the button wraps inside itself without a sign",
+          "to": "the word breaks with a hyphen where the browser has a dictionary for the label's language; elsewhere as before"
+        }
+      ],
+      "manual": "Nothing to rewrite. A class button (no Smart element) may write sf-button--hyphens itself on a button whose label it knows is forced; a page that wants no hyphen leaves the label's lang unset or writes hyphens: manual on the label.",
+      "source": "src/component/buttons/js/label-hyphens.js"
     }
   ]
 }

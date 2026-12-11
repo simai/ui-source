@@ -150,6 +150,16 @@ the Smart `sf-button` projection.
   content, a row of buttons that does not fit, a label beside an icon or keys
   and `sf-button--truncate` are unchanged. A browser without `calc-size()`
   wraps the word at the button's own inset.
+- `sf-button--hyphens` (1.25.0, owner decision of 2026-12-10, option B): the
+  word wider than its button breaks with a hyphen. The Smart `sf-button`
+  measures its label and writes the class only while that label stands alone,
+  is not cut and its widest word is wider than the room the label has
+  (`js/label-hyphens.js`); a class button may write it itself. The label then
+  takes `hyphens: auto` (no piece under three letters) and keeps the room D
+  gives it. The dictionary is the browser's for the language of the button or
+  the page (`lang`); where the browser has none, the word breaks as above,
+  without the sign. Not on every label: hyphenation lowers a label's least
+  size, so a row that does not fit would break its short words.
 
 `radius-default` is the control radius `--sf-radius--ui`, the same as no
 radius class; it stays for the Smart `radius="default"` value. The utility

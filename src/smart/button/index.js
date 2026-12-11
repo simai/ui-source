@@ -19,6 +19,7 @@ import {
 } from "../../component/kbd/js/shortcut";
 import { cycleState, hasCycle, parseCycle, preloadSwitchIcons, pressCycle, themeCycleFollow, warnCycleToggle } from "../helpers/cycle";
 import { unlinkNameTip } from "../../component/icon-buttons/js/_name-tooltip.js";
+import { forcesWord } from "../../component/buttons/js/label-hyphens.js";
 import manifest from "./component.json";
 import aliases from "./aliases.json";
 import {files as languageFiles} from "./lang/index.mjs";
@@ -533,6 +534,9 @@ class SfButton extends ButtonElement {
       rootStyle: [this.getRootStyle(), this.truncates() ? maxWidthStyle(this.getAttribute("max-width")) : ""].filter(Boolean).join("; "),
       cutTooltipId: this._sfCut ? partId(instancePath(this, {kind: "sf-button"}), "tooltip") : "",
       cutText: this._sfCut ? this.cutText() : "",
+      // A word wider than the button breaks with a hyphen (1.20.0, owner
+      // option B; component.buttons 1.25.0): measured, see measureHyphens.
+      hyphens: Boolean(this._sfHyphens),
       component: this,
     });
   }
@@ -595,6 +599,57 @@ class SfButton extends ButtonElement {
     if (!label || typeof ResizeObserver === "undefined") return;
     this._sfCutObserver = new ResizeObserver(() => this.measureCut());
     this._sfCutObserver.observe(label);
+  }
+
+  // ─── a word wider than the button (1.20.0, owner decision 2026-12-10, option B) ───
+  // The label that stands alone in the inner button (the D + B rule's label of
+  // component.buttons 1.24.0), or null: a cut label is never hyphenated.
+  hyphenLabel() {
+    if (this.truncates()) return null;
+    return this.querySelector(":scope > .sf-button > .sf-button-text-container, :scope > .sf-button-split > .sf-button > .sf-button-text-container");
+  }
+
+  // Hyphens only while the label's longest word is wider than the room the
+  // button gives it, read from the drawn label: the width the page or the row
+  // gives decides it, not the text. The browser's dictionary for the lang of
+  // the button or the page sets the hyphens; without one the word breaks as
+  // before. A label that fits, on one or more lines, is left as it is.
+  measureHyphens() {
+    const on = forcesWord(this.hyphenLabel());
+    if (on === Boolean(this._sfHyphens)) return;
+    this._sfHyphens = on;
+    this.requestComponentUpdate("hyphens");
+  }
+
+  watchHyphens() {
+    const label = this.hyphenLabel();
+    if (this._sfHyphenLabel === label) {
+      // The same label with other words may keep its box: read it again in
+      // the next frame, as the observer would.
+      const words = label?.textContent ?? "";
+      if (label && words !== this._sfHyphenWords && !this._sfHyphenFrame) {
+        this._sfHyphenFrame = requestAnimationFrame(() => {
+          this._sfHyphenFrame = 0;
+          this.measureHyphens();
+        });
+      }
+      this._sfHyphenWords = words;
+      return;
+    }
+    this._sfHyphenWords = label?.textContent ?? "";
+    if (!label && this._sfHyphens) {
+      // No label to hyphenate any more (cut, or an icon came beside it).
+      this._sfHyphens = false;
+      this.requestComponentUpdate("hyphens");
+    }
+    this._sfHyphenObserver?.disconnect();
+    this._sfHyphenObserver = null;
+    this._sfHyphenLabel = label;
+    if (!label || typeof ResizeObserver === "undefined") return;
+    // The label's box follows the width given, the font arriving and the
+    // words: each may make a word fit or not.
+    this._sfHyphenObserver = new ResizeObserver(() => this.measureHyphens());
+    this._sfHyphenObserver.observe(label);
   }
 
   template() {
@@ -742,6 +797,10 @@ class SfButton extends ButtonElement {
     // A cut label (overflow="truncate"): its tooltip says the whole label.
     this.watchCut();
     this.measureCut();
+    // A word wider than the button breaks with a hyphen (option B): read
+    // after layout, by the observer, so a page of buttons is not laid out once
+    // for each.
+    this.watchHyphens();
 
     if (!this._attributeObserver) {
       this._attributeObserver = this.observeForwardedHostAttributes(
@@ -880,6 +939,11 @@ class SfButton extends ButtonElement {
     this._sfCutObserver?.disconnect();
     this._sfCutObserver = null;
     this._sfCutLabel = null;
+    this._sfHyphenObserver?.disconnect();
+    this._sfHyphenObserver = null;
+    this._sfHyphenLabel = null;
+    if (this._sfHyphenFrame) cancelAnimationFrame(this._sfHyphenFrame);
+    this._sfHyphenFrame = 0;
     this.disconnectForwardedHostAttributes();
     this._attributeObserver = null;
     super.onDisconnected?.();
