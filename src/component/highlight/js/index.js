@@ -534,6 +534,33 @@ async function refresh(target, nextSource) {
   return blocks;
 }
 
+// A block the user is typing in is not drawn again under the caret (1.11.4).
+// Drawing writes the block's markup anew, so the caret and the selection in it
+// were lost after every key (sf-editor 1.10.0, a contenteditable code block).
+// A block is being edited when it can be edited (contenteditable on it or an
+// ancestor) and focus or the selection is in it. Its text is drawn again once,
+// when focus or the selection leaves it. Restoring the caret after drawing was
+// not chosen: drawing changes the text (trimmed ends, [!code] markers and
+// terminal prompts taken out, line rows added), so offsets do not carry over,
+// and an IME composition in progress would still break.
+function canEdit(block) {
+  if (typeof block.isContentEditable === 'boolean') return block.isContentEditable;
+  const host = block.closest?.('[contenteditable]');
+  return Boolean(host) && String(host.getAttribute('contenteditable')).toLowerCase() !== 'false';
+}
+
+function beingEdited(block) {
+  if (!block?.isConnected || !canEdit(block)) return false;
+  const doc = block.ownerDocument;
+  const root = block.getRootNode?.() ?? doc;
+  const active = root.activeElement ?? doc.activeElement;
+  if (!active || (active === doc.body && !canEdit(active))) return false;
+  if (active === block || block.contains(active)) return true;
+  if (!active.contains(block)) return false;
+  const selection = root.getSelection?.() ?? doc.getSelection?.();
+  return [selection?.anchorNode, selection?.focusNode].some((node) => node && block.contains(node));
+}
+
 if (typeof document !== 'undefined') {
   highlightAllLazy();
   // A block is read when it arrives and again when its text changes: text
@@ -542,8 +569,32 @@ if (typeof document !== 'undefined') {
   // block whose text is no longer the source it was drawn from is drawn
   // again; drawing writes that same text, so it does not come back here.
   const blockOf = (node) => (node instanceof Element ? node : node?.parentElement)?.closest?.(CODE_SELECTOR) ?? null;
+  // Blocks left undrawn while the user typed in them: drawn once when focus or
+  // the selection leaves them.
+  const editing = new Set();
+  const settle = () => editing.forEach((block) => {
+    if (beingEdited(block)) return;
+    editing.delete(block);
+    if (block.isConnected) textChanged(block);
+  });
+  // focusout comes before focus lands on the next element: ask afterwards.
+  const later = () => setTimeout(() => {
+    settle();
+    if (!editing.size) {
+      document.removeEventListener('focusout', later, true);
+      document.removeEventListener('selectionchange', later);
+    }
+  }, 0);
   const textChanged = (block) => {
     if (!block) return;
+    if (beingEdited(block)) {
+      if (!editing.size) {
+        document.addEventListener('focusout', later, true);
+        document.addEventListener('selectionchange', later);
+      }
+      editing.add(block);
+      return;
+    }
     if (!block.dataset.highlighted && !highlightedNodes.has(block)) highlightBlock(block);
     else if (block.textContent.trim() !== (drawnText.get(block) ?? sourceText.get(block) ?? '').trim()) refresh(block, block.textContent.trim());
   };
