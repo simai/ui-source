@@ -3,8 +3,10 @@
   "runtime": {
     "earlier-text": "Показать предыдущие",
     "empty-text": "Записей пока нет",
+    "error-text": "Не удалось загрузить записи",
     "latest-label": "К последней записи",
     "loading-earlier-text": "Загружаю предыдущие записи",
+    "loading-text": "Загружаю записи",
     "new-text": "Новые",
     "log-label": "Записи",
     "region-label": "Лента",

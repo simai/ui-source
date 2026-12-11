@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 89,
-    "translated": 89,
+    "words": 92,
+    "translated": 92,
     "share": 100
   },
   "words": {
@@ -22,6 +22,7 @@
         "other": "{n} non lus"
       },
       "empty-text": "Rien pour l’instant",
+      "error-text": "Impossible de charger la liste",
       "files-drop-text": "Relâchez pour envoyer dans « {target} »",
       "label": "Liste",
       "loading-more-text": "Chargement…",
@@ -110,8 +111,10 @@
     "sf-list-feed": {
       "earlier-text": "Afficher les précédents",
       "empty-text": "Aucune entrée pour l’instant",
+      "error-text": "Impossible de charger les entrées",
       "latest-label": "Aller au plus récent",
       "loading-earlier-text": "Chargement des entrées précédentes",
+      "loading-text": "Chargement des entrées",
       "new-text": "Nouveau",
       "log-label": "Entrées",
       "region-label": "Fil",

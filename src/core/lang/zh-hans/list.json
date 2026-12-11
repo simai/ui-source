@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 89,
-    "translated": 89,
+    "words": 92,
+    "translated": 92,
     "share": 100
   },
   "words": {
@@ -20,6 +20,7 @@
         "other": "{n} 条未读"
       },
       "empty-text": "这里还没有内容",
+      "error-text": "无法加载列表",
       "files-drop-text": "松开以上传到“{target}”",
       "label": "列表",
       "loading-more-text": "正在加载…",
@@ -98,8 +99,10 @@
     "sf-list-feed": {
       "earlier-text": "显示更早的内容",
       "empty-text": "暂无条目",
+      "error-text": "无法加载条目",
       "latest-label": "跳到最新",
       "loading-earlier-text": "正在加载更早的条目",
+      "loading-text": "正在加载条目",
       "new-text": "新",
       "log-label": "条目",
       "region-label": "动态",

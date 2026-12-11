@@ -7,6 +7,7 @@
       "other": "{n} non letti"
     },
     "empty-text": "Ancora niente",
+    "error-text": "Impossibile caricare l’elenco",
     "label": "Elenco",
     "loading-more-text": "Caricamento…",
     "loading-text": "Caricamento dell’elenco",

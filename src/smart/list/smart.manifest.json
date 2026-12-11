@@ -634,6 +634,42 @@
         "description": "{outcome: applied}"
       }
     },
+    "loadFailed": {
+      "summary": "The first read failed and nothing is shown: in place of the empty state, a failure as sf-search shows it (sf-empty-state). error: the source is unavailable, «Повторить» sends retry; no-access: forbidden; refused: the host's sentence (text), nothing to press. The next set-items takes it away. An sf.data source (data-sf-source) calls it itself.",
+      "arguments": [
+        {
+          "name": "args",
+          "type": "object",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "error",
+                  "no-access",
+                  "refused"
+                ]
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
+        }
+      ],
+      "returns": {
+        "type": "object",
+        "description": "{outcome: applied}"
+      }
+    },
     "clearSelection": {
       "summary": "Lets every chosen row go (selection many) and sends select. Refused (empty) when nothing is chosen.",
       "arguments": [],
@@ -754,6 +790,15 @@
             "description": "The id of the last row shown."
           }
         },
+        "additionalProperties": true
+      }
+    },
+    "sf-list-retry": {
+      "summary": "«Повторить» of the failure state (load-failed error; vocabulary §5 retry): the component shows its loading sign and the host reads the same query again (an sf.data source does so itself). Cancel it to keep the failure.",
+      "payload": {
+        "type": "object",
+        "required": [],
+        "properties": {},
         "additionalProperties": true
       }
     },
@@ -915,11 +960,11 @@
     "source_artifacts": [
       {
         "path": "src/smart/list/index.js",
-        "sha256": "2283977ac44a126d93a2588e51301069d84aa26ca9d4764798797b02c2dff8a1"
+        "sha256": "10137ed37543ffce7b85ee1e7dc369cf92af5e95b99483be464493b7b8eb479e"
       },
       {
         "path": "src/smart/list/js/templates/default.js",
-        "sha256": "294e626ead08e28fd1bcd66dbd3aa33e6f7df7bb3ac9dd823708e7b098cb0490"
+        "sha256": "7d912e0ebfe9ea5dee7e11ecaf4f417f44d2a8b561b2a6a663c73a50e0e878dd"
       },
       {
         "path": "src/smart/list/js/templates/default.css",
@@ -931,19 +976,19 @@
       },
       {
         "path": "src/smart/list/docs.md",
-        "sha256": "09e7440bc7375428f826ec2d15d11d925b839945e1a5b0bcb366c0dc9da246b3"
+        "sha256": "f30dc77ecebc90c3c26578a44c49eb33d79bec5dcc00f4ca49fb86eea26ae5ff"
       },
       {
         "path": "src/smart/list/component.json",
-        "sha256": "24fe08a9b55c5fe2619575d3baec1e23c71d8842d28e9d0db6fef0587bc558cf"
+        "sha256": "0c6486f68e8c0450d96fa6a91ec61b9f7c93949813541d512ac26e4655e61cb9"
       },
       {
         "path": "src/smart/list/lang/en.json",
-        "sha256": "be4839933242eeaee204d83ca52b746269bd5df9b33d66409340a87ad8a13d9d"
+        "sha256": "03fa22ca76e086beb1fbacba68b85d9460b78eb262929374ae1a8dec1facf374"
       },
       {
         "path": "src/smart/list/lang/ru.json",
-        "sha256": "b916c363d1fe5cf6a8872e79574395df646499000aa124050951082b6060da95"
+        "sha256": "0867f693e5ac62f67dfed9d6d66842cc01909ff70fb7476da80190de1e931b93"
       }
     ],
     "generated_runtime": []

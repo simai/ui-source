@@ -7,6 +7,7 @@
       "other": "{n} não lidas"
     },
     "empty-text": "Ainda não há nada",
+    "error-text": "Não foi possível carregar a lista",
     "label": "Lista",
     "loading-more-text": "Carregando…",
     "loading-text": "Carregando a lista",

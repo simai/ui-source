@@ -5,6 +5,7 @@
       "other": "읽지 않음 {n}개"
     },
     "empty-text": "아직 아무것도 없습니다",
+    "error-text": "목록을 불러오지 못했습니다",
     "label": "목록",
     "loading-more-text": "불러오는 중…",
     "loading-text": "목록을 불러오는 중",

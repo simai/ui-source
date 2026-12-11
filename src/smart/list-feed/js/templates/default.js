@@ -14,7 +14,10 @@ import "./default.css";
 // entry never move the scroll anchor.
 //
 // An empty feed shows the empty slot, or sf-empty-state no-data (C120):
-// index.js emptyState() decides which.
+// index.js emptyState() decides which. A feed with no entries yet shows,
+// in the same place, its loading sign while the first page is on its way
+// (sf-empty-state processing, inline: the spinner and «Загружаю записи») or
+// the failure of its first read (index.js blankState()).
 //
 // The two buttons sit in wrappers that are hidden instead of the buttons: a
 // Smart button's host is display: contents, and `hidden` on it does nothing.
@@ -22,8 +25,9 @@ export function renderListFeedTemplate(context) {
     const {component} = context;
     return html`
         <div
-                class="sf-list-feed ${context.empty ? "sf-list-feed--empty" : ""}"
+                class="sf-list-feed ${context.blank ? "sf-list-feed--empty" : ""}"
                 role="region"
+                aria-busy=${context.loading ? "true" : nothing}
                 aria-label=${context.regionLabel}
                 tabindex="0"
                 @scroll=${() => component.onScroll()}
@@ -45,6 +49,15 @@ export function renderListFeedTemplate(context) {
                     ? html`<sf-empty-state kind="no-data" size="1/2" heading=${context.emptyHeading}></sf-empty-state>`
                     : nothing)}
             </div>
+            ${context.loading
+                ? html`<div class="sf-list-feed__empty sf-list-feed__loading"><sf-empty-state kind="processing" layout="inline" size="1/2"
+                        text=${context.loadingText}></sf-empty-state></div>`
+                : context.failure
+                    ? html`<div class="sf-list-feed__empty sf-list-feed__failure"><sf-empty-state kind=${context.failure.kind} size="1/2"
+                            heading=${context.failure.heading || nothing} text=${context.failure.text || nothing}
+                            .actions=${context.failure.actions}
+                            @sf-empty-state-action=${(event) => component.onStateAction(event)}></sf-empty-state></div>`
+                    : nothing}
             ${context.column}
             <div class="sf-list-feed__jump" hidden>
                 <sf-button-icon

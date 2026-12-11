@@ -82,6 +82,7 @@ class Stand extends EventTarget {
   prependItems(items, {hasMore = false} = {}) { this.calls.push(['prependItems', items.map((item) => item.id), hasMore]); this.items = [...items, ...this.items]; this.hasMore = hasMore; }
   moreFailed() { this.calls.push(['moreFailed']); }
   earlierFailed() { this.calls.push(['earlierFailed']); }
+  loadFailed(failure) { this.calls.push(['loadFailed', failure.kind, failure.text ?? null]); this.failure = failure; this.loading = false; }
   // sf-gallery
   setSlot(name, ...nodes) { this.calls.push(['setSlot', name, nodes.length]); this.slides = nodes; }
   count(name) { return this.calls.filter((call) => call[0] === name).length; }
@@ -274,6 +275,76 @@ test('sf-list: stale keeps the rows and ends the request; a refusal with nothing
   list.emit('load-more', {direction: 'after'});
   await tick(20);
   assert.equal(list.count('setItems'), 2);
+});
+
+// A source whose reads fail as asked: `how` unavailable (a 200 answer), 503
+// (the transport throws: transport-failed), forbidden, or another refusal
+// with the host's sentence; `how = null` answers (rows 0: no records).
+function failingServer({how = 'unavailable', rows = 7} = {}) {
+  const data = Array.from({length: rows}, (_, i) => ({id: String(i + 1), revision: 'r1', title: `Row ${i + 1}`}));
+  const schema = {revision: 's1', fields: {title: {type: 'string'}}};
+  const server = {
+    how, calls: [],
+    async handle(message) {
+      server.calls.push(copy(message));
+      if (message.op === 'describe') return {format: 'sf.data/1.0', answer: 'applied', formats: ['1.0'], sources: {things: {label: 'Things', schema, paging: ['cursor'], max_page_size: 50}}};
+      const base = {format: 'sf.data/1.0', sequence: message.sequence};
+      if (server.how === '503') throw new Error('HTTP 503');
+      if (server.how === 'unavailable') return {...base, answer: 'unavailable', reason: 'temporarily-unavailable'};
+      if (server.how === 'forbidden') return {...base, answer: 'refused', reason: 'forbidden'};
+      if (server.how === 'invalid') return {...base, answer: 'refused', reason: 'query-invalid', message: 'Слишком короткий запрос'};
+      const page = {size: 5, has_more: false};
+      const answer = {...base, answer: 'applied', records: copy(data.slice(0, 5)), page, echo: {page: {size: 5}}};
+      if (message.known_schema !== schema.revision) answer.schema = schema;
+      return answer;
+    },
+  };
+  return server;
+}
+
+test('sf-list and sf-list-feed (R2): a failed first read is the failure state, not the empty one; retry reads the same query; forbidden is no access; a ready empty answer is empty', async () => {
+  for (const [tag, adapter] of [['sf-list', listData], ['sf-list-feed', feedData]]) {
+    for (const how of ['unavailable', '503']) {
+      const server = failingServer({how});
+      const element = new Stand(tag, {'data-sf-source': 'things'});
+      await connect(element, adapter, clientOver(server));
+      assert.equal(element.loading, true, `${tag}: loading while the first read is on its way`);
+      await until(() => element.count('loadFailed') >= 1, `${tag} ${how}: failure`);
+      assert.deepEqual(element.calls.find((call) => call[0] === 'loadFailed').slice(1, 2), ['error'], `${tag} ${how}: an error, retry offered`);
+      assert.equal(element.count('setItems'), 0, `${tag} ${how}: no empty items drawn`);
+      // A retry the page cancels reads nothing.
+      const reads = () => server.calls.filter((m) => m.op === 'read').length;
+      const before = reads();
+      element.emit('retry', {}, {cancel: true});
+      await tick(20);
+      assert.equal(reads(), before, `${tag} ${how}: a cancelled retry reads nothing`);
+      // The source is back: retry reads the same query and draws the rows.
+      server.how = null;
+      element.emit('retry', {});
+      await until(() => element.count('setItems') === 1, `${tag} ${how}: rows after retry`);
+      assert.equal(element.items.length, 5);
+      assert.equal(reads(), before + 1);
+    }
+    const forbidden = new Stand(tag, {'data-sf-source': 'things'});
+    await connect(forbidden, adapter, clientOver(failingServer({how: 'forbidden'})));
+    await until(() => forbidden.count('loadFailed') >= 1, `${tag}: forbidden`);
+    assert.equal(forbidden.failure.kind, 'no-access');
+    const invalid = new Stand(tag, {'data-sf-source': 'things'});
+    await connect(invalid, adapter, clientOver(failingServer({how: 'invalid'})));
+    await until(() => invalid.count('loadFailed') >= 1, `${tag}: another refusal`);
+    assert.equal(invalid.failure.kind, 'refused');
+    assert.equal(invalid.failure.text, 'Слишком короткий запрос', 'the host\'s sentence');
+    const empty = new Stand(tag, {'data-sf-source': 'things'});
+    await connect(empty, adapter, clientOver(failingServer({how: null, rows: 0})));
+    await until(() => empty.count('setItems') === 1, `${tag}: an empty answer`);
+    assert.equal(empty.items.length, 0, 'drawn as empty');
+    assert.equal(empty.count('loadFailed'), 0, 'not a failure');
+  }
+  // An element without load-failed (an older one) only ends its loading.
+  const older = new Stand('sf-list', {'data-sf-source': 'things'});
+  older.loadFailed = undefined;
+  await connect(older, listData, clientOver(failingServer()));
+  await until(() => older.loading === false, 'older: loading ends');
 });
 
 test('sf-list: the row mapping', () => {

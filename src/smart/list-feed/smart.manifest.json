@@ -68,6 +68,11 @@
         "default": false,
         "description": "Earlier history exists: the earlier button shows, and reaching the top asks for it."
       },
+      "loading": {
+        "type": "boolean",
+        "default": false,
+        "description": "The first page is on its way: in place of the empty state, sf-empty-state processing inline -- the spinner and «Загружаю записи» (loading-text) -- never «Записей пока нет». set-items and load-failed end it."
+      },
       "label": {
         "type": "string",
         "description": "The region's accessible name; empty is «Feed» in the page's language."
@@ -550,6 +555,42 @@
         "description": "{outcome: applied}"
       }
     },
+    "loadFailed": {
+      "summary": "The first read failed and nothing is shown: in place of the empty state, a failure as sf-search shows it (sf-empty-state). error: the source is unavailable, «Повторить» sends retry; no-access: forbidden; refused: the host's sentence (text), nothing to press. The next set-items takes it away. An sf.data source (data-sf-source) calls it itself.",
+      "arguments": [
+        {
+          "name": "args",
+          "type": "object",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "error",
+                  "no-access",
+                  "refused"
+                ]
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
+        }
+      ],
+      "returns": {
+        "type": "object",
+        "description": "{outcome: applied}"
+      }
+    },
     "scrollToLatest": {
       "summary": "Scroll to the last entry; with focus, focus moves to it.",
       "arguments": [
@@ -632,6 +673,15 @@
             "description": "The id of the first entry shown."
           }
         },
+        "additionalProperties": true
+      }
+    },
+    "sf-list-feed-retry": {
+      "summary": "«Повторить» of the failure state (load-failed error; vocabulary §5 retry): the component shows its loading sign and the host reads the same query again (an sf.data source does so itself). Cancel it to keep the failure.",
+      "payload": {
+        "type": "object",
+        "required": [],
+        "properties": {},
         "additionalProperties": true
       }
     },
@@ -827,11 +877,11 @@
     "source_artifacts": [
       {
         "path": "src/smart/list-feed/index.js",
-        "sha256": "14a1dcffbe254b6a0ef44dd52791415cb1e7c6922eff71da822ff2828620c6b4"
+        "sha256": "0d33361df51a8df1af542d3f26789929f9be3b54d3f642a04bf772f2194f91db"
       },
       {
         "path": "src/smart/list-feed/js/templates/default.js",
-        "sha256": "4edb3df0dd18e1e8e16c7ec503e17051b67519c13fc9d506ef04361f2c25411b"
+        "sha256": "8dbf4e2e95bb648897086f75da329078be1445a4b9c484b79c7d504f8acdec89"
       },
       {
         "path": "src/smart/list-feed/js/templates/default.css",
@@ -843,19 +893,19 @@
       },
       {
         "path": "src/smart/list-feed/docs.md",
-        "sha256": "26f4900f6f59b885d43614aa3a6582b6d46967167b521cf59e024cb4cff7237e"
+        "sha256": "e6b8df72cc8ba853cf49dde5137851343fc226c367ef35b513f8ff511b62437f"
       },
       {
         "path": "src/smart/list-feed/component.json",
-        "sha256": "be3d23b1e7d24de5bb1c56eb28581ae82dc533f094abd835bcff2f1ebf7609ee"
+        "sha256": "942dcaab90a28659525869e49608b1ecb50b4d8e589892c7c5cef7d68dab4675"
       },
       {
         "path": "src/smart/list-feed/lang/en.json",
-        "sha256": "4a1341766a3b02ac67f134a8f5c9988097f9e6223cc81678b8c8dab2ead599c0"
+        "sha256": "8620dd57ac40b999e8e62650ad7f88638b6592c738255e1c6d2e7256735a49a4"
       },
       {
         "path": "src/smart/list-feed/lang/ru.json",
-        "sha256": "1f2c119337304f1077de3f21abd4f8cb07d4c1d638b458f0796a0dcc347e44ba"
+        "sha256": "2fa51baebfe31f1699f0f0ff8b16883baa364bbfd4baa2831a9648af93241e1f"
       }
     ],
     "generated_runtime": []

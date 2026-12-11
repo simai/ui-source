@@ -2,8 +2,10 @@
   "runtime": {
     "earlier-text": "Mostra precedenti",
     "empty-text": "Ancora nessuna voce",
+    "error-text": "Impossibile caricare le voci",
     "latest-label": "Vai al più recente",
     "loading-earlier-text": "Caricamento delle voci precedenti",
+    "loading-text": "Caricamento delle voci",
     "new-text": "Nuovo",
     "log-label": "Voci",
     "region-label": "Feed",

@@ -83,6 +83,11 @@
       "default": false,
       "summary": "Earlier history exists: the earlier button shows, and reaching the top asks for it."
     },
+    "loading": {
+      "type": "boolean",
+      "default": false,
+      "summary": "The first page is on its way: in place of the empty state, sf-empty-state processing inline -- the spinner and «Загружаю записи» (loading-text) -- never «Записей пока нет». set-items and load-failed end it."
+    },
     "label": {
       "type": "string",
       "default-from": "runtime.region-label",
@@ -118,6 +123,11 @@
       "cancelable": true,
       "x-summary": "earlier history is asked for: the earlier button, ArrowUp on the first entry, the top reached while has-more. Refused (preventDefault) it is earlier-failed",
       "summary": "Earlier history is asked for: {direction: before, before}. Cancelling it is earlierFailed()."
+    },
+    "retry": {
+      "carries": {},
+      "cancelable": true,
+      "summary": "«Повторить» of the failure state (load-failed error; vocabulary §5 retry): the component shows its loading sign and the host reads the same query again (an sf.data source does so itself). Cancel it to keep the failure."
     },
     "begun": {
       "carries": {
@@ -424,6 +434,27 @@
       "summary": "The host could not load earlier history: the button is pressable again.",
       "x-returns": "{outcome: applied}"
     },
+    "load-failed": {
+      "with": {
+        "kind": {
+          "type": "enum",
+          "values": [
+            "error",
+            "no-access",
+            "refused"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "nullable": true
+        }
+      },
+      "x-outcomes": [
+        "applied"
+      ],
+      "summary": "The first read failed and nothing is shown: in place of the empty state, a failure as sf-search shows it (sf-empty-state). error: the source is unavailable, «Повторить» sends retry; no-access: forbidden; refused: the host's sentence (text), nothing to press. The next set-items takes it away. An sf.data source (data-sf-source) calls it itself.",
+      "x-returns": "{outcome: applied}"
+    },
     "scroll-to-latest": {
       "with": {
         "options": {
@@ -594,7 +625,7 @@
     "version 1.5.3 (written on the branch as 1.5.0; 2026-11-17): a minor (owner decision C273, utility or component). The component's fill, edge colour, text colour and the place roles it declares stand in the new cascade layer sf.paint, under the utilities, so a bg-*, border-* or color-* class on it or on one of its parts now paints it; its size, padding, radius, height and edge width stay in sf.components, over the utilities. The look without a utility is unchanged (the built sheets hold the same declarations, the paint ones in sf.paint). Settings, values, events and keys unchanged.",
     "version 1.5.4 (2026-11-18): a patch: one focus offset (DEV held answers H3, owner decision C212, msg-bc1702eb): the ring stands at --sf-focus--offset (outside) or --sf-focus--inset (inside a filled cell) instead of its own number; only the forced-colours rules keep 2px.",
     "version 1.5.5 (2026-11-20, fix/ru-words-vs-site-4, VS-SITE-4; above 1.5.4 of every branch): a patch. The entries are drawn again when the page's language changes or its language file arrives after the feed was drawn: the default entry's «Вы» (you-text) and the «Новые» line (new-text) were chosen once per entry and stayed English («You») on a Russian page whose pack came late. A host renderer is called again for each entry then, as on any redraw. Settings, values and events unchanged.",
-    "version 1.6.0 (2026-12-11, SIMAI Framework Data Format migration plan steps D3+D4; above 1.5.5, the highest on every branch): a minor, an addition. data-sf-source: the feed reads an sf.data source in display order, the newest at the end; the earlier button (load-more before) reads the page before the first shown (page.before = prev) and the feed prepends it; has-more is \"earlier history exists\"; the chunk core-data loads only when the attribute is there, so an element without it draws and loads as before. The source is read through core.runtime (core/js/data/follow.mjs and items.mjs); settings, values, events and keys unchanged."
+    "version 1.6.0 (2026-12-11, SIMAI Framework Data Format migration plan steps D3+D4; above 1.5.5, the highest on every branch): a minor, an addition. data-sf-source: the feed reads an sf.data source in display order, the newest at the end; the earlier button (load-more before) reads the page before the first shown (page.before = prev) and the feed prepends it; has-more is \"earlier history exists\"; the chunk core-data loads only when the attribute is there, so an element without it draws and loads as before. The source is read through core.runtime (core/js/data/follow.mjs and items.mjs); values and keys unchanged. While the first page is on its way the feed shows a loading sign, never «Записей пока нет»: the new setting loading draws sf-empty-state processing inline (spinner and loading-text «Загружаю записи»). A first read that fails with nothing shown is no longer the empty state: the new action load-failed {kind: error | no-access | refused, text} draws sf-empty-state's error in its place (as sf-search, C120 (3), (5)), «Повторить» sends the new cancellable event retry and the feed shows its loading sign until the answer; forbidden is no-access without retry, any other refusal the host's sentence; a ready answer with no records is still the empty state. Words error-text («Не удалось загрузить записи») and loading-text in every language file."
   ],
   "x-rule": {
     "$comment": [

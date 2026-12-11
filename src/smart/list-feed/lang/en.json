@@ -3,8 +3,10 @@
   "runtime": {
     "earlier-text": "Show earlier",
     "empty-text": "No entries yet",
+    "error-text": "The entries could not be loaded",
     "latest-label": "To the latest",
     "loading-earlier-text": "Loading earlier entries",
+    "loading-text": "Loading entries",
     "new-text": "New",
     "log-label": "Entries",
     "region-label": "Feed",

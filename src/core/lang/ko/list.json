@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 89,
-    "translated": 89,
+    "words": 92,
+    "translated": 92,
     "share": 100
   },
   "words": {
@@ -20,6 +20,7 @@
         "other": "읽지 않음 {n}개"
       },
       "empty-text": "아직 아무것도 없습니다",
+      "error-text": "목록을 불러오지 못했습니다",
       "files-drop-text": "놓으면 «{target}»에 업로드됩니다",
       "label": "목록",
       "loading-more-text": "불러오는 중…",
@@ -98,8 +99,10 @@
     "sf-list-feed": {
       "earlier-text": "이전 항목 보기",
       "empty-text": "아직 항목이 없습니다",
+      "error-text": "항목을 불러오지 못했습니다",
       "latest-label": "최신 항목으로",
       "loading-earlier-text": "이전 항목을 불러오는 중",
+      "loading-text": "항목을 불러오는 중",
       "new-text": "새 항목",
       "log-label": "항목",
       "region-label": "피드",

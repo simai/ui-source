@@ -6,6 +6,7 @@
       "other": "{n} ungelesen"
     },
     "empty-text": "Noch nichts vorhanden",
+    "error-text": "Die Liste konnte nicht geladen werden",
     "label": "Liste",
     "loading-more-text": "Wird geladen…",
     "loading-text": "Liste wird geladen",

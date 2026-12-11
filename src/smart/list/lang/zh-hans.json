@@ -5,6 +5,7 @@
       "other": "{n} 条未读"
     },
     "empty-text": "这里还没有内容",
+    "error-text": "无法加载列表",
     "label": "列表",
     "loading-more-text": "正在加载…",
     "loading-text": "正在加载列表",
