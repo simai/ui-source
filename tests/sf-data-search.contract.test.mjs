@@ -324,6 +324,11 @@ test('sf-search: scopes need aggregate and data-sf-scope-field; a scope without 
   const withoutField = await searchOver(docsServer({extensions: ['aggregate']}));
   assert.deepEqual(withoutField.host.capabilities, ['recent']);
   assert.equal((await query(withoutField.host, 'страница', 1)).data.scopes, undefined);
+  const plain = docsServer();
+  const withoutAggregate = await searchOver(plain, {'data-sf-scope-field': 'section'});
+  assert.deepEqual(withoutAggregate.host.capabilities, ['recent'], 'the field alone is no scope');
+  assert.equal((await query(withoutAggregate.host, 'страница', 1)).data.scopes, undefined);
+  assert.equal(plain.calls.filter((m) => m.op === 'aggregate').length, 0);
   const server = docsServer({extensions: ['aggregate'], filter: {}});
   const {host} = await searchOver(server, {'data-sf-scope-field': 'section'});
   assert.deepEqual(host.capabilities, ['recent', 'scopes']);
