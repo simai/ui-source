@@ -162,16 +162,39 @@ export function followData(element, binding, {signal = null, items = null} = {},
     }, signal ? {signal} : undefined);
   }
   adapter.start?.(ctx);
-  if (binding.status === 'ready') draw();
-  else if (ctx.paged()) {
-    // The first read of a paged element is the pager's page.
-    Promise.resolve(leadOf(element.__sfDataPager, binding)).then((lead) => {
+  // The first read of a paged element is the pager's page.
+  const firstRead = () => {
+    if (stopped) return null;
+    if (!ctx.paged()) return adapter.first ? adapter.first(ctx) : ctx.read();
+    return Promise.resolve(leadOf(element.__sfDataPager, binding)).then((lead) => {
       if (stopped) return null;
       if (lead) return lead.at ? ctx.readAt(lead.query) : ctx.read(lead.query);
       return adapter.first ? adapter.first(ctx) : ctx.read();
-    }).catch(() => {});
-  } else Promise.resolve(adapter.first ? adapter.first(ctx) : ctx.read()).catch(() => {});
+    });
+  };
+  const waiting = binding.status === 'ready' ? null : pagerComing(element);
+  if (binding.status === 'ready') draw();
+  else if (waiting) waiting.then(firstRead).catch(() => {});
+  else Promise.resolve(firstRead()).catch(() => {});
   return controller;
+}
+
+// A pager on the page that names this element (data-sf-for) and does not
+// follow it yet -- its element not defined or not connected: the first read
+// waits for it (at most PAGER_WAIT ms), so the list reads the pager's page
+// once instead of its own first page and then the pager's. Null when none.
+const PAGER_WAIT = 1500;
+function pagerComing(element) {
+  const id = element?.id || element?.getAttribute?.('id');
+  const root = element?.getRootNode?.() ?? element?.ownerDocument ?? null;
+  if (!id || element.__sfDataPager || typeof root?.querySelectorAll !== 'function') return null;
+  const pager = [...root.querySelectorAll('[data-sf-for]')].find((one) => one.getAttribute('data-sf-for') === id
+    && one !== element && !one.hasAttribute('data-sf-source') && !one.__sfDataFor);
+  if (!pager) return null;
+  const defined = globalThis.customElements?.whenDefined?.(pager.localName);
+  if (!defined) return null;
+  const later = (ms) => new Promise((done) => setTimeout(done, ms));
+  return Promise.race([defined.then(() => later(0)), later(PAGER_WAIT)]);
 }
 
 // The first query of an element a pager follows: the pager adapter's lead(),

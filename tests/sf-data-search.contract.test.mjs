@@ -56,8 +56,9 @@ class Stand extends EventTarget {
     this.loading = false;
     this.hasMore = false;
     this.scope = new AbortController();
-    this.ownerDocument = {readyState: 'complete', getElementById: (id) => page.get(id) ?? null};
-    if (attributes.id) page.set(attributes.id, this);
+    this.ownerDocument = {readyState: 'complete', getElementById: (id) => page.get(id) ?? null,
+      querySelectorAll: (selector) => (selector === '[data-sf-for]' ? [...page.values()].filter((one) => one.hasAttribute('data-sf-for')) : [])};
+    if (attributes.id || attributes['data-sf-for']) page.set(attributes.id ?? `for-${page.size}`, this);
   }
   get sfScope() { return this.scope.signal; }
   getRootNode() { return this.ownerDocument; }
@@ -547,6 +548,32 @@ test('sf-pagination data-sf-for (R1 3): over an offset-first source the list\'s 
   assert.deepEqual(ids(list), ['6', '7', '8', '9', '10'], 'page 2 alone, not pages 1 and 2');
   assert.equal(reads().length, 2, 'the list\'s request read nothing');
   assert.ok(!pager.calls.some((call) => call[1] === 'page-size' && call[2] !== '5'), 'page-size never written other than 5');
+});
+
+test('sf-pagination data-sf-for (R1 3, browser order): a pager on the page not yet defined is waited for; the list reads the pager\'s page once', async () => {
+  page.clear();
+  const server = pagedServer();
+  const list = new Stand('sf-list', {id: 'waits', 'data-sf-source': 'things'});
+  const pager = new Stand('sf-pagination', {'data-sf-for': 'waits', appearance: 'numbers', 'page-size': '5'});
+  let define;
+  const defined = new Promise((done) => { define = done; });
+  const before = globalThis.customElements;
+  globalThis.customElements = {whenDefined: () => defined};
+  try {
+    await connect(list, listData, clientFor(server));
+    await tick(30);
+    assert.equal(server.calls.filter((m) => m.op === 'read').length, 0, 'no read while the pager is coming');
+    // The pager's element is defined and connects: it follows the list.
+    followFor(pager, paginationFollower);
+    define();
+    await until(() => pager.getAttribute('total') === '36', 'the pager\'s page');
+    const reads = server.calls.filter((m) => m.op === 'read');
+    assert.equal(reads.length, 1, 'one read');
+    assert.deepEqual(reads[0].query.page, {size: 5, number: 1});
+    assert.deepEqual(ids(list), ['1', '2', '3', '4', '5']);
+  } finally {
+    globalThis.customElements = before;
+  }
 });
 
 test('sf-pagination data-sf-for (R1 4): a first page at another size is read again at the page\'s size, the wrong size never written; a capped size is not read in a loop', async () => {

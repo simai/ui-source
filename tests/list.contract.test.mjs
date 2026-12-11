@@ -34,11 +34,13 @@ test('sf-list: rows are sf-list-item, one Tab stop, one shared menu, the next pa
   assert.deepEqual(Object.keys(contract.settings).sort(),
     ['accept-files', 'actions', 'divided', 'empty-text', 'group-by', 'groups', 'has-more', 'heading-level', 'items', 'label', 'leading', 'lines', 'loading', 'no-wrap', 'renamable', 'rows-window', 'rows-window-from', 'selected', 'selection', 'selection-actions', 'size', 'sticky-headings', 'time-format']);
   assert.deepEqual(contract.settings['group-by'].enum ?? contract.settings['group-by'].values, ['none', 'day', 'key']);
-  assert.deepEqual(Object.keys(contract.events).sort(), ['apply', 'attach', 'load-more', 'open', 'rename', 'select']); // LF-10: select, the choice of selection many
+  // LF-10: select, the choice of selection many; 1.27.0: retry («Повторить» of load-failed).
+  assert.deepEqual(Object.keys(contract.events).sort(), ['apply', 'attach', 'load-more', 'open', 'rename', 'retry', 'select']);
   assert.equal(contract.events.rename.cancelable, true);
   assert.equal(contract.events['load-more'].cancelable, true);
+  assert.equal(contract.events.retry.cancelable, true);
   assert.deepEqual(Object.keys(contract.actions).sort(),
-    ['append-items', 'clear-selection', 'detach', 'more-failed', 'open-menu', 'rename', 'request-more', 'set-items', 'toggle-chosen', 'upsert']); // LF-10
+    ['append-items', 'clear-selection', 'detach', 'load-failed', 'more-failed', 'open-menu', 'rename', 'request-more', 'set-items', 'toggle-chosen', 'upsert']); // LF-10; 1.27.0 load-failed
   const template = read('src/smart/list/js/templates/default.js');
   // The row is the Framework's row, interactive, inside one [data-sf-list].
   assert.match(template, /<sf-list-item\s+interactive/u);
@@ -126,11 +128,13 @@ test('sf-list 1.2.0: no-wrap cuts a row\'s text with an ellipsis and keeps it wh
 
 test('sf-list-feed: sf-message-log\'s behaviour under the list family\'s names, on the core reading position', () => {
   const contract = json('src/smart/list-feed/component.json');
-  assert.deepEqual(Object.keys(contract.settings).sort(), ['changes', 'has-more', 'items', 'label', 'live']);
-  assert.deepEqual(Object.keys(contract.events).sort(), ['begun', 'cancelled', 'chunk', 'completed', 'failed', 'load-more']);
+  // 1.6.0: loading, retry and load-failed (the sf.data source's first read).
+  assert.deepEqual(Object.keys(contract.settings).sort(), ['changes', 'has-more', 'items', 'label', 'live', 'loading']);
+  assert.deepEqual(Object.keys(contract.events).sort(), ['begun', 'cancelled', 'chunk', 'completed', 'failed', 'load-more', 'retry']);
   assert.equal(contract.events['load-more'].cancelable, true);
+  assert.equal(contract.events.retry.cancelable, true);
   assert.deepEqual(Object.keys(contract.actions).sort(),
-    ['announce', 'cancel', 'detach', 'earlier-failed', 'prepend-items', 'redraw', 'request-earlier', 'scroll-to-latest', 'set-items', 'set-view', 'upsert']);
+    ['announce', 'cancel', 'detach', 'earlier-failed', 'load-failed', 'prepend-items', 'redraw', 'request-earlier', 'scroll-to-latest', 'set-items', 'set-view', 'upsert']);
   const source = read('src/smart/list-feed/index.js');
   assert.match(source, /import \{readingPosition\} from "\.\.\/\.\.\/core\/js\/reading-position\.js";/u);
   assert.match(source, /this\._position\.keep\(/u);
