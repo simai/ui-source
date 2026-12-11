@@ -1,0 +1,1054 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ui.simai.io/schemas/sf.data/1.0/defs.schema.json",
+  "title": "SIMAI Framework Data Format (sf.data) 1.0.0 shared definitions",
+  "$defs": {
+    "format": {
+      "type": "string",
+      "pattern": "^sf\\.data/[0-9]+\\.[0-9]+$"
+    },
+    "field_key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^(x-)?[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^(\\*|[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*)$"
+    },
+    "decimal": {
+      "type": "string",
+      "pattern": "^(0(\\.[0-9]+)?|-?[1-9][0-9]*(\\.[0-9]+)?|-0\\.[0-9]*[1-9][0-9]*)$",
+      "description": "Canonical decimal: no plus sign, no exponent, no leading zeros, no negative zero; trailing fraction zeros allowed in values (scale) and stripped in echo (SPEC §7, §12.1). No lookaround, so RE2 engines compile it (R3)."
+    },
+    "money": {
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/decimal"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "datetime": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})$",
+      "description": "RFC 3339 with seconds and an offset; a fraction has at most 9 digits (R23)."
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{2}:[0-9]{2}:[0-9]{2}$",
+      "description": "HH:MM:SS (R23)."
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^(https?://[^\\x00-\\x20\\x7f\\\\/][^\\x00-\\x20\\x7f\\\\]*|(mailto|tel):[^\\x00-\\x20\\x7f\\\\]+|/([^\\x00-\\x20\\x7f\\\\/][^\\x00-\\x20\\x7f\\\\]*)?|[?#][^\\x00-\\x20\\x7f\\\\]*|[^\\x00-\\x20\\x7f\\\\:/?#]+([/?#][^\\x00-\\x20\\x7f\\\\]*)?)$",
+      "description": "Absolute http(s) with an authority, mailto or tel (lower-case scheme), or a relative reference that has no scheme and does not start with // ; no control characters, spaces or backslashes anywhere. No lookaround (RE2). Consumers still validate the parsed URL, not the string (SPEC §7, G4, R3)."
+    },
+    "ref": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mime": {
+          "type": "string"
+        },
+        "url": {
+          "$ref": "#/$defs/url"
+        }
+      }
+    },
+    "field_type": {
+      "anyOf": [
+        {
+          "enum": [
+            "string",
+            "text",
+            "html",
+            "integer",
+            "number",
+            "decimal",
+            "money",
+            "boolean",
+            "date",
+            "datetime",
+            "time",
+            "enum",
+            "ref",
+            "file",
+            "url",
+            "list",
+            "object",
+            "localized"
+          ]
+        },
+        {
+          "$ref": "#/$defs/code"
+        }
+      ]
+    },
+    "field": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/field_type"
+        },
+        "label": {
+          "type": "string"
+        },
+        "nullable": {
+          "type": "boolean"
+        },
+        "writable": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "enum": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "tone": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "neutral",
+                      "info",
+                      "success",
+                      "warning",
+                      "danger"
+                    ]
+                  },
+                  {
+                    "$ref": "#/$defs/code"
+                  }
+                ],
+                "description": "Badge tone of the value; an unknown tone is shown as neutral (V2)."
+              }
+            }
+          }
+        },
+        "deprecated": {
+          "type": "object",
+          "properties": {
+            "use": {
+              "$ref": "#/$defs/field_key"
+            }
+          },
+          "description": "The field is kept for now; use names its replacement when there is one (V11)."
+        },
+        "ref": {
+          "type": "string"
+        },
+        "max_length": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scale": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "personal": {
+          "type": "boolean"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "collation": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$",
+          "description": "A BCP 47 tag, usually with -u- extensions (R23)."
+        },
+        "items": {
+          "$ref": "#/$defs/field"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/field"
+          }
+        }
+      }
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "revision",
+        "fields"
+      ],
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/field"
+          }
+        }
+      }
+    },
+    "filter_op": {
+      "anyOf": [
+        {
+          "enum": [
+            "eq",
+            "ne",
+            "lt",
+            "lte",
+            "gt",
+            "gte",
+            "in",
+            "nin",
+            "between",
+            "contains",
+            "starts",
+            "null",
+            "preset"
+          ]
+        },
+        {
+          "$ref": "#/$defs/code"
+        }
+      ]
+    },
+    "condition": {
+      "type": "object",
+      "required": [
+        "field",
+        "op",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/field_key"
+        },
+        "op": {
+          "$ref": "#/$defs/filter_op"
+        },
+        "value": {}
+      },
+      "description": "value is required; with op null it is a boolean, with op preset a preset id (V3), with any other op it is never null and lists hold no null (R23).",
+      "if": {
+        "properties": {
+          "op": {
+            "const": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "type": "boolean"
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "properties": {
+            "op": {
+              "const": "preset"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "value": {
+              "$ref": "#/$defs/code"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "value": {
+              "not": {
+                "type": "null"
+              },
+              "items": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sort_key": {
+      "type": "object",
+      "required": [
+        "field",
+        "dir"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/field_key"
+        },
+        "dir": {
+          "enum": [
+            "asc",
+            "desc"
+          ]
+        },
+        "default": {
+          "const": true
+        }
+      },
+      "description": "In echo, default: true marks a key the server added (the default sort, the id tiebreaker), not one the person chose. A request that resends an echo may carry such keys; the server ignores them and applies its own default (V5)."
+    },
+    "page_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "before": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "number",
+              "after"
+            ]
+          },
+          {
+            "required": [
+              "number",
+              "before"
+            ]
+          },
+          {
+            "required": [
+              "after",
+              "before"
+            ]
+          }
+        ]
+      }
+    },
+    "query": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Request query. Unknown members are refused request-invalid (SPEC §6, C1).",
+      "properties": {
+        "search": {
+          "type": "string"
+        },
+        "filter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        },
+        "sort": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sort_key"
+          }
+        },
+        "page": {
+          "$ref": "#/$defs/page_request"
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "group_by": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field_key"
+          }
+        },
+        "deleted": {
+          "const": true,
+          "description": "Read the trash (V8)."
+        }
+      }
+    },
+    "measure": {
+      "type": "object",
+      "required": [
+        "fn"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/field_key"
+        },
+        "fn": {
+          "anyOf": [
+            {
+              "enum": [
+                "count",
+                "count_distinct",
+                "sum",
+                "avg",
+                "min",
+                "max"
+              ]
+            },
+            {
+              "$ref": "#/$defs/code"
+            }
+          ]
+        },
+        "as": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/field_key"
+            },
+            {
+              "not": {
+                "enum": [
+                  "id",
+                  "revision",
+                  "deleted",
+                  "gone",
+                  "rights",
+                  "parent",
+                  "has_children",
+                  "position",
+                  "group",
+                  "sys"
+                ]
+              }
+            }
+          ],
+          "description": "Never a reserved record member (R21)."
+        }
+      }
+    },
+    "bucket": {
+      "anyOf": [
+        {
+          "enum": [
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year"
+          ]
+        },
+        {
+          "$ref": "#/$defs/code"
+        }
+      ]
+    },
+    "echo": {
+      "type": "object",
+      "description": "Applied query in canonical form (SPEC §5.4, §12.1); aggregate answers add bucket, timezone and measures.",
+      "properties": {
+        "search": {
+          "type": "string",
+          "minLength": 1
+        },
+        "filter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          },
+          "minItems": 1
+        },
+        "sort": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sort_key"
+          }
+        },
+        "deleted": {
+          "const": true
+        },
+        "page": {
+          "type": "object",
+          "properties": {
+            "size": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "number": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "after": {
+              "type": "string"
+            },
+            "before": {
+              "type": "string"
+            }
+          }
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "group_by": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field_key"
+          }
+        },
+        "bucket": {
+          "$ref": "#/$defs/bucket"
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "measures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/measure"
+          }
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "description": "has_more is required on read answers (SPEC §4 server 5, checked by the kit); a count answer carries total only. next and prev are absent when there is none, never null (C4).",
+      "properties": {
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "next": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_exact": {
+          "type": "boolean"
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "description": "Reserved members, frozen for major 1: id, revision, deleted, gone, rights, parent, has_children, position, group, sys (F2, R21).",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "deleted": {
+          "const": true
+        },
+        "gone": {
+          "const": true
+        },
+        "rights": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "has_children": {
+          "type": "boolean"
+        },
+        "sys": {
+          "type": "object"
+        }
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
+    },
+    "problem": {
+      "type": "object",
+      "required": [
+        "code"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/code"
+        },
+        "type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "pointer": {
+          "type": "string",
+          "pattern": "^(/([^/~]|~[01])*)*$"
+        },
+        "in": {
+          "enum": [
+            "request",
+            "response"
+          ]
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "enum": [
+                "error",
+                "warning"
+              ]
+            },
+            {
+              "$ref": "#/$defs/code"
+            }
+          ]
+        },
+        "params": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "description": "The values the words name, typed, so a consumer never parses text (V10)."
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/code"
+        },
+        "label": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "enum": [
+                  "record",
+                  "selection",
+                  "filter"
+                ]
+              },
+              {
+                "$ref": "#/$defs/code"
+              }
+            ]
+          }
+        },
+        "confirm_mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "always",
+                "server",
+                "never"
+              ]
+            },
+            {
+              "$ref": "#/$defs/code"
+            }
+          ]
+        },
+        "idempotent": {
+          "type": "boolean"
+        },
+        "group": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/field"
+          },
+          "description": "Input the action takes in values (V6)."
+        },
+        "job": {
+          "const": true,
+          "description": "The action answers a job (V7)."
+        }
+      }
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "^(x-[a-z0-9]+-)?[a-z]+:[A-Za-z0-9._%~*/=-]+$"
+    },
+    "cache": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^sd[0-9]+:[A-Za-z0-9_-]+$"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tag"
+          }
+        },
+        "invalidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tag"
+          }
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "enum": [
+                "public",
+                "shared",
+                "private"
+              ]
+            },
+            {
+              "$ref": "#/$defs/code"
+            }
+          ]
+        },
+        "max_age": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expires_at": {
+          "$ref": "#/$defs/datetime"
+        },
+        "at": {
+          "$ref": "#/$defs/datetime"
+        },
+        "record_tags": {
+          "type": "boolean"
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "oneOf": [
+        {
+          "required": [
+            "ids"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 1
+            },
+            "revisions": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/revision"
+              },
+              "description": "The revision each id was seen at; a stale one is a conflict (V1)."
+            }
+          }
+        },
+        {
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "$ref": "#/$defs/query"
+            },
+            "expect_count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "patch_op": {
+      "type": "object",
+      "required": [
+        "op",
+        "path"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "enum": [
+            "add",
+            "remove",
+            "replace",
+            "move",
+            "copy",
+            "test"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "value": {}
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "set": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "patch": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/patch_op"
+          }
+        },
+        "delete": {
+          "const": true
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "set"
+          ]
+        },
+        {
+          "required": [
+            "patch"
+          ]
+        },
+        {
+          "required": [
+            "delete"
+          ]
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "required": [
+              "revision"
+            ]
+          }
+        }
+      ],
+      "description": "revision is required with id (D2); \"*\" only where the source declares unconditional_writes."
+    },
+    "notice": {
+      "type": "object",
+      "required": [
+        "notice"
+      ],
+      "properties": {
+        "notice": {
+          "anyOf": [
+            {
+              "enum": [
+                "changed"
+              ]
+            },
+            {
+              "$ref": "#/$defs/code"
+            }
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "since": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tag"
+          }
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/record"
+          }
+        },
+        "overflow": {
+          "type": "boolean"
+        }
+      }
+    },
+    "reserved_member": {
+      "enum": [
+        "id",
+        "revision",
+        "deleted",
+        "gone",
+        "rights",
+        "parent",
+        "has_children",
+        "position",
+        "group",
+        "sys"
+      ]
+    },
+    "job": {
+      "type": "object",
+      "required": [
+        "source",
+        "id"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "description": "The job record that carries a long piece of work (V7)."
+    },
+    "job_state": {
+      "anyOf": [
+        {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "canceled"
+          ]
+        },
+        {
+          "$ref": "#/$defs/code"
+        }
+      ]
+    }
+  }
+}

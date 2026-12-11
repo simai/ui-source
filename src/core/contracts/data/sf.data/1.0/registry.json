@@ -1,0 +1,680 @@
+{
+  "summary": "SIMAI Framework Data Format (sf.data) major 1 registry (SPEC §11, F3). Every operation, extension, type, code and list with its status. A new entry lands here first; a deprecated one names its replacement and keeps working until the next major.",
+  "format": "sf.data/1",
+  "version": "1.0.2",
+  "status": "frozen",
+  "support_window": {
+    "previous_major_months": 24,
+    "from": "the release of the next major",
+    "decided": "owner, DECISIONS D13"
+  },
+  "operations": {
+    "describe": {
+      "status": "core",
+      "reads": true,
+      "carries": [
+        "cache.scope"
+      ],
+      "stored": false
+    },
+    "read": {
+      "status": "core",
+      "reads": true,
+      "carries": [
+        "locale",
+        "schema",
+        "page",
+        "echo",
+        "cache"
+      ],
+      "stored": true
+    },
+    "write": {
+      "status": "core",
+      "reads": false,
+      "stored": false
+    },
+    "count": {
+      "status": "extension",
+      "extension": "count",
+      "reads": true,
+      "carries": [
+        "locale",
+        "page",
+        "echo",
+        "cache"
+      ],
+      "stored": true
+    },
+    "aggregate": {
+      "status": "extension",
+      "extension": "aggregate",
+      "reads": true,
+      "carries": [
+        "locale",
+        "schema",
+        "page",
+        "echo",
+        "cache"
+      ],
+      "stored": true
+    },
+    "action": {
+      "status": "extension",
+      "extension": "actions",
+      "reads": false,
+      "stored": false
+    },
+    "move-targets": {
+      "status": "extension",
+      "extension": "tree",
+      "reads": true,
+      "carries": [
+        "page"
+      ],
+      "stored": false
+    },
+    "history": {
+      "status": "extension",
+      "extension": "history",
+      "reads": true,
+      "carries": [
+        "schema",
+        "page"
+      ],
+      "stored": false
+    },
+    "history-read": {
+      "status": "extension",
+      "extension": "history",
+      "reads": true,
+      "carries": [
+        "schema"
+      ],
+      "stored": false
+    },
+    "restore": {
+      "status": "extension",
+      "extension": "history",
+      "reads": false,
+      "stored": false
+    },
+    "undelete": {
+      "status": "extension",
+      "extension": "trash",
+      "reads": false,
+      "stored": false
+    },
+    "purge": {
+      "status": "extension",
+      "extension": "trash",
+      "reads": false,
+      "stored": false
+    },
+    "upload-begin": {
+      "status": "extension",
+      "extension": "files",
+      "reads": false,
+      "stored": false
+    },
+    "changes": {
+      "status": "extension",
+      "extension": "changes",
+      "reads": true,
+      "carries": [
+        "since"
+      ],
+      "stored": false
+    },
+    "settings-read": {
+      "status": "extension",
+      "extension": "settings",
+      "reads": true,
+      "carries": [
+        "settings"
+      ],
+      "stored": false
+    },
+    "settings-write": {
+      "status": "extension",
+      "extension": "settings",
+      "reads": false,
+      "stored": false
+    },
+    "address": {
+      "status": "extension",
+      "extension": "address",
+      "reads": true,
+      "carries": [
+        "echo"
+      ],
+      "stored": false
+    },
+    "batch": {
+      "status": "extension",
+      "extension": "batch"
+    },
+    "x-kit-reset": {
+      "status": "test-only"
+    },
+    "x-kit-island": {
+      "status": "test-only"
+    }
+  },
+  "extensions": {
+    "count": {
+      "status": "stable"
+    },
+    "aggregate": {
+      "status": "stable"
+    },
+    "tree": {
+      "status": "stable"
+    },
+    "actions": {
+      "status": "stable"
+    },
+    "reorder": {
+      "status": "stable"
+    },
+    "settings": {
+      "status": "stable"
+    },
+    "view": {
+      "status": "stable"
+    },
+    "history": {
+      "status": "stable"
+    },
+    "files": {
+      "status": "stable"
+    },
+    "changes": {
+      "status": "stable"
+    },
+    "address": {
+      "status": "stable"
+    },
+    "group": {
+      "status": "stable"
+    },
+    "batch": {
+      "status": "stable"
+    },
+    "trash": {
+      "status": "stable"
+    }
+  },
+  "types": {
+    "list": "open",
+    "fallback": "show the JSON value as plain text",
+    "values": [
+      "string",
+      "text",
+      "html",
+      "integer",
+      "number",
+      "decimal",
+      "money",
+      "boolean",
+      "date",
+      "datetime",
+      "time",
+      "enum",
+      "ref",
+      "url",
+      "file",
+      "list",
+      "object",
+      "localized"
+    ]
+  },
+  "reasons": [
+    "format-unsupported",
+    "request-invalid",
+    "sequence-invalid",
+    "source-unknown",
+    "forbidden",
+    "not-found",
+    "filter-unsupported",
+    "sort-unsupported",
+    "search-unsupported",
+    "paging-unsupported",
+    "cursor-invalid",
+    "since-expired",
+    "revision-conflict",
+    "validation-failed",
+    "confirm-required",
+    "reason-required",
+    "key-reused",
+    "key-in-progress",
+    "currency-mixed",
+    "capability-not-provided",
+    "too-large",
+    "rate-limited",
+    "temporarily-unavailable",
+    "transport-failed"
+  ],
+  "problems": [
+    "filter-dropped",
+    "value-required",
+    "value-type",
+    "value-not-allowed",
+    "value-too-long",
+    "field-unknown",
+    "field-not-writable",
+    "patch-failed",
+    "move-cycle"
+  ],
+  "vendor_codes": "x-<vendor>-<name>: the only namespace for vendor operations, extensions, request and response members, describe members, tag kinds, reason and problem codes (R22). A vendor name is listed in vendors before first use.",
+  "lists": {
+    "answer": {
+      "kind": "closed",
+      "values": [
+        "applied",
+        "conflict",
+        "refused",
+        "unavailable"
+      ]
+    },
+    "sort.dir": {
+      "kind": "closed",
+      "values": [
+        "asc",
+        "desc"
+      ]
+    },
+    "patch.op": {
+      "kind": "closed",
+      "values": [
+        "add",
+        "remove",
+        "replace",
+        "move",
+        "copy",
+        "test"
+      ]
+    },
+    "problem.in": {
+      "kind": "closed",
+      "values": [
+        "request",
+        "response"
+      ]
+    },
+    "filter.op": {
+      "kind": "open",
+      "fallback": "server refuses filter-unsupported; consumer does not offer",
+      "values": [
+        "eq",
+        "ne",
+        "lt",
+        "lte",
+        "gt",
+        "gte",
+        "in",
+        "nin",
+        "between",
+        "contains",
+        "starts",
+        "null",
+        "preset"
+      ]
+    },
+    "bucket": {
+      "kind": "open",
+      "fallback": "server refuses request-invalid",
+      "values": [
+        "day",
+        "week",
+        "month",
+        "quarter",
+        "year"
+      ]
+    },
+    "measure.fn": {
+      "kind": "open",
+      "fallback": "server refuses request-invalid",
+      "values": [
+        "count",
+        "count_distinct",
+        "sum",
+        "avg",
+        "min",
+        "max"
+      ]
+    },
+    "settings.layer": {
+      "kind": "open",
+      "fallback": "server refuses request-invalid",
+      "values": [
+        "package",
+        "shared",
+        "personal"
+      ]
+    },
+    "cache.scope": {
+      "kind": "open",
+      "fallback": "treat as private",
+      "values": [
+        "public",
+        "shared",
+        "private"
+      ]
+    },
+    "problem.severity": {
+      "kind": "open",
+      "fallback": "treat as error",
+      "values": [
+        "error",
+        "warning"
+      ]
+    },
+    "action.confirm_mode": {
+      "kind": "open",
+      "fallback": "treat as always",
+      "values": [
+        "always",
+        "server",
+        "never"
+      ]
+    },
+    "action.scope": {
+      "kind": "open",
+      "fallback": "do not offer the action for that scope",
+      "values": [
+        "record",
+        "selection",
+        "filter"
+      ]
+    },
+    "notice": {
+      "kind": "open",
+      "fallback": "re-read what the tags name",
+      "values": [
+        "changed"
+      ]
+    },
+    "page.mode": {
+      "kind": "open",
+      "fallback": "a consumer uses a mode it knows; describe lists at least one of cursor, offset",
+      "values": [
+        "cursor",
+        "offset"
+      ]
+    },
+    "view.layout": {
+      "kind": "open",
+      "fallback": "show as table",
+      "values": [
+        "table",
+        "list",
+        "cards",
+        "tree",
+        "chart",
+        "form"
+      ]
+    },
+    "tag.kind": {
+      "kind": "open",
+      "fallback": "a store keeps an unknown tag and drops the entry when that tag is invalidated",
+      "values": [
+        "src",
+        "list",
+        "rec",
+        "tree",
+        "agg"
+      ]
+    },
+    "url.scheme": {
+      "kind": "closed",
+      "values": [
+        "http",
+        "https",
+        "mailto",
+        "tel"
+      ]
+    },
+    "html.profile": {
+      "kind": "open",
+      "fallback": "insert the value as plain text",
+      "values": [
+        "simai-html-1"
+      ]
+    },
+    "collation": {
+      "kind": "open",
+      "fallback": "compare by code point and say so in the echo order",
+      "values": [
+        "BCP 47 tags with -u- extensions, for example ru-u-co-standard, und-u-ks-level2"
+      ]
+    },
+    "registry.status": {
+      "kind": "closed",
+      "values": [
+        "core",
+        "extension",
+        "test-only",
+        "stable",
+        "deprecated"
+      ]
+    },
+    "notice.record": {
+      "kind": "closed",
+      "values": [
+        "{id, revision}",
+        "{id, deleted: true}",
+        "{id, gone: true}",
+        "full record (values: true)"
+      ]
+    },
+    "enum.tone": {
+      "kind": "open",
+      "fallback": "show as neutral",
+      "values": [
+        "neutral",
+        "info",
+        "success",
+        "warning",
+        "danger"
+      ]
+    },
+    "filter.preset": {
+      "kind": "open",
+      "fallback": "server refuses filter-unsupported; a consumer offers only the presets describe lists, with their labels",
+      "values": [
+        "today",
+        "yesterday",
+        "this-week",
+        "last-week",
+        "this-month",
+        "last-month",
+        "this-quarter",
+        "last-quarter",
+        "this-year",
+        "last-year",
+        "last-7-days",
+        "last-30-days"
+      ]
+    },
+    "job.state": {
+      "kind": "open",
+      "fallback": "treat as running: keep the job shown and keep following its notices",
+      "values": [
+        "queued",
+        "running",
+        "succeeded",
+        "failed",
+        "canceled"
+      ]
+    },
+    "settings.name": {
+      "kind": "open",
+      "fallback": "a consumer keeps a setting it does not know and does not apply it",
+      "values": [
+        "views",
+        "columns",
+        "page_size"
+      ]
+    },
+    "column.pin": {
+      "kind": "open",
+      "fallback": "do not pin",
+      "values": [
+        "start",
+        "end"
+      ]
+    }
+  },
+  "reserved_record_members": {
+    "frozen": true,
+    "values": [
+      "id",
+      "revision",
+      "deleted",
+      "gone",
+      "rights",
+      "parent",
+      "has_children",
+      "position",
+      "group",
+      "sys"
+    ]
+  },
+  "deprecated": {},
+  "open_questions": [],
+  "decided_questions": [
+    {
+      "id": "F3-support-window",
+      "question": "How long a server keeps answering the previous major",
+      "decision": "24 months after the next major is released",
+      "decided": "owner, 2026-12-10, DECISIONS D13"
+    }
+  ],
+  "read_operations_note": "Operations with reads: true never change data. Only those with stored: true carry cache.key, cache.tags and cache.scope and may be kept in a store under the read key; the others are never stored (SPEC §12.3, R16).",
+  "vendors": {
+    "kit": "the conformance kit (test-only)",
+    "shop": "documentation examples only"
+  },
+  "html_profiles": {
+    "simai-html-1": {
+      "kind": "allowlist",
+      "tags": [
+        "p",
+        "br",
+        "hr",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "strong",
+        "b",
+        "em",
+        "i",
+        "u",
+        "s",
+        "sub",
+        "sup",
+        "small",
+        "mark",
+        "code",
+        "pre",
+        "kbd",
+        "blockquote",
+        "q",
+        "cite",
+        "abbr",
+        "ul",
+        "ol",
+        "li",
+        "dl",
+        "dt",
+        "dd",
+        "a",
+        "img",
+        "figure",
+        "figcaption",
+        "table",
+        "caption",
+        "thead",
+        "tbody",
+        "tfoot",
+        "tr",
+        "th",
+        "td",
+        "span",
+        "div"
+      ],
+      "attributes": {
+        "*": [
+          "lang",
+          "dir",
+          "title"
+        ],
+        "a": [
+          "href",
+          "rel"
+        ],
+        "img": [
+          "src",
+          "alt",
+          "width",
+          "height"
+        ],
+        "ol": [
+          "start",
+          "reversed"
+        ],
+        "th": [
+          "colspan",
+          "rowspan",
+          "scope"
+        ],
+        "td": [
+          "colspan",
+          "rowspan"
+        ]
+      },
+      "url_attributes": {
+        "a.href": "url type rules (§7)",
+        "img.src": "url type rules, or data:image/png, data:image/jpeg, data:image/gif, data:image/webp"
+      },
+      "never": [
+        "script",
+        "style",
+        "base",
+        "meta",
+        "link",
+        "svg",
+        "math",
+        "iframe",
+        "object",
+        "embed",
+        "form",
+        "input",
+        "button",
+        "template",
+        "on* attributes",
+        "style attributes",
+        "class",
+        "id",
+        "data-* attributes (data-sf-* included)",
+        "formaction",
+        "srcset"
+      ]
+    }
+  },
+  "durations": "Every duration is a number of seconds and its name carries no unit (R19): max_age, retry_after, wait, max_wait, min_interval, history.coalesce, history.retention, trash.retention, job.retention.",
+  "job_fields": {
+    "note": "A job source (describe job: true) uses these field keys with these meanings (SPEC §8.4, V7). Other fields are its own.",
+    "fields": {
+      "state": "enum, list job.state",
+      "done": "integer, work done so far",
+      "total": "integer, work in all (absent when unknown)",
+      "result": "any type: what the job made (a file for an export, a ref to a created record)",
+      "reason": "string: a reason or problem code when state is failed",
+      "message": "text in the answer locale for a person"
+    }
+  }
+}

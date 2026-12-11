@@ -1,0 +1,1150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ui.simai.io/schemas/sf.data/1.0/request.schema.json",
+  "title": "SIMAI Framework Data Format (sf.data) 1.0.0 request",
+  "description": "Per-operation request schemas (F4). Members a known operation does not list are refused request-invalid (C1); an operation this schema does not list is answered capability-not-provided by the server.",
+  "type": "object",
+  "required": [
+    "format",
+    "op"
+  ],
+  "properties": {
+    "format": {
+      "$ref": "defs.schema.json#/$defs/format"
+    },
+    "op": {
+      "$ref": "defs.schema.json#/$defs/code"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "describe"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_describe"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "read"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_read"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "count"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_count"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "aggregate"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_aggregate"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "write"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_write"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "action"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_action"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "undelete"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_undelete"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "purge"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_purge"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "move-targets"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_move_targets"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "history"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_history"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "history-read"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_history_read"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "restore"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_restore"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "upload-begin"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_upload_begin"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "changes"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_changes"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "settings-read"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_settings_read"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "settings-write"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_settings_write"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "address"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_address"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "batch"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_batch"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "x-kit-reset"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_x_kit_reset"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "x-kit-island"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/op_x_kit_island"
+      }
+    }
+  ],
+  "$defs": {
+    "op_describe": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "op_read": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "select": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.schema.json#/$defs/field_key"
+          }
+        },
+        "query": {
+          "$ref": "defs.schema.json#/$defs/query"
+        }
+      },
+      "required": [
+        "source"
+      ]
+    },
+    "op_count": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "$ref": "defs.schema.json#/$defs/query"
+        }
+      },
+      "required": [
+        "source"
+      ]
+    },
+    "op_aggregate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "$ref": "defs.schema.json#/$defs/query"
+        },
+        "measures": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.schema.json#/$defs/measure"
+          },
+          "minItems": 1
+        },
+        "bucket": {
+          "$ref": "defs.schema.json#/$defs/bucket"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "source"
+      ]
+    },
+    "op_write": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 22,
+          "description": "At least 122 random bits: 22 base64url characters or a UUID (SPEC §8.3, R24)."
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.schema.json#/$defs/change"
+          },
+          "minItems": 1
+        },
+        "reason_text": {
+          "type": "string"
+        },
+        "confirm_digest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "changes"
+      ]
+    },
+    "op_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 22,
+          "description": "At least 122 random bits: 22 base64url characters or a UUID (SPEC §8.3, R24)."
+        },
+        "action": {
+          "$ref": "defs.schema.json#/$defs/code"
+        },
+        "target": {
+          "$ref": "defs.schema.json#/$defs/target"
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "reason_text": {
+          "type": "string"
+        },
+        "confirm_digest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "action",
+        "target"
+      ]
+    },
+    "op_undelete": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 22,
+          "description": "At least 122 random bits: 22 base64url characters or a UUID (SPEC §8.3, R24)."
+        },
+        "target": {
+          "$ref": "defs.schema.json#/$defs/target"
+        },
+        "reason_text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ]
+    },
+    "op_purge": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 22,
+          "description": "At least 122 random bits: 22 base64url characters or a UUID (SPEC §8.3, R24)."
+        },
+        "target": {
+          "$ref": "defs.schema.json#/$defs/target"
+        },
+        "reason_text": {
+          "type": "string"
+        },
+        "confirm_digest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ]
+    },
+    "op_move_targets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "$ref": "defs.schema.json#/$defs/target"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ]
+    },
+    "op_history": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "$ref": "defs.schema.json#/$defs/target"
+        },
+        "query": {
+          "$ref": "defs.schema.json#/$defs/query"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ]
+    },
+    "op_history_read": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "$ref": "defs.schema.json#/$defs/target"
+        },
+        "revision": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "diff_from": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "revision"
+      ]
+    },
+    "op_restore": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 22,
+          "description": "At least 122 random bits: 22 base64url characters or a UUID (SPEC §8.3, R24)."
+        },
+        "target": {
+          "$ref": "defs.schema.json#/$defs/target"
+        },
+        "from_revision": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "revision": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "reason_text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "from_revision",
+        "revision"
+      ]
+    },
+    "op_upload_begin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 22,
+          "description": "At least 122 random bits: 22 base64url characters or a UUID (SPEC §8.3, R24)."
+        },
+        "file": {
+          "type": "object",
+          "required": [
+            "field",
+            "name"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "field": {
+              "$ref": "defs.schema.json#/$defs/field_key"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "mime": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "source",
+        "file"
+      ]
+    },
+    "op_changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subscribe": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "since": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wait": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "filter": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.schema.json#/$defs/condition"
+          },
+          "minItems": 1
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "source"
+          ]
+        },
+        {
+          "required": [
+            "subscribe"
+          ]
+        }
+      ],
+      "not": {
+        "required": [
+          "subscribe",
+          "filter"
+        ]
+      }
+    },
+    "op_settings_read": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "source"
+      ]
+    },
+    "op_settings_write": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 22,
+          "description": "At least 122 random bits: 22 base64url characters or a UUID (SPEC §8.3, R24)."
+        },
+        "layer": {
+          "anyOf": [
+            {
+              "enum": [
+                "package",
+                "shared",
+                "personal"
+              ]
+            },
+            {
+              "$ref": "defs.schema.json#/$defs/code"
+            }
+          ]
+        },
+        "revision": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "settings": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "source",
+        "layer",
+        "revision",
+        "settings"
+      ]
+    },
+    "op_address": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        }
+      },
+      "required": [
+        "source",
+        "address"
+      ]
+    },
+    "op_batch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "requests": {
+          "type": "array",
+          "items": {
+            "$ref": "#",
+            "not": {
+              "anyOf": [
+                {
+                  "properties": {
+                    "op": {
+                      "const": "batch"
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ]
+                },
+                {
+                  "properties": {
+                    "op": {
+                      "const": "changes"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "wait"
+                  ]
+                }
+              ]
+            }
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "requests"
+      ]
+    },
+    "op_x_kit_reset": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "options": {
+          "type": "object"
+        }
+      }
+    },
+    "op_x_kit_island": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "defs.schema.json#/$defs/format"
+        },
+        "op": {
+          "type": "string"
+        },
+        "sequence": {
+          "$ref": "defs.schema.json#/$defs/sequence"
+        },
+        "locale": {
+          "$ref": "defs.schema.json#/$defs/locale"
+        },
+        "known_schema": {
+          "$ref": "defs.schema.json#/$defs/revision"
+        },
+        "request": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "request"
+      ]
+    }
+  }
+}

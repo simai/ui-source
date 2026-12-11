@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ui.simai.io/schemas/sf.data/1.0/descriptor.schema.json",
+  "title": "SIMAI Framework Data Format (sf.data) 1.0 descriptor",
+  "description": "The machine-readable descriptor shipped in distr/core/contracts/data/sf.data/<major>.<minor>/descriptor.json and served at https://ui.simai.io/sf.data/<major>.<minor>/descriptor.json. Open: readers ignore unknown members.",
+  "type": "object",
+  "required": [
+    "name",
+    "id",
+    "format",
+    "version",
+    "status",
+    "home",
+    "spec",
+    "schemas",
+    "extensions",
+    "kit",
+    "support_window",
+    "change_rules"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "name": {
+      "const": "SIMAI Framework Data Format"
+    },
+    "id": {
+      "const": "sf.data"
+    },
+    "format": {
+      "type": "string",
+      "pattern": "^sf\\.data/[0-9]+\\.[0-9]+$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "frozen",
+        "deprecated"
+      ]
+    },
+    "home": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "spec": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "changelog": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "registry": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "key_vectors": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "change_rules": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "schemas": {
+      "type": "object",
+      "required": [
+        "request",
+        "response",
+        "defs"
+      ],
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^https://"
+      }
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "extensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "status",
+          "kit_cases"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kit_cases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "kit": {
+      "type": "object",
+      "required": [
+        "cases",
+        "run"
+      ],
+      "properties": {
+        "cases": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "client": {
+      "type": "string"
+    },
+    "shipped_at": {
+      "type": "string"
+    },
+    "support_window": {
+      "type": "object",
+      "required": [
+        "previous_major_months"
+      ],
+      "properties": {
+        "previous_major_months": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

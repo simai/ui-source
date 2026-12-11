@@ -1,0 +1,1160 @@
+{
+  "summary": "Fixture sources every server under test loads before the kit runs. Behaviour rules are in kit/README.md.",
+  "partition": "kit-site",
+  "default_locale": "en",
+  "extensions": [
+    "batch"
+  ],
+  "actors": {
+    "kit": {
+      "principal": "user:kit",
+      "rights": [
+        "orders.write",
+        "settings.personal",
+        "history.authors",
+        "orders.purge"
+      ],
+      "hidden": {}
+    },
+    "other": {
+      "principal": "user:other",
+      "rights": [
+        "orders.write",
+        "settings.personal",
+        "settings.shared"
+      ],
+      "hidden": {
+        "jobs": [
+          "total"
+        ]
+      }
+    },
+    "guest": {
+      "principal": "user:guest",
+      "rights": [
+        "settings.personal"
+      ],
+      "hidden": {
+        "orders": [
+          "total"
+        ],
+        "pages": [
+          "notes"
+        ]
+      },
+      "denied": [
+        "jobs"
+      ],
+      "filters": {
+        "pages": [
+          {
+            "field": "audience",
+            "op": "eq",
+            "value": "all"
+          }
+        ]
+      }
+    }
+  },
+  "default_actor": "kit",
+  "actor_note": "The kit names the actor of a step in the X-Kit-Actor HTTP header (or in process); never in the message. A field listed in hidden is one the actor cannot read: unknown to that actor everywhere (SPEC §6.5, G1). denied lists sources the actor has no access to: they answer source-unknown like a source that does not exist (R5, R24). filters are conditions a record must meet to be visible to the actor: an invisible record answers not-found and never appears in a list, a notice or a history (R4, R5). The right history.authors lets an actor see who wrote a version (R10).",
+  "sources": {
+    "orders": {
+      "label": "Orders",
+      "scope": "private",
+      "schema": {
+        "revision": "s1",
+        "fields": {
+          "number": {
+            "type": "string",
+            "label": "Number",
+            "required": true,
+            "writable": true,
+            "max_length": 20
+          },
+          "status": {
+            "type": "enum",
+            "label": "Status",
+            "writable": true,
+            "enum": [
+              {
+                "value": "new",
+                "label": "New",
+                "tone": "info"
+              },
+              {
+                "value": "paid",
+                "label": "Paid",
+                "tone": "success"
+              },
+              {
+                "value": "closed",
+                "label": "Closed",
+                "tone": "neutral"
+              }
+            ]
+          },
+          "total": {
+            "type": "money",
+            "label": "Total",
+            "nullable": true,
+            "writable": true
+          },
+          "created_at": {
+            "type": "datetime",
+            "label": "Created"
+          },
+          "note": {
+            "type": "text",
+            "label": "Note",
+            "writable": true,
+            "max_length": 200
+          },
+          "attachment": {
+            "type": "file",
+            "label": "Attachment",
+            "nullable": true,
+            "writable": true
+          },
+          "slot": {
+            "type": "time",
+            "label": "Pickup slot",
+            "nullable": true,
+            "writable": true
+          }
+        }
+      },
+      "filter": {
+        "status": [
+          "eq",
+          "ne",
+          "in",
+          "nin"
+        ],
+        "created_at": [
+          "gte",
+          "lte",
+          "between",
+          "preset"
+        ],
+        "number": [
+          "eq",
+          "starts"
+        ],
+        "total": [
+          "null",
+          "ne"
+        ]
+      },
+      "sort": [
+        "created_at",
+        "number",
+        "total"
+      ],
+      "default_sort": [
+        {
+          "field": "created_at",
+          "dir": "desc"
+        }
+      ],
+      "search": [
+        "number",
+        "note"
+      ],
+      "paging": [
+        "cursor",
+        "offset"
+      ],
+      "max_page_size": 10,
+      "extensions": [
+        "count",
+        "actions",
+        "aggregate",
+        "settings",
+        "files",
+        "changes",
+        "address",
+        "trash"
+      ],
+      "actions": [
+        {
+          "id": "archive",
+          "label": "Archive",
+          "scope": [
+            "selection",
+            "filter"
+          ],
+          "idempotent": true,
+          "confirm_mode": "server"
+        },
+        {
+          "id": "mark-paid",
+          "label": "Mark paid",
+          "scope": [
+            "record",
+            "selection"
+          ],
+          "idempotent": true,
+          "confirm_mode": "never"
+        },
+        {
+          "id": "set-status",
+          "label": "Set status",
+          "scope": [
+            "record",
+            "selection"
+          ],
+          "idempotent": true,
+          "confirm_mode": "never",
+          "fields": {
+            "status": {
+              "type": "enum",
+              "label": "Status",
+              "required": true,
+              "enum": [
+                {
+                  "value": "new",
+                  "label": "New",
+                  "tone": "info"
+                },
+                {
+                  "value": "paid",
+                  "label": "Paid",
+                  "tone": "success"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "export",
+          "label": "Export",
+          "scope": [
+            "selection",
+            "filter"
+          ],
+          "idempotent": false,
+          "confirm_mode": "never",
+          "job": true
+        }
+      ],
+      "rules": [
+        "A closed order is read-only: rights edit false, delete false; a write or action on it is refused forbidden.",
+        "total.amount must not be negative: problem x-kit-value-negative.",
+        "archive sets status closed; mark-paid sets status paid.",
+        "files: at most 1000000 bytes; mime application/pdf or image/png.",
+        "number is stored with leading and trailing spaces removed; the write answer shows the stored value (SPEC §8.1, D1).",
+        "files: the bytes must match the declared mime (PDF starts with %PDF, PNG with the PNG signature); a file id may be set once, by its uploader, on the field it was begun for.",
+        "Enum values carry a tone: new info, paid success, closed neutral (V2).",
+        "created_at offers the presets today, this-week, this-month and last-month, evaluated in Europe/Moscow at the mock clock 2026-12-09T12:00:00+03:00; an answer under a preset carries cache.expires_at, the next moment the preset bounds change (V3).",
+        "set-status takes values.status (new or paid, required); export answers a job of the source jobs whose result is a file (V6, V7).",
+        "An action on selected records may carry target.revisions; a stale one answers conflict (V1).",
+        "trash: a delete moves the record to the trash; query.deleted reads it; undelete brings it back; purge (right orders.purge) removes it for good (V8).",
+        "A change subscription may filter on status (eq, in): a notice names a record that matched before or after the change; one that left the filter is gone (V12).",
+        "A write problem value-too-long carries params.max_length (V10).",
+        "A columns setting naming a field the person cannot read is refused field-unknown, and a read leaves such entries out (V4)."
+      ],
+      "records": [
+        {
+          "id": "1001",
+          "number": "A-1001",
+          "status": "new",
+          "total": {
+            "amount": "100.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-01T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1002",
+          "number": "A-1002",
+          "status": "paid",
+          "total": {
+            "amount": "200.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-02T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1003",
+          "number": "A-1003",
+          "status": "closed",
+          "total": {
+            "amount": "300.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-03T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1004",
+          "number": "A-1004",
+          "status": "new",
+          "total": {
+            "amount": "400.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-04T09:00:00+03:00",
+          "note": "urgent",
+          "attachment": null
+        },
+        {
+          "id": "1005",
+          "number": "A-1005",
+          "status": "paid",
+          "total": {
+            "amount": "500.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-05T09:00:00+03:00",
+          "note": "</script><script>alert(1)</script> &   <!--",
+          "attachment": null
+        },
+        {
+          "id": "1006",
+          "number": "A-1006",
+          "status": "closed",
+          "total": {
+            "amount": "600.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-06T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1007",
+          "number": "A-1007",
+          "status": "new",
+          "total": {
+            "amount": "700.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-07T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1008",
+          "number": "A-1008",
+          "status": "paid",
+          "total": {
+            "amount": "800.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-08T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1009",
+          "number": "A-1009",
+          "status": "closed",
+          "total": {
+            "amount": "900.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-09T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1010",
+          "number": "A-1010",
+          "status": "new",
+          "total": {
+            "amount": "1000.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-10T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1011",
+          "number": "A-1011",
+          "status": "paid",
+          "total": {
+            "amount": "1100.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-11T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1012",
+          "number": "A-1012",
+          "status": "closed",
+          "total": {
+            "amount": "1200.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-12T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1013",
+          "number": "A-1013",
+          "status": "new",
+          "total": null,
+          "created_at": "2026-11-13T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1014",
+          "number": "A-1014",
+          "status": "paid",
+          "total": {
+            "amount": "1400.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-14T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1015",
+          "number": "A-1015",
+          "status": "closed",
+          "total": {
+            "amount": "1500.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-15T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1016",
+          "number": "A-1016",
+          "status": "new",
+          "total": {
+            "amount": "1600.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-16T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1017",
+          "number": "A-1017",
+          "status": "paid",
+          "total": {
+            "amount": "1700.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-17T09:00:00+03:00",
+          "note": "urgent",
+          "attachment": null
+        },
+        {
+          "id": "1018",
+          "number": "A-1018",
+          "status": "closed",
+          "total": {
+            "amount": "1800.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-18T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1019",
+          "number": "A-1019",
+          "status": "new",
+          "total": {
+            "amount": "1900.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-19T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1020",
+          "number": "A-1020",
+          "status": "paid",
+          "total": {
+            "amount": "2000.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-20T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1021",
+          "number": "A-1021",
+          "status": "closed",
+          "total": {
+            "amount": "2100.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-21T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1022",
+          "number": "A-1022",
+          "status": "new",
+          "total": {
+            "amount": "2200.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-22T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1023",
+          "number": "A-1023",
+          "status": "paid",
+          "total": {
+            "amount": "2300.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-23T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1024",
+          "number": "A-1024",
+          "status": "closed",
+          "total": {
+            "amount": "2400.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-24T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        },
+        {
+          "id": "1025",
+          "number": "A-1025",
+          "status": "new",
+          "total": {
+            "amount": "2500.50",
+            "currency": "RUB"
+          },
+          "created_at": "2026-11-25T09:00:00+03:00",
+          "note": "",
+          "attachment": null
+        }
+      ],
+      "max_page_number": 100,
+      "changes": {
+        "values": false,
+        "min_interval": 0.25,
+        "max_wait": 25,
+        "max_notice_records": 5,
+        "filter": {
+          "status": [
+            "eq",
+            "in"
+          ]
+        }
+      },
+      "presets": {
+        "created_at": [
+          {
+            "id": "today",
+            "label": "Today"
+          },
+          {
+            "id": "this-week",
+            "label": "This week"
+          },
+          {
+            "id": "this-month",
+            "label": "This month"
+          },
+          {
+            "id": "last-month",
+            "label": "Last month"
+          }
+        ]
+      },
+      "timezone": "Europe/Moscow",
+      "trash": {
+        "retention": 2592000
+      }
+    },
+    "sections": {
+      "label": "Sections",
+      "scope": "public",
+      "schema": {
+        "revision": "t1",
+        "fields": {
+          "title": {
+            "type": "string",
+            "label": "Title",
+            "required": true,
+            "writable": true
+          },
+          "parent": {
+            "type": "ref",
+            "label": "Parent",
+            "nullable": true,
+            "writable": true,
+            "ref": "sections"
+          },
+          "position": {
+            "type": "integer",
+            "label": "Position",
+            "writable": true
+          }
+        }
+      },
+      "filter": {},
+      "sort": [
+        "position",
+        "title"
+      ],
+      "default_sort": [
+        {
+          "field": "position",
+          "dir": "asc"
+        }
+      ],
+      "search": [
+        "title"
+      ],
+      "paging": [
+        "offset"
+      ],
+      "max_page_size": 50,
+      "extensions": [
+        "tree",
+        "reorder"
+      ],
+      "rules": [
+        "A move under the node itself or its descendant is refused validation-failed with problem move-cycle.",
+        "Titles sort by Unicode code point (no collation declared)."
+      ],
+      "records": [
+        {
+          "id": "s1",
+          "title": "Catalogue",
+          "parent": null,
+          "position": 1
+        },
+        {
+          "id": "s11",
+          "title": "Phones",
+          "parent": "s1",
+          "position": 1
+        },
+        {
+          "id": "s12",
+          "title": "Laptops",
+          "parent": "s1",
+          "position": 2
+        },
+        {
+          "id": "s2",
+          "title": "About",
+          "parent": null,
+          "position": 2
+        },
+        {
+          "id": "s3",
+          "title": "Contacts",
+          "parent": null,
+          "position": 3
+        },
+        {
+          "id": "s3/1",
+          "title": "éclair",
+          "parent": "s3",
+          "position": 1
+        }
+      ]
+    },
+    "sales.monthly": {
+      "label": "Sales by month",
+      "scope": "public",
+      "schema": {
+        "revision": "m1",
+        "fields": {
+          "month": {
+            "type": "date",
+            "label": "Month"
+          },
+          "orders": {
+            "type": "integer",
+            "label": "Orders",
+            "nullable": true
+          },
+          "revenue": {
+            "type": "money",
+            "label": "Revenue"
+          }
+        }
+      },
+      "filter": {
+        "month": [
+          "gte",
+          "lte",
+          "between"
+        ]
+      },
+      "sort": [
+        "month"
+      ],
+      "default_sort": [
+        {
+          "field": "month",
+          "dir": "asc"
+        }
+      ],
+      "search": [],
+      "paging": [
+        "offset"
+      ],
+      "max_page_size": 50,
+      "extensions": [
+        "aggregate"
+      ],
+      "rules": [
+        "Reads answer cache.record_tags false and tag list:sales.monthly instead of each record (SPEC §12.2 fallback)."
+      ],
+      "records": [
+        {
+          "id": "2026-01",
+          "month": "2026-01-01",
+          "orders": 18,
+          "revenue": {
+            "amount": "15300.00",
+            "currency": "RUB"
+          }
+        },
+        {
+          "id": "2026-02",
+          "month": "2026-02-01",
+          "orders": 23,
+          "revenue": {
+            "amount": "19550.00",
+            "currency": "RUB"
+          }
+        },
+        {
+          "id": "2026-03",
+          "month": "2026-03-01",
+          "orders": 21,
+          "revenue": {
+            "amount": "17850.00",
+            "currency": "RUB"
+          }
+        },
+        {
+          "id": "2026-04",
+          "month": "2026-04-01",
+          "orders": null,
+          "revenue": {
+            "amount": "0.00",
+            "currency": "RUB"
+          }
+        },
+        {
+          "id": "2026-05",
+          "month": "2026-05-01",
+          "orders": 30,
+          "revenue": {
+            "amount": "25500.00",
+            "currency": "RUB"
+          }
+        },
+        {
+          "id": "2026-06",
+          "month": "2026-06-01",
+          "orders": 27,
+          "revenue": {
+            "amount": "22950.00",
+            "currency": "RUB"
+          }
+        },
+        {
+          "id": "2026-07",
+          "month": "2026-07-01",
+          "orders": 25,
+          "revenue": {
+            "amount": "21250.00",
+            "currency": "RUB"
+          }
+        },
+        {
+          "id": "2026-08",
+          "month": "2026-08-01",
+          "orders": 31,
+          "revenue": {
+            "amount": "26350.00",
+            "currency": "RUB"
+          }
+        },
+        {
+          "id": "2026-09",
+          "month": "2026-09-01",
+          "orders": 29,
+          "revenue": {
+            "amount": "24650.00",
+            "currency": "RUB"
+          }
+        },
+        {
+          "id": "2026-10",
+          "month": "2026-10-01",
+          "orders": 33,
+          "revenue": {
+            "amount": "28050.00",
+            "currency": "RUB"
+          }
+        },
+        {
+          "id": "2026-11",
+          "month": "2026-11-01",
+          "orders": 35,
+          "revenue": {
+            "amount": "29750.00",
+            "currency": "RUB"
+          }
+        },
+        {
+          "id": "2026-12",
+          "month": "2026-12-01",
+          "orders": 40,
+          "revenue": {
+            "amount": "34000.00",
+            "currency": "RUB"
+          }
+        }
+      ],
+      "record_tags": false
+    },
+    "menu.main": {
+      "label": "Main menu",
+      "scope": "public",
+      "locales": [
+        "ru",
+        "en"
+      ],
+      "default_locale": "ru",
+      "schema": {
+        "revision": "n1",
+        "fields": {
+          "label": {
+            "type": "string",
+            "label": "Label",
+            "required": true,
+            "writable": true,
+            "localized": true
+          },
+          "url": {
+            "type": "url",
+            "label": "Address",
+            "localized": true
+          },
+          "position": {
+            "type": "integer",
+            "label": "Position"
+          }
+        }
+      },
+      "filter": {},
+      "sort": [
+        "position"
+      ],
+      "default_sort": [
+        {
+          "field": "position",
+          "dir": "asc"
+        }
+      ],
+      "search": [],
+      "paging": [
+        "offset"
+      ],
+      "max_page_size": 50,
+      "extensions": [],
+      "rules": [
+        "label and url are stored per language; a read answers the asked locale, or the default when the locale is not offered."
+      ],
+      "records": [
+        {
+          "id": "m1",
+          "label": {
+            "ru": "Каталог",
+            "en": "Catalogue"
+          },
+          "url": {
+            "ru": "/ru/catalogue/",
+            "en": "/en/catalogue/"
+          },
+          "position": 1
+        },
+        {
+          "id": "m2",
+          "label": {
+            "ru": "О нас",
+            "en": "About"
+          },
+          "url": {
+            "ru": "/ru/about/",
+            "en": "/en/about/"
+          },
+          "position": 2
+        }
+      ]
+    },
+    "pages": {
+      "label": "Pages",
+      "scope": "private",
+      "schema": {
+        "revision": "p1",
+        "fields": {
+          "title": {
+            "type": "string",
+            "label": "Title",
+            "required": true,
+            "writable": true
+          },
+          "body": {
+            "type": "object",
+            "label": "Body",
+            "writable": true
+          },
+          "audience": {
+            "type": "enum",
+            "label": "Audience",
+            "writable": true,
+            "enum": [
+              {
+                "value": "all",
+                "label": "Everyone"
+              },
+              {
+                "value": "staff",
+                "label": "Staff"
+              }
+            ]
+          },
+          "notes": {
+            "type": "text",
+            "label": "Editor notes",
+            "nullable": true,
+            "writable": true
+          },
+          "link": {
+            "type": "url",
+            "label": "Link",
+            "nullable": true,
+            "writable": true
+          }
+        }
+      },
+      "filter": {},
+      "sort": [],
+      "default_sort": [],
+      "search": [],
+      "paging": [
+        "cursor"
+      ],
+      "max_page_size": 10,
+      "extensions": [
+        "history",
+        "changes"
+      ],
+      "rules": [
+        "Every applied write adds a version to the record history, newest first.",
+        "title is unique among pages: a write or restore that repeats another page title is refused validation-failed with problem x-kit-value-taken.",
+        "A restore is an ordinary write of the restored version's fields: every write check runs again (R8); fields hidden from the restorer keep their current value."
+      ],
+      "records": [
+        {
+          "id": "p7",
+          "title": "Home",
+          "body": {
+            "blocks": [
+              {
+                "id": "b1",
+                "text": "Welcome"
+              },
+              {
+                "id": "b2",
+                "text": "News"
+              }
+            ]
+          },
+          "audience": "all",
+          "notes": "Draft remark",
+          "link": null
+        },
+        {
+          "id": "p8",
+          "title": "Staff room",
+          "body": {
+            "blocks": [
+              {
+                "id": "b1",
+                "text": "Staff only"
+              }
+            ]
+          },
+          "audience": "staff",
+          "notes": null,
+          "link": "/staff/"
+        }
+      ],
+      "history_policy": {
+        "coalesce": 0,
+        "retention": 31536000
+      },
+      "changes": {
+        "values": false,
+        "min_interval": 0.25,
+        "max_wait": 25,
+        "max_notice_records": 20
+      },
+      "unique": [
+        "title"
+      ]
+    },
+    "jobs": {
+      "label": "Jobs",
+      "scope": "private",
+      "schema": {
+        "revision": "j1",
+        "fields": {
+          "title": {
+            "type": "string",
+            "label": "Title"
+          },
+          "state": {
+            "type": "enum",
+            "label": "State",
+            "writable": true,
+            "enum": [
+              {
+                "value": "queued",
+                "label": "Queued",
+                "tone": "neutral"
+              },
+              {
+                "value": "running",
+                "label": "Running",
+                "tone": "info"
+              },
+              {
+                "value": "succeeded",
+                "label": "Succeeded",
+                "tone": "success"
+              },
+              {
+                "value": "failed",
+                "label": "Failed",
+                "tone": "danger"
+              },
+              {
+                "value": "canceled",
+                "label": "Canceled",
+                "tone": "neutral"
+              }
+            ]
+          },
+          "done": {
+            "type": "integer",
+            "label": "Done",
+            "writable": true
+          },
+          "total": {
+            "type": "integer",
+            "label": "Total"
+          },
+          "result": {
+            "type": "file",
+            "label": "Result",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "label": "Reason",
+            "nullable": true
+          }
+        }
+      },
+      "filter": {
+        "state": [
+          "eq",
+          "in"
+        ]
+      },
+      "sort": [],
+      "default_sort": [],
+      "search": [],
+      "paging": [
+        "cursor"
+      ],
+      "max_page_size": 10,
+      "extensions": [
+        "changes",
+        "actions"
+      ],
+      "changes": {
+        "values": true,
+        "min_interval": 0.25,
+        "max_wait": 25,
+        "max_notice_records": 20
+      },
+      "rules": [
+        "A long job is an ordinary record; progress arrives as change notices carrying the record (values: true).",
+        "A job source (job: true) uses state, done, total, result and reason with the meanings of SPEC §8.4; cancel sets a queued or running job canceled (V7)."
+      ],
+      "records": [
+        {
+          "id": "j1",
+          "title": "Import",
+          "state": "running",
+          "done": 0,
+          "total": 100,
+          "result": null,
+          "reason": null
+        },
+        {
+          "id": "j2",
+          "title": "Export",
+          "state": "queued",
+          "done": 0,
+          "total": 10,
+          "result": null,
+          "reason": null
+        }
+      ],
+      "job": true,
+      "actions": [
+        {
+          "id": "cancel",
+          "label": "Cancel",
+          "scope": [
+            "record"
+          ],
+          "idempotent": true,
+          "confirm_mode": "never"
+        }
+      ]
+    }
+  },
+  "batch": {
+    "max_items": 10
+  }
+}
