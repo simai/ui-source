@@ -225,7 +225,7 @@ try {
         node.type === 'content.tab' ? {id: 'tabs', type: 'content.tabs', slots: {tabs: [node]}}
           : node.type === 'layout.region' ? {id: 'regions', type: 'layout.regions', slots: {regions: [node]}} : node,
       ]}}, 'ui-layout');
-      const published = async (node) => {
+      const drawPublished = async (node) => {
         const document = placed(node);
         return {valid: C.validate(document, quickRegistry).valid, html: (await C.render(document, {registry: quickRegistry})).html};
       };
@@ -246,7 +246,7 @@ try {
           if (value !== null) {
             const after = JSON.parse(JSON.stringify(before));
             put(after, field, value);
-            const [a, b] = [await published(before), await published(after)];
+            const [a, b] = [await drawPublished(before), await drawPublished(after)];
             Object.assign(row, {valid: a.valid && b.valid, changed: a.html !== b.html});
           }
           result.quickDrawing.push(row);
