@@ -144,21 +144,28 @@
     }
 }
 
-// The content part of a section or a container (layout.section 1.2.0,
-// layout.container; visual parity 2026-11-04): the part's padding alone sets
-// the inset. Its first block has no block-start margin and its last no
-// block-end margin -- a heading's own margin used to add to the section's
-// padding (an h2 stood 32 px lower than the prototype's). Between the blocks
-// the gap rules: in the flex column of the rhythm (C212 (4): gap-y-*, no
-// space-y-*) and in a grid alike, every block starts where the gap ends, its
-// own block margins cleared, a component's own rule for them too (sf.components
-// sits above sf.utilities); an author's sf.overrides rule still wins.
+// The edges of a container (layout.section 1.2.0, layout.container; visual
+// parity 2026-11-04; GB31, Larena msg-8deb8ea5): the container's padding
+// alone sets the inset. The first block of a section, an area or a column has
+// no block-start margin and its last no block-end margin, whatever the block
+// -- a heading's own margin used to add to the section's padding (an h2 stood
+// 32 px lower than the prototype's; 56 px over an area's first heading on
+// Larena's page). The containers: the content part of a framed section or a
+// container, a section drawn without a frame, an area (layout.area), a column
+// of layout.columns and a cell of layout.grid. Nested containers each clear
+// their own edges (a column in a section, a note in a column); a block's
+// inside (a note's own text) is the block's own. Specific enough (0,2,1) to
+// beat a component's own margin rule; an author's sf.overrides rule still
+// wins. Between the blocks the gap rules: in the flex column of the rhythm
+// (C212 (4): gap-y-*, no space-y-*) and in a grid alike, every block starts
+// where the gap ends, its own block margins cleared, a component's own rule
+// for them too (sf.components sits above sf.utilities).
 @layer sf.components {
-    :where([data-sf-composition-part="content"]) > :first-child {
+    :is([data-sf-composition-part="content"], section[data-sf-composition-id], [data-sf-composition-area], .sf-composition-column, :where([data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id]))) > :first-child {
         margin-block-start: 0;
     }
 
-    :where([data-sf-composition-part="content"]) > :last-child {
+    :is([data-sf-composition-part="content"], section[data-sf-composition-id], [data-sf-composition-area], .sf-composition-column, :where([data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id]))) > :last-child {
         margin-block-end: 0;
     }
 
@@ -185,6 +192,37 @@
     :where([data-sf-composition-part="content"]:is(.grid, .flex)) > :where(blockquote, div:not([class])) > :last-child > :last-child,
     :where([data-sf-composition-part="content"]:is(.grid, .flex)) > :where(blockquote, div:not([class])) > :last-child > :last-child > :last-child {
         margin-block-end: 0;
+    }
+}
+
+// The flow spacing of an element block (GB31, ui-editor 675e645 B13): a
+// button, an icon button, a badge, an icon and a form's submit button stand in
+// their own block, a <div class="flex"> (elementBlock), which has no margin of
+// its own -- two of them in a row in an area touched, and a paragraph after
+// one stood on it. The element block is a flex row with a composition id; the
+// one built-in block whose root is also a flex row, content.alert
+// (sf-alert ... flex), is left out by name. A host's own classes on the block
+// (sf-editor-node, selection and drag states) do not change the match, so an
+// editor's canvas spaces it as the page does (desk return R1, 2026-12-11: a
+// rule keyed on "no sf- class" stopped matching once the editor marked its
+// blocks). In the block flow of an area, a section drawn without a frame, a
+// column or a grid cell such a block takes the role spacing of the text blocks
+// around it: below it the text's own block space (--sf-text--space-bottom, as
+// a paragraph), and before another element block the gap of one group of
+// buttons (C105 H5: 8, --sf-space-1/3), so a row of buttons stacks 8 apart and
+// any block after the group (a paragraph, a note, code, a table, details,
+// steps, a card, a divider) stands as after a paragraph; a heading or a list
+// keeps its own larger top margin (margins collapse). In sf.base: a utility on
+// the block (m-*) still sets it, and the edge rule above (sf.components) keeps
+// 0 at the container's edge. In the flex or grid content part the gap rules,
+// as for every block.
+@layer sf.base {
+    :where([data-sf-composition-area], section[data-sf-composition-id], .sf-composition-column, [data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id])) > :where(div[data-sf-composition-id].flex:not(.flex-col, .sf-alert)) {
+        margin-block-end: var(--sf-text--space-bottom);
+    }
+
+    :where([data-sf-composition-area], section[data-sf-composition-id], .sf-composition-column, [data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id])) > :where(div[data-sf-composition-id].flex:not(.flex-col, .sf-alert)):has(+ div[data-sf-composition-id].flex:not(.flex-col, .sf-alert)) {
+        margin-block-end: var(--sf-space-1\/3);
     }
 }
 

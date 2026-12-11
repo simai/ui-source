@@ -1,0 +1,67 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "paragraph-blank-between",
+  "summary": "A blank paragraph between two paragraphs leaves no node between them.",
+  "covers": [
+    "content.paragraph"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "a",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Before."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "b",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "   "
+                  }
+                ]
+              }
+            },
+            {
+              "id": "c",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "After."
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": true,
+    "html": "<article data-sf-composition-id=\"root\"><p data-sf-composition-id=\"a\">Before.</p><p data-sf-composition-id=\"c\">After.</p></article>",
+    "diagnostics": [],
+    "assets": []
+  }
+}
