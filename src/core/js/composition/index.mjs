@@ -23,7 +23,8 @@ import {
 } from './fields.mjs';
 import { Recipe, parseRecipeJson, recipeDigest, recipeNodeId, resolveRecipe } from './recipe.mjs';
 import { REGION_ELEMENTS, describeRegions, validateRegionRules } from './regions.mjs';
-import { INLINE_MARKS, inlineComponentView, inlineText, isFieldFilled, isInlineField, marksIn, normalizeInline, replaceRange, setLink, toggleMark } from './inline-model.mjs';
+import { INLINE_MARKS, inlineComponentView, inlineLength, inlineText, isFieldFilled, isInlineField, marksIn, normalizeInline, replaceRange, setLink, sliceInline, toggleMark } from './inline-model.mjs';
+import { readInlineDom, renderInlineDom, textOffset } from './inline-dom.mjs';
 import {
   ENDPOINT_EXTENSION,
   VALUE_TYPES,
@@ -92,6 +93,7 @@ import {
   defineComposedType as defineComposed,
   expandComposed,
   isComposed,
+  textFields,
   upgradeComposed as upgradeComposedWith,
   validateComposedInstance,
 } from './composed.mjs';
@@ -1695,6 +1697,17 @@ export const Composition = Object.freeze({
   utilityPartClasses,
   validateTypeManifest,
   valuesByBreakpoint,
+  // Block standard F5 (core.runtime 1.81.0): the helpers sf-editor bundled
+  // from these modules, so it takes them from the runtime instead.
+  isComposed,
+  textFields,
+  isBreakpointValue,
+  isResponsive,
+  inlineLength,
+  sliceInline,
+  readInlineDom,
+  renderInlineDom,
+  textOffset,
 });
 
 if (typeof globalThis !== 'undefined') {
@@ -1722,3 +1735,4 @@ export { COMPOSED_EXTENSION, composedInstance, composedPart, composedTextPaths, 
 export { BINDING_STATES, DATA_EXTENSION, DATA_SHAPES, RUNTIME_OWNER, SOURCE_PORT, bindingSettings, createShapeRegistry, demoData };
 export { PARAMETER_SETS, PARAMETER_SET_NAMES, effectiveProps, expandParameterSets, parameterSetFields, parameterSetParts, utilityPartClasses, validateParameterSets, withParameterSetFields };
 export { PRINTED_ELEMENTS, elementInputs };
+export { inlineLength, isBreakpointValue, isComposed, isResponsive, readInlineDom, renderInlineDom, sliceInline, textFields, textOffset };
