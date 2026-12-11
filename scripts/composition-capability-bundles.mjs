@@ -61,10 +61,11 @@ export const BUNDLES = Object.freeze([
   {
     directory: 'composition-editor-fields-v1',
     capability: 'simai.composition.editor-fields',
-    version: '1.5.0',
+    version: '1.6.0',
     status: 'owner-accepted-candidate',
     compatibility: {
       editor_manifest: 'simai.composition.editor-manifest.v1: additive optional quick (a field) and converts_to (a manifest), the block standard F5 (core.runtime 1.84.0, 2026-12-11); a manifest without them is read as before',
+      property_format: 'simai.composition.editor-manifest.v1: additive optional property.format, one value media (core.runtime 1.86.0, ui-editor 1.12.0 usability pass, 2026-12-11): an address the host may fill from its own media; the content.figure and content.media src and the content.file href declare it, their type data schemas unchanged (a plain address stays valid); a field without it is read as before; the four locked manifests unchanged',
       block_standard_f5: 'every locked manifest marks its quick fields (the frame gear: layout.section background, width, padding_y; layout.columns columns, gap; content.heading level, align, hidden; layout.region placement, label, sticky); content.heading adds its in-place content field (text@1, inline rich, Enter splits; the data it already held) last and converts_to the paragraph, quote, list, alert and code; its other fields unchanged',
       registry: 'additive layout.region entry in composition-editor-manifests.v1.json',
       field_kinds: 'new simai.composition.editor-field-kind-registry.v1 in composition-editor-field-kinds.v1.json',

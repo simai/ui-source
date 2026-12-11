@@ -18,7 +18,12 @@ const FIELD_FIELDS = new Set([
   // F5: a main field the frame's gear opens.
   'quick',
 ]);
-const PROPERTY_FIELDS = new Set(['type', 'version']);
+// format (core.runtime 1.86.0, ui-editor 1.12.0 usability pass): what the
+// value means beyond its property type. 'media' marks an address the host may
+// fill from its own media (an upload giving media:<id>); a plain address
+// stays valid. Additive and optional: a field without it is read as before.
+const PROPERTY_FIELDS = new Set(['type', 'version', 'format']);
+const PROPERTY_FORMATS = new Set(['media']);
 const PLANES = new Set(['props', 'data', 'presentation']);
 const GROUPS = new Set(['preset', 'basic', 'advanced']);
 const VISIBILITIES = new Set(['visible', 'collapsed', 'hidden']);
@@ -172,6 +177,7 @@ export function validateEditorManifest(editorManifest, given, options = {}) {
       unknownFields(field.property, PROPERTY_FIELDS, `${path}.property`, diagnostics);
       if (!stableKey(field.property.type)) diagnostics.push(diagnostic('editor_property_type_invalid', `${path}.property.type`, 'Property type must be stable'));
       if (!Number.isInteger(field.property.version) || field.property.version < 1) diagnostics.push(diagnostic('editor_property_version_invalid', `${path}.property.version`, 'Property version must be positive'));
+      if (field.property.format !== undefined && !PROPERTY_FORMATS.has(field.property.format)) diagnostics.push(diagnostic('editor_property_format_unknown', `${path}.property.format`, 'Property format is unknown'));
       if (availablePropertyTypes && !availablePropertyTypes.has(`${field.property.type}@${field.property.version}`)) {
         diagnostics.push(diagnostic('editor_property_registration_unknown', `${path}.property`, 'Property type and version are not registered by the host'));
       }

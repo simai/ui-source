@@ -1091,6 +1091,11 @@ const contentEditor = (type, fields) => ({
   fields,
 });
 const advanced = { group: 'advanced', visibility: 'collapsed' };
+// An address the host may fill from its own media (core.runtime 1.86.0, the
+// ui-editor 1.12.0 usability pass): a picture's src and a file's href. The
+// editor offers an upload there (a media:<id> reference); a plain address
+// stays valid, the type's data schema is unchanged.
+const MEDIA_PROPERTY = Object.freeze({ property: Object.freeze({ type: 'string', version: 2, format: 'media' }) });
 // A field edited in place (the block standard, core.runtime 1.81.0): text@1,
 // list@1 or table@1 of the node's data, with the limits its schema already
 // keeps, so no stored Document is refused that was not refused before. Its
@@ -1393,7 +1398,7 @@ const DECLARED_EDITOR_MANIFESTS = [
   // complete form from the manifest alone (simai/ui-source#64). The address
   // is a text field; validate applies the Document's URL rule on top.
   { ...contentEditor('content.figure', [
-    contentField('content.figure', 'src', 'data', 'text', { constraints: { min_length: 1, max_length: 2048 } }),
+    contentField('content.figure', 'src', 'data', 'text', { ...MEDIA_PROPERTY, constraints: { min_length: 1, max_length: 2048 } }),
     contentField('content.figure', 'alt', 'data', 'text', { constraints: { min_length: 1, max_length: 1000 } }),
     contentField('content.figure', 'ratio', 'props', 'choice', { choices: ['auto', ...CONTENT_RATIOS], default: 'auto' }),
     contentField('content.figure', 'fit', 'props', 'choice', { choices: ['cover', 'contain'], default: 'cover' }),
@@ -1427,14 +1432,14 @@ const DECLARED_EDITOR_MANIFESTS = [
     contentField('content.card', 'action_href', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 2048 } }),
   ]), type_version: '1.2.0' },
   { ...contentEditor('content.media', [
-    contentField('content.media', 'src', 'data', 'text', { constraints: { min_length: 1, max_length: 2048 } }),
+    contentField('content.media', 'src', 'data', 'text', { ...MEDIA_PROPERTY, constraints: { min_length: 1, max_length: 2048 } }),
     contentField('content.media', 'alt', 'data', 'text', { constraints: { min_length: 1, max_length: 1000 } }),
     contentField('content.media', 'side', 'props', 'choice', { choices: ['left', 'right'], default: 'right' }),
     contentField('content.media', 'ratio', 'props', 'choice', { choices: [...CONTENT_RATIOS], default: '16/9' }),
   ]), type_version: '1.1.0' },
   contentEditor('content.file', [
     contentField('content.file', 'label', 'data', 'text', { constraints: { min_length: 1, max_length: 300 } }),
-    contentField('content.file', 'href', 'data', 'text', { constraints: { min_length: 1, max_length: 2048 } }),
+    contentField('content.file', 'href', 'data', 'text', { ...MEDIA_PROPERTY, constraints: { min_length: 1, max_length: 2048 } }),
   ]),
   contentEditor('content.diagram', [
     inPlaceField('content.diagram', 'source', 'text', { ...SOURCE_TEXT, view: 'drawn' }),

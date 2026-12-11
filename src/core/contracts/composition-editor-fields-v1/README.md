@@ -53,6 +53,16 @@ already held) and its conversions into the paragraph, quote, list, alert and
 code. No other field changes; a manifest without the new keys is read as
 before. The field kinds are unchanged.
 
+1.6.0 (2026-12-11, the ui-editor 1.12.0 usability pass, core.runtime 1.86.0):
+a field's `property` takes one optional, additive key, `format`, with one
+value, `media`: the field holds an address the host may fill from its own
+media (an upload giving a `media:<id>` reference). The Framework's
+`content.figure` and `content.media` `src` and `content.file` `href` declare
+it; their types' data schemas are unchanged, so a stored Document with a plain
+address stays valid and draws as before. The field kind is still read from
+`type` and `version` alone. The four locked manifests and the field kinds are
+unchanged; a field without `format` is read as before.
+
 ## Файлы
 
 - README.md — этот текст, нормативный.

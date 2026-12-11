@@ -3125,6 +3125,7 @@
           ],
           "plane": "data",
           "property": {
+            "format": "media",
             "type": "string",
             "version": 2
           },
@@ -3736,6 +3737,7 @@
           ],
           "plane": "data",
           "property": {
+            "format": "media",
             "type": "string",
             "version": 2
           },
@@ -3882,6 +3884,7 @@
           ],
           "plane": "data",
           "property": {
+            "format": "media",
             "type": "string",
             "version": 2
           },

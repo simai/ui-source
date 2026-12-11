@@ -351,6 +351,12 @@ test('editor manifests bind each parameterised type and map every field to one k
   ], 'the alert speaks sf-alert\'s words');
   const file = BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'content.file');
   assert.deepEqual(file.fields.map(({ key, plane, constraints }) => [key, plane, constraints.max_length]), [['label', 'data', 300], ['href', 'data', 2048]], 'the file names its label and its address');
+  // core.runtime 1.86.0 (ui-editor 1.12.0 usability pass): the addresses a host
+  // may fill from its media say so, as a picture's src does; the label does not.
+  const formats = Object.fromEntries(['content.figure', 'content.media', 'content.file'].map((type) => [type,
+    BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === type).fields.filter((entry) => entry.property.format).map((entry) => `${entry.key}:${entry.property.format}`)]));
+  assert.deepEqual(formats, { 'content.figure': ['src:media'], 'content.media': ['src:media'], 'content.file': ['href:media'] });
+  assert.equal(resolveFieldKind(file.fields.find((entry) => entry.key === 'href')).kind, 'text', 'the kind is read from type and version alone');
   // A form drawn from the manifest alone sets every field the type requires
   // (simai/ui-source#64): figure and media name their src.
   for (const type of ['content.figure', 'content.media']) {
@@ -493,7 +499,9 @@ test('render takes the media option: a media:<id> picture or file draws from the
     assert.ok(body.startsWith('<figure class="sf-figure sf-figure--ratio-4x3" data-sf-media-unresolved="media:42" data-sf-composition-id="f"><div class="sf-figure-media" role="img" aria-label="Kept"></div><figcaption class="sf-figure-caption">Cap</figcaption></figure>'), body);
     assert.match(body, /<div class="grid grid-col-1 md:grid-col-2 gap-3 items-cross-center" data-sf-composition-id="m"><figure class="sf-figure sf-figure--ratio-16x9" data-sf-media-unresolved="media:7"><div class="sf-figure-media" aria-hidden="true"><\/div><\/figure><div class="min-w-0"><p data-sf-composition-id="mt">Text<\/p><\/div><\/div>/u);
     assert.match(body, /<span class="sf-download-file" aria-disabled="true" data-sf-media-unresolved="media:9" data-sf-composition-id="x">.*picture_as_pdf.*>Report\.pdf<\/span>/u);
-    assert.match(body, /data-sf-media-unresolved="media:10" data-sf-composition-id="y">.*>media:10<\/span>/u);
+    // A file without a label shows nothing on a page (core.runtime 1.86.0): never its reference.
+    assert.match(body, /<span class="sf-download-file" aria-disabled="true" hidden data-sf-media-unresolved="media:10" data-sf-composition-id="y"><\/span>/u);
+    assert.doesNotMatch(body, />media:/u, 'a reference is never a word on the page');
     assert.doesNotMatch(body, /<img src="media:|href="media:/u, 'a reference is never drawn as an address');
     assert.match(body, /<img src="\.\/a\.png"/u);
   }

@@ -26,6 +26,7 @@ descriptor:
 | --- | --- |
 | `key` | stable field key |
 | `property.type`, `property.version` | exact registered Property identity |
+| `property.format` | optional; `media`: an address the host may fill from its own media (an upload giving `media:<id>`); a plain address stays valid (core.runtime 1.86.0) |
 | `constraints` | Property-owned constraint validation |
 | `label_key`, `help_key` | product localization lookup |
 | `choices` | registered-choice control after Property normalization |

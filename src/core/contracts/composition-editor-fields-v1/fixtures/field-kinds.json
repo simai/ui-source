@@ -2062,6 +2062,274 @@
         "type": "layout.region",
         "type_version": "1.0.0"
       }
+    },
+    {
+      "diagnostics": [],
+      "expect": "valid",
+      "id": "manifest.text-format-media",
+      "kinds": [
+        "choice",
+        "text",
+        "choice",
+        "toggle"
+      ],
+      "manifest": {
+        "fields": [
+          {
+            "capability_hints": [
+              "composition.props.placement"
+            ],
+            "choices": [
+              "block",
+              "start",
+              "center",
+              "end"
+            ],
+            "constraints": {
+              "max_length": 16,
+              "min_length": 1
+            },
+            "default": "block",
+            "group": "basic",
+            "help_key": "sf.composition.layout_region.placement_help",
+            "key": "placement",
+            "label_key": "sf.composition.layout_region.placement",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "quick": true,
+            "target": "placement",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.props.label"
+            ],
+            "constraints": {
+              "max_length": 120,
+              "min_length": 1
+            },
+            "group": "basic",
+            "help_key": "sf.composition.layout_region.label_help",
+            "key": "label",
+            "label_key": "sf.composition.layout_region.label",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "format": "media",
+              "type": "string",
+              "version": 2
+            },
+            "quick": true,
+            "target": "label",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.props.landmark"
+            ],
+            "choices": [
+              "banner",
+              "navigation",
+              "main",
+              "complementary",
+              "contentinfo",
+              "region",
+              "none"
+            ],
+            "constraints": {
+              "max_length": 16,
+              "min_length": 1
+            },
+            "group": "advanced",
+            "help_key": "sf.composition.layout_region.landmark_help",
+            "key": "landmark",
+            "label_key": "sf.composition.layout_region.landmark",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "landmark",
+            "visibility": "collapsed"
+          },
+          {
+            "capability_hints": [
+              "composition.props.sticky"
+            ],
+            "constraints": {},
+            "default": false,
+            "group": "advanced",
+            "help_key": "sf.composition.layout_region.sticky_help",
+            "key": "sticky",
+            "label_key": "sf.composition.layout_region.sticky",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "boolean",
+              "version": 1
+            },
+            "quick": true,
+            "target": "sticky",
+            "visibility": "collapsed"
+          }
+        ],
+        "schema": "simai.composition.editor-manifest",
+        "schema_version": 1,
+        "type": "layout.region",
+        "type_version": "1.0.0"
+      }
+    },
+    {
+      "diagnostics": [
+        "editor_property_format_unknown"
+      ],
+      "expect": "invalid",
+      "id": "manifest.unknown-property-format",
+      "kinds": [
+        "choice",
+        "text",
+        "choice",
+        "toggle"
+      ],
+      "manifest": {
+        "fields": [
+          {
+            "capability_hints": [
+              "composition.props.placement"
+            ],
+            "choices": [
+              "block",
+              "start",
+              "center",
+              "end"
+            ],
+            "constraints": {
+              "max_length": 16,
+              "min_length": 1
+            },
+            "default": "block",
+            "group": "basic",
+            "help_key": "sf.composition.layout_region.placement_help",
+            "key": "placement",
+            "label_key": "sf.composition.layout_region.placement",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "quick": true,
+            "target": "placement",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.props.label"
+            ],
+            "constraints": {
+              "max_length": 120,
+              "min_length": 1
+            },
+            "group": "basic",
+            "help_key": "sf.composition.layout_region.label_help",
+            "key": "label",
+            "label_key": "sf.composition.layout_region.label",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "format": "image",
+              "type": "string",
+              "version": 2
+            },
+            "quick": true,
+            "target": "label",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.props.landmark"
+            ],
+            "choices": [
+              "banner",
+              "navigation",
+              "main",
+              "complementary",
+              "contentinfo",
+              "region",
+              "none"
+            ],
+            "constraints": {
+              "max_length": 16,
+              "min_length": 1
+            },
+            "group": "advanced",
+            "help_key": "sf.composition.layout_region.landmark_help",
+            "key": "landmark",
+            "label_key": "sf.composition.layout_region.landmark",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "landmark",
+            "visibility": "collapsed"
+          },
+          {
+            "capability_hints": [
+              "composition.props.sticky"
+            ],
+            "constraints": {},
+            "default": false,
+            "group": "advanced",
+            "help_key": "sf.composition.layout_region.sticky_help",
+            "key": "sticky",
+            "label_key": "sf.composition.layout_region.sticky",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "boolean",
+              "version": 1
+            },
+            "quick": true,
+            "target": "sticky",
+            "visibility": "collapsed"
+          }
+        ],
+        "schema": "simai.composition.editor-manifest",
+        "schema_version": 1,
+        "type": "layout.region",
+        "type_version": "1.0.0"
+      }
     }
   ],
   "schema": "simai.composition.capability-fixtures",

@@ -11,9 +11,10 @@
     "field_kinds": "new simai.composition.editor-field-kind-registry.v1 in composition-editor-field-kinds.v1.json",
     "layout_columns": "the layout.columns manifest follows its type to 1.1.0: the columns field unchanged, an additive gap field (integer 0..8); dispatcher decision 2026-11-03 (one block editor, Part A)",
     "layout_section": "the layout.section manifest follows its type to 1.1.0: the surface field unchanged, the fields of its seven parameter sets added after it (choice, integer and toggle; boolean@1 is needed for the toggles); one block editor, 2026-11-03. It follows its type to 1.2.0: the width field defaults to normal and padding_y to 8, what the section prints unset (parameter_defaults); no field added or removed; visual parity, 2026-11-04. It follows its type to 1.3.0: the background field offers accent as well (the primary fill with on-primary text, as the accent variant sets it); no field added or removed; ui-editor host, 2026-11-04. It follows its type to 1.4.0: the content part prints flex flex-col gap-y-3 instead of the retired space-y-3 (C212 (4)); no field added or removed; 2026-11-16",
+    "property_format": "simai.composition.editor-manifest.v1: additive optional property.format, one value media (core.runtime 1.86.0, ui-editor 1.12.0 usability pass, 2026-12-11): an address the host may fill from its own media; the content.figure and content.media src and the content.file href declare it, their type data schemas unchanged (a plain address stays valid); a field without it is read as before; the four locked manifests unchanged",
     "registry": "additive layout.region entry in composition-editor-manifests.v1.json"
   },
-  "contractDigest": "sha256:17618e13b946cdb5a55a1fdea01356e814af80159a29ec8e87d530e03132f461",
+  "contractDigest": "sha256:25720751b9b78840a8b66b44591c191a5c36fba94becf269ef5cdec845839e95",
   "manifests": {
     "editor:content.heading@1.5.0": "sha256:6b1aae6f533cdc62cd9cdce19fd8573d1663da97afd3c6b814000c9f5aeee294",
     "editor:layout.columns@1.1.0": "sha256:9af1b104dde51925c5b004ee221ac9b2d1e589391c85a86cf9929f50c25ae42f",
@@ -25,10 +26,10 @@
     "field-kind:toggle@1": "sha256:c44dc5e62c2f45154497a89710fcb889670feb60c1659064fb72ef9ccca04d5c"
   },
   "normativeFiles": {
-    "README.md": "sha256:7c7cee42b28d39b6008198c0151bbcdabe3d2fa3ffc74e74d969db4621b94bc2",
-    "fixtures/field-kinds.json": "sha256:63b56f0ddbf1f98680123c5d751d488a35422032c15bddc9aa0c6d2174b720e5"
+    "README.md": "sha256:4e46f38ae40d09dde781c2854f5e6f26b257e42123e8a2d5212db19f38c2ec14",
+    "fixtures/field-kinds.json": "sha256:fee35f42813187d7297c447c4d1d22f6c2d944945f6b157f30e96847406d0832"
   },
   "schema": "simai.composition.capability-contract-lock.v1",
   "status": "owner-accepted-candidate",
-  "version": "1.5.0"
+  "version": "1.6.0"
 }

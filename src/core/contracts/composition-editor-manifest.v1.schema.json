@@ -42,7 +42,8 @@
       "required": ["type", "version"],
       "properties": {
         "type": {"$ref": "#/$defs/stableKey"},
-        "version": {"type": "integer", "minimum": 1}
+        "version": {"type": "integer", "minimum": 1},
+        "format": {"enum": ["media"], "description": "What the value means beyond its property type (core.runtime 1.86.0): media is an address the host may fill from its own media (an upload giving a media:<id> reference); a plain address stays valid. Optional; a field without it is read as before."}
       }
     },
     "field": {

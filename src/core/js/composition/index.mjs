@@ -1263,11 +1263,18 @@ const MEDIA_FIELDS = Object.freeze({ 'content.figure': 'src', 'content.media': '
 // figure's empty media box (component.figure's placeholder, the container
 // fill) at the block's ratio, 16:9 when it has none, so the page keeps the
 // picture's place; a file's row with its name and no link.
-function unresolvedMedia(node, slots) {
+function unresolvedMedia(node, slots, editing = false) {
   const reference = ` data-sf-media-unresolved="${escapeHtml(node.data[MEDIA_FIELDS[node.type]])}"`;
   if (node.type === 'content.file') {
-    // No address, so no name from one: the label, else the reference itself.
-    const name = node.data.label || node.data.href;
+    // No address, so no name from one: the label, never the reference, which
+    // is the host's key and no word for a reader (ui-editor 1.12.0 usability
+    // pass: an empty file printed «media:unfilled»). Without a label there is
+    // nothing to show, so a published page shows nothing (owner 2026-12-11,
+    // «Empty table cell stays blank»): the block stays in the page, hidden,
+    // and keeps its reference for the host. An editor (options.editing) still
+    // gets the row with its icon and an empty name to say what to fill.
+    const name = node.data.label || '';
+    if (!name && !editing) return `<span class="sf-download-file" aria-disabled="true" hidden${reference}${id(node)}></span>`;
     return `<span class="sf-download-file" aria-disabled="true"${reference}${id(node)}><span class="sf-download-file__body sf-download-file-wrap"><span class="sf-download-file__main sf-download-file-container"><i class="sf-download-file__icon sf-icon" aria-hidden="true">${fileIcon(node.data.mime)}</i><span class="sf-download-file__name sf-download-file-file-name">${escapeHtml(name)}</span></span></span></span>`;
   }
   const alt = typeof node.data.alt === 'string' && node.data.alt ? ` role="img" aria-label="${escapeHtml(node.data.alt)}"` : ' aria-hidden="true"';
@@ -1429,7 +1436,7 @@ async function renderDocument(document, context = {}) {
     notices.push(...own.notices);
     const utilities = [...new Set([...(byPart[''] || []), ...modifierUtilities(node, manifest), ...own.kept])];
     let renderer = unresolved
-      ? ({ node: current, slots: currentSlots }) => unresolvedMedia(current, currentSlots)
+      ? ({ node: current, slots: currentSlots }) => unresolvedMedia(current, currentSlots, editing)
       : registry.renderers.get(manifest.renderer.name) || BUILTIN_RENDERERS[manifest.renderer.name];
     if (!renderer && manifest.renderer.kind === 'custom-element' && manifest.renderer.name) {
       renderer = ({ node: current, slots: currentSlots, endpoint }) => {

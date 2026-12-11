@@ -22699,6 +22699,56 @@
       ],
       "manual": "Nothing to rewrite.",
       "source": "src/smart/confirm/index.js"
+    },
+    {
+      "recorded_on": "2026-12-11",
+      "stage": "compat",
+      "deprecated_on": "2026-12-11",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "kind": "behaviour",
+      "id": "behaviour-catalogue-distinct-names",
+      "summary": "core.runtime 1.86.0 (ui-editor 1.12.0 usability pass, finding 6): two blocks of one catalogue no longer share a name, so a search by the name inserts the block the name says. form.select is «Dropdown list» (Russian «Выпадающий список»), not «List» as content.list; layout.grid is «Block grid» («Сетка блоков»: a page part that holds any block and keeps its columns on the phone), not «Grid» as content.grid (a grid of a text, one column on the phone). In every registered language: de, fr, es, it, pt-br, ja, ko, zh-hans and ar likewise. The word keys, the types, their data and the search keywords are unchanged.",
+      "items": [
+        {
+          "component": "core.runtime (sf.composition.catalogue.type.form_select)",
+          "from": "List / Список",
+          "to": "Dropdown list / Выпадающий список"
+        },
+        {
+          "component": "core.runtime (sf.composition.catalogue.type.layout_grid)",
+          "from": "Grid / Сетка",
+          "to": "Block grid / Сетка блоков"
+        }
+      ],
+      "manual": "Nothing to rewrite. A host that matched the catalogue's shown words for these two types reads the new ones; a host that reads the keys is unaffected.",
+      "source": "src/core/js/lang/editor/en.json"
+    },
+    {
+      "recorded_on": "2026-12-11",
+      "stage": "compat",
+      "deprecated_on": "2026-12-11",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "kind": "behaviour",
+      "id": "behaviour-file-reference-not-shown",
+      "summary": "core.runtime 1.86.0 (ui-editor 1.12.0 usability pass, findings 2 and 7): a content.file whose media reference (media:<id>) has no address no longer prints the reference as its name. With a label it draws the row with the label as before; without one a published page draws an empty hidden span (owner 2026-12-11: no data, show nothing), and a render for an editor (options.editing) draws the row with its icon and an empty name. The editor manifests mark the content.figure and content.media src and the content.file href property.format media (editor fields 1.6.0, additive), so an editor may offer an upload there; a plain address stays valid and draws as before.",
+      "items": [
+        {
+          "component": "core.runtime (content.file render, unresolved media reference, no label)",
+          "from": "the download row naming the reference (media:unfilled)",
+          "to": "an empty hidden span on a page; the row with an empty name for an editor"
+        },
+        {
+          "component": "core.runtime (editor manifests: content.figure/content.media src, content.file href)",
+          "from": "property {type: string, version: 2}",
+          "to": "property {type: string, version: 2, format: media}"
+        }
+      ],
+      "manual": "Nothing to rewrite. A host that read the file's reference from the row's text reads data-sf-media-unresolved, which every placeholder still carries.",
+      "source": "src/core/js/composition/index.mjs"
     }
   ]
 }

@@ -285,6 +285,15 @@ A type without `catalogue` falls into its namespace's group; the check warns
 `BUILTIN_CATALOGUE` (`src/core/contracts/composition-blocks.v1.json`, with
 `group_table`, `group_aliases`, `icons` and `also_in`).
 
+Two blocks of one catalogue never share a name: a search by the name inserts
+the block the name says (ui-editor 1.12.0 usability pass, core.runtime
+1.86.0). `layout.grid` is the «Block grid» (Russian «Сетка блоков»): a page
+part that holds any block, cards and sections too, and keeps its columns on
+the phone. `content.grid`, a grid of a text that stands its blocks in one
+column on the phone, and `content.list`, a list of text, carry no catalogue
+word of the Framework's: a host names them (ui-editor: «Сетка», «Список»).
+`form.select` is the «Dropdown list» («Выпадающий список»).
+
 The SIMAI Framework's built-in Elements and Layout (2026-11-04), each with
 its editor manifest, words in English and Russian and an icon:
 

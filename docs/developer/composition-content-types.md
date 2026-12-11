@@ -484,8 +484,14 @@ const {html, diagnostics} = await SF.Composition.render(document, {
     placeholder, the container fill) at the block's ratio, 16:9 when it has
     none, so the picture's place is kept; with its `alt` as the box's name
     (`role="img"`), else hidden; the caption as usual;
-  - a file: the download row with the icon of its `mime` and its `label`
-    (else the reference), as a `<span aria-disabled="true">` with no link.
+  - a file: the download row with the icon of its `mime` and its `label`,
+    as a `<span aria-disabled="true">` with no link. The reference is never
+    shown as the name (core.runtime 1.86.0; before, a file without a label
+    printed its reference, such as `media:unfilled`). A file without a
+    label has nothing to show: on a page it is an empty, `hidden` span with
+    no icon (owner 2026-12-11: no data, show nothing); drawn for an editor
+    (`options.editing`) it keeps the row and its icon with an empty name, for
+    the editor to say what to fill.
 
   Each placeholder carries `data-sf-media-unresolved="<reference>"`. A
   reference is never written as an address.
@@ -496,6 +502,11 @@ const {html, diagnostics} = await SF.Composition.render(document, {
 - `resolveSource(src, {node})` ([block author guide](block-author-guide.md))
   still resolves any picture source. For a reference, `media` is asked when
   both are given; `resolveSource` alone resolves pictures, not files.
+- The editor manifests say which fields take a reference: the
+  `content.figure` and `content.media` `src` and the `content.file` `href`
+  have `property.format: "media"` (core.runtime 1.86.0), so an editor may
+  offer an upload there. A plain address stays valid in each of them; the
+  types' data schemas are unchanged.
 
 ## Checks
 
