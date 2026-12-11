@@ -46,8 +46,10 @@ const tab = (left, width) => ({getBoundingClientRect: () => ({left, right: left 
 const keep = method('\n  keepTabInView(list, target, { instant = false } = {}) {', 'list, target, { instant = false } = {}')(styleOf);
 const rowGoal = method('\n  rowGoal(list) {', 'list')(styleOf);
 const finishRow = method('\n  finishRow() {', '')(styleOf);
-// A host with the goal bookkeeping; watchRowEnd only adds listeners.
-const host = () => ({rowGoal, finishRow, watchRowEnd() {}});
+const stepRowInwards = method('\n  stepRowInwards(list) {', 'list')(styleOf);
+// A host with the goal bookkeeping; watchRowEnd and watchRowWheel only add
+// and drop listeners.
+const host = () => ({rowGoal, finishRow, stepRowInwards, watchRowEnd() {}, watchRowWheel(list) { this.wheelOn = list; }});
 
 test('a tab half under the far edge is moved whole into view to an absolute place', () => {
   const list = row({scroll: 100});
@@ -151,10 +153,110 @@ test('the edge mark allows the pixel rtl rounding leaves at both ends', () => {
   assert.equal(run(-697), 'both', 'three pixels short still hides a piece of a tab');
 });
 
-test('versions: sf-tabs 1.7.3 with its note, component.tabs unchanged', () => {
+// sf-tabs 1.7.4 (desk remark M1 on 1.7.3): a person who takes the row while
+// its own movement runs stops it where it stands. The browser proof with a
+// real press, tap, wheel and swipe during the slide is the take part of the
+// desk probe (ui-control control/evidence/2026-12-11-sf-tabs-scroll, tools/
+// tabs174-keys.mjs) and the take cases of tests/browser/tabs-scroll-keys.
+const frames = [];
+const take = new Function('getComputedStyle', 'requestAnimationFrame', `return function (event) {${body('\n  takeRow(event) {')}}`)(styleOf, (run) => frames.push(run));
+const wheelAmount = method('\n  wheelAmount(event, list) {', 'event, list')((list) => ({lineHeight: list.lineHeight ?? 'normal'}));
+const listening = (list) => {
+  list.isConnected = true;
+  list.heard = {};
+  list.addEventListener = (type, run) => { list.heard[type] = run; };
+  list.removeEventListener = (type) => { delete list.heard[type]; };
+  return list;
+};
+const taker = (list, left) => ({...host(), takeRow: take, wheelAmount, _rowGoal: {list, left, at: 0}});
+const event = (type, extra = {}) => ({type, pointerType: 'mouse', prevented: false, preventDefault() { this.prevented = true; }, ...extra});
+
+test('a press during the row\'s own movement stops it where it stands and drops the goal (1.7.4, M1)', () => {
+  frames.length = 0;
+  const list = listening(row({scroll: 400}));
+  const tabs = taker(list, 700);
+  tabs.watchRowWheel(list);
+  tabs.takeRow(event('pointerdown'));
+  assert.deepEqual(list.calls, [{left: 399, behavior: 'instant'}, {left: 400, behavior: 'instant'}], 'a step inwards and back to where the press found the row');
+  assert.equal(tabs._rowGoal, null, 'the goal is dropped: nothing finishes the old movement');
+  assert.equal(tabs.wheelOn, null, 'the wheel is no longer watched');
+  // Chrome drew one more frame of the movement: the row is put back.
+  list.scrollLeft = 520;
+  frames.shift()();
+  assert.deepEqual(list.calls.at(-1), {left: 400, behavior: 'instant'});
+  // Moved away from the old goal since (a second wheel): left alone.
+  const again = listening(row({scroll: 400}));
+  taker(again, 700).takeRow(event('pointerdown'));
+  again.scrollLeft = 300;
+  frames.shift()();
+  assert.equal(again.calls.length, 2);
+});
+
+test('with no movement of its own the row is the person\'s already: a press, touch or wheel changes nothing', () => {
+  const list = listening(row({scroll: 400}));
+  const tabs = {...taker(list, 700), _rowGoal: null};
+  const wheel = event('wheel', {deltaX: -100, deltaY: 0, deltaMode: 0});
+  for (const one of [event('pointerdown'), event('touchstart'), wheel]) tabs.takeRow(one);
+  assert.equal(list.calls.length, 0);
+  assert.equal(wheel.prevented, false);
+});
+
+test('a sideways wheel during the movement stops it and moves the row by its own amount; a vertical wheel leaves it', () => {
+  frames.length = 0;
+  const list = listening(row({scroll: 400}));
+  const tabs = taker(list, 700);
+  const down = event('wheel', {deltaX: 0, deltaY: 120, deltaMode: 0});
+  tabs.takeRow(down);
+  assert.equal(tabs._rowGoal.left, 700, 'a vertical wheel scrolls the page and the movement runs on');
+  assert.equal(down.prevented, false);
+  const wheel = event('wheel', {deltaX: -150, deltaY: 0, deltaMode: 0});
+  tabs.takeRow(wheel);
+  assert.equal(wheel.prevented, true, 'the browser would drop it (WebKit): sf-tabs moves the row itself');
+  assert.deepEqual(list.calls, [{left: 399, behavior: 'instant'}, {left: 250, behavior: 'instant'}]);
+  assert.equal(tabs._rowGoal, null);
+  // rtl, Shift with a vertical wheel, lines; clamped to the row's room.
+  const rtl = listening(row({rtl: true, scroll: -650}));
+  const shifted = event('wheel', {deltaX: 0, deltaY: -10, shiftKey: true, deltaMode: 1});
+  taker(rtl, 0).takeRow(shifted);
+  assert.equal(rtl.calls.at(-1).left, -700, '10 lines of 16 px back towards the end, clamped at -700');
+});
+
+test('a touch is put back only when it ends without moving (a tap); a finger that moves keeps the row', () => {
+  frames.length = 0;
+  const list = listening(row({scroll: 400}));
+  taker(list, 700).takeRow(event('touchstart', {pointerType: undefined}));
+  assert.equal(frames.length, 0, 'no frame correction while the finger is down');
+  list.scrollLeft = 520;
+  list.heard.touchend();
+  frames.shift()();
+  assert.deepEqual(list.calls.at(-1), {left: 400, behavior: 'instant'}, 'a tap: the row stands where the finger found it');
+  const swipe = listening(row({scroll: 400}));
+  taker(swipe, 700).takeRow(event('pointerdown', {pointerType: 'touch'}));
+  swipe.heard.touchmove();
+  assert.equal(swipe.heard.touchend, undefined, 'a moving finger: the row is not put back');
+});
+
+test('the wheel is watched only while the row\'s own movement runs, and not passively', () => {
+  const keepBody = body('\n  keepTabInView(list, target, { instant = false } = {}) {');
+  assert.match(keepBody, /this\.watchRowEnd\(list\);\s*this\.watchRowWheel\(list\);/u);
+  assert.match(keepBody, /else this\.watchRowWheel\(null\);/u);
+  assert.match(body('\n  watchRowWheel(list) {'), /addEventListener\('wheel', this\._onRowWheel, \{passive: false\}\)/u);
+  assert.match(body('\n  finishRow() {'), /this\.watchRowWheel\(null\);/u);
+  assert.match(body('\n  watchRowEnd(list) {'), /for \(const type of \['touchstart', 'pointerdown'\]\) list\.addEventListener\(type, this\._onRowTaken, \{passive: true\}\);/u);
+  // An End press arms it; reaching the goal drops it.
+  const list = row({scroll: 0});
+  const tabs = host();
+  keep.call(tabs, list, tab(900, 100));
+  assert.equal(tabs.wheelOn, list);
+});
+
+test('versions: sf-tabs 1.7.4 with its notes, component.tabs unchanged', () => {
   const component = JSON.parse(read('src/smart/tabs/component.json'));
-  assert.equal(component.version, '1.7.3');
-  assert.equal(JSON.parse(read('src/smart/tabs/smart.manifest.json')).version, '1.7.3');
+  assert.equal(component.version, '1.7.4');
+  assert.equal(JSON.parse(read('src/smart/tabs/smart.manifest.json')).version, '1.7.4');
   assert.equal(JSON.parse(read('src/component/tabs/passport.json')).version, '1.6.1');
   assert.ok(component['x-decisions'].some((line) => line.startsWith('version 1.7.3') && line.includes('N1.3')));
+  assert.ok(component['x-decisions'].some((line) => line.startsWith('version 1.7.4') && line.includes('M1') && line.includes('M2')));
+  // M2: the docs name the one case in which the page's selection moves the focus.
+  assert.match(read('src/smart/tabs/docs/docs.md'), /Programmatic selection does not move focus, with one exception/u);
 });

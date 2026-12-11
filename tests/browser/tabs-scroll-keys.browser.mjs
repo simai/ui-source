@@ -27,6 +27,16 @@
 //   (End answered with the first tab, Home with the last). The row comes to
 //   rest with the selected tab whole, clear of a drawn fade, and clamped at
 //   the row's start or end.
+// - The person takes the row during its own movement (sf-tabs 1.7.4, desk
+//   remark M1 on 1.7.3: End's slide ran on about a second in Chrome and
+//   carried a pressed tab out of view; a wheel or a swipe given during it was
+//   lost). End (or Home from the end) starts the slide on the row of 40; once
+//   it is caught mid-way (10 % gone, 30 % left) a real input lands: a mouse
+//   press on the tab at the row's middle, a touch tap there, a sideways wheel
+//   against the slide, a touch swipe against it. At rest and 1.2 s later (past
+//   the 1 s fallback) a pressed or tapped tab is selected, focused and whole
+//   with the row stopped short of its end; a wheel or swipe left the row moved
+//   back from where it stood when the input came. A page with touch.
 //
 // 1440, 768 and 390; ltr and rtl; light and dark; three loads. A clean console.
 import {chromium} from 'playwright';
@@ -212,6 +222,133 @@ async function view({width, dir, theme, load}) {
   ok(`${at}: console clean`, errors.length === 0, errors.join(' | '));
   evidence[at] = record;
   await context.close();
+  record.takes = await takes({width, dir, theme, at});
+}
+
+// The take cases (1.7.4) on their own page with touch.
+async function takes({width, dir, theme, at}) {
+  const context = await browser.newContext({viewport: {width, height: 900}, colorScheme: theme, locale: 'ru-RU', hasTouch: true});
+  const tab = await context.newPage();
+  const errors = watchConsole(tab);
+  await tab.goto(server.page(russianPage({theme, body: body(dir)})));
+  await tab.waitForFunction(() => customElements.get('sf-tabs') && document.querySelector('#many [role="tab"][aria-selected="true"]'), null, {timeout: 20_000});
+  await tab.evaluate(() => document.fonts.ready);
+  await tab.waitForTimeout(500);
+  const id = 'many';
+  await clickFirst(tab, id);
+  // Arm a watcher, press the key, wait until the slide is caught mid-way.
+  const slide = async (key) => {
+    for (let attempt = 1; attempt <= 6; attempt += 1) {
+      await tab.keyboard.press(key === 'End' ? 'Home' : 'End');
+      await settle(tab, id);
+      await tab.evaluate((toEnd) => {
+        const row = document.querySelector('#many .sf-tabs-top');
+        const room = row.scrollWidth - row.clientWidth;
+        const goal = toEnd ? (getComputedStyle(row).direction === 'rtl' ? -room : room) : 0;
+        const from = row.scrollLeft;
+        window.__seen = {};
+        for (const type of ['pointerdown', 'touchstart', 'wheel']) {
+          row.addEventListener(type, (event) => {
+            window.__seen[type] ??= {scroll: row.scrollLeft, tab: event.target.closest?.('[role="tab"]')?.textContent.trim() ?? null};
+          }, {capture: true});
+        }
+        // The farthest the row gets towards the old goal from the input on
+        // (where the input read it, or a frame Chrome draws past that).
+        const toGoal = Math.sign(goal - from);
+        const since = performance.now();
+        const arm = window.__arm = (window.__arm ?? 0) + 1;
+        window.__peak = null;
+        const peak = () => {
+          if (window.__arm !== arm) return;
+          const first = Object.values(window.__seen)[0];
+          if (first) {
+            window.__peak ??= first.scroll;
+            const now = row.scrollLeft;
+            if ((now - window.__peak) * toGoal > 0) window.__peak = now;
+          }
+          if (performance.now() - since < 5000) requestAnimationFrame(peak);
+        };
+        requestAnimationFrame(peak);
+        window.__caught = new Promise((done) => {
+          const started = performance.now();
+          const look = () => {
+            const now = row.scrollLeft;
+            if (Math.abs(now - from) >= 0.1 * room && Math.abs(goal - now) >= 0.3 * room) {
+              const box = row.getBoundingClientRect();
+              const middle = box.left + box.width / 2;
+              const hit = [...row.querySelectorAll('[role="tab"]')].find((one) => {
+                const b = one.getBoundingClientRect();
+                return b.left <= middle && b.right >= middle;
+              }).getBoundingClientRect();
+              return done({caught: true, now, x: hit.left + hit.width / 2, y: hit.top + hit.height / 2});
+            }
+            if (Math.abs(goal - now) <= 1 || performance.now() - started > 3000) return done({caught: false, now});
+            requestAnimationFrame(look);
+          };
+          requestAnimationFrame(look);
+        });
+      }, key === 'End');
+      await tab.keyboard.press(key);
+      const caught = await tab.evaluate(() => window.__caught);
+      if (caught.caught) return {...caught, attempt};
+      await settle(tab, id);
+    }
+    return null;
+  };
+  const cases = [['End', 'press'], ['Home', 'press'], ['End', 'tap'], ['End', 'wheel'], ['Home', 'wheel'], ['End', 'swipe']];
+  const out = {};
+  for (const [key, how] of cases) {
+    const name = `${at} take: ${key}, then a ${how} during the slide`;
+    const caught = await slide(key);
+    if (!caught) {
+      out[`${key} ${how}`] = 'not caught';
+      ok(`${name}: the slide was caught mid-way in six tries`, false, 'the slide ended before it was caught');
+      continue;
+    }
+    // Against the slide: End goes to the row's end (ltr +, rtl -), Home to 0.
+    const sign = (key === 'End') === (dir === 'ltr') ? -1 : 1;
+    if (how === 'press') await tab.mouse.click(caught.x, caught.y);
+    if (how === 'tap') await tab.touchscreen.tap(caught.x, caught.y);
+    if (how === 'wheel') {
+      await tab.mouse.move(caught.x, caught.y);
+      await tab.mouse.wheel(400 * sign, 0);
+    }
+    if (how === 'swipe') {
+      await (await context.newCDPSession(tab)).send('Input.synthesizeScrollGesture', {
+        // From the row's leading side, so the finger travels far enough at 390.
+        x: Math.round(sign < 0 ? Math.max(caught.x - width * 0.2, 8) : Math.min(caught.x + width * 0.2, width - 8)), y: Math.round(caught.y),
+        xDistance: -Math.round(Math.min(300, width * 0.5)) * sign, yDistance: 0,
+        gestureSourceType: 'touch', speed: 1500,
+      });
+    }
+    await settle(tab, id);
+    await tab.waitForTimeout(1200);
+    const first = await tab.evaluate(READ, id);
+    await tab.waitForTimeout(300);
+    const read = await tab.evaluate(READ, id);
+    const seen = await tab.evaluate(() => window.__seen);
+    const farthest = await tab.evaluate(() => window.__peak);
+    const ranOn = Math.abs(read.scroll) <= 1 || Math.abs(Math.abs(read.scroll) - read.max) <= 1;
+    const fails = [];
+    if (how === 'press' || how === 'tap') {
+      const pressed = seen.pointerdown?.tab ?? seen.touchstart?.tab;
+      if (read.selected !== pressed) fails.push(`selected ${read.selected}, pressed ${pressed}`);
+      if (!read.focused) fails.push('not focused');
+      if (!read.inView) fails.push(`cut ${JSON.stringify(read.out)} at ${read.scroll}/${read.max}`);
+      if (ranOn) fails.push(`the slide ran on to ${read.scroll}`);
+    } else {
+      const from = (how === 'wheel' ? seen.wheel : seen.touchstart)?.scroll;
+      if (from === undefined || farthest === null) fails.push(`no ${how} reached the row`);
+      else if ((read.scroll - farthest) * sign < (how === 'wheel' ? 100 : 30)) fails.push(`not moved back: ${Math.round(from)} at the ${how}, farthest ${Math.round(farthest)}, ${read.scroll} at rest of ${read.max}`);
+      if (ranOn) fails.push(`the slide ran on to ${read.scroll}`);
+    }
+    if (read.scroll !== first.scroll) fails.push('the row still moved 1.2 s after rest');
+    out[`${key} ${how}`] = [read.selected, Math.round(read.scroll), read.max, caught.attempt];
+    ok(name, fails.length === 0, fails.join('; '));
+  }
+  ok(`${at} take: console clean`, errors.length === 0, errors.join(' | '));
+  await context.close();
+  return out;
 }
 
 const queue = [...VIEWS];

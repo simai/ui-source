@@ -43,8 +43,15 @@ after a panel opened for the first time is drawn. The old name
 dates. `goTo(index)` (the action `go-to`), `active-index` and `selected` (the
 entry's id) select a tab without the event, as a native field does, and
 `goTo()` answers `{outcome: 'applied'}` or `{outcome: 'refused', reason}`.
-Programmatic selection does not move focus. Rendering style changes preserves
-tab identity, IDs and selection. If an author selects a disabled item, its panel
+Programmatic selection does not move focus, with one exception (sf-tabs
+1.7.3): when an arrow, Home or End selects a tab (automatic activation) and the
+page answers that `sf-tabs-change` by selecting another tab in the same task --
+`goTo()`, `active-index` or `selected` written inside the listener, before it
+returns -- the focus moves to the page's tab, so the focused tab, the selected
+tab and the tab stop stay one tab. An answer given later (after `setTimeout`,
+an `await` or a request) selects the tab but leaves the focus where the key put
+it; a press, «Ещё» and manual activation never hand the focus to the page's
+answer. Rendering style changes preserves tab identity, IDs and selection. If an author selects a disabled item, its panel
 selection is preserved, but the first enabled tab is the tablist entry point;
 an entirely disabled list has no tab stop. Prefer an enabled initial selection.
 Use the Smart host's `goTo()` method for imperative selection, not the ordinary
@@ -254,6 +261,19 @@ C289 (5)). Если панели внутри `sf-tabs`, это сам блок 
 вкладки или нет.
 Стрелки, Home и End тоже ставят выбранную вкладку в ряд целиком, даже когда
 клавиши нажимают быстро, одну за другой (sf-tabs 1.7.3).
+Пока ряд сам едет к выбранной вкладке (после End, Home или долгой серии
+стрелок он плавно прокручивается около секунды), человек может его
+перехватить: нажатие на вкладку, касание или колесо вбок останавливают ряд там,
+где он стоит. Нажатая вкладка остаётся под указателем, выбрана и в фокусе;
+касание и колесо двигают ряд дальше от этого места, и ряд не уезжает туда,
+куда ехал (sf-tabs 1.7.4). Колесо без сдвига вбок прокручивает страницу и ряд
+не останавливает.
+Фокус выбор из кода не переносит, кроме одного случая (sf-tabs 1.7.3): если
+стрелка, Home или End выбрали вкладку, а страница в обработчике
+`sf-tabs-change` сразу, в той же задаче, выбрала другую (`goTo()`,
+`active-index` или `selected`), фокус переходит на вкладку страницы. Ответ
+позже — через `setTimeout`, `await` или запрос — вкладку выбирает, а фокус
+оставляет там, куда его поставила клавиша.
 Затухание края прокручиваемого ряда (класс `sf-tabs--edge-fade` на элементе)
 — новый вид, по умолчанию выключен и ждёт решения владельца; ряд тогда
 отмечает скрытые края атрибутом `data-sf-tabs-edge` (`start`, `end`, `both`).
