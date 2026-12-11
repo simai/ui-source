@@ -5,6 +5,7 @@
 //
 //   node tools/data/sync-standard.mjs --standard <ui-control>/control/standards/backend-data
 //   node tools/data/sync-standard.mjs --standard <dir> --check   exit 1 when the copy differs
+//   node tools/data/sync-standard.mjs --built <ui root | build output>   exit 1 when the build dropped or changed a file
 //
 // The standard is owned by ui-control (control/standards/backend-data); this
 // folder is a copy, never edited by hand. The lock (contract.lock.json, the
@@ -84,7 +85,61 @@ export function expectedLock(standard) {
   };
 }
 
+/**
+ * The built copy against the source lock (desk return R2, G1 round 1). A
+ * builder that ships by extension drops the Markdown and Python files of
+ * the standard and says nothing, so the build and the gate read what was
+ * built: `root` is a ui checkout (distr/core/...), a build output
+ * (core/core/...) or a Core folder itself. Answers the problems, each named;
+ * [] when every line in src/core/contracts/data/sf.data is shipped whole.
+ */
+export function checkBuilt(root, repo = REPO) {
+  const candidates = [join(root, 'distr', 'core'), join(root, 'core', 'core'), root];
+  const core = candidates.find((dir) => existsSync(join(dir, 'contracts'))) ?? null;
+  const source = join(repo, 'src', 'core', 'contracts', 'data', 'sf.data');
+  const problems = [];
+  const lines = existsSync(source) ? readdirSync(source).sort() : [];
+  for (const line of lines) {
+    const lockPath = join(source, line, LOCK_NAME);
+    if (!existsSync(lockPath)) {
+      problems.push(`sf.data ${line}: src/core/contracts/data/sf.data/${line} has no ${LOCK_NAME}; nothing would ship its Markdown and Python files`);
+      continue;
+    }
+    const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+    const names = Object.keys(lock.normativeFiles).sort();
+    if (!core) {
+      problems.push(`sf.data ${line}: no Core build under ${root} (looked for distr/core, core/core and contracts/)`);
+      continue;
+    }
+    const built = join(core, 'contracts', 'data', 'sf.data', line);
+    const missing = names.filter((name) => !existsSync(join(built, name)));
+    const differs = names.filter((name) => existsSync(join(built, name)) && `sha256:${sha256(readFileSync(join(built, name)))}` !== lock.normativeFiles[name]);
+    if (missing.length === names.length) {
+      problems.push(`sf.data ${line}: the build has no contracts/data/sf.data/${line}/; build Core from a ui-source that carries it, with a ui-builder that ships the sf.data normative-file lock`);
+    } else if (missing.length) {
+      problems.push(`sf.data ${line}: the build shipped ${names.length - missing.length} of ${names.length} files of the standard; missing ${missing.join(', ')}. `
+        + 'The builder dropped files its extension rule does not copy: build Core with a ui-builder that ships the sf.data normative-file lock.');
+    }
+    if (differs.length) problems.push(`sf.data ${line}: the build changed ${differs.join(', ')} (digest differs from ${LOCK_NAME})`);
+  }
+  return problems;
+}
+
 function main(argv) {
+  const built = argv.indexOf('--built');
+  if (built >= 0) {
+    if (!argv[built + 1]) {
+      process.stderr.write('usage: node tools/data/sync-standard.mjs --built <ui root | build output | core folder>\n');
+      return 2;
+    }
+    const problems = checkBuilt(resolve(argv[built + 1]));
+    if (problems.length) {
+      process.stdout.write(`SF_DATA_STANDARD_NOT_SHIPPED\n  ${problems.join('\n  ')}\n`);
+      return 1;
+    }
+    process.stdout.write('sf.data: the build ships every file of the standard\n');
+    return 0;
+  }
   const index = argv.indexOf('--standard');
   if (index < 0 || !argv[index + 1]) {
     process.stderr.write('usage: node tools/data/sync-standard.mjs --standard <dir> [--check]\n');
