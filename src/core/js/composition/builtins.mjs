@@ -1452,7 +1452,7 @@ const DECLARED_EDITOR_MANIFESTS = [
 // block, or every field when it has fewer than 3 (a block with none for the
 // gear marks none).
 const QUICK_FIELDS = {
-  'layout.section': ['surface', 'background', 'width', 'padding_y'],
+  'layout.section': ['background', 'width', 'padding_y'],
   'layout.columns': ['columns', 'gap'],
   'content.heading': ['level', 'align', 'hidden'],
   'layout.region': ['placement', 'label', 'sticky'],
@@ -1482,7 +1482,7 @@ const QUICK_FIELDS = {
   'content.tab': ['label'],
   'content.steps': ['current', 'layout'],
   'content.grid': ['columns', 'gap'],
-  'content.card': ['variant', 'action_label', 'action_href'],
+  'content.card': ['variant', 'action_icon', 'action_label', 'action_href'],
   'content.media': ['src', 'alt', 'side'],
   'content.file': ['label', 'href'],
   'content.diagram': ['title', 'engine'],

@@ -350,7 +350,6 @@
               "type": "string",
               "version": 2
             },
-            "quick": true,
             "target": "preset",
             "visibility": "visible"
           },

@@ -45,7 +45,7 @@ manifest takes two optional, additive keys. A field may say `quick: true`: it
 is one of the 3 to 5 main fields the frame's gear opens. A manifest may list
 `converts_to`: the blocks it turns into, each with its field map, its losses
 and `content_lost`. The four locked manifests mark their quick fields
-(`layout.section`: surface, background, width, padding_y; `layout.columns`:
+(`layout.section`: background, width, padding_y; `layout.columns`:
 columns, gap; `content.heading`: level, align, hidden; `layout.region`:
 placement, label, sticky). The `content.heading` manifest adds its in-place
 `content` field last (`text@1`, inline rich, Enter splits: the data it

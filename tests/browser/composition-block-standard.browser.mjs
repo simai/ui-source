@@ -18,7 +18,9 @@
 // manifest marks 3-5 quick fields (or all below 3) and validates clean
 // against the registered types; the six text blocks convert into each other
 // both ways (26 entries) with losses stated; a broken quick or conversion
-// declaration is refused by name.
+// declaration is refused by name; every quick field, set on a block holding
+// its required data and the rest of its gear, changes the published drawing
+// (a choice of one aside).
 import {createServer} from 'node:http';
 import {existsSync, readFileSync, statSync} from 'node:fs';
 import {extname, join, resolve} from 'node:path';
@@ -171,6 +173,85 @@ try {
       const unstated = editorOf('content.heading');
       unstated.converts_to[0].losses = [];
       result.refusedDeclarations = [codesOf(tooMany), codesOf(silent), codesOf(nowhere), codesOf(unstated)];
+      // F5: every quick field changes the published drawing. Each kind is
+      // placed with its required data (a tab in tabs, a region in regions) and
+      // the rest of its gear filled; the field is then set to a value other than
+      // its default, and the published HTML must differ and stay valid. The
+      // math and diagram blocks draw through a host renderer: the stand-ins
+      // draw what a host gets (the label, the title).
+      const quickRegistry = C.extendRegistry([], {
+        'content.math': ({node}) => `<div class="math"><svg data-source="${esc(node.data.source)}"${node.props?.label ? ` aria-label="${esc(node.props.label)}"` : ''}></svg></div>`,
+        'content.diagram': ({node}) => `<figure class="diagram"><svg data-source="${esc(node.data.source)}"></svg>${node.props?.title ? `<figcaption>${esc(node.props.title)}</figcaption>` : ''}</figure>`,
+      });
+      const branch = (schema) => {
+        if (!schema) return {};
+        const any = schema.oneOf || schema.anyOf;
+        return Array.isArray(any) ? any.find((entry) => entry.type !== 'object') || any[0] : schema;
+      };
+      const sample = (field, schema, avoid) => {
+        const s = branch(schema);
+        const options = field.choices || s.enum;
+        if (options) return options.map((entry) => (typeof entry === 'object' ? entry.id ?? entry.value : entry)).find((entry) => entry !== avoid && entry !== field.default && entry !== s.default) ?? null;
+        const kind = Array.isArray(s.type) ? s.type.find((entry) => entry !== 'null') : s.type;
+        if (kind === 'boolean') return field.default !== true;
+        if (kind === 'integer' || kind === 'number') {
+          const low = s.minimum ?? 1;
+          for (let value = low; value <= (s.maximum ?? low + 3); value += 1) if (value !== field.default && value !== s.default && value !== avoid) return value;
+          return null;
+        }
+        const pick = (...values) => values.find((value) => JSON.stringify(value) !== JSON.stringify(avoid) && value !== s.default);
+        if (kind === 'array') return pick(text('Sample words'), text('Other words'));
+        if (/href|url|action$|src/u.test(field.key)) return pick('https://example.com/sample', 'https://example.com/other');
+        if (s.pattern && s.pattern.startsWith('^[a-z0-9]')) return pick('star', 'heart');
+        if (s.pattern) return null;
+        return pick('Sample words', 'Other words');
+      };
+      const minimal = (typeName, id) => {
+        const type = types.get(typeName);
+        const node = typeName === 'layout.region' ? {id, type: typeName, props: {name: 'aside', landmark: 'complementary'}} : {id, type: typeName};
+        for (const [plane, schema] of [['data', type.data_schema], ['props', type.props_schema]]) {
+          for (const key of schema?.required || []) {
+            if (node[plane]?.[key] !== undefined) continue;
+            const value = key === 'rows' ? [[text('Cell')]] : sample({key}, schema.properties[key]);
+            if (value !== null) node[plane] = {...node[plane], [key]: value};
+          }
+        }
+        for (const [name, slot] of Object.entries(type.slots || {})) {
+          if (slot.min) node.slots = {...node.slots, [name]: [minimal(slot.types ? slot.types[0] : 'content.paragraph', `${id}-${name}`)]};
+        }
+        return node;
+      };
+      const placed = (node) => doc({id: 'root', type: 'layout.page', slots: {default: [
+        node.type === 'content.tab' ? {id: 'tabs', type: 'content.tabs', slots: {tabs: [node]}}
+          : node.type === 'layout.region' ? {id: 'regions', type: 'layout.regions', slots: {regions: [node]}} : node,
+      ]}}, 'ui-layout');
+      const published = async (node) => {
+        const document = placed(node);
+        return {valid: C.validate(document, quickRegistry).valid, html: (await C.render(document, {registry: quickRegistry})).html};
+      };
+      const schemaOf = (type, field) => (field.plane === 'props' ? type.props_schema : field.plane === 'data' ? type.data_schema : null)?.properties?.[field.target];
+      const put = (node, field, value) => { node[field.plane] = {...node[field.plane], [field.target]: value}; };
+      result.quickDrawing = [];
+      for (const manifest of manifests) {
+        const quick = manifest.fields.filter((field) => field.quick === true);
+        const type = types.get(manifest.type);
+        for (const field of quick) {
+          const before = minimal(manifest.type, 'q');
+          for (const other of quick) if (other !== field) {
+            const value = sample(other, schemaOf(type, other));
+            if (value !== null) put(before, other, value);
+          }
+          const value = sample(field, schemaOf(type, field), before[field.plane]?.[field.target]);
+          const row = {field: `${manifest.type} ${field.plane}.${field.target}`, value, single: value === null};
+          if (value !== null) {
+            const after = JSON.parse(JSON.stringify(before));
+            put(after, field, value);
+            const [a, b] = [await published(before), await published(after)];
+            Object.assign(row, {valid: a.valid && b.valid, changed: a.html !== b.html});
+          }
+          result.quickDrawing.push(row);
+        }
+      }
       result.paragraphEnter = manifests.find((entry) => entry.type === 'content.paragraph').fields.find((field) => field.key === 'content')?.constraints?.enter;
       result.headingEnter = manifests.find((entry) => entry.type === 'content.heading').fields.find((field) => field.key === 'content')?.constraints?.enter;
       return result;
@@ -235,6 +316,8 @@ try {
     if (seen.manifestProblems.length) fail(`manifests ${JSON.stringify(seen.manifestProblems)}`);
     if (seen.quickOff.length) fail(`quick off ${seen.quickOff}`);
     if (seen.pairs !== 26 || seen.oneWay.length) fail(`conversions ${seen.pairs} one way ${seen.oneWay}`);
+    // The only quick field that cannot change is a choice of one (the diagram's engine).
+    for (const row of seen.quickDrawing) if (row.single ? row.field !== 'content.diagram props.engine' : !(row.valid && row.changed)) fail(`quick field draws nothing: ${JSON.stringify(row)}`);
     const refusals = ['field_quick_too_many', 'conversion_content_lost_missing', 'conversion_target_unknown', 'conversion_loss_unlisted'];
     if (JSON.stringify(seen.refusedDeclarations) !== JSON.stringify(refusals)) fail(`declarations ${JSON.stringify(seen.refusedDeclarations)}`);
     if (!split.caret) fail('no caret after the click in the paragraph');
@@ -244,7 +327,7 @@ try {
       if (split.texts.length !== 2 || split.texts.join('') !== 'Bold words here') fail(`split texts ${JSON.stringify(split.texts)}`);
     }
     for (const error of errors) fail(`page error: ${error}`);
-    console.log(`load ${load}: marks ${seen.marks.length}/${expected.length}, cells ${seen.cells.join(' | ')}, checkMarks page ${seen.checkPage.valid} layout ${seen.checkLayout.valid}, published marks ${seen.publishedMarks}, refused ${seen.bad.filter((entry) => !entry.valid && entry.codes.includes(entry.expected) && entry.html === '').length}/${seen.bad.length} (${seen.bad.map((entry) => entry.codes.join('+')).join(', ')}), quick ${seen.quickCount} on ${seen.manifests} manifests (off ${seen.quickOff.length}), conversions ${seen.pairs} both ways (ask first ${seen.askFirst}), refused declarations ${seen.refusedDeclarations.join(', ')}, click split at ${split.offset}: ${JSON.stringify(split.texts)} valid ${split.valid} marks ${split.check}, page errors ${errors.length}, console errors ${consoleErrors.length}`);
+    console.log(`load ${load}: marks ${seen.marks.length}/${expected.length}, cells ${seen.cells.join(' | ')}, checkMarks page ${seen.checkPage.valid} layout ${seen.checkLayout.valid}, published marks ${seen.publishedMarks}, refused ${seen.bad.filter((entry) => !entry.valid && entry.codes.includes(entry.expected) && entry.html === '').length}/${seen.bad.length} (${seen.bad.map((entry) => entry.codes.join('+')).join(', ')}), quick ${seen.quickCount} on ${seen.manifests} manifests (off ${seen.quickOff.length}, changing the published drawing ${seen.quickDrawing.filter((row) => row.valid && row.changed).length}/${seen.quickDrawing.filter((row) => !row.single).length}, single choice ${seen.quickDrawing.filter((row) => row.single).map((row) => row.field).join(',')}), conversions ${seen.pairs} both ways (ask first ${seen.askFirst}), refused declarations ${seen.refusedDeclarations.join(', ')}, click split at ${split.offset}: ${JSON.stringify(split.texts)} valid ${split.valid} marks ${split.check}, page errors ${errors.length}, console errors ${consoleErrors.length}`);
     await page.close();
   }
 } finally {
@@ -256,4 +339,4 @@ if (failures.length) {
   console.log(`composition-block-standard: ${failures.length} failure(s)`);
   process.exit(1);
 }
-console.log('composition-block-standard: 3 loads, every mark found and leading to its value, checkMarks clean, bad Documents refused by name and drawn as nothing; F5 quick fields, conversions both ways and a clicked Enter split hold; 0 page errors');
+console.log('composition-block-standard: 3 loads, every mark found and leading to its value, checkMarks clean, bad Documents refused by name and drawn as nothing; F5 quick fields (each changing the published drawing), conversions both ways and a clicked Enter split hold; 0 page errors');

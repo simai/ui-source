@@ -5,7 +5,7 @@
     "checks/schemas.py": "sha256:f39dd2e7c1b86cccb45cfb9852e5102c5543821d5ee2b7f0ede54c4b113258ff"
   },
   "compatibility": {
-    "block_standard_f5": "every locked manifest marks its quick fields (the frame gear: layout.section surface, background, width, padding_y; layout.columns columns, gap; content.heading level, align, hidden; layout.region placement, label, sticky); content.heading adds its in-place content field (text@1, inline rich, Enter splits; the data it already held) last and converts_to the paragraph, quote, list, alert and code; its other fields unchanged",
+    "block_standard_f5": "every locked manifest marks its quick fields (the frame gear: layout.section background, width, padding_y; layout.columns columns, gap; content.heading level, align, hidden; layout.region placement, label, sticky); content.heading adds its in-place content field (text@1, inline rich, Enter splits; the data it already held) last and converts_to the paragraph, quote, list, alert and code; its other fields unchanged",
     "editor_manifest": "simai.composition.editor-manifest.v1: additive optional quick (a field) and converts_to (a manifest), the block standard F5 (core.runtime 1.84.0, 2026-12-11); a manifest without them is read as before",
     "existing_fields": "the layout.section surface field and the content.heading fields unchanged; the content.heading manifest follows its type to 1.1.0 (inline atoms), and to 1.3.0 (inline model 1.2.0: the break and the mark strike; 2026-11-10), and to 1.4.0 (inline model 1.3.0: the badge atom icon-only, C134; 2026-11-16), and to 1.5.0 (inline model 1.4.0: the form field, composition contract edition 1.1; 2026-12-04), its fields unchanged",
     "field_kinds": "new simai.composition.editor-field-kind-registry.v1 in composition-editor-field-kinds.v1.json",
@@ -13,20 +13,20 @@
     "layout_section": "the layout.section manifest follows its type to 1.1.0: the surface field unchanged, the fields of its seven parameter sets added after it (choice, integer and toggle; boolean@1 is needed for the toggles); one block editor, 2026-11-03. It follows its type to 1.2.0: the width field defaults to normal and padding_y to 8, what the section prints unset (parameter_defaults); no field added or removed; visual parity, 2026-11-04. It follows its type to 1.3.0: the background field offers accent as well (the primary fill with on-primary text, as the accent variant sets it); no field added or removed; ui-editor host, 2026-11-04. It follows its type to 1.4.0: the content part prints flex flex-col gap-y-3 instead of the retired space-y-3 (C212 (4)); no field added or removed; 2026-11-16",
     "registry": "additive layout.region entry in composition-editor-manifests.v1.json"
   },
-  "contractDigest": "sha256:0b1494fd130b0bf50c3c1833f83539a96f2bf9f3f0b47ffd445701be49c8160f",
+  "contractDigest": "sha256:17618e13b946cdb5a55a1fdea01356e814af80159a29ec8e87d530e03132f461",
   "manifests": {
     "editor:content.heading@1.5.0": "sha256:6b1aae6f533cdc62cd9cdce19fd8573d1663da97afd3c6b814000c9f5aeee294",
     "editor:layout.columns@1.1.0": "sha256:9af1b104dde51925c5b004ee221ac9b2d1e589391c85a86cf9929f50c25ae42f",
     "editor:layout.region@1.0.0": "sha256:f40c53aeb8e852dae4a065b28348dd21eb755706b927d03f38fde3696caad96c",
-    "editor:layout.section@1.4.0": "sha256:eac9e9039dc08036113f5cfb661a7f2ae6b28d7a7cded7ee1c3e25ae01b7cc75",
+    "editor:layout.section@1.4.0": "sha256:f5f3ce95f69b02ffb97001996c48a931f273b61371f35c5c1355fd6762ace268",
     "field-kind:choice@1": "sha256:990d5ace0ec0587d0d8c2f37fb45378f65ad338802da80a9e5ee5fef09721f72",
     "field-kind:integer@1": "sha256:bc053b0f7eef75d6a31b3cf61ce844a7557b7b7e20cb62cf975e6b43cdfff55e",
     "field-kind:text@1": "sha256:53f3599ca8a480f49eec4661eca856d809a433f08f9701f9591ef35b6363c83a",
     "field-kind:toggle@1": "sha256:c44dc5e62c2f45154497a89710fcb889670feb60c1659064fb72ef9ccca04d5c"
   },
   "normativeFiles": {
-    "README.md": "sha256:cac9a9196596a8c6c4aa5032b6267734a41ebdffd930510852a5d4b7fc3c816e",
-    "fixtures/field-kinds.json": "sha256:3ae55bade2875363e1260a2a9fd126f0f1ed2134acc456a7b291c492f951da9d"
+    "README.md": "sha256:7c7cee42b28d39b6008198c0151bbcdabe3d2fa3ffc74e74d969db4621b94bc2",
+    "fixtures/field-kinds.json": "sha256:63b56f0ddbf1f98680123c5d751d488a35422032c15bddc9aa0c6d2174b720e5"
   },
   "schema": "simai.composition.capability-contract-lock.v1",
   "status": "owner-accepted-candidate",

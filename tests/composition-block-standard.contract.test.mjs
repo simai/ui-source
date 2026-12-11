@@ -365,7 +365,7 @@ test('F5: every shipped block marks its quick fields, 3 to 5, or all when it has
     assert.ok(quick.every((field) => !inPlaceKind(field)), `${manifest.type}: a field typed in place is not quick`);
   }
   assert.deepEqual(editorOf('content.heading').fields.filter(({ quick }) => quick).map(({ key }) => key), ['level', 'align', 'hidden']);
-  assert.deepEqual(editorOf('layout.section').fields.filter(({ quick }) => quick).map(({ key }) => key), ['surface', 'background', 'padding_y', 'width']);
+  assert.deepEqual(editorOf('layout.section').fields.filter(({ quick }) => quick).map(({ key }) => key), ['background', 'padding_y', 'width']);
 });
 
 test('F5: the quick rules, each with its reason; too few quick fields is a warning', () => {

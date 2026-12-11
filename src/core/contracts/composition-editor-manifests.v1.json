@@ -28,7 +28,6 @@
             "type": "string",
             "version": 2
           },
-          "quick": true,
           "target": "preset",
           "visibility": "visible"
         },
@@ -3657,6 +3656,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "action_icon",
           "visibility": "collapsed"
         },
