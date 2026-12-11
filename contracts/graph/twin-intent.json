@@ -898,6 +898,14 @@
       "reason": "owner decision 2026-12-10 D + B (long label): the label of a narrowed button stands in the middle within its inset and a word wider than that wraps; sf-button renders the class markup with the text container and takes the rule as it is, no setting is added",
       "decision": "owner 2026-12-10 item 6 (ui-control board/decisions.md), study 2026-12-08-button-long-label",
       "date": "2026-12-09"
+    },
+    {
+      "unit": "smart.tabs",
+      "version": "1.7.3",
+      "twin": "component.tabs",
+      "reason": "behaviour of the scrolling row only (focus without the browser's scroll, an absolute clamped place, one pixel of rounding in the edge mark); the class markup and the sheet of component.tabs are untouched",
+      "decision": "coordinator brief fix/sf-tabs-scroll 2026-12-11 (train letter msg-0606e1b8, GB28 acceptance N1.1 / N1.3)",
+      "date": "2026-12-11"
     }
   ]
 }
