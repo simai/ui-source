@@ -898,6 +898,14 @@
       "reason": "owner decision 2026-12-10 D + B (long label): the label of a narrowed button stands in the middle within its inset and a word wider than that wraps; sf-button renders the class markup with the text container and takes the rule as it is, no setting is added",
       "decision": "owner 2026-12-10 item 6 (ui-control board/decisions.md), study 2026-12-08-button-long-label",
       "date": "2026-12-09"
+    },
+    {
+      "unit": "smart.menu",
+      "version": "1.17.3",
+      "twin": "component.menu",
+      "reason": "GB31 returns R1 and R2 (fix/sf-menu-r1-r2): the element asks its closed layers' glyphs of the icon subset with its first drawing and drops a pending rail rest when a press decides the flyout; both are the element's script (icon preloading and hover timers), the class menu has neither, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side",
+      "date": "2026-12-10"
     }
   ]
 }
