@@ -87,16 +87,35 @@ function packageFolders(repositoryRoot) {
   return {folders, references};
 }
 
-// The core runtime's own elements: tag -> source file.
-export function coreElementTags(repositoryRoot = root) {
+// The literal definitions under a source folder: tag -> source file.
+function literalDefines(repositoryRoot, folder) {
   const tags = new Map();
-  const files = walk(path.join(repositoryRoot, 'src/core/js'), (name) => /\.(?:m?js)$/u.test(name)).sort();
+  const directory = path.join(repositoryRoot, folder);
+  if (!existsSync(directory)) return tags;
+  const files = walk(directory, (name) => /\.(?:m?js)$/u.test(name)).sort();
   for (const file of files) {
     for (const [, tag] of readFileSync(file, 'utf8').matchAll(CORE_DEFINE)) {
       if (!tags.has(tag)) tags.set(tag, path.relative(repositoryRoot, file));
     }
   }
   return tags;
+}
+
+// The core runtime's own elements: tag -> source file.
+export const coreElementTags = (repositoryRoot = root) => literalDefines(repositoryRoot, 'src/core/js');
+// Every literal definition in the Smart source (SfBaseElement.define,
+// customElements.define): tag -> source file.
+export const smartElementDefines = (repositoryRoot = root) => literalDefines(repositoryRoot, 'src/smart');
+
+// What the sources register but no entry lists: a literal definition in the
+// Smart source, a tag a Loader rule lists with no component.json behind it.
+// -> messages; empty when every registered tag has its entry.
+export function sourceGaps({entries, rules, smartDefines}) {
+  const listed = new Set(entries.map((entry) => entry.tag));
+  const gaps = [];
+  for (const [tag, file] of smartDefines) if (!listed.has(tag)) gaps.push(`${tag}: defined in ${file}, but no entry lists it (no component.json names it)`);
+  for (const [tag, {rule, file}] of rules) if (!listed.has(tag)) gaps.push(`${tag}: listed by rule ${rule} (${file}), but no component.json or tag alias defines it`);
+  return gaps.sort();
 }
 
 export function componentTags(repositoryRoot = root) {
@@ -111,7 +130,7 @@ export function componentTags(repositoryRoot = root) {
   };
   const loader = (tag) => {
     const rule = rules.get(tag);
-    return {loaderLoaded: Boolean(rule), rule: rule ? rule.rule : null};
+    return {loaded_by: rule ? 'loader' : 'page', rule: rule ? rule.rule : null};
   };
 
   const smart = path.join(repositoryRoot, 'src/smart');
@@ -132,15 +151,18 @@ export function componentTags(repositoryRoot = root) {
   for (const [tag] of coreElementTags(repositoryRoot)) {
     if (byTag.has(tag)) continue;
     const rule = rules.get(tag);
-    add({tag, package: 'core', version: runtime.version, loaderLoaded: true, rule: rule ? rule.rule : null, id: runtime.id});
+    add({tag, package: 'core', version: runtime.version, loaded_by: 'core', rule: rule ? rule.rule : null, id: runtime.id});
   }
 
   for (const row of tagAliasRows(repositoryRoot)) {
     if (!included.has(row.folder)) continue;
     const target = byTag.get(row.to);
     if (!target) throw new Error(`${row.from}: renamed to ${row.to}, which no component here defines`);
-    add({tag: row.from, package: target.package, version: target.version, ...loader(row.from), id: target.id, aliasOf: row.to, since: row.since, removeAfter: row.remove_after});
+    add({tag: row.from, package: target.package, version: target.version, ...loader(row.from), id: target.id, alias_of: row.to, since: row.since, remove_after: row.remove_after});
   }
+
+  const gaps = sourceGaps({entries, rules, smartDefines: smartElementDefines(repositoryRoot)});
+  if (gaps.length) throw new Error(`component tags: the sources register tags no entry lists:\n  ${gaps.join('\n  ')}`);
 
   entries.sort((a, b) => (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
   const counts = {};
@@ -152,10 +174,10 @@ export function componentTags(repositoryRoot = root) {
     schema_version: 1,
     summary: 'Every sf-* custom element tag this distribution ships, one entry per tag: the package that ships it '
       + '(core: core/js/core.js defines it when it runs; smart: a Smart component under smart/), the version of the '
-      + 'component that defines it (its passport), and loaderLoaded: true when a page that has the Framework gets the '
-      + 'element without loading anything itself (the Loader fetches the rule named in rule when the tag appears, or '
-      + 'core defines it at start, rule null); false when the page must load its script itself. An old tag kept for a '
-      + 'renamed element is an entry of its own with aliasOf, since and removeAfter. A component package (pro) is a '
+      + 'component that defines it (its passport), and loaded_by: loader when the Loader fetches the rule named in rule '
+      + 'as the tag appears, core when core/js/core.js defines it at start (rule null), page when the page must load its '
+      + 'script itself. An old tag kept for a renamed element is an entry of its own with alias_of, since and '
+      + 'remove_after. A component package (pro) is a '
       + 'distribution of its own and ships its own file in this format; elsewhere names it. Generated by '
       + 'scripts/generate-component-tags.mjs; do not edit.',
     counts,
@@ -168,7 +190,13 @@ export const render = (contract) => `${JSON.stringify(contract, null, 2)}\n`;
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const file = path.join(root, OUTPUT);
-  const want = render(componentTags());
+  let want;
+  try {
+    want = render(componentTags());
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
   if (process.argv.includes('--write')) {
     writeFileSync(file, want);
     console.log(`${OUTPUT} written`);

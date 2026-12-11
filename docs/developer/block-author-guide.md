@@ -553,13 +553,15 @@ Every `sf-*` tag a distribution ships is listed in
 `core/contracts/component-tags.v1.json` (schema beside it), for a host that
 checks an element's name without JavaScript: one entry per tag with
 `package` (`core` or `smart`; `pro` in the pro package's own file), the
-defining component's `version`, `loaderLoaded` (the page gets the element
-without loading anything itself: the Loader's `rule` fetches it, or core
-defines it at start) and `id`. A former tag kept for a renamed element has
-its own entry with `aliasOf`, `since` and `removeAfter`. `elsewhere` names the
-component packages whose tags ship in their own file. The file is generated
-(`node scripts/generate-component-tags.mjs --write`; `--check` and
-`tests/component-tags.contract.test.mjs` fail when it is stale).
+defining component's `version`, `loaded_by` (`loader`: the Loader's `rule`
+fetches it when the tag appears; `core`: core defines it at start; `page`: the
+page loads its script itself) and `id`. A former tag kept for a renamed
+element has its own entry with `alias_of`, `since` and `remove_after`.
+`elsewhere` names the component packages whose tags ship in their own file.
+The file is generated (`node scripts/generate-component-tags.mjs --write`);
+`--check` and `tests/component-tags.contract.test.mjs` fail when it is stale,
+when the Smart source defines a tag no entry lists, and when a Loader rule
+lists a tag no `component.json` defines.
 
 ## Own modifiers
 

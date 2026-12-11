@@ -6,7 +6,7 @@ import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 
 import {validateWithSchema} from '../scripts/manifest-schema.mjs';
-import {OUTPUT, componentTags, loaderRuleTags, render} from '../scripts/generate-component-tags.mjs';
+import {OUTPUT, componentTags, loaderRuleTags, render, smartElementDefines, sourceGaps} from '../scripts/generate-component-tags.mjs';
 import {tagAliasRows} from '../scripts/tag-alias-table.mjs';
 
 // The sf-* tags the distribution ships (Larena's block registry, bus letter
@@ -39,6 +39,22 @@ test('component tags: the file validates against its schema and names it', () =>
   assert.deepEqual(said(contract), []);
 });
 
+test('component tags: the schema refuses a former tag without its dates, a boolean loaded_by, a bare id', () => {
+  const alias = contract.entries.find((entry) => entry.alias_of);
+  const plain = contract.entries.find((entry) => !entry.alias_of);
+  const one = (entry) => ({...contract, entries: [entry]});
+  const {since, ...noSince} = alias;
+  const {remove_after: removeAfter, ...noRemoveAfter} = alias;
+  assert.ok(since && removeAfter);
+  assert.deepEqual(said(one(noSince)), ['/entries/0 must have since with alias_of']);
+  assert.deepEqual(said(one(noRemoveAfter)), ['/entries/0 must have remove_after with alias_of']);
+  assert.deepEqual(said(one({...plain, since: '2026-01-01'})), [], 'dates alone are allowed');
+  assert.notDeepEqual(said(one({...plain, loaded_by: true})), []);
+  assert.notDeepEqual(said(one({...plain, loaded_by: 'cdn'})), []);
+  assert.notDeepEqual(said(one({...plain, id: 'button'})), []);
+  assert.deepEqual(said(one({...plain, id: 'pro.chat-message'})), [], 'any package prefix');
+});
+
 test('component tags: the committed file is what the generator writes (a stale file fails)', () => {
   assert.equal(readFileSync(join(root, OUTPUT), 'utf8'), fresh, `${OUTPUT} is stale: node scripts/generate-component-tags.mjs --write`);
   const checked = spawnSync(process.execPath, ['scripts/generate-component-tags.mjs', '--check'], {cwd: root, encoding: 'utf8'});
@@ -56,6 +72,17 @@ test('component tags: entries are sorted, one per tag, and counted per package',
   const counts = {};
   for (const entry of contract.entries) counts[entry.package] = (counts[entry.package] ?? 0) + 1;
   assert.deepEqual(contract.counts, counts);
+});
+
+test('component tags: --check fails on a Smart definition or a rule tag no entry lists', () => {
+  const entries = [{tag: 'sf-a'}];
+  assert.deepEqual(sourceGaps({entries, rules: new Map(), smartDefines: new Map([['sf-a', 'src/smart/a/index.js']])}), []);
+  assert.deepEqual(sourceGaps({entries, rules: new Map(), smartDefines: new Map([['sf-b', 'src/smart/b/index.js']])}),
+    ['sf-b: defined in src/smart/b/index.js, but no entry lists it (no component.json names it)']);
+  assert.deepEqual(sourceGaps({entries, rules: new Map([['sf-c', {rule: 'cl-c', file: 'src/smart/c/rule.js'}]]), smartDefines: new Map()}),
+    ['sf-c: listed by rule cl-c (src/smart/c/rule.js), but no component.json or tag alias defines it']);
+  // On this source there is no gap: --check passes (the test above) and the generator throws on one.
+  assert.deepEqual(sourceGaps({entries: contract.entries, rules: ruleTags, smartDefines: smartElementDefines(root)}), []);
 });
 
 test('component tags: every registered sf-* tag appears exactly once', () => {
@@ -93,25 +120,22 @@ test('component tags: versions are the passports\' versions', () => {
     assert.equal(entry.version, runtime.version, `${entry.tag}: core.runtime`);
     assert.equal(entry.id, 'core.runtime', entry.tag);
   }
-  for (const entry of contract.entries.filter((one) => one.aliasOf)) {
-    const target = byTag.get(entry.aliasOf);
-    assert.ok(target && !target.aliasOf, `${entry.tag}: renamed to a current tag`);
+  for (const entry of contract.entries.filter((one) => one.alias_of)) {
+    const target = byTag.get(entry.alias_of);
+    assert.ok(target && !target.alias_of, `${entry.tag}: renamed to a current tag`);
     assert.equal(entry.version, target.version, entry.tag);
     assert.equal(entry.package, target.package, entry.tag);
     const row = aliasRows.find((one) => one.from === entry.tag);
-    assert.deepEqual([entry.aliasOf, entry.since, entry.removeAfter], [row.to, row.since, row.remove_after], entry.tag);
+    assert.deepEqual([entry.alias_of, entry.since, entry.remove_after], [row.to, row.since, row.remove_after], entry.tag);
   }
 });
 
-test('component tags: loaderLoaded says whether a rule or core brings the element', () => {
+test('component tags: loaded_by says whether the Loader, core or the page brings the element', () => {
   const rules = ruleTags;
   for (const entry of contract.entries) {
-    if (entry.package === 'core') {
-      assert.equal(entry.loaderLoaded, true, `${entry.tag}: core defines it at start`);
-      continue;
-    }
     assert.equal(entry.rule, rules.get(entry.tag)?.rule ?? null, entry.tag);
-    assert.equal(entry.loaderLoaded, rules.has(entry.tag), entry.tag);
+    if (entry.package === 'core') assert.equal(entry.loaded_by, 'core', `${entry.tag}: core defines it at start`);
+    else assert.equal(entry.loaded_by, rules.has(entry.tag) ? 'loader' : 'page', entry.tag);
   }
 });
 
@@ -139,7 +163,7 @@ test('component tags: the built Loader registry lists exactly the rule tags, the
   const built = new Set([...rules.matchAll(/tags:\s*\[([^\]]*)\]/gu)].flatMap(([, list]) => [...list.matchAll(/['"](sf-[a-z0-9-]+)['"]/gu)].map(([, tag]) => tag)));
   const listed = new Set(contract.entries.filter((entry) => entry.rule).map((entry) => entry.tag));
   assert.deepEqual([...built].sort(), [...listed].sort());
-  for (const entry of contract.entries.filter((one) => one.package === 'smart' && !one.aliasOf)) {
+  for (const entry of contract.entries.filter((one) => one.package === 'smart' && !one.alias_of)) {
     const folder = entry.id.slice('smart.'.length);
     const manifest = JSON.parse(readFileSync(join(distribution, 'smart', folder, 'smart.manifest.json'), 'utf8'));
     assert.equal(manifest.version, entry.version, entry.tag);

@@ -10,6 +10,7 @@ const ANNOTATIONS = new Set(["$schema", "$id", "title", "description", "x-simai-
 const KEYWORDS = new Set([
   "type", "properties", "required", "additionalProperties", "propertyNames",
   "items", "minItems", "uniqueItems", "enum", "const", "pattern", "minLength", "minimum", "$ref",
+  "dependentRequired",
 ]);
 
 const kind = (value) => {
@@ -66,6 +67,10 @@ export function validateWithSchema(rootSchema, value) {
     if (kind(data) === "object") {
       for (const name of schema.required ?? []) {
         if (!Object.hasOwn(data, name)) errors.push({path, message: `must have ${name}`});
+      }
+      for (const [present, needed] of Object.entries(schema.dependentRequired ?? {})) {
+        if (!Object.hasOwn(data, present)) continue;
+        for (const name of needed) if (!Object.hasOwn(data, name)) errors.push({path, message: `must have ${name} with ${present}`});
       }
       for (const [name, item] of Object.entries(data)) {
         if (schema.propertyNames) check(schema.propertyNames, name, pointer(path, name));
