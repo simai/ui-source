@@ -24,6 +24,8 @@ import {createInlineSpinner} from '../../component/spinner/js/_spinner-draw';
 import {filesDrop, carriesFiles} from '../../core/js/files-drop.js';
 import {rowsWindow} from '../../core/js/rows-window.js';
 import { renderTreeTemplate, renderStaticTreeTemplate } from './js/templates/default';
+import {connectDeclared, followData} from '../../core/js/data/follow.mjs';
+import {treeData} from './data.mjs';
 import manifest from './component.json';
 import aliases from './aliases.json';
 import {files as languageFiles} from './lang/index.mjs';
@@ -591,6 +593,18 @@ class SfTree extends TreeElement {
     this.observeItemChildren();
     this.captureInitialItems();
     super.connectedCallback();
+  }
+
+  // An sf.data source named by data-sf-source (migration plan step D3,
+  // core/js/data/follow.mjs): the records reach the tree through
+  // its items, an opened branch reads its level (query.parent); the properties path stays as it was.
+  onDataConnected(binding, context) {
+      followData(this, binding, context, treeData);
+  }
+
+  onConnected() {
+    super.onConnected?.();
+    connectDeclared(this);
   }
 
   disconnectedCallback() {

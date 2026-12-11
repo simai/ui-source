@@ -45,6 +45,8 @@ import SfBaseElement from "../../core/js/smart-base";
 import {elementFromManifest} from "../../core/js/element-manifest";
 import {readingPosition} from "../../core/js/reading-position.js";
 import {renderListFeedTemplate} from "./js/templates/default.js";
+import {connectDeclared, followData} from "../../core/js/data/follow.mjs";
+import {feedData} from "./data.mjs";
 import manifest from "./component.json";
 import {files as languageFiles} from "./lang/index.mjs";
 // Only the words on screen ship in the bundle, English only (owner decision
@@ -182,6 +184,18 @@ class SfListFeed extends FeedElement {
             delete this[name];
             this[name] = early;
         }
+    }
+
+    // An sf.data source named by data-sf-source (migration plan step D3,
+    // core/js/data/follow.mjs): the records reach the feed through
+    // its set-items and prepend-items, the earlier button reads the page before; the properties path stays as it was.
+    onDataConnected(binding, context) {
+        followData(this, binding, context, feedData);
+    }
+
+    onConnected() {
+        super.onConnected?.();
+        connectDeclared(this);
     }
 
     // ── words ────────────────────────────────────────────────────────────────

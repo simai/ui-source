@@ -18,6 +18,9 @@
 //   tags.mjs       tag matching
 //   connect.mjs    connect-data, the component's helper
 //   blocks.mjs     the format path for composition data blocks
+//   items.mjs      page-fed lists (plan D3): roles from view, a record as a
+//                  row, the page as paging state; SF.Data.items and the
+//                  hook's {items}
 //
 // Bridges (SPEC §15) come with their family steps (bridges/<port>.mjs) and
 // are reached after load() as SF.Data.bridges.<name>:
@@ -41,14 +44,15 @@ import {applyPatch, fallback, KNOWN, offerable, patchedFields, plainText} from '
 import {tagMatches} from './tags.mjs';
 import {connectData, dataOf, installDataAction} from './connect.mjs';
 import {createBlockResolver, mapRecord, shapeData} from './blocks.mjs';
+import {ITEMS, itemOf, pageOf, rolesOf} from './items.mjs';
 import {createDataViewPort} from './bridges/dataview-port.mjs';
 
 export {
-  CLIENT_VERSION, FORMAT, KNOWN, TransportError,
+  CLIENT_VERSION, FORMAT, ITEMS, KNOWN, TransportError,
   applyPatch, base64url, canonicalDatetime, canonicalDecimal, canonicalEcho, canonicalRequest, canonicalValue,
   changesUrl, clientFor, connectData, createBinding, createBlockResolver, createChangeFeed, createDataClient, createDataViewPort,
-  dataOf, dataState, fallback, functionTransport, httpTransport, installDataAction, islandDescribe, jcs,
-  mapRecord, newKey, offerable, parseEventStream, patchedFields, plainText, readIsland, readKey, requestKey,
+  dataOf, dataState, fallback, functionTransport, httpTransport, installDataAction, islandDescribe, itemOf, jcs,
+  mapRecord, newKey, offerable, pageOf, parseEventStream, patchedFields, plainText, readIsland, readKey, requestKey, rolesOf,
   scanEarly, scopeId, sha256, shapeData, startEarly, tag, tagMatches, tagPart, takeEarly, takeIsland,
 };
 
@@ -68,6 +72,7 @@ export const DATA_MEMBERS = Object.freeze({
   fallback,
   applyPatch,
   newKey,
+  items: ITEMS,
   bridges: Object.freeze({dataview: createDataViewPort}),
 });
 

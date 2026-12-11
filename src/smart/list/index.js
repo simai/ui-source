@@ -60,6 +60,8 @@ function endInReach(sentinel, root) {
 }
 import {renderListTemplate} from "./js/templates/default.js";
 import {watchLongPress} from "../list-item/js/long-press.js";
+import {connectDeclared, followData} from "../../core/js/data/follow.mjs";
+import {listData} from "./data.mjs";
 import manifest from "./component.json";
 import {files as languageFiles} from "./lang/index.mjs";
 // Only the words on screen ship in the bundle, English only (owner decision
@@ -875,8 +877,16 @@ class SfList extends ListElement {
         else if (frames > 0 && this.isConnected) requestAnimationFrame(() => this.focusRow(id, frames - 1));
     }
 
+    // An sf.data source named by data-sf-source (migration plan step D3,
+    // core/js/data/follow.mjs): the records reach the list through
+    // its own set-items, Show more reads the next page; the properties path stays as it was.
+    onDataConnected(binding, context) {
+        followData(this, binding, context, listData);
+    }
+
     onConnected() {
         super.onConnected?.();
+        connectDeclared(this);
         this.watchDay();
         // Files from the computer on the whole list (owner decision C308
         // FO-1): a folder, a chat, attachments, when the list's owner turns it

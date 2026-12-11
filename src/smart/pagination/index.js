@@ -7,6 +7,8 @@ import { breakpointMedia } from "../../core/js/breakpoints.js";
 import { EDGE_MARGIN, scrollerOf, watchEdge } from "../../core/js/reading-position.js";
 import { renderPaginationTemplate } from "./js/templates/default";
 import { isDestructiveAction } from "./js/actions.js";
+import {connectDeclared, followData} from "../../core/js/data/follow.mjs";
+import {paginationData} from "./data.mjs";
 import manifest from "./component.json";
 import aliases from "./aliases.json";
 import {files as languageFiles} from "./lang/index.mjs";
@@ -1043,8 +1045,16 @@ class SfPagination extends PaginationElement {
     this._sfTitleShown = undefined;
   }
 
+  // An sf.data source named by data-sf-source (migration plan step D3,
+  // core/js/data/follow.mjs): the records reach the pagination through
+  // its own attributes (total, current, has-next), a page change reads that page; the properties path stays as it was.
+  onDataConnected(binding, context) {
+      followData(this, binding, context, paginationData);
+  }
+
   onConnected() {
     super.onConnected?.();
+    connectDeclared(this);
     this._sfNarrow = breakpointMedia("sm", { below: true });
     if (this._sfNarrow) {
       this._sfNarrow.addEventListener?.("change", () => {
