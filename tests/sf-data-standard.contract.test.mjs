@@ -12,12 +12,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {existsSync, readFileSync, readdirSync} from 'node:fs';
-import {dirname, join, relative} from 'node:path';
+import {cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname, join, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const {SHIPPED, LOCK_NAME, LOCK_SCHEMA} = await import('../tools/data/sync-standard.mjs');
+const {SHIPPED, LOCK_NAME, LOCK_SCHEMA, checkBuilt} = await import('../tools/data/sync-standard.mjs');
 const {FORMAT, CLIENT_VERSION} = await import('../src/core/js/data/client.mjs');
 const {installDataModule} = await import('../src/core/js/data/index.mjs');
 
@@ -101,3 +102,34 @@ for (const line of LINES) {
     assert.equal(api.version, CLIENT_VERSION);
   });
 }
+
+// The build and the gate read what was built (desk return R2, G1 round 1): a
+// builder that ships by extension drops the Markdown and Python files, and
+// nothing noticed. The release gate names the build with UI_CORE_ROOT.
+const BUILT = process.env.UI_CORE_ROOT ? resolve(process.env.UI_CORE_ROOT) : null;
+
+test('sf.data: the build named by UI_CORE_ROOT ships every file of the standard, byte-equal to the lock', {skip: BUILT ? false : 'UI_CORE_ROOT names no build'}, () => {
+  assert.deepEqual(checkBuilt(BUILT), []);
+});
+
+test('sf.data: a build that dropped files or changed one is named, file by file', () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'sf-data-built-'));
+  try {
+    for (const line of LINES) {
+      const target = join(scratch, 'distr', 'core', 'contracts', 'data', 'sf.data', line);
+      cpSync(join(ROOT, 'src/core/contracts/data/sf.data', line), target, {recursive: true});
+    }
+    assert.deepEqual(checkBuilt(scratch), [], 'a whole copy passes');
+    // What the GB29 builder ships: only its extensions, so .md and .py go.
+    for (const line of LINES) {
+      for (const name of SHIPPED.filter((file) => /\.(md|py)$/u.test(file))) rmSync(join(scratch, 'distr/core/contracts/data/sf.data', line, name));
+    }
+    const dropped = checkBuilt(scratch);
+    assert.equal(dropped.length, LINES.length);
+    assert.match(dropped[0], /the build shipped 9 of 17 files of the standard; missing CHANGELOG\.md, SPEC\.md, kit\/README\.md, kit\/run\.py, mock\/engine\.py, mock\/server\.py, tools\/minischema\.py, tools\/readkey\.py\./u);
+    // No Core build at all is named too, never a silent pass.
+    assert.match(checkBuilt(join(scratch, 'nothing'))[0], /no Core build under/u);
+  } finally {
+    rmSync(scratch, {recursive: true, force: true});
+  }
+});
