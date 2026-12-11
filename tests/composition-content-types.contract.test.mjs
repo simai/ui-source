@@ -335,7 +335,7 @@ test('the fixture Document holding every type validates', async () => {
 
 test('editor manifests bind each parameterised type and map every field to one kind', () => {
   const registry = createRegistry();
-  const withEditor = ['content.list', 'content.code', 'content.table', 'content.figure', 'content.alert', 'content.details', 'content.tabs', 'content.tab', 'content.steps', 'content.grid', 'content.card', 'content.media', 'content.file', 'content.diagram', 'content.math'];
+  const withEditor = ['content.list', 'content.list-item', 'content.code', 'content.table', 'content.figure', 'content.alert', 'content.details', 'content.tabs', 'content.tab', 'content.steps', 'content.grid', 'content.card', 'content.media', 'content.file', 'content.diagram', 'content.math'];
   for (const type of withEditor) {
     const manifest = BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === type);
     assert.ok(manifest, type);
@@ -360,7 +360,8 @@ test('editor manifests bind each parameterised type and map every field to one k
     const offered = new Set(manifest.fields.filter((entry) => entry.plane === 'data').map((entry) => entry.target));
     for (const key of required) assert.ok(offered.has(key), `${type} offers data.${key}`);
   }
-  for (const type of ['content.document', 'content.quote', 'content.divider', 'content.list-item', 'content.step', 'content.html', 'content.outlet']) {
+  // content.list-item has one field since core.runtime 1.81.0: its text, edited in place (the block standard).
+  for (const type of ['content.document', 'content.quote', 'content.divider', 'content.step', 'content.html', 'content.outlet']) {
     assert.equal(BUILTIN_EDITOR_MANIFESTS.some((entry) => entry.type === type), false, `${type} has no parameters`);
   }
 });

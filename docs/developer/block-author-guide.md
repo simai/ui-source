@@ -161,8 +161,8 @@ takes the list as the whole registry. The same call works on a server: the
 renderer is a plain module and the Composition runtime runs in Node
 (`core/js/composition/index.mjs` of a released distribution).
 
-The renderer gets `{node, slots, locale, context, manifest, resolvedBindings}`
-and returns a string (or a promise of one):
+The renderer gets `{node, slots, locale, context, manifest, marks,
+resolvedBindings}` and returns a string (or a promise of one):
 
 - `node` is the node as the Document holds it, validated. It is read, never
   changed: the check watches every call (`renderer_mutates_node`).
@@ -170,6 +170,8 @@ and returns a string (or a promise of one):
   renderers; `slots.<name>List` is the same, one string per child. A slot the
   type declares is placed (`renderer_slot_dropped`).
 - `locale` is the Document's language (`en` when it has none).
+- `marks` writes the marks an editor reads (see [The block
+  standard](#the-block-standard)); each answers `''` on a published page.
 - The outer element carries `data-sf-composition-id="<node id>"`, once
   (`renderer_node_id_missing`): the layout editors, the inline editor and the
   sortable find a node in the drawn page by it.
@@ -587,6 +589,140 @@ slot. Each slot says what it accepts and how the editor names it:
   those, and a tab with nothing that fits is left out.
 - `label_key` names the place; `empty_key` is what an empty place offers
   (“A picture or a video”). `slotPlaces(type)` lists them.
+
+## The block standard
+
+Since core.runtime 1.81.0 a block says what in it is edited in place, and
+the editor (sf-editor) edits it there without knowing the block: it types
+text, adds, moves and removes list items, edits table cells, rows and
+columns, and drops blocks into the block's places. The block writes no
+editing code. It declares three things: its fields by kind, its places, and
+the marks its renderer writes. The stored Document does not change: a field
+kind describes data the node already holds.
+
+### Fields edited in place
+
+Three property types of an editor manifest field, beside `string`,
+`integer` and `boolean` (which stay in the panel). The field is the node's
+data (`plane: "data"`), and its `target` is the key it is kept under.
+
+| Property | Kind | Holds | Constraints |
+|:---|:---|:---|:---|
+| `text` 1 | `text-run` | one run of text: a string (`inline: "plain"`) or inline content (`inline: "rich"`, the model `content.paragraph` keeps) | `inline` (required), `min_length`, `max_length` (plain only), `required`, `enter`, `view` |
+| `list` 1 | `list` | an array of items, each an object of fields | `min`, `max` (required); the field's `item` |
+| `table` 1 | `table` | an array of rows, each an array of cells | `max_rows`, `max_columns`, `cell: {inline}` (required), `min_rows`, `min_columns`, `header` or `header_prop` |
+
+```json
+{"key": "items", "plane": "data", "target": "items",
+ "property": {"type": "list", "version": 1},
+ "constraints": {"min": 1, "max": 12},
+ "item": {
+   "fields": [
+     {"key": "title", "property": {"type": "text", "version": 1}, "constraints": {"inline": "plain", "required": true, "max_length": 120}},
+     {"key": "text", "property": {"type": "text", "version": 1}, "constraints": {"inline": "plain", "max_length": 400}}
+   ],
+   "blank": {"title": "", "text": ""},
+   "label_key": "acme.steps.item"
+ },
+ "group": "basic", "visibility": "visible", "label_key": "acme.steps.items", "owner": "acme/blocks"}
+```
+
+- `enter` says what Enter does in a text: `next` (the default) moves to the
+  next field, or adds an item at the end of an item's last field; `newline`
+  types a new line (code, a formula); `split` splits the block (a list
+  item). A text whose Enter is not `newline` holds no line break.
+- `view: "drawn"` says the block draws a picture of the text (a formula, a
+  diagram), not the text: the editor edits the source beside the drawing.
+- `placeholder_key` is the word an empty text shows.
+- A list item may carry an `id` (a stable id, unique in the list); the
+  editor gives one to an item without it. Item fields are any kind, a table
+  included, but not a list: one level of nesting.
+- `blank` is the item Enter or the add control makes; without it each item
+  field starts empty. `SF.Composition.emptyFieldValue(field)` gives a
+  field's empty value (`''`, `[]`, `min` blank items, `min_rows` rows of
+  `min_columns` empty cells), `emptyItem(field)` a new item.
+- The limits are no wider than the type's `data_schema`
+  (`field_kind_schema_mismatch` otherwise), and a field edited in place has
+  no `default`.
+- `header_prop` names the parameter that says which cells are headers
+  (`content.table` reads `header`: `row`, `column`, `both`, `none`).
+- Plain text has a form control (a text area when Enter types a new line); a
+  list, a table and inline content have none: the block is their control.
+
+The SIMAI Framework's own fields: `content.table` `rows` (a table of rich
+cells, up to 1000 rows and 50 columns) and `caption`, `content.code`
+`code` (Enter types a new line), `content.math` and `content.diagram`
+`source` (drawn), `content.list-item` `content` (Enter splits the item).
+
+### Places
+
+A slot may say more about what it holds (type manifest schema 1.7.0):
+
+| Key | Says |
+|:---|:---|
+| `role: "body"` | the place is the whole block: a drop anywhere on its empty area goes into it; one place at most |
+| `accepts: "none"` | the place holds no blocks (its `min` and `max` are 0) |
+| `accepts: "any"` | every type; it names no `types`, `categories` or `groups` |
+| `exclude` | types the place refuses, e.g. `layout.columns` in a column |
+| `depth` | how many levels of the block's own type may stand inside each other through this place: `1` lets no card stand in a card; unset, no limit |
+
+```json
+"slots": {
+  "body":   {"min": 0, "max": 10, "categories": ["content"], "role": "body", "depth": 1},
+  "footer": {"min": 0, "max": 3, "categories": ["content"], "exclude": ["content.quote"]}
+}
+```
+
+The catalogue offers a place only what it accepts (`slotAccepts`,
+`slotPlaces` list the keys).
+
+### Marks
+
+Drawn for an editor, `render(document, {registry, options: {editing:
+true}})`, the renderers write data attributes that tie the drawing to the
+Document; a published page (`editing` false, the default) carries none.
+The renderer writes them with `marks`:
+
+| Call | Writes | On |
+|:---|:---|:---|
+| `marks.field('heading')`, `marks.field('items.2.title')` | `data-sf-composition-field` | the element whose text is the value, nothing else in it |
+| `marks.item('items.2')` | `data-sf-composition-item` | the element of one list item, around its fields' marks |
+| `marks.table('rows')` | `data-sf-composition-table` | the `table` element; cells are found by `tr`, `th`, `td` |
+| `marks.slot('body')` | `data-sf-composition-slot` | the element that holds the place's children |
+
+```js
+export default function render({ node, marks }) {
+  const items = node.data.items.map((item, index) => `<li${marks.item(`items.${index}`)}><b${marks.field(`items.${index}.title`)}>${escapeHtml(item.title)}</b></li>`).join('');
+  return `<section data-sf-composition-id="${escapeHtml(node.id)}"><h3${marks.field('heading')}>${escapeHtml(node.data.heading)}</h3><ol>${items}</ol></section>`;
+}
+```
+
+A drawn text (`view: "drawn"`) the renderer does not mark is marked on the
+block's own element. A host's editor manifests reach the render and the
+check as `options.editorManifests`.
+
+### The check
+
+`validate(document, registry, {editorManifests})` refuses a Document that
+breaks a declared field or place, with a named reason, and never throws
+whatever a field holds: `field_value_type`, `field_required`,
+`field_text_length`, `field_text_line_break`, `field_list_count`,
+`field_list_item_invalid`, `field_list_item_id_invalid`,
+`field_list_item_id_duplicate`, `field_table_rows`, `field_table_columns`,
+`field_table_cell_type`, `slot_child_type_excluded`, `slot_accepts_none`,
+`slot_depth_exceeded`. Where the type's schema already refused a value, its
+reason stands alone.
+
+`SF.Composition.checkMarks(html, document, registry, {editorManifests})`
+reads a drawing made for editing: `mark_undeclared` (a mark names no
+declared field, item or place), `mark_duplicate`, `mark_outside_item`,
+`field_transformed` (the drawn text is not the stored value, or a table
+draws other rows or cells), `slot_unmarked` (a block that writes marks
+leaves a place unmarked); a list or table drawn without its mark is a
+warning, `field_unmarked`: it is edited in the panel. `validatePlaces` and
+`validateTypeManifest` check the places, `validateFieldKinds` and
+`validateEditorManifest` the fields. The block check runs `checkMarks` on
+every valid case (output group).
 
 ## Data from a host
 

@@ -1091,6 +1091,28 @@ const contentEditor = (type, fields) => ({
   fields,
 });
 const advanced = { group: 'advanced', visibility: 'collapsed' };
+// A field edited in place (the block standard, core.runtime 1.81.0): text@1,
+// list@1 or table@1 of the node's data, with the limits its schema already
+// keeps, so no stored Document is refused that was not refused before. Its
+// renderer marks it when drawn for editing (options.editing).
+const IN_PLACE_PROPERTY = { text: { type: 'text', version: 1 }, list: { type: 'list', version: 1 }, table: { type: 'table', version: 1 } };
+const inPlaceField = (type, key, kind, constraints) => ({
+  key,
+  plane: 'data',
+  target: key,
+  property: IN_PLACE_PROPERTY[kind],
+  constraints,
+  group: 'basic',
+  visibility: 'visible',
+  label_key: `sf.composition.${type.replace('.', '_').replaceAll('-', '_')}.${key}`,
+  capability_hints: [`composition.data.${key}`],
+  permission_hints: ['composition.node.update'],
+  owner: 'simai/framework',
+});
+// Code, a formula and a diagram keep their source as typed: Enter types a new
+// line. A formula and a diagram are drawn from it, so they are edited beside
+// the drawing.
+const SOURCE_TEXT = { inline: 'plain', enter: 'newline', max_length: 200000 };
 
 export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
   {
@@ -1339,12 +1361,21 @@ export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
     contentField('content.list', 'ordered', 'props', 'toggle', { default: false }),
     contentField('content.list', 'start', 'props', 'integer', { ...advanced, constraints: { min: 1, max: 1000000 }, default: 1 }),
   ]),
+  // The block standard: an item's text, typed in place; Enter splits the item.
+  { ...contentEditor('content.list-item', [
+    inPlaceField('content.list-item', 'content', 'text', { inline: 'rich', enter: 'split' }),
+  ]), type_version: '1.3.0' },
   contentEditor('content.code', [
+    inPlaceField('content.code', 'code', 'text', SOURCE_TEXT),
     contentField('content.code', 'lang', 'props', 'text', { constraints: { min_length: 1, max_length: 32 }, default: 'text' }),
     contentField('content.code', 'title', 'props', 'text', { constraints: { min_length: 1, max_length: 200 } }),
     contentField('content.code', 'numbers', 'props', 'toggle', { ...advanced, default: false }),
   ]),
+  // The block standard: the cells and the caption are typed in place; the
+  // header row or column is the header parameter (header_prop).
   { ...contentEditor('content.table', [
+    inPlaceField('content.table', 'rows', 'table', { min_rows: 1, max_rows: 1000, min_columns: 1, max_columns: 50, header_prop: 'header', cell: { inline: 'rich' } }),
+    inPlaceField('content.table', 'caption', 'text', { inline: 'rich' }),
     contentField('content.table', 'header', 'props', 'choice', { choices: ['row', 'column', 'both', 'none'], default: 'row' }),
   ]), type_version: '1.3.0' },
   // src is the one field the type requires besides alt: a host draws a
@@ -1395,10 +1426,12 @@ export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
     contentField('content.file', 'href', 'data', 'text', { constraints: { min_length: 1, max_length: 2048 } }),
   ]),
   contentEditor('content.diagram', [
+    inPlaceField('content.diagram', 'source', 'text', { ...SOURCE_TEXT, view: 'drawn' }),
     contentField('content.diagram', 'title', 'props', 'text', { constraints: { min_length: 1, max_length: 200 } }),
     contentField('content.diagram', 'engine', 'props', 'choice', { ...advanced, choices: ['mermaid'], default: 'mermaid' }),
   ]),
   contentEditor('content.math', [
+    inPlaceField('content.math', 'source', 'text', { ...SOURCE_TEXT, view: 'drawn' }),
     contentField('content.math', 'label', 'props', 'text', { constraints: { min_length: 1, max_length: 200 } }),
   ]),
 ]);

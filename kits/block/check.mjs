@@ -489,7 +489,11 @@ export async function checkBlock(folder, options = {}) {
           } catch (error) {
             add('form', 'form_control_not_built', `${entry.id} node:${node.id} ${field.key}`, error.message);
           }
-          if (field.visibility !== 'hidden' && !control) add('form', 'form_control_not_built', `${entry.id} node:${node.id} ${field.key}`, 'The field draws no control');
+          // A list, a table and inline content are edited on the block itself
+          // (the block standard): they draw no form control.
+          const inPlace = typeof composition.inPlaceKind === 'function' && composition.inPlaceKind(field);
+          const onBlock = inPlace && !(inPlace === 'text-run' && field.constraints?.inline === 'plain');
+          if (field.visibility !== 'hidden' && !control && !onBlock) add('form', 'form_control_not_built', `${entry.id} node:${node.id} ${field.key}`, 'The field draws no control');
         }
         // Every value the form offers makes a Document that still validates.
         const offered = (field) => {
@@ -542,6 +546,15 @@ export async function checkBlock(folder, options = {}) {
       unsafeOutput(drawn.html).forEach((item) => add('output', item.code, `${file} ${item.path}`, item.message));
       // A smart element the renderer printed takes only its manifest's inputs.
       if (typeof composition.checkPrintedElements === 'function') composition.checkPrintedElements(drawn.html).forEach((item) => add('output', item.code, `${file} ${item.path}`, item.message));
+      // The block standard: drawn for editing, the marks name the declared
+      // fields and places, and the drawn text is the stored value.
+      if (valid && typeof composition.checkMarks === 'function') {
+        const editorManifests = editor === undefined ? [] : [editor];
+        const editing = await composition.render(document, { registry, ...(content === undefined ? {} : { content }), options: { editing: true, editorManifests } });
+        const marked = composition.checkMarks(editing.html, document, registry, { editorManifests });
+        marked.diagnostics.forEach((item) => add('output', item.code, `${file} ${item.path}`, item.message));
+        marked.warnings.forEach((item) => warn('output', item.code, `${file} ${item.path}`, item.message));
+      }
     }
     if (!options.update && caseEntries.length && !caseEntries.some(({ entry }) => entry.expect?.valid === false)) warn('output', 'cases_no_invalid', 'cases/', 'No case shows a Document the block refuses');
     // Every choice of every parameter is drawn by some case; a parameter left

@@ -103,6 +103,7 @@
     "src/core/js/cacheCodec.js",
     "src/core/js/clipboard.js",
     "src/core/js/code-copy.js",
+    "src/core/js/composition/block-standard.mjs",
     "src/core/js/composition/builtins.mjs",
     "src/core/js/composition/canonical.mjs",
     "src/core/js/composition/catalogue.mjs",
@@ -1082,7 +1083,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "4e73a9758aa29ff24a593a2a1ae9f3998ee38b5873f5e9fc1f66fadcec02f23d",
+  "content_sha256": "9cf2fc76aa922731fef071928b3928d85f360bfa021c175f1c8e6c3d786ac3db",
   "dependencies": [
     {
       "id": "core.styles",

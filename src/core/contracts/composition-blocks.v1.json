@@ -1,4 +1,145 @@
 {
+  "block_standard": {
+    "field_kinds": [
+      {
+        "constraints": {
+          "allowed": [
+            "inline",
+            "min_length",
+            "max_length",
+            "required",
+            "enter",
+            "view"
+          ],
+          "required": [
+            "inline"
+          ]
+        },
+        "empty": {
+          "plain": "",
+          "rich": []
+        },
+        "item_fields": false,
+        "kind": "text-run",
+        "marks": [
+          "data-sf-composition-field"
+        ],
+        "match": {
+          "choices": "forbidden",
+          "property": [
+            {
+              "type": "text",
+              "version": 1
+            }
+          ]
+        },
+        "version": 1
+      },
+      {
+        "constraints": {
+          "allowed": [
+            "min",
+            "max"
+          ],
+          "required": [
+            "max"
+          ]
+        },
+        "empty": "min items, each the item blank",
+        "item_fields": true,
+        "kind": "list",
+        "marks": [
+          "data-sf-composition-item",
+          "data-sf-composition-field"
+        ],
+        "match": {
+          "choices": "forbidden",
+          "property": [
+            {
+              "type": "list",
+              "version": 1
+            }
+          ]
+        },
+        "version": 1
+      },
+      {
+        "constraints": {
+          "allowed": [
+            "min_rows",
+            "max_rows",
+            "min_columns",
+            "max_columns",
+            "header",
+            "header_prop",
+            "cell"
+          ],
+          "required": [
+            "max_rows",
+            "max_columns",
+            "cell"
+          ]
+        },
+        "empty": "min_rows rows of min_columns empty cells (at least one of each)",
+        "item_fields": false,
+        "kind": "table",
+        "marks": [
+          "data-sf-composition-table"
+        ],
+        "match": {
+          "choices": "forbidden",
+          "property": [
+            {
+              "type": "table",
+              "version": 1
+            }
+          ]
+        },
+        "version": 1
+      }
+    ],
+    "marks": {
+      "field": "data-sf-composition-field",
+      "item": "data-sf-composition-item",
+      "slot": "data-sf-composition-slot",
+      "table": "data-sf-composition-table"
+    },
+    "places": {
+      "accepts": [
+        "none",
+        "any"
+      ],
+      "depth": "1..16, levels of the block's own type inside each other",
+      "exclude": "type names",
+      "role": [
+        "body"
+      ]
+    },
+    "render_option": "editing",
+    "table": {
+      "header": [
+        "row",
+        "column",
+        "both",
+        "none"
+      ]
+    },
+    "text": {
+      "enter": [
+        "next",
+        "newline",
+        "split"
+      ],
+      "inline": [
+        "plain",
+        "rich"
+      ],
+      "view": [
+        "text",
+        "drawn"
+      ]
+    }
+  },
   "catalogue": {
     "also_in": {
       "content.divider": [
@@ -643,7 +784,7 @@
       },
       "kind": "custom-element",
       "manifest": "smart.badge",
-      "version": "1.9.0"
+      "version": "1.9.1"
     },
     "sf-button": {
       "inputs": {

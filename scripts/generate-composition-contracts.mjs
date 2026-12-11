@@ -13,6 +13,7 @@ import { BUILTIN_CATALOGUE, BUILTIN_CATALOGUE_ALSO_IN, BUILTIN_CATALOGUE_ICONS, 
 import { BINDING_STATES, DATA_SHAPES, SOURCE_PORT } from '../src/core/js/composition/data.mjs';
 import { UTILITY_BREAKPOINTS } from '../src/core/js/composition/utilities.mjs';
 import { parameterSetTable } from '../src/core/js/composition/parameter-sets.mjs';
+import { IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, SLOT_ACCEPTS, SLOT_ROLES, TABLE_HEADERS, TEXT_ENTER, TEXT_INLINE, TEXT_VIEW } from '../src/core/js/composition/block-standard.mjs';
 import { registerLanguageFile } from './language-file-node.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -111,6 +112,17 @@ const blocksOutput = `${JSON.stringify(JSON.parse(stableStringify({
   composed: { extension: 'simai.composition:composed', renderer: 'composed', text_path: '<node id>/<field>' },
   parameter_sets: { field: 'parameter_sets', defaults_field: 'parameter_defaults', part_attribute: 'data-sf-composition-part', sets: parameterSetTable() },
   elements: elementTable,
+  // Since core.runtime 1.81.0 (the block standard, type manifest 1.7.0): the
+  // field kinds edited in place, the marks a renderer writes for an editor
+  // (render option editing) and the words of a place.
+  block_standard: {
+    field_kinds: IN_PLACE_FIELD_KINDS,
+    text: { inline: TEXT_INLINE, enter: TEXT_ENTER, view: TEXT_VIEW },
+    table: { header: TABLE_HEADERS },
+    marks: MARK_ATTRIBUTES,
+    render_option: 'editing',
+    places: { role: SLOT_ROLES, accepts: SLOT_ACCEPTS, exclude: 'type names', depth: '1..16, levels of the block\'s own type inside each other' },
+  },
 })), null, 2)}\n`;
 const current = (path) => { try { return readFileSync(path, 'utf8'); } catch { return null; } };
 
