@@ -1005,7 +1005,7 @@
       },
       "kind": "custom-element",
       "manifest": "smart.button",
-      "version": "1.18.3"
+      "version": "1.19.0"
     },
     "sf-button-icon": {
       "inputs": {
