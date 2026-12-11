@@ -508,8 +508,7 @@ class SfTabs extends TabsElement {
     }
     this._resizeObserver?.disconnect();
     this.watchRowScroll(null);
-    this._endWatched?.removeEventListener('scrollend', this._onRowEnd);
-    this._endWatched = null;
+    this.unwatchRowEnd();
     this._rowGoal = null;
     this._observed = null;
     this._observedTrigger = null;
@@ -1606,8 +1605,8 @@ class SfTabs extends TabsElement {
     const padEnd = parseFloat(style.scrollPaddingInlineEnd) || 0;
     const row = list.getBoundingClientRect();
     const now = target.getBoundingClientRect();
-    // Where the row is going: the place the last smooth movement asked for,
-    // while it is fresh; the tab stands that much further along there.
+    // Where the row is going: the place the running smooth movement was
+    // sent to; the tab stands that much further along there.
     const goal = this.rowGoal(list);
     const from = goal ?? list.scrollLeft;
     const shift = from - list.scrollLeft;
@@ -1623,11 +1622,39 @@ class SfTabs extends TabsElement {
     const room = list.scrollWidth - list.clientWidth;
     // ltr scrolls 0..room, rtl -room..0.
     const place = Math.min(rtl ? 0 : room, Math.max(rtl ? -room : 0, from + delta));
-    const still = instant || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    this._rowGoal = still ? null : {list, left: place, at: performance.now()};
-    if (!still) this.watchRowEnd(list);
+    // Sent back to where it stands before the previous movement got going:
+    // a scroll to the place a row already holds cancels nothing in Firefox,
+    // so the row is stopped there with a one-pixel step and back; the goal
+    // stays, for a frame Chrome's compositor had already moved.
+    const back = goal !== null && Math.abs(place - list.scrollLeft) <= 1;
+    const still = instant || back || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const next = still && !back ? null : {list, left: place, at: performance.now()};
+    this._rowGoal = next;
+    if (back) {
+      // The step goes inwards from where the row stands: at an end a step
+      // outwards is clamped back to the same place and cancels nothing.
+      const middle = rtl ? -room / 2 : room / 2;
+      list.scrollTo({left: list.scrollLeft > middle ? list.scrollLeft - 1 : list.scrollLeft + 1, behavior: 'instant'});
+    }
+    if (next) {
+      this.watchRowEnd(list);
+      // No scrollend (an engine without it): the row is checked a second on.
+      setTimeout(() => { if (this._rowGoal === next) this.finishRow(); }, 1000);
+    }
     // instant, not auto: auto follows the row's scroll-behavior.
     list.scrollTo({left: place, behavior: still ? 'instant' : 'smooth'});
+  }
+
+  // The end of a movement: the row stands on its goal. A smooth movement sent
+  // back before its first frame reached the page can stop short of where it
+  // was sent (Chrome: 2 px, the selected tab cut under the fade; Firefox: a
+  // place equal to where the row stands cancels nothing and the row runs on
+  // to the first goal), so the rest is placed at once.
+  finishRow() {
+    const goal = this._rowGoal;
+    this._rowGoal = null;
+    if (!goal || !goal.list.isConnected) return;
+    if (Math.abs(goal.list.scrollLeft - goal.left) > 1) goal.list.scrollTo({left: goal.left, behavior: 'instant'});
   }
 
   // The place a smooth movement of the row is heading for, or null when none
@@ -1635,24 +1662,28 @@ class SfTabs extends TabsElement {
   // scrollend, or a person who took the row with the wheel on the way).
   rowGoal(list) {
     const goal = this._rowGoal;
-    if (!goal || goal.list !== list) return null;
-    if (performance.now() - goal.at > 1000) {
-      this._rowGoal = null;
-      return null;
-    }
-    return goal.left;
+    return goal && goal.list === list ? goal.left : null;
   }
 
+  // The row's own movement ends at scrollend. A person who takes the row
+  // (wheel, touch, a press on it) ends it at once: the row is theirs, and is
+  // not put back where sf-tabs was sending it.
   watchRowEnd(list) {
     if (this._endWatched === list) return;
-    this._endWatched?.removeEventListener('scrollend', this._onRowEnd);
+    this.unwatchRowEnd();
     this._endWatched = list;
-    // A scrollend that arrives in the frame the goal was set belongs to the
-    // movement the new one cut short.
-    this._onRowEnd ??= () => {
-      if (this._rowGoal && performance.now() - this._rowGoal.at > 32) this._rowGoal = null;
-    };
+    this._onRowEnd ??= () => this.finishRow();
+    this._onRowTaken ??= () => { this._rowGoal = null; };
     list.addEventListener('scrollend', this._onRowEnd, {passive: true});
+    for (const type of ['wheel', 'touchstart', 'pointerdown']) list.addEventListener(type, this._onRowTaken, {passive: true});
+  }
+
+  unwatchRowEnd() {
+    const list = this._endWatched;
+    if (!list) return;
+    list.removeEventListener('scrollend', this._onRowEnd);
+    for (const type of ['wheel', 'touchstart', 'pointerdown']) list.removeEventListener(type, this._onRowTaken);
+    this._endWatched = null;
   }
 
   // A selection the page wrote (active-index, selected, new items with their

@@ -45,8 +45,9 @@ const styleOf = (list) => ({direction: list.rtl ? 'rtl' : 'ltr', scrollPaddingIn
 const tab = (left, width) => ({getBoundingClientRect: () => ({left, right: left + width, width}), getClientRects: () => [1]});
 const keep = method('\n  keepTabInView(list, target, { instant = false } = {}) {', 'list, target, { instant = false } = {}')(styleOf);
 const rowGoal = method('\n  rowGoal(list) {', 'list')(styleOf);
-// A host with the goal bookkeeping; watchRowEnd only adds a listener.
-const host = () => ({rowGoal, watchRowEnd() {}});
+const finishRow = method('\n  finishRow() {', '')(styleOf);
+// A host with the goal bookkeeping; watchRowEnd only adds listeners.
+const host = () => ({rowGoal, finishRow, watchRowEnd() {}});
 
 test('a tab half under the far edge is moved whole into view to an absolute place', () => {
   const list = row({scroll: 100});
@@ -74,24 +75,50 @@ test('two presses in one frame: the second is measured where the first movement 
   // Home in the same frame: the first tab stands in view now, but not where
   // the row is going (700 px on); the row is sent back.
   keep.call(tabs, list, tab(0, 100));
-  assert.equal(list.calls.length, 2, 'the second press moves the row');
-  assert.equal(list.calls.at(-1).left, 0);
+  // The row has not moved yet: the first movement is stopped (a step in and
+  // back, at once), not left to run.
+  assert.deepEqual(list.calls.slice(1), [{left: 1, behavior: 'instant'}, {left: 0, behavior: 'instant'}]);
+  // A row on its way (at 300 of a goal at 700): the first tab is sent back
+  // smoothly, measured from the goal.
+  tabs._rowGoal = {list, left: 700, at: performance.now()};
+  list.scrollLeft = 300;
+  keep.call(tabs, list, tab(-300, 100));
+  assert.deepEqual(list.calls.at(-1), {left: 0, behavior: 'smooth'});
   // rtl, the same flip.
   const back = row({rtl: true, scroll: 0});
   const rtlTabs = host();
   keep.call(rtlTabs, back, tab(-600, 100));
   assert.equal(back.calls.at(-1).left, -600);
   keep.call(rtlTabs, back, tab(200, 100));
-  assert.equal(back.calls.at(-1).left, 0);
+  assert.deepEqual(back.calls.at(-1), {left: 0, behavior: 'instant'});
 });
 
-test('a goal older than a second is not trusted; an instant move leaves none', () => {
+test('sent back to where it stands: stopped with a step inwards and placed at once; the goal is finished at the end', () => {
+  // At the row's end (rtl, Chrome's one pixel short), a goal pending.
+  const list = row({rtl: true, scroll: -699});
+  const tabs = host();
+  tabs._rowGoal = {list, left: 0, at: performance.now()};
+  // The last tab, already where the row stands.
+  keep.call(tabs, list, tab(-900, 100));
+  assert.deepEqual(list.calls.map(({left, behavior}) => [left, behavior]), [[-698, 'instant'], [-700, 'instant']], 'one step inwards, then the place');
+  assert.equal(tabs._rowGoal.left, -700, 'the goal stays for a frame the compositor already moved');
+  // The movement ends two pixels off: the rest is placed at once.
+  list.scrollLeft = -697;
+  list.isConnected = true;
+  tabs.finishRow();
+  assert.deepEqual(list.calls.at(-1), {left: -700, behavior: 'instant'});
+  assert.equal(tabs._rowGoal, null);
+  // Within a pixel: nothing more.
+  tabs._rowGoal = {list, left: -700, at: performance.now()};
+  list.scrollLeft = -699;
+  const count = list.calls.length;
+  tabs.finishRow();
+  assert.equal(list.calls.length, count);
+});
+
+test('an instant move leaves no goal', () => {
   const list = row({scroll: 0});
   const tabs = host();
-  tabs._rowGoal = {list, left: 700, at: performance.now() - 1500};
-  keep.call(tabs, list, tab(20, 100));
-  assert.equal(list.calls.length, 0, 'measured where the row stands');
-  assert.equal(tabs._rowGoal, null);
   keep.call(tabs, list, tab(900, 100), {instant: true});
   assert.equal(list.calls.at(-1).behavior, 'instant');
   assert.equal(tabs._rowGoal, null);

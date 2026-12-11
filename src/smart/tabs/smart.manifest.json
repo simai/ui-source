@@ -571,7 +571,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/tabs/index.js",
-        "sha256": "8d57aaadb5d1bdce7473eb63273a615a57f8c73744e6dd15f751dccf082d3795"
+        "sha256": "6d57116449ca155dc9d527b9d1578de7db688be0da4ee0dd065d87b736c20981"
       }
     ],
     "generated_runtime": [
