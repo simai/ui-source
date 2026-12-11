@@ -551,6 +551,18 @@ manifests do not take, an inline style and a refused value; the check runs it
 over every case (output group). `class`, `id`, `slot` and `data-*` stay host
 attributes.
 
+Every `sf-*` tag a distribution ships is listed in
+`core/contracts/component-tags.v1.json` (schema beside it), for a host that
+checks an element's name without JavaScript: one entry per tag with
+`package` (`core` or `smart`; `pro` in the pro package's own file), the
+defining component's `version`, `loaderLoaded` (the page gets the element
+without loading anything itself: the Loader's `rule` fetches it, or core
+defines it at start) and `id`. A former tag kept for a renamed element has
+its own entry with `aliasOf`, `since` and `removeAfter`. `elsewhere` names the
+component packages whose tags ship in their own file. The file is generated
+(`node scripts/generate-component-tags.mjs --write`; `--check` and
+`tests/component-tags.contract.test.mjs` fail when it is stale).
+
 ## Own modifiers
 
 Every block has one more field the author may fill: classes of their own,
