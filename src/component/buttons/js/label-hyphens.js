@@ -46,7 +46,8 @@ function ruler(doc) {
   if (!span || span.ownerDocument !== doc || !span.isConnected) {
     span = doc.createElement('span');
     span.setAttribute('aria-hidden', 'true');
-    span.style.cssText = 'position:absolute;inset-block-start:0;inset-inline-start:-9999px;visibility:hidden;white-space:pre;pointer-events:none;contain:layout style';
+    // Fixed and hidden: it neither paints nor adds to any scroll area.
+    span.style.cssText = 'position:fixed;inset-block-start:0;inset-inline-start:0;visibility:hidden;white-space:pre;pointer-events:none;contain:layout style';
     (doc.body || doc.documentElement).append(span);
     Object.defineProperty(root, '__sfButtonRuler', {value: span, configurable: true, writable: true});
   }
