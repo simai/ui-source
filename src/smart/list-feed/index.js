@@ -45,6 +45,8 @@ import SfBaseElement from "../../core/js/smart-base";
 import {elementFromManifest} from "../../core/js/element-manifest";
 import {readingPosition} from "../../core/js/reading-position.js";
 import {renderListFeedTemplate} from "./js/templates/default.js";
+import {connectDeclared, followData} from "../../core/js/data/follow.mjs";
+import {feedData} from "./data.mjs";
 import manifest from "./component.json";
 import {files as languageFiles} from "./lang/index.mjs";
 // Only the words on screen ship in the bundle, English only (owner decision
@@ -168,6 +170,8 @@ class SfListFeed extends FeedElement {
         // id -> {cancelled}: the streams that have begun and not ended.
         this._streams = new Map();
         this._loadingEarlier = false;
+        // The first read failed with nothing shown (loadFailed): {kind, text}.
+        this._failure = null;
         this._pendingLatest = null;
         this._announced = new Map();
         this._renderItem = null;
@@ -182,6 +186,18 @@ class SfListFeed extends FeedElement {
             delete this[name];
             this[name] = early;
         }
+    }
+
+    // An sf.data source named by data-sf-source (migration plan step D3,
+    // core/js/data/follow.mjs): the records reach the feed through
+    // its set-items and prepend-items, the earlier button reads the page before; the properties path stays as it was.
+    onDataConnected(binding, context) {
+        followData(this, binding, context, feedData);
+    }
+
+    onConnected() {
+        super.onConnected?.();
+        connectDeclared(this);
     }
 
     // ── words ────────────────────────────────────────────────────────────────
@@ -254,13 +270,62 @@ class SfListFeed extends FeedElement {
             latestLabel: this.sfWord("latest-label"),
             hasMore: this.hasMore,
             loadingEarlier: this._loadingEarlier,
-            empty: this._items.size === 0,
+            ...this.blankState(),
             ...this.emptyState(),
         };
     }
 
     template() {
         return renderListFeedTemplate(this.templateContext());
+    }
+
+    // A feed with no entries is one of three (1.6.0): its first page on its
+    // way (loading: an inline spinner with «Загружаю записи», never «no
+    // entries»), its first read failed (loadFailed: sf-empty-state's error,
+    // as sf-search draws it -- «Повторить» asks again; no access says so; a
+    // plain refusal is the host's sentence) or empty (below).
+    blankState() {
+        const blank = this._items.size === 0;
+        const loading = blank && this.loading === true;
+        const failure = blank && !loading ? this._failure : null;
+        return {
+            blank,
+            empty: blank && !loading && !failure,
+            loading,
+            loadingText: this.sfWord("loading-text"),
+            failure: failure ? {
+                kind: failure.kind === "no-access" ? "no-access" : "error",
+                heading: failure.kind === "no-access" ? "" : this.sfWord("error-text"),
+                text: failure.text,
+                actions: failure.kind === "error" ? undefined : [],
+            } : null,
+        };
+    }
+
+    /**
+     * The feed could not be loaded and shows nothing: in place of the empty
+     * state, a failure (kind error, no-access or refused with the host's
+     * text). The next set-items takes it away.
+     */
+    loadFailed(first = {}, second = undefined) {
+        const params = typeof first === "string" ? {kind: first, text: second} : (first ?? {});
+        const kind = ["error", "no-access", "refused"].includes(params.kind) ? params.kind : "error";
+        const text = typeof params.text === "string" && params.text.trim() ? params.text.trim() : "";
+        this._failure = {kind, text};
+        if (this.loading) this.loading = false;
+        this.refreshFrame("failure");
+        return applied();
+    }
+
+    // «Повторить» of the failure state: retry, cancellable; the feed shows
+    // its loading sign until the host answers with set-items or load-failed.
+    onStateAction(event) {
+        event.stopPropagation();
+        if (event.detail?.id !== "retry" || !this._failure) return;
+        if (!this.sfEmit("retry", {})) return;
+        this._failure = null;
+        this.loading = true;
+        this.refreshFrame("failure");
     }
 
     // The empty feed (owner decision C120 (3), study LF-5): the empty state
@@ -394,6 +459,8 @@ class SfListFeed extends FeedElement {
         }
         this.syncRuns();
         this._loadingEarlier = false;
+        this._failure = null;
+        if (this.loading) this.loading = false;
         this.hasMore = hasMoreOf(options);
         this.refreshFrame("items");
         // Until the end of the new feed is in view, reaching the top is not a

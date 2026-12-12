@@ -922,6 +922,22 @@
       "reason": "behaviour of the scrolling row only (focus without the browser's scroll, an absolute clamped place, one pixel of rounding in the edge mark); the class markup and the sheet of component.tabs are untouched",
       "decision": "coordinator brief fix/sf-tabs-scroll 2026-12-11 (train letter msg-0606e1b8, GB28 acceptance N1.1 / N1.3)",
       "date": "2026-12-11"
+    },
+    {
+      "unit": "smart.menu",
+      "version": "1.18.0",
+      "twin": "component.menu",
+      "reason": "sf.data migration step D3 (feat/sf-data-search): the Smart element reads an sf.data source given by data-sf-source (core/js/data/follow.mjs, smart/menu/data.mjs) and draws it through its own items; the plain class menu reads no data source and its sheet is untouched, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; SIMAI Framework Data Format migration plan steps D3+D4 (coordinator brief 2026-12-11)",
+      "date": "2026-12-11"
+    },
+    {
+      "unit": "smart.tree",
+      "version": "2.7.0",
+      "twin": "component.tree",
+      "reason": "sf.data migration step D3 (feat/sf-data-search): the Smart element reads an sf.data source given by data-sf-source (roots, lazy branches by query.parent; smart/tree/data.mjs) and draws it through its own items; the plain class tree reads no data source and its sheet is untouched, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; SIMAI Framework Data Format migration plan steps D3+D4 (coordinator brief 2026-12-11)",
+      "date": "2026-12-11"
     }
   ]
 }

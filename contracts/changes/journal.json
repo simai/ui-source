@@ -22719,6 +22719,56 @@
       ],
       "manual": "Nothing to rewrite. A class button (no Smart element) may write sf-button--hyphens itself on a button whose label it knows is forced; a page that wants no hyphen leaves the label's lang unset or writes hyphens: manual on the label.",
       "source": "src/component/buttons/js/label-hyphens.js"
+    },
+    {
+      "recorded_on": "2026-12-11",
+      "stage": "compat",
+      "deprecated_on": "2026-12-11",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "id": "behaviour-sf-data-page-lists-and-search",
+      "kind": "behaviour",
+      "summary": "core.runtime 1.87.0 (SIMAI Framework Data Format sf.data 1.0, migration plan steps D3+D4): page-fed lists and the search panel read an sf.data source by attribute. An element with data-sf-source (and data-sf-endpoint or the sf-data-endpoint meta tag) connects itself through core/js/data/follow.mjs and draws the source through its own properties; data-sf-fields overrides the field of a role (title, link, image, caption, icon, badge, description); sf-pagination with data-sf-for=\"<id>\" follows the binding of that element, which is paged while it does (its own Show more and end-of-list request do not run; its first read is the pager's page, the page's page-size winning over the answer's); sf-search answers its own simai.search-port from the source. A first read that fails with nothing shown is no longer the empty state on sf-list and sf-list-feed: their new action load-failed draws sf-empty-state's error with «Повторить» (the new cancellable event retry reads the same query again), no access when forbidden, the host's sentence for any other refusal; sf-list-feed shows a loading sign (new setting loading) while its first page is on its way. An addition: without the attributes no chunk is loaded and every element draws as before.",
+      "items": [
+        {
+          "component": "sf-list",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: records become its items, Show more reads the next page of the same query; with a data-sf-for pager its own continuation stops; a failed first read is load-failed (error with retry, no-access, the host's sentence), not the empty state"
+        },
+        {
+          "component": "sf-list-feed",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: records in display order, the earlier button reads the page before the first shown; loading while the first page is on its way; a failed first read is load-failed (error with retry, no-access, the host's sentence), not the empty state"
+        },
+        {
+          "component": "sf-pagination",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: the page stream becomes its attributes and its requests drive the binding; data-sf-for=\"<id>\" follows another element's binding and pages it at the page-size the page gave"
+        },
+        {
+          "component": "sf-tree",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: roots with query.parent null, lazy branches read on opening"
+        },
+        {
+          "component": "sf-menu",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: the source read whole, nested by parent"
+        },
+        {
+          "component": "sf-gallery",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: records with a picture become slides"
+        },
+        {
+          "component": "sf-search",
+          "from": "reads its data from the page or a host port only",
+          "to": "data-sf-source: the panel's port answered from the source (query.search, scopes by aggregate with data-sf-scope-field, recent queries in the settings layer personal; data-sf-more is the address of the «all results» row)"
+        }
+      ],
+      "manual": "Nothing to rewrite. A page that feeds these elements by their properties or a host port keeps working; to read an sf.data source instead, give the element data-sf-source (and an endpoint), and sf-pagination data-sf-for=\"<id>\" of the list it pages.",
+      "source": "src/core/js/data/follow.mjs; src/core/js/data/items.mjs; src/smart/{list,list-feed,pagination,tree,menu,gallery,search}/data.mjs and index.js"
     }
   ]
 }

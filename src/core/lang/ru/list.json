@@ -9,8 +9,8 @@
   "status": "reviewed",
   "review": "The language the Framework's words are written in (C177); a language file since C282.",
   "coverage": {
-    "words": 89,
-    "translated": 89,
+    "words": 92,
+    "translated": 92,
     "share": 100
   },
   "words": {
@@ -23,6 +23,7 @@
         "other": "{n} непрочитанного"
       },
       "empty-text": "Здесь пока пусто",
+      "error-text": "Не удалось загрузить список",
       "files-drop-text": "Отпустите, чтобы загрузить в «{target}»",
       "label": "Список",
       "loading-more-text": "Загружаю…",
@@ -116,8 +117,10 @@
     "sf-list-feed": {
       "earlier-text": "Показать предыдущие",
       "empty-text": "Записей пока нет",
+      "error-text": "Не удалось загрузить записи",
       "latest-label": "К последней записи",
       "loading-earlier-text": "Загружаю предыдущие записи",
+      "loading-text": "Загружаю записи",
       "new-text": "Новые",
       "log-label": "Записи",
       "region-label": "Лента",

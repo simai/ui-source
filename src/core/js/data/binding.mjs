@@ -543,13 +543,31 @@ export function createBinding(client, {
 
   // ------------------------------------------------------------ settings
 
+  // A settings answer names the layers it carries (a write answers its own
+  // layer, or the current one on a conflict): those replace, the others stay.
+  const takeSettings = (settings) => {
+    if (settings && typeof settings === 'object') state.settings = {...(state.settings ?? {}), ...copy(settings)};
+  };
+
+  /** settings-read (SPEC §5.6): the package, shared and personal layers, each with its revision. */
+  async function readSettings() {
+    await loadDescribe();
+    if (!has('settings')) return local('unavailable', 'capability-not-provided');
+    const request = {op: 'settings-read', source};
+    if (locale) request.locale = locale;
+    const answer = await client.send(request);
+    if (answer.answer === 'applied') takeSettings(answer.settings);
+    emit('settings');
+    return answer;
+  }
+
   async function writeSettings(layer, settings, {revision} = {}) {
     await loadDescribe();
     if (!has('settings')) return local('unavailable', 'capability-not-provided');
     const current = state.settings?.[layer]?.revision;
     const request = {op: 'settings-write', source, layer, revision: revision ?? current, settings};
     const answer = await client.send(request);
-    if (answer.settings) state.settings = answer.settings;
+    takeSettings(answer.settings);
     emit('settings');
     return answer;
   }
@@ -666,7 +684,7 @@ export function createBinding(client, {
     client,
     read, readAt, more, older, retry, refresh: retry, count, aggregate,
     write, save, patch, create, remove, action, confirm, withReason, takeCurrent,
-    edit, release, writeSettings, follow, unfollow, close,
+    edit, release, readSettings, writeSettings, follow, unfollow, close,
     offers, columns, describe: loadDescribe,
     onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     get status() { return state.status; },

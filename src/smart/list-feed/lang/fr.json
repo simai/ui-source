@@ -2,8 +2,10 @@
   "runtime": {
     "earlier-text": "Afficher les précédents",
     "empty-text": "Aucune entrée pour l’instant",
+    "error-text": "Impossible de charger les entrées",
     "latest-label": "Aller au plus récent",
     "loading-earlier-text": "Chargement des entrées précédentes",
+    "loading-text": "Chargement des entrées",
     "new-text": "Nouveau",
     "log-label": "Entrées",
     "region-label": "Fil",

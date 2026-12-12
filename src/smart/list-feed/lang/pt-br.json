@@ -2,8 +2,10 @@
   "runtime": {
     "earlier-text": "Mostrar anteriores",
     "empty-text": "Ainda não há entradas",
+    "error-text": "Não foi possível carregar as entradas",
     "latest-label": "Ir para o mais recente",
     "loading-earlier-text": "Carregando entradas anteriores",
+    "loading-text": "Carregando entradas",
     "new-text": "Novo",
     "log-label": "Entradas",
     "region-label": "Feed",

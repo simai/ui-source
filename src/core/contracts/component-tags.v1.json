@@ -206,7 +206,7 @@
     {
       "tag": "sf-composition-scope",
       "package": "core",
-      "version": "1.86.0",
+      "version": "1.87.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -373,7 +373,7 @@
     {
       "tag": "sf-fragment",
       "package": "core",
-      "version": "1.86.0",
+      "version": "1.87.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -381,7 +381,7 @@
     {
       "tag": "sf-gallery",
       "package": "smart",
-      "version": "1.5.6",
+      "version": "1.6.0",
       "loaded_by": "loader",
       "rule": "cl-gallery",
       "id": "smart.gallery"
@@ -558,7 +558,7 @@
     {
       "tag": "sf-list",
       "package": "smart",
-      "version": "1.26.0",
+      "version": "1.27.0",
       "loaded_by": "loader",
       "rule": "cl-list",
       "id": "smart.list"
@@ -582,7 +582,7 @@
     {
       "tag": "sf-list-feed",
       "package": "smart",
-      "version": "1.5.5",
+      "version": "1.6.0",
       "loaded_by": "loader",
       "rule": "cl-list-feed",
       "id": "smart.list-feed"
@@ -617,7 +617,7 @@
     {
       "tag": "sf-menu",
       "package": "smart",
-      "version": "1.17.3",
+      "version": "1.18.0",
       "loaded_by": "loader",
       "rule": "cl-menu",
       "id": "smart.menu"
@@ -652,7 +652,7 @@
     {
       "tag": "sf-page-host",
       "package": "core",
-      "version": "1.86.0",
+      "version": "1.87.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -668,7 +668,7 @@
     {
       "tag": "sf-pagination",
       "package": "smart",
-      "version": "1.10.3",
+      "version": "1.11.0",
       "loaded_by": "loader",
       "rule": "cl-pagination",
       "id": "smart.pagination"
@@ -781,7 +781,7 @@
     {
       "tag": "sf-search",
       "package": "smart",
-      "version": "1.13.1",
+      "version": "1.14.0",
       "loaded_by": "loader",
       "rule": "cl-search",
       "id": "smart.search"
@@ -947,7 +947,7 @@
     {
       "tag": "sf-tree",
       "package": "smart",
-      "version": "2.6.0",
+      "version": "2.7.0",
       "loaded_by": "loader",
       "rule": "cl-tree",
       "id": "smart.tree"

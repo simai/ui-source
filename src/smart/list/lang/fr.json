@@ -7,6 +7,7 @@
       "other": "{n} non lus"
     },
     "empty-text": "Rien pour l’instant",
+    "error-text": "Impossible de charger la liste",
     "label": "Liste",
     "loading-more-text": "Chargement…",
     "loading-text": "Chargement de la liste",

@@ -2,7 +2,7 @@
   "$comment": "The source of sf-list's element plumbing (core/js/element-manifest.js); standard simai.smart-component 1.3.8, vocabulary 1.1.5. The main member of block list (duplication audit 2026-11-03 A-7): rows from data drawn as sf-list-item; sf-list-feed is the block's feed variant.",
   "id": "smart.list",
   "tag": "sf-list",
-  "version": "1.26.0",
+  "version": "1.27.0",
   "kind": "leaf",
   "family": "list",
   "settings": {
@@ -337,6 +337,11 @@
       "cancelable": true,
       "summary": "Deprecated until 2027-01-01 (owner decision C167 (1)): the end of a list is sf-pagination appearance=\"more\" after it (its button, «Показано X из Y», load=button|auto, sf-pagination-load-more); noted once per element in SF.deprecations, journal attribute-list-has-more-to-pagination-more. The next page is asked for: a person's scroll brought the end into reach, or «Показать ещё»: {direction: after, after}. Never on load by itself. Cancelling it is moreFailed()."
     },
+    "retry": {
+      "carries": {},
+      "cancelable": true,
+      "summary": "«Повторить» of the failure state (load-failed error; vocabulary §5 retry): the component shows its loading sign and the host reads the same query again (an sf.data source does so itself). Cancel it to keep the failure."
+    },
     "attach": {
       "carries": {
         "files": "list",
@@ -599,6 +604,27 @@
       "summary": "Deprecated until 2027-01-01 (owner decision C167 (1)): the end of a list is sf-pagination appearance=\"more\" after it (its button, «Показано X из Y», load=button|auto, sf-pagination-load-more); noted once per element in SF.deprecations, journal attribute-list-has-more-to-pagination-more. The next page could not be loaded: «Показать ещё» and the end ask again.",
       "x-returns": "{outcome: applied}"
     },
+    "load-failed": {
+      "with": {
+        "kind": {
+          "type": "enum",
+          "values": [
+            "error",
+            "no-access",
+            "refused"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "nullable": true
+        }
+      },
+      "x-outcomes": [
+        "applied"
+      ],
+      "summary": "The first read failed and nothing is shown: in place of the empty state, a failure as sf-search shows it (sf-empty-state). error: the source is unavailable, «Повторить» sends retry; no-access: forbidden; refused: the host's sentence (text), nothing to press. The next set-items takes it away. An sf.data source (data-sf-source) calls it itself.",
+      "x-returns": "{outcome: applied}"
+    },
     "clear-selection": {
       "x-outcomes": [
         "applied",
@@ -820,7 +846,8 @@
     "version 1.23.0 (2026-11-18, returns of the component study of Framework orders FO-1..FO-5, ui-control control/research/2026-11-18-framework-parts-fo; numbered above 1.22.0 of this branch and 1.21.4 on origin): a minor. A grouped list is windowed too (FO2-1): from 200 entries -- rows, and the groups' headings -- it is one run of headings and rows; the drawn groups keep their headings (a range never starts inside a group without its heading), the spacers stand in the list's body and take no gap of their own. Each entry's measured height is kept by its id (FO2-4): a tall row (a picture in a feed) is tall in the spacers too, the rest the average of those measured. rows-window: auto (the default) or off -- every row stays in the document, for a page that is printed or searched with the browser's find (FO2-3). The length from which a list is windowed stays 200 and waits for the owner (q-fo2-find). Events, keys and the ungrouped list's markup are unchanged.",
     "version 1.24.0 (2026-11-18, owner decision C308 FO-1, FO-2, via DEV msg-291734377b6143afa136; numbered above 1.23.0 of this branch and 1.21.4 on origin): a minor. accept-files (off by default): the whole list takes files dragged from the computer -- a folder, a chat, attachments -- through core's files drop; while files are held over it the page's one drop overlay says «Отпустите, чтобы загрузить в «{label}»» (files-drop-text, every language file), a zone inside it wins, and a drop asks the host with attach {files, skipped}. Up to 1 000 entries every row stays in the document, a list of 100 and more drawing its rows with content-visibility (data-sf-rows-all), so the browser's find and printing reach them (DEV measured 1 000 rows 0.42 s against 0.70-0.88 s); from 1 000, or the list's own rows-window-from, the window of the rows in view; rows-window=\"off\" keeps every row at any length.",
     "version 1.25.0 (2026-11-18, Larena LF-10; owner decision C167 (5) by the rule of C150 (9), the bar C295; numbered above 1.24.0 on origin/feat/view-orders-fo1-5): a minor. Choosing several rows: setting selection none (default) | many. many: a check box (the class checkbox, not a Tab stop) at each row's start, shown under the pointer, on the focused row and on every row once anything is chosen (a screen without hover draws them only then); once a row is chosen a press on a row chooses it and Shift a range from the last row pressed (Enter still opens); Space on the focused row chooses, Shift+Space a range; a long press under a finger chooses (with selection many it no longer opens the row's menu, which stays on its «⋯»); Escape lets the choice go. The choice is the value chosen (row ids, the list's order; a row that leaves the list leaves the choice), the event select {chosen, count, total} (sf-list-select), the actions clear-selection and toggle-chosen. The bar is sf-bulk-actions (C295, place dock, the list's size, count and page-count) with the new list setting selection-actions; its action leaves as the list's apply {action, scope: selection, ids} (a page that cancels it cancels the bar's action), its × clears. A chosen row has the open row's fill. Relations: checkbox (its check mark is a .sf-icon, so icons too), cl-bulk-actions. Nothing changes without selection.",
-    "version 1.26.0 (2026-11-27, group build 20 area A; above 1.25.0 of every origin branch): a minor. Device scope (msg-6ce10fc0934a4af5ac7e): a row action may carry devices: [\"phone\"] | [\"desktop\"]; the shared row menu leaves the other layout's actions out (the list's layout, SF.device). Read only when some action carries devices."
+    "version 1.26.0 (2026-11-27, group build 20 area A; above 1.25.0 of every origin branch): a minor. Device scope (msg-6ce10fc0934a4af5ac7e): a row action may carry devices: [\"phone\"] | [\"desktop\"]; the shared row menu leaves the other layout's actions out (the list's layout, SF.device). Read only when some action carries devices.",
+    "version 1.27.0 (2026-12-11, SIMAI Framework Data Format migration plan steps D3+D4; above 1.26.0, the highest on every branch): a minor, an addition. data-sf-source: the list reads an sf.data source; records become its items through its own set-items (title, link, image, icon, badge and description roles from the source's view, data-sf-fields overriding), and Show more (load-more after) reads the next page of the same query with has-more; the chunk core-data loads only when the attribute is there, so an element without it draws and loads as before. The source is read through core.runtime (core/js/data/follow.mjs and items.mjs); values and keys unchanged. With a pager that follows it (sf-pagination data-sf-for) the list is paged: its own Show more and end-of-list request do not run, and its first read is the pager's page (its page-size; over an offset source its current page by number). A first read that fails with nothing shown is no longer the empty state: the new action load-failed {kind: error | no-access | refused, text} draws sf-empty-state's error in its place (as sf-search, C120 (3), (5)), «Повторить» sends the new cancellable event retry and the list shows its loading rows until the answer; forbidden is no-access without retry, any other refusal the host's sentence; a ready answer with no records is still the empty state. Word error-text («Не удалось загрузить список») in every language file."
   ],
   "x-rule": {
     "$comment": [

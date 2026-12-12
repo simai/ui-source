@@ -5,6 +5,8 @@ import { renderGalleryTemplate } from './js/templates/default';
 import { installViewer } from './js/viewer.js';
 import { MasonryPlacement } from './js/masonry.js';
 import { normalizeSlideContent } from '../../component/slider/js/_slide-content';
+import {connectDeclared, followData} from '../../core/js/data/follow.mjs';
+import {galleryData} from './data.mjs';
 import manifest from './component.json';
 import aliases from './aliases.json';
 import {files as languageFiles} from './lang/index.mjs';
@@ -238,6 +240,18 @@ class SfGallery extends GalleryElement {
     this.addEventListener('pointerdown', this._handlePointerDown);
     this.addEventListener('pointerup', this._handlePointerEnd);
     this.addEventListener('pointercancel', this._handlePointerEnd);
+  }
+
+  // An sf.data source named by data-sf-source (migration plan step D3,
+  // core/js/data/follow.mjs): the records reach the gallery through
+  // its slide slot, one figure per picture; the properties path stays as it was.
+  onDataConnected(binding, context) {
+      followData(this, binding, context, galleryData);
+  }
+
+  onConnected() {
+    super.onConnected?.();
+    connectDeclared(this);
   }
 
   disconnectedCallback() {

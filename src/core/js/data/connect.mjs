@@ -10,7 +10,9 @@
 // (SPEC §14) answers its first read; it is kept on the instance for its scope
 // (the element's `sfScope` signal, standard simai.smart-component §7.7) and
 // closed when the scope ends. A component reacts through the optional hook
-// `onDataConnected(binding, {signal})`.
+// `onDataConnected(binding, {signal, items})`; `items` is items.mjs (rolesOf,
+// itemOf, pageOf: page-fed lists, plan D3), so a component bundle carries
+// none of the chunk.
 //
 // Answers an outcome: `{outcome: 'applied', binding}`; `refused` with
 // `no-source` (no source named), `no-endpoint` (neither a client nor an
@@ -25,6 +27,7 @@
 import {clientFor} from './client.mjs';
 import {endpointOf} from './island.mjs';
 import {dataOf} from './action.mjs';
+import {ITEMS} from './items.mjs';
 
 export {dataOf};
 
@@ -55,7 +58,7 @@ export function connectData(element, params = {}) {
     }, {once: true});
   }
   try {
-    if (typeof element.onDataConnected === 'function') element.onDataConnected(binding, {signal});
+    if (typeof element.onDataConnected === 'function') element.onDataConnected(binding, {signal, items: ITEMS});
   } catch {
     binding.close();
     element.__sfDataEntry = previous;

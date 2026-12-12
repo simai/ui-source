@@ -152,6 +152,15 @@ const NOT_A_MANIFEST = [
   // An sf-list-timeline event's summary, the text of its sub-events' fold row
   // (owner decision C204 (2)): a field of the host's items, not a component.json.
   {file: 'src/smart/list-timeline/index.js', read: 'item.summary'},
+  // The description role of an sf.data record (page-fed lists, plan D3:
+  // core/js/data/items.mjs itemOf): a field of the source's records, not a
+  // component.json.
+  {file: 'src/smart/gallery/data.mjs', read: 'item.description'},
+  {file: 'src/smart/list/data.mjs', read: 'item.description'},
+  {file: 'src/smart/list-feed/data.mjs', read: 'item.description'},
+  // sf-search's results over an sf.data source (plan D4): the description
+  // role is the result's snippet, a field of the source's records.
+  {file: 'src/smart/search/data.mjs', read: 'item.description'},
 ];
 
 /** The dropped keys a text reads: `x.<key>`, `x?.<key>`, `x['<key>']`, `x?.['<key>']`. */

@@ -60,6 +60,8 @@ function endInReach(sentinel, root) {
 }
 import {renderListTemplate} from "./js/templates/default.js";
 import {watchLongPress} from "../list-item/js/long-press.js";
+import {connectDeclared, followData} from "../../core/js/data/follow.mjs";
+import {listData} from "./data.mjs";
 import manifest from "./component.json";
 import {files as languageFiles} from "./lang/index.mjs";
 // Only the words on screen ship in the bundle, English only (owner decision
@@ -185,6 +187,8 @@ class SfList extends ListElement {
         this._actions = [];
         this._groups = [];
         this._loadingMore = false;
+        // The first read failed with nothing shown (loadFailed): {kind, text}.
+        this._failure = null;
         this._editing = null;
         this._menuFor = null;
         this._focusAfter = null;
@@ -406,6 +410,7 @@ class SfList extends ListElement {
         const {items, hasMore} = pageArguments(first, second);
         this.items = items;
         this._loadingMore = false;
+        this._failure = null;
         if (this.loading) this.loading = false;
         this.hasMore = hasMore;
         // A new end is watched again: a watch that starts on an end in reach
@@ -476,6 +481,37 @@ class SfList extends ListElement {
         this.unwatchEnd();
         this.requestComponentUpdate("more");
         return applied();
+    }
+
+    /**
+     * The list could not be loaded and shows nothing (1.27.0): in place of
+     * the empty state -- which says there is nothing -- a failure, as
+     * sf-search shows it (C120 (3), (5)). kind error: the source is
+     * unavailable, «Повторить» asks again (retry); no-access: forbidden; any
+     * other refusal: the host's sentence (text), nothing to press. The next
+     * set-items takes it away.
+     */
+    loadFailed(first = {}, second = undefined) {
+        const params = typeof first === "string" ? {kind: first, text: second} : (first ?? {});
+        const kind = ["error", "no-access", "refused"].includes(params.kind) ? params.kind : "error";
+        const text = typeof params.text === "string" && params.text.trim() ? params.text.trim() : "";
+        this._failure = {kind, text};
+        this._loadingMore = false;
+        if (this.loading) this.loading = false;
+        this.unwatchEnd();
+        this.requestComponentUpdate("failure");
+        return applied();
+    }
+
+    // «Повторить» of the failure state: retry, cancellable; the list shows
+    // its loading rows until the host answers with set-items or load-failed.
+    onStateAction(event) {
+        event.stopPropagation();
+        if (event.detail?.id !== "retry" || !this._failure) return;
+        if (!this.sfEmit("retry", {})) return;
+        this._failure = null;
+        this.loading = true;
+        this.requestComponentUpdate("failure");
     }
 
     /** Ask the host for the next page, as reaching the end and «Show more» do. */
@@ -761,7 +797,8 @@ class SfList extends ListElement {
     templateContext() {
         const loading = this.loading;
         const sections = this.arranged();
-        const empty = !loading && this._items.length === 0;
+        const failure = !loading && this._items.length === 0 ? this._failure : null;
+        const empty = !loading && !failure && this._items.length === 0;
         const range = this.windowOf(sections, loading);
         return {
             component: this,
@@ -804,6 +841,15 @@ class SfList extends ListElement {
             skeleton: this.skeletonShape(),
             loadingText: this.sfWord("loading-text"),
             empty,
+            // The failure in place of the empty state (loadFailed): the
+            // error's own glyph, its «Повторить» unless it is not a failure
+            // one can try again.
+            failure: failure ? {
+                kind: failure.kind === "no-access" ? "no-access" : "error",
+                heading: failure.kind === "no-access" ? "" : this.sfWord("error-text"),
+                text: failure.text,
+                actions: failure.kind === "error" ? undefined : [],
+            } : null,
             emptyHeading: this.emptyText,
             emptyContent: this.hasSlotContent("empty") ? this.getSlotContent("empty") : null,
             showMore: this.ownMore() && !loading,
@@ -875,8 +921,16 @@ class SfList extends ListElement {
         else if (frames > 0 && this.isConnected) requestAnimationFrame(() => this.focusRow(id, frames - 1));
     }
 
+    // An sf.data source named by data-sf-source (migration plan step D3,
+    // core/js/data/follow.mjs): the records reach the list through
+    // its own set-items, Show more reads the next page; the properties path stays as it was.
+    onDataConnected(binding, context) {
+        followData(this, binding, context, listData);
+    }
+
     onConnected() {
         super.onConnected?.();
+        connectDeclared(this);
         this.watchDay();
         // Files from the computer on the whole list (owner decision C308
         // FO-1): a folder, a chat, attachments, when the list's owner turns it

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.gallery",
-  "version": "1.5.6",
+  "version": "1.6.0",
   "title": "Gallery",
   "summary": "A set of pictures: a grid of picture tiles (or masonry, or the main picture with thumbnails) that opens the page's full-screen viewer, with an optional choice of tiles for a media library. The viewer is SF.Gallery.view(items, options), shared with sf-file-preview.",
   "kind": "smart",
@@ -774,7 +774,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/gallery/index.js",
-        "sha256": "d5508ef8e4b490b890638ffbbf3961df6b572909f7123fd04eebc3b2e7adfbf3"
+        "sha256": "b8b10f1f2235773cdf4957b35453e6f36e6ef6029575225de13cfbb36c1f6efd"
       }
     ],
     "generated_runtime": [

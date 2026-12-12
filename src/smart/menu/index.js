@@ -82,6 +82,8 @@ import {
 // sf-menu-item-field-aliases).
 onItemAlias((from, to) => noteDeprecated({component: 'sf-menu', kind: 'property', attribute: 'items', from, to, remove_after: '2027-01-01'}));
 import './scss/index.scss';
+import {connectDeclared, followData} from '../../core/js/data/follow.mjs';
+import {menuData} from './data.mjs';
 import manifest from './component.json';
 import aliases from './aliases.json';
 import {files as languageFiles} from './lang/index.mjs';
@@ -235,7 +237,15 @@ class SfSmartMenu extends MenuElement {
     (list.parentElement === nav ? nav : list).remove();
   }
 
+  // An sf.data source named by data-sf-source (migration plan step D3,
+  // core/js/data/follow.mjs): the records reach the menu through
+  // its items, read whole and nested by parent; the properties path stays as it was.
+  onDataConnected(binding, context) {
+      followData(this, binding, context, menuData);
+  }
+
   onConnected() {
+    connectDeclared(this);
     this._onLocation = () => {
       if (this.currentFromLocation) this.requestComponentUpdate('location');
     };

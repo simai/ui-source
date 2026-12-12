@@ -30,6 +30,10 @@
 // the documentation site and Docara use, written as adapters of the same port.
 // Requests are debounced and a stale one is aborted through its signal.
 //
+// An sf.data source named by data-sf-source (migration plan step D4,
+// data.mjs) is a host of the same port, built over a binding: it answers
+// when the page handed no host of its own, before the built-in ones.
+//
 // From its component.json (§3, §4, §8): the settings are made by
 // core/js/element-manifest.js, open, close and toggle are the actions and
 // answer outcomes, the words are the language files'.
@@ -42,6 +46,8 @@ import {isApplePlatform, matchesShortcut as matchesCombination, parseShortcuts a
 import {carryLayerOrigin, closeLayer, focusablesIn, isTopLayer, landmarksAround, openLayer, returnLayerFocus} from '../../core/js/layer-stack';
 import {ALL_SCOPE_KEY, renderSearchTemplate, renderSearchWindow} from './js/templates/default';
 import {PORT_ID, RECENT_LIMIT, RECENT_PAGES_LIMIT, RESULT_LIMIT, SUPPORTED_PORT_VERSIONS, builtinSearchHost, indexHost, providerHost, recentStore} from './js/host';
+import {connectDeclared, followData} from '../../core/js/data/follow.mjs';
+import {searchData} from './data.mjs';
 import manifest from './component.json';
 import {files as languageFiles} from './lang/index.mjs';
 // Only the words on screen ship in the bundle, English only (owner decision
@@ -198,6 +204,8 @@ class SfSearch extends SearchElement {
     // one of them changes.
     this._builtin = null;
     this._builtinFor = null;
+    // The host over an sf.data source (data.mjs), while one is connected.
+    this._dataHost = null;
     this._portRequested = false;
     this._querySequence = 0;
     this._previewSequence = 0;
@@ -241,6 +249,41 @@ class SfSearch extends SearchElement {
     this.addEventListener('click', this._onHostClick);
     this._previewMedia?.addEventListener?.('change', this._onPreviewMedia);
     this.requestHostPort();
+    connectDeclared(this);
+  }
+
+  // An sf.data source named by data-sf-source (migration plan step D4,
+  // core/js/data/follow.mjs, data.mjs): a host of the port over the binding.
+  onDataConnected(binding, context) {
+    followData(this, binding, context, searchData);
+  }
+
+  /**
+   * The source's host taken (or dropped, `from` naming the one that leaves):
+   * a new host brings its own capabilities and recent queries, so nothing of
+   * the one before is drawn; `recentOnly` is the source's recent list read.
+   */
+  useDataHost(host, {recentOnly = false, from = null} = {}) {
+    if (!host && from && this._dataHost !== from) return;
+    if (!recentOnly) {
+      this._dataHost = host;
+      this.answer = null;
+      this.emptyAnswer = null;
+      this.scope = '';
+    }
+    this.recentList = [];
+    this.recentPages = [];
+    const active = this.host();
+    if (active === host && host?.recentStore) this.takeRecent({data: {recent: host.recentStore.read()}});
+    if (this.isOpen) {
+      if (recentOnly) this.renderWindow();
+      else this.askQuery(this.query.trim());
+    }
+  }
+
+  /** Where the built-in hosts keep the recent queries; a source without settings keeps them there too. */
+  localRecentStore() {
+    return recentStore({key: text(this.recentKey).trim(), preferences});
   }
 
   disconnectedCallback() {
@@ -1050,10 +1093,11 @@ class SfSearch extends SearchElement {
     if (this.isOpen) this.askQuery(this.query.trim());
   }
 
-  /** The host in force: the page's, else the built-in one. */
+  /** The host in force: the page's, else the source's (data-sf-source), else the built-in one. */
   host() {
     const connected = this.sfPort;
     if (connected && typeof connected.raise === 'function') return connected;
+    if (this._dataHost) return this._dataHost;
     return this.builtinHost();
   }
 

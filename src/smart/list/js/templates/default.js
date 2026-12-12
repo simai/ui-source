@@ -340,7 +340,7 @@ export function renderListTemplate(context) {
                  data-sf-list
                  data-sf-rows-window=${context.window && !context.window.flat ? `${context.window.first}-${context.window.last}` : nothing}
                  ?data-sf-rows-all=${context.rowsAll === true}
-                 ?hidden=${context.empty || context.loading}
+                 ?hidden=${context.empty || context.loading || Boolean(context.failure)}
                  @keydown=${(event) => component.onKey(event)}
                  @sf-list-item-open=${(event) => component.onRowOpen(event)}>
                 ${context.window && !context.window.flat && context.window.before > 0 ? spacer(context.window.before, "before", "div") : nothing}
@@ -366,6 +366,15 @@ export function renderListTemplate(context) {
                 : context.empty
                     ? html`<div class="sf-list__empty"><sf-empty-state kind="no-data" size="1/2" heading=${context.emptyHeading}></sf-empty-state></div>`
                     : nothing}
+            ${context.failure
+                // The first read failed (1.27.0): sf-empty-state's error, as
+                // sf-search draws it (C120 (3), (5)) -- «Повторить» asks again;
+                // no access says so; a plain refusal is the host's sentence.
+                ? html`<div class="sf-list__empty sf-list__failure"><sf-empty-state kind=${context.failure.kind} size="1/2"
+                        heading=${context.failure.heading || nothing} text=${context.failure.text || nothing}
+                        .actions=${context.failure.actions}
+                        @sf-empty-state-action=${(event) => component.onStateAction(event)}></sf-empty-state></div>`
+                : nothing}
             <div class="sf-list__next" ?hidden=${!context.showMore}>
                 <sf-button
                         appearance="ghost"
