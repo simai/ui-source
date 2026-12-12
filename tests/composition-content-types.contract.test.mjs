@@ -124,7 +124,8 @@ test('the registry carries the first edition, each type at 1.0.0 with a builtin 
     // one minor more for each type with an inline field; content.table 1.3.0
     // also takes widths, content.document 1.1.0 its page settings. Contract
     // edition 1.2 (2026-12-07): content.foreign 1.1.0, the optional text.
-    const inlineFields = {'content.foreign': '1.1.0', 'content.document': '1.1.0', 'content.table': '1.3.0', 'content.list-item': '1.3.0', 'content.figure': '1.4.0', 'content.alert': '1.3.0', 'content.details': '1.3.0', 'content.step': '1.3.0', 'content.media': '1.1.0', 'content.card': '1.2.0'};
+    // Edition 1.5 (2026-12-13): content.table 1.4.0, merged cells and the look.
+    const inlineFields = {'content.foreign': '1.1.0', 'content.document': '1.1.0', 'content.table': '1.4.0', 'content.list-item': '1.3.0', 'content.figure': '1.4.0', 'content.alert': '1.3.0', 'content.details': '1.3.0', 'content.step': '1.3.0', 'content.media': '1.1.0', 'content.card': '1.2.0'};
     assert.equal(manifest.version, inlineFields[type] ?? '1.0.0', type);
     assert.equal(manifest.category, 'content', type);
     assert.equal(manifest.renderer.kind, ['content.diagram', 'content.math'].includes(type) ? 'registered' : 'builtin', type);

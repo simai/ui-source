@@ -118,7 +118,8 @@ test('item 3: content.page-break and the page settings of content.document', asy
 
 test('item 4: content.table widths are relative weights 1-100, read by paged outputs, not drawn as style', async () => {
   const table = types.get('content.table');
-  assert.equal(table.version, '1.3.0');
+  // 1.3.0 took widths; 1.4.0 (edition 1.5) merged cells and the look.
+  assert.equal(table.version, '1.4.0');
   const rows = [[[text('a')], [text('b')]]];
   assert.deepEqual(validate(doc([{ id: 't', type: 'content.table', props: { widths: [70, 30] }, data: { rows } }])).diagnostics, []);
   // One width per column: the longest row's cell count.

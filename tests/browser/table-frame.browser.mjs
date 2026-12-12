@@ -7,16 +7,18 @@
 // drawn over the frame's own and the corners come out square, the gridlines
 // double at the frame's edge, and the scroll belongs to the frame, not the
 // page. Measured on the built bytes, at 1440px:
-//   - the frame draws one border of var(--sf-px) and a surface radius, and it
-//     is the scroll area: a table wider than the frame scrolls inside it and
-//     the page does not;
-//   - the table keeps its borders separate, so the frame's corners clip it;
+//   - the frame is the scroll area: a table wider than the frame scrolls
+//     inside it and the page does not; the table draws the frame's one border
+//     of var(--sf-px) and its surface radius (C467), so a caption stands
+//     under the frame;
+//   - the table keeps its borders separate, so the corners stay round;
 //   - every cell has a gridline after it and under it, except the last column
 //     (no line after) and the last row (no line under) -- the frame draws
 //     those edges;
-//   - the head is quiet (C146 (2)): no fill of its own (the frame's
-//     background, laid so a still first cell covers what scrolls), the
-//     medium weight and the supporting text role, the page's, as the body's;
+//   - the head (C146 (2), C467): a light fill of its own laid over the
+//     frame's background (laid so a still first cell covers what scrolls),
+//     the medium weight and the supporting text role, the page's, as the
+//     body's;
 //   - the cell rhythm comes from the ladder (C146 (1)): head and body stand
 //     on size 1, the block padding the step less a text line and the row's
 //     line, halved; inline a --sf-space-1;
@@ -95,7 +97,8 @@ try {
     const lastRow = frame.querySelector('[data-cell="2-1"]');
     return {
       frame: {
-        ...read(frame, 'overflow-x', 'overflow-y', 'border-top-width', 'border-top-style', 'border-top-left-radius', 'background-color'),
+        ...read(frame, 'overflow-x', 'overflow-y', 'border-top-width', 'border-top-style', 'border-top-left-radius'),
+        'background-color': getComputedStyle(table).backgroundColor,
         scrolls: frame.scrollWidth <= frame.clientWidth,
       },
       wide: {scrolls: wide.scrollWidth > wide.clientWidth, pageScrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -109,9 +112,9 @@ try {
           const number = wide.querySelector('[data-wide="number"]');
           return {moved, firstBackground: getComputedStyle(wide.querySelector('[data-wide="first"]')).backgroundColor, numberAlign: getComputedStyle(number).textAlign, numberWrap: getComputedStyle(number).whiteSpace};
         })()},
-      table: read(table, 'border-collapse', 'border-spacing', 'margin-bottom', 'border-top-width', 'border-top-left-radius', 'inline-size'),
+      table: read(table, 'border-collapse', 'border-spacing', 'margin-bottom', 'border-top-width', 'border-top-style', 'border-top-left-radius', 'background-color', 'inline-size'),
       head: {
-        ...read(head, 'background-color', 'font-weight', 'padding-top', 'padding-left', 'border-right-width', 'border-bottom-width', 'text-align', '--sf-on-surface-variant'),
+        ...read(head, 'background-color', 'background-image', 'font-weight', 'padding-top', 'padding-left', 'border-right-width', 'border-bottom-width', 'text-align', '--sf-on-surface-variant'),
         mediumWeight: getComputedStyle(document.documentElement).getPropertyValue('--sf-font-weight-medium').trim(),
         variantInk: (() => { const probe = document.createElement('span'); probe.style.color = 'var(--sf-on-surface-variant)'; head.append(probe); const ink = getComputedStyle(probe).color; probe.remove(); return ink; })(),
         color: getComputedStyle(head).color,
@@ -122,6 +125,7 @@ try {
       body: {
         ...read(body, 'padding-top', 'padding-left', 'border-right-width', 'border-bottom-width', 'vertical-align', '--sf-on-surface-variant'),
         pageInk: getComputedStyle(document.documentElement).getPropertyValue('--sf-on-surface-variant').trim(),
+        containerInk: getComputedStyle(document.documentElement).getPropertyValue('--sf-on-surface-container-variant').trim(),
       },
       bodyLastColumn: read(bodyLastColumn, 'border-right-width'),
       lastRow: read(lastRow, 'border-bottom-width', 'border-bottom-color'),
@@ -147,11 +151,12 @@ try {
   const px = (value) => Number.parseFloat(value);
 
   check('the frame is the scroll area', measured.frame['overflow-x'] === 'auto' && measured.frame['overflow-y'] === 'auto', measured.frame);
-  check('the frame draws one hairline border', near(px(measured.frame['border-top-width']), px(measured.steps.hairline)) && measured.frame['border-top-style'] === 'solid', measured.frame);
-  check('the frame has a corner', px(measured.frame['border-top-left-radius']) > 0, measured.frame);
+  check('the table draws the frame: one hairline border', near(px(measured.table['border-top-width']), px(measured.steps.hairline)) && measured.table['border-top-style'] === 'solid', measured.table);
+  check('the table draws the frame: a corner', px(measured.table['border-top-left-radius']) > 0, measured.table);
+  check('the scroll area draws no border of its own', px(measured.frame['border-top-width']) === 0, measured.frame);
   check('a wide table scrolls inside the frame, not the page', measured.wide.scrolls && !measured.wide.pageScrolls, measured.wide);
   check('the table keeps its borders separate', measured.table['border-collapse'] === 'separate' && px(measured.table['border-spacing']) === 0, measured.table);
-  check('the table gives up its own margin, border and corner', px(measured.table['margin-bottom']) === 0 && px(measured.table['border-top-width']) === 0 && px(measured.table['border-top-left-radius']) === 0, measured.table);
+  check('the table gives up its own margin', px(measured.table['margin-bottom']) === 0, measured.table);
 
   check('a cell has a gridline after it and under it', near(px(measured.body['border-right-width']), px(measured.steps.hairline)) && near(px(measured.body['border-bottom-width']), px(measured.steps.hairline)), measured.body);
   check('the last column leaves its edge to the frame', px(measured.bodyLastColumn['border-right-width']) === 0 && px(measured.headLast['border-right-width']) === 0, {body: measured.bodyLastColumn, head: measured.headLast});
@@ -159,9 +164,10 @@ try {
   // ladder like the others (TB-2).
   check('the last row leaves its edge to the frame', measured.lastRow['border-bottom-color'] === 'rgba(0, 0, 0, 0)', measured.lastRow);
 
-  check('the head has no fill of its own: the frame\'s background', measured.head['background-color'] === measured.frame['background-color'], {head: measured.head['background-color'], frame: measured.frame['background-color']});
+  check('the head lays its light fill over the frame\'s background', measured.head['background-color'] === measured.frame['background-color'] && /gradient/u.test(measured.head['background-image']), {head: measured.head, frame: measured.frame['background-color']});
   check('the head is quiet: the medium weight and the supporting role', measured.head['font-weight'] === measured.head.mediumWeight.replace(/[^0-9]/gu, '') && measured.head.color === measured.head.variantInk, measured.head);
-  check('head and body read the page\'s dimmed role', measured.head['--sf-on-surface-variant'] === measured.body.pageInk && measured.body['--sf-on-surface-variant'] === measured.body.pageInk, {head: measured.head['--sf-on-surface-variant'], body: measured.body['--sf-on-surface-variant']});
+  // On its container fill the head reads the container's dimmed role (C467); the body the page's.
+  check('the head reads the container\'s dimmed role, the body the page\'s', measured.head['--sf-on-surface-variant'] === measured.body.containerInk && measured.body['--sf-on-surface-variant'] === measured.body.pageInk, {head: measured.head['--sf-on-surface-variant'], body: measured.body['--sf-on-surface-variant']});
   check('the first column stands still while the rest scroll', near(measured.wide.moved.first, 0) && measured.wide.moved.second > 100, measured.wide);
   check('the still first column covers what scrolls under it', measured.wide.firstBackground === measured.frame['background-color'], measured.wide);
   check('a number column is end aligned on one line', measured.wide.numberAlign === 'end' && measured.wide.numberWrap === 'nowrap', measured.wide);
@@ -210,7 +216,7 @@ try {
         const shown = (row) => [...row.cells].filter((cell) => getComputedStyle(cell).display !== 'none').length;
         const at = (name) => frame.querySelector(`[data-c="${name}"]`).getBoundingClientRect().width;
         const line = frame.querySelector('.table-key-line');
-        return {border: getComputedStyle(frame).borderTopWidth, overflow: getComputedStyle(frame).overflowX,
+        return {border: getComputedStyle(table).borderTopWidth, overflow: getComputedStyle(frame).overflowX,
           head: shown(table.tHead.rows[0]), body: shown(table.tBodies[0].rows[0]), cells: table.tBodies[0].rows[0].cells.length,
           table: table.getBoundingClientRect().width, place: frame.getBoundingClientRect().width,
           row: table.tBodies[0].rows[0].getBoundingClientRect().height, line: line ? getComputedStyle(line).display : null,

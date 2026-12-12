@@ -3098,12 +3098,42 @@
           "quick": true,
           "target": "header",
           "visibility": "visible"
+        },
+        {
+          "capability_hints": [
+            "composition.props.look"
+          ],
+          "choices": [
+            "frame",
+            "stripe"
+          ],
+          "constraints": {
+            "max_length": 16,
+            "min_length": 1
+          },
+          "default": "frame",
+          "group": "basic",
+          "help_key": "sf.composition.content_table.look_help",
+          "key": "look",
+          "label_key": "sf.composition.content_table.look",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "props",
+          "property": {
+            "type": "string",
+            "version": 2
+          },
+          "quick": true,
+          "target": "look",
+          "visibility": "visible"
         }
       ],
       "schema": "simai.composition.editor-manifest",
       "schema_version": 1,
       "type": "content.table",
-      "type_version": "1.3.0"
+      "type_version": "1.4.0"
     },
     {
       "fields": [

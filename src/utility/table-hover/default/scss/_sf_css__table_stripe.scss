@@ -9,7 +9,8 @@
 $prefix: --sf-table-;
 
 // @include layer-priority(utility,default) {
-    .table-hover>tbody>tr:hover>* {
+    .table-hover>tbody>tr:hover>*,
+    .table-hover>tbody[data-sf-band]:hover>tr>* {
         #{$prefix}accent-bg: var(#{$prefix}hover-bg);
         color: var(#{$prefix}hover-color);
         // A translucent fill over the place, as a list row's (C43 D3, D4, the
@@ -22,7 +23,8 @@ $prefix: --sf-table-;
     // A hovered stripe stacks the two layers (C16): the stripe and the hover
     // are one step each, so the row under the pointer stays apart from its
     // neighbours either way.
-    .table-hover.table-stripe>tbody>tr:nth-of-type(odd):hover>* {
+    .table-hover.table-stripe>tbody>tr#{$table-row-odd}:hover>*,
+    .table-hover.table-stripe>tbody[data-sf-band~='odd']:hover>tr>* {
         #{$prefix}accent-bg: #{$table-hover-stripe-bg};
         @include places.sf-place-fill(var(#{$prefix}accent-bg));
     }

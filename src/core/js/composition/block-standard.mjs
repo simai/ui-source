@@ -670,6 +670,28 @@ const rowsOf = (table) => {
   return rows;
 };
 
+// The drawn table as its grid (content.table 1.4.0, merged cells): each row
+// as many places as the stored row, a cell in its anchor's place and null in
+// each place a cell drawn above or before it covers (rowspan, colspan).
+const gridOf = (table) => {
+  const grid = [];
+  rowsOf(table).forEach((cells, row) => {
+    grid[row] ||= [];
+    let column = 0;
+    for (const cell of cells) {
+      while (grid[row][column] !== undefined) column += 1;
+      const columns = Math.max(1, Number.parseInt(cell.attributes.colspan ?? '1', 10) || 1);
+      const rows = Math.max(1, Number.parseInt(cell.attributes.rowspan ?? '1', 10) || 1);
+      for (let down = 0; down < rows; down += 1) {
+        grid[row + down] ||= [];
+        for (let across = 0; across < columns; across += 1) grid[row + down][column + across] = down || across ? null : cell;
+      }
+      column += columns;
+    }
+  });
+  return grid;
+};
+
 /**
  * Reads a drawing made for editing (render with options.editing) against the
  * Document and the fields its types declare. Each mark belongs to the node
@@ -777,16 +799,20 @@ export function checkMarks(html, { document, fieldsFor, manifestFor, inlineText 
         if (!entry) diagnostics.push(diagnostic('mark_undeclared', at, `${MARK_ATTRIBUTES.table}="${tablePath}" names no table field`));
         else if (element.tag !== 'table') diagnostics.push(diagnostic('mark_undeclared', at, `${MARK_ATTRIBUTES.table} stands on a table element`));
         else {
-          const drawn = rowsOf(element);
+          // Merged cells: a stored cell a merged one covers is empty and not
+          // drawn; every other stored cell is drawn in its place.
+          const drawn = gridOf(element);
           const stored = Array.isArray(entry.value) ? entry.value : [];
+          const rich = constraintsOf({ constraints: constraintsOf(entry.field).cell }).inline === 'rich';
+          const textOfValue = (value) => (rich ? inlineText(Array.isArray(value) ? value : []) : (typeof value === 'string' ? value : ''));
           if (drawn.length !== stored.length || drawn.some((cells, index) => !Array.isArray(stored[index]) || cells.length !== stored[index].length)) {
             diagnostics.push(diagnostic('field_transformed', at, `${tablePath} draws ${drawn.length} rows where ${stored.length} are stored, or other cells`));
           } else {
-            const rich = constraintsOf({ constraints: constraintsOf(entry.field).cell }).inline === 'rich';
             drawn.forEach((cells, row) => cells.forEach((cell, column) => {
-              const value = stored[row][column];
-              const expected = rich ? inlineText(Array.isArray(value) ? value : []) : (typeof value === 'string' ? value : '');
-              if (expected !== null && textOf(cell) !== expected) diagnostics.push(diagnostic('field_transformed', at, `${tablePath} cell ${row + 1}:${column + 1} draws text other than its value`));
+              const expected = textOfValue(stored[row][column]);
+              if (cell === null) {
+                if (expected) diagnostics.push(diagnostic('field_transformed', at, `${tablePath} cell ${row + 1}:${column + 1} is covered by a merged cell but holds text`));
+              } else if (expected !== null && textOf(cell) !== expected) diagnostics.push(diagnostic('field_transformed', at, `${tablePath} cell ${row + 1}:${column + 1} draws text other than its value`));
             }));
           }
         }

@@ -57,14 +57,16 @@ test('C185 (3): zebra 4, hover and selected 8 over it (12 on a stripe), a primar
     assert.match(css, /box-shadow: inset \$table-selected-line-width 0 0 \$table-selected-line-color;/u, name);
     assert.match(css, /&:dir\(rtl\) \{\s*box-shadow: inset calc\(-1 \* #\{\$table-selected-line-width\}\) 0 0 \$table-selected-line-color;/u, name);
   }
-  assert.match(stripe, /tr\[aria-selected='true'\]:nth-of-type\(odd\)>\*/u);
-  assert.match(active, /\.table-stripe > tbody > tr\.table-active:nth-of-type\(odd\) > :nth-child\(n\)/u);
+  // Odd by position, or by the band's mark where cells span rows (C467).
+  assert.match(vars, /\$table-row-odd: ":is\(:where\(:nth-of-type\(odd\):not\(\[data-sf-band\] > \*\)\), \[data-sf-band~='odd'\] > \*\)";/u);
+  assert.match(stripe, /tr\[aria-selected='true'\]#\{\$table-row-odd\}>\*/u);
+  assert.match(active, /\.table-stripe > tbody > tr\.table-active#\{\$table-row-odd\} > :nth-child\(n\)/u);
 });
 
 test('C185 (4): the first column of .table-frame stands still with its line at the end', async () => {
   // C273: unfolded paint and shape modes (group build 10).
   const frame = unfoldModes(await read('src/utility/table-frame/default/scss/_sf_css__table_frame.scss'));
-  assert.match(frame, /> :not\(caption\) > tr > :first-child \{\s*position: sticky;\s*inset-inline-start: 0;/u);
+  assert.match(frame, /> :not\(caption\) > tr > #\{\$table-cell-first\} \{\s*position: sticky;\s*inset-inline-start: 0;/u);
   assert.match(frame, /border-inline-end-width: var\(--sf-px\);\s*border-inline-end-style: solid;/u);
   assert.match(frame, /border-inline-end-color: var\(--sf-table-frame-border-color\);/u);
 });

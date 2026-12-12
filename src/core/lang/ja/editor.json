@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 392,
-    "translated": 392,
+    "words": 398,
+    "translated": 398,
     "share": 100
   },
   "words": {
@@ -103,6 +103,10 @@
       "sf.composition.content_table.header.column": "最初の列",
       "sf.composition.content_table.header.both": "行と列",
       "sf.composition.content_table.header.none": "なし",
+      "sf.composition.content_table.look": "表の見た目",
+      "sf.composition.content_table.look_help": "表を枠で囲むか、枠なしで縞模様にします",
+      "sf.composition.content_table.look.frame": "枠あり",
+      "sf.composition.content_table.look.stripe": "枠なし、縞模様",
       "sf.composition.content_figure.src": "画像の URL",
       "sf.composition.content_figure.src_help": "画像へのリンク: http(s) またはサイト内のパス",
       "sf.composition.content_figure.alt": "画像の説明",
@@ -353,6 +357,8 @@
       "sf.composition.catalogue.variant.layout_container.narrow": "狭い（テキスト用）",
       "sf.composition.catalogue.variant.layout_container.normal": "ページ幅",
       "sf.composition.catalogue.variant.layout_container.soft": "淡い背景",
+      "sf.composition.catalogue.variant.content_table.frame": "枠付きの表",
+      "sf.composition.catalogue.variant.content_table.stripe": "縞模様の表",
       "sf.composition.catalogue.variant.layout_grid.cards_2": "カード 2 枚",
       "sf.composition.catalogue.variant.layout_grid.cards_3": "カード 3 枚",
       "sf.composition.catalogue.variant.layout_grid.cards_4": "カード 4 枚",

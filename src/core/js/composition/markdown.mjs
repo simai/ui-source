@@ -53,6 +53,7 @@
 import { breakSegment, fieldLoss, fieldsAsText, fromSegments, INLINE_COMPONENTS, inlineExtensions, normalizeInline, safeHref, segmentOrigins, toSegments } from './inline-model.mjs';
 import { pointerOf, withPointers } from './tree.mjs';
 import { foreignNode, mismatchedForeign, normalizedTree, settleHashes, stable, withoutIds } from './foreign.mjs';
+import { CONTENT_TABLE_HEADERS, CONTENT_TABLE_LOOKS, contentTableSpans } from './builtins.mjs';
 
 class Unsupported extends Error {}
 const fail = (what) => { throw new Unsupported(what); };
@@ -678,6 +679,27 @@ function parseTable(lines, index, context) {
   return { nodes: [node(context.id(), 'content.table', { props: parameters, data: { rows: rows.map((cells) => cells.map((cell) => parseInline(cell, { html: true }))) } })], end };
 }
 
+// Merged cells in Markdown (owner 2026-12-12): spreadsheet addresses, the
+// header row being row 1, a column a letter (A-Z, then AA-AX), one range per
+// merge, `merge="A2:A3 B5:C5"`. The cells a merge covers are empty cells of
+// the plain table, so a viewer without the block shows the table with them
+// empty.
+const columnName = (index) => (index < 26 ? '' : String.fromCharCode(64 + Math.floor(index / 26))) + String.fromCharCode(65 + (index % 26));
+const columnIndex = (name) => [...name].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) - 1;
+const MERGE_RANGE = /^([A-Z]{1,2})([1-9]\d{0,3}):([A-Z]{1,2})([1-9]\d{0,3})$/u;
+function readMerges(text) {
+  const spans = [];
+  for (const range of String(text).trim().split(/\s+/u).filter(Boolean)) {
+    const match = MERGE_RANGE.exec(range);
+    if (!match) return { spans: null, reason: `merge ${range} is not a range of cells` };
+    const [column, row, lastColumn, lastRow] = [columnIndex(match[1]), Number(match[2]) - 1, columnIndex(match[3]), Number(match[4]) - 1];
+    if (lastColumn < column || lastRow < row) return { spans: null, reason: `merge ${range} runs backwards` };
+    spans.push({ row, column, rows: lastRow - row + 1, columns: lastColumn - column + 1 });
+  }
+  return { spans };
+}
+const printMerges = (spans) => spans.map((span) => `${columnName(span.column)}${span.row + 1}:${columnName(span.column + span.columns - 1)}${span.row + span.rows}`).join(' ');
+
 const ALERT_STATUS = { clear: undefined, info: 'info', success: 'success', warning: 'warning', danger: 'error' };
 const ALERT_TYPE = { neutral: 'clear', info: 'info', success: 'success', warning: 'warning', error: 'danger' };
 const DIRECTIVES = {
@@ -728,6 +750,34 @@ const DIRECTIVES = {
     }
     if (!tabs.length) fail('tabs without a tab');
     return node(id, 'content.tabs', { slots: { tabs } });
+  },
+  // :::table {header=… look=stripe merge="…"} around a plain table, and its
+  // caption as the paragraph after it (owner 2026-12-12): what a Markdown
+  // table cannot say. A merge stands only when it lies inside the table,
+  // overlaps no other and covers empty cells; otherwise every merge of the
+  // table is dropped and the table reads plain (a foreign editor moved its
+  // cells), reported as form_normalized.
+  table(attributes, body, context, id) {
+    const get = takeAttributes(attributes, ['header', 'look', 'merge']);
+    let header = oneOf(get('header'), CONTENT_TABLE_HEADERS);
+    if (header === 'row') { header = undefined; context.lose('form_normalized', 'table header=row is the default'); }
+    let look = oneOf(get('look'), CONTENT_TABLE_LOOKS);
+    if (look === 'frame') { look = undefined; context.lose('form_normalized', 'table look=frame is the default'); }
+    const blocks = parseBlocks(body, context);
+    if (blocks[0]?.type !== 'content.table' || blocks.length > 2 || (blocks[1] && blocks[1].type !== 'content.paragraph')) fail('table body');
+    const [table, caption] = blocks;
+    let spans;
+    if (get('merge') !== undefined) {
+      const read = readMerges(get('merge'));
+      const guard = read.spans ? contentTableSpans(table.data.rows, read.spans, { headRow: (header ?? 'row') === 'row' || header === 'both' }) : null;
+      if (!read.spans) context.lose('form_normalized', `${read.reason}: the table reads without merges`);
+      else if (guard.problems.length) context.lose('form_normalized', `table merge ${printMerges([read.spans[guard.problems[0].index]])}: ${guard.problems[0].message}; the table reads without merges`);
+      else if (guard.spans.length) spans = guard.spans;
+    }
+    return node(id, 'content.table', {
+      props: props([['header', header], ['align', table.props?.align], ['look', look]]),
+      data: { ...(caption ? { caption: caption.data.content } : {}), rows: table.data.rows, ...(spans ? { spans } : {}) },
+    });
   },
   figure(attributes, body, context, id) {
     const get = takeAttributes(attributes, ['ratio', 'fit']);
@@ -825,7 +875,7 @@ const WRITTEN = {
   'content.code': { data: ['code'], props: ['lang', 'title', 'numbers'] },
   'content.list': { props: ['ordered', 'start'] },
   'content.list-item': { data: ['content'] },
-  'content.table': { data: ['rows', 'caption'], props: ['align', 'header'] },
+  'content.table': { data: ['rows', 'caption', 'spans'], props: ['align', 'header', 'look'] },
   'content.figure': { data: ['src', 'alt', 'caption', 'width', 'height'], props: ['ratio', 'fit'] },
   'content.alert': { data: ['title'], props: ['status', 'appearance'] },
   'content.details': { data: ['summary'], props: ['open', 'layout'] },
@@ -949,15 +999,24 @@ function printNode(child, path, context) {
     case 'content.list':
       return printList(child, path, context);
     case 'content.table': {
-      if (parameters.header !== undefined && parameters.header !== 'row') lose(`table header ${parameters.header}`, `${path}.props.header`);
-      if (data.caption) lose('table caption', `${path}.data.caption`);
       const rows = Array.isArray(data.rows) ? data.rows : [];
       const width = Math.max(1, ...rows.map((row) => row.length));
       const align = Array.isArray(parameters.align) ? parameters.align : [];
       const line = (cells) => `| ${Array.from({ length: width }, (unused, column) => cells[column] ?? '').join(' | ')} |`;
       const printed = rows.map((row, rowIndex) => row.map((cell, column) => inline(cell, `${path}.data.rows[${rowIndex}][${column}]`, { html: true, cell: true }).replaceAll('\n', ' ')));
       const delimiter = Array.from({ length: width }, (unused, column) => ({ center: ':---:', end: '---:' }[align[column]] || '---'));
-      return [line(printed[0] || []), line(delimiter), ...printed.slice(1).map(line)].join('\n');
+      const table = [line(printed[0] || []), line(delimiter), ...printed.slice(1).map(line)].join('\n');
+      // A table with settings Markdown has no place for -- merged cells, a
+      // header other than the first row, the look without a frame, a
+      // caption -- is written in a :::table block; a default table stays a
+      // plain Markdown table. Blank lines inside the block keep the table
+      // whole in a viewer that does not know the block.
+      const header = parameters.header !== undefined && parameters.header !== 'row' ? parameters.header : undefined;
+      const look = parameters.look === 'stripe' ? 'stripe' : undefined;
+      const spans = contentTableSpans(rows, data.spans, { headRow: (parameters.header ?? 'row') === 'row' || parameters.header === 'both' }).spans;
+      const caption = Array.isArray(data.caption) && data.caption.length ? escapeLineStarts(inline(data.caption, `${path}.data.caption`)) : null;
+      if (!header && !look && !spans.length && !caption) return table;
+      return directive('table', [['header', header], ['look', look], ['merge', spans.length ? printMerges(spans) : undefined]], `\n${table}${caption ? `\n\n${caption}` : ''}\n`, context, child);
     }
     case 'content.figure': {
       for (const key of ['width', 'height']) if (data[key] !== undefined) lose(`figure ${key}`, `${path}.data.${key}`);

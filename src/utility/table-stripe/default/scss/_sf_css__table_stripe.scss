@@ -9,8 +9,11 @@
 $prefix: --sf-table-;
 
 // @include layer-priority(utility,default) {
+    // Every second row, or every second band of rows a row span ties
+    // together (data-sf-band, C467), so a merged cell never stands half on a
+    // stripe.
     .table-stripe {
-        &>tbody>tr:nth-of-type(odd)>* {
+        &>tbody>tr#{$table-row-odd}>* {
             #{$prefix}accent-bg: var(#{$prefix}stripe-bg);
             color: var(#{$prefix}stripe-color);
             // A translucent fill over the place, as a list row's (C43 D3, D4, the
@@ -21,7 +24,9 @@ $prefix: --sf-table-;
         }
     }
 
-    .table-stripe-col>:not(caption)>tr>:nth-child(2n) {
+    // Every second column: by position, or by the cell's mark where cells
+    // span columns (C467).
+    .table-stripe-col>:not(caption)>tr>#{$table-cell-even} {
         #{$prefix}accent-bg: var(#{$prefix}stripe-bg);
         color: var(#{$prefix}stripe-color);
         @include places.sf-place-fill(var(#{$prefix}accent-bg));
@@ -31,14 +36,15 @@ $prefix: --sf-table-;
     // selected row are states over the stripe (C185 (3)): the stripe's 4 and
     // the state's 8 stack to 12, so the row stays apart from its neighbours
     // either way.
-    .table-stripe>tbody>tr:nth-of-type(odd):hover>*,
-    .table-stripe-col>tbody>tr:hover>:nth-child(2n) {
+    .table-stripe>tbody>tr#{$table-row-odd}:hover>*,
+    .table-stripe>tbody[data-sf-band~='odd']:hover>tr>*,
+    .table-stripe-col>tbody>tr:hover>#{$table-cell-even} {
         #{$prefix}accent-bg: #{$table-hover-stripe-bg};
         @include places.sf-place-fill(var(#{$prefix}accent-bg));
     }
 
-    .table-stripe>tbody>tr[aria-selected='true']:nth-of-type(odd)>*,
-    .table-stripe-col>tbody>tr[aria-selected='true']>:nth-child(2n) {
+    .table-stripe>tbody>tr[aria-selected='true']#{$table-row-odd}>*,
+    .table-stripe-col>tbody>tr[aria-selected='true']>#{$table-cell-even} {
         #{$prefix}accent-bg: #{$table-active-stripe-bg};
         @include places.sf-place-fill(var(#{$prefix}accent-bg));
     }

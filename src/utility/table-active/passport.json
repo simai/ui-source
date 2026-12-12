@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "utility.table-active",
   "kind": "utility",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "owner": "simai/ui-source",
   "files": [
     "src/utility/table-active/default/index.js",
@@ -12,7 +12,7 @@
     "src/utility/table-active/default/scss/_sf_css__table_active.scss",
     "src/utility/table-active/default/scss/index.scss"
   ],
-  "content_sha256": "54c682b907ce1dff6b2a20f8adf8d7bcacace4617717015843cb6ae3666c1fd3",
+  "content_sha256": "3c4a0ac14dcdb629b5865692cb331f3981ba8367cf46f2d3215d9f4e54357c19",
   "dependencies": [
     {
       "id": "tokens.colour",

@@ -36,7 +36,7 @@ for a parameter, the type uses it; elsewhere Docara's names stand.
 | `content.quote` | | | `default` | `blockquote` |
 | `content.code` | `code` | `lang`, `title`, `numbers` | | component `highlight` (`pre > code`, `data-lang`, `data-lines`) |
 | `content.divider` | | | | component `contentDivider` (`hr.sf-divider`) |
-| `content.table` | `rows` (cells inline), `caption` | `header` (row, column, both, none), `align`, `widths` (paged outputs only) | | utility `table-frame` |
+| `content.table` | `rows` (cells inline), `caption`, `spans` (merged cells, 1.4.0) | `header` (row, column, both, none), `align`, `widths` (paged outputs only), `look` (frame, stripe; 1.4.0) | | utility `table-frame` |
 | `content.figure` | `src`, `alt`, `width`, `height`, `caption` | `ratio` (auto, 1/1, 4/3, 3/2, 16/9, 21/9), `fit` (cover, contain) | | component `figure` |
 | `content.alert` | `title` (inline) | `status` (neutral, info, success, warning, error), `appearance` (default, outlined, flat) | `default` | component `alerts` (sf-alert's classes) |
 | `content.details` | `summary` (inline) | `open`, `layout` (surface, lines) | `default` | native `details`: opens with no script |
@@ -183,9 +183,11 @@ import {cleanTree, parseHtml, treeFromDom} from 'core/js/composition/html-subset
 const blocks = cleanTree(treeFromDom(template.content), {mode: 'value', profile: 'paste'});
 // html@1 blocks (p, h2-h4, blockquote, ul, ol) and:
 // {type: 'pre', text}                  -> content.code {data: {code: text}}
-// {type: 'table', caption, rows}       -> content.table {data: {caption, rows}}
-//   rows: [{head, cells: [{header, leaves}]}]; a head row or header cells
-//   suggest props.header 'row' or 'column'
+// {type: 'table', caption, rows, spans} -> content.table {data: {caption, rows, spans}}
+//   rows: [{head, cells: [{header, leaves, covered?}]}]; a head row or header
+//   cells suggest props.header 'row' or 'column'; rowspan/colspan give spans
+//   [{row, column, rows, columns}] over a rectangular grid whose covered
+//   cells are empty (covered: true), clamped to their row group
 ```
 
 - `pre` (and `listing`) keeps its text with its line breaks and indentation; a
@@ -368,6 +370,37 @@ PDF (requested by Mirai24).
   (1 to 100) per column, exactly as many as the longest row has cells
   (`table_widths_count` otherwise), for the paged outputs; the screen table stays
   automatic, since a renderer writes no `style`.
+- **Merged cells and the look** (`content.table` 1.4.0, edition 1.5.0):
+  `data.spans`, `[{row, column, rows, columns}]` from 0, each covering more
+  than one cell inside the table, apart from the others, not crossing from
+  the head row into the body, the cells it covers empty in `rows`
+  (`table_span_invalid`, `table_span_outside`, `table_span_crosses_head`,
+  `table_span_overlap`, `table_span_covers_content`). The renderer writes
+  `rowspan`/`colspan`, and in a table with a span the cell marks
+  (`data-sf-cell`: first, last, even, bottom) and a `tbody` per band of rows
+  (`data-sf-band`: odd, even). `props.look`: `frame` (default) or `stripe`,
+  `<div class="overflow-x-auto"><table class="table table-stripe m-0">`.
+  In Markdown a table with merged cells, a header other than the first row,
+  the stripe look or a caption is written in a block around a plain table:
+
+  ```markdown
+  :::table {header=both look=stripe merge="A2:A3 B4:C4"}
+
+  | Plan | Price | Support |
+  | --- | ---: | --- |
+  | Team | 3 490 | chat |
+  |  | 4 990 |  |
+  | Business | on request |  |
+
+  The caption is the paragraph after the table.
+
+  :::
+  ```
+
+  Cell ranges are a spreadsheet's (column letter, row number; the header row
+  is row 1). A merge that does not stand drops every merge of its table, with
+  a `form_normalized` loss. A table with none of these stays a plain
+  Markdown table.
 - **No media bytes**: see [Media references](#media-references); a `data:`
   source is `unsafe_url` everywhere.
 - **Loss codes** of every converter: `not_expressible`, `form_normalized`,

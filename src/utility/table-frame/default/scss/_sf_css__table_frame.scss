@@ -8,10 +8,13 @@
 
 // A table that stands in a frame of its own: a bordered, rounded surface that
 // scrolls sideways when the columns do not fit, its first column standing
-// still (C146 (9)), gridlines between the cells and the table's quiet head
-// (C146 (2)). The frame is the scroll area, so the rounded corners clip the
-// table; the borders are separate, because a collapsed outer border is drawn
-// over the frame's own and the corners come out square.
+// still (C146 (9)), gridlines between the cells and the table's head on its
+// light fill (C146 (2), C467). The wrapper is the scroll area; the table
+// draws the frame itself (owner 2026-12-12, C467), so its caption, which a
+// table lays outside its own border, stands under the frame and not inside
+// it. The borders are separate, because a collapsed outer border is drawn
+// over the frame's own and the corners come out square, and the corner cells
+// take the frame's inner corner, so no fill pokes past it.
 //
 // Every consumer that wanted this -- a documentation site, a portal page --
 // restyled .table by hand for it, each with its own numbers. The class carries
@@ -21,16 +24,16 @@
     // The frame's rules, laid twice below: on every frame but one of a table
     // with row actions on a phone, and on that one from the md width up.
     @mixin frame {
-        /* The public variables of .table-frame; the head fill,
+        /* The public variables of .table-frame; the head's background,
            --sf-table-frame-head-background, defaults on the head cells to
-           the frame's own background: no fill of its own. */
+           the frame's own background, under the table's head fill. */
         @if paint.writes-shape() {
           --sf-table-frame-border-color: var(--sf-outline-variant);
           --sf-table-frame-radius: var(--sf-radius--surface);
           // The place it stands on (C16): a card, a popup, a coloured block.
           --sf-table-frame-background: var(--sf-surface-place);
           // The quiet head (C146 (2)): the supporting text role.
-          --sf-table-frame-head-color: var(--sf-on-surface-variant);
+          --sf-table-frame-head-color: var(--sf-on-surface-container-variant);
           // A row and the head stand on the table's step (C146 (1), C18): size
           // 1, 40 at 1440, 32 compact, 36 on a phone. The padding is the step
           // less the line of the text and the row's line, halved (C49), so a
@@ -46,34 +49,21 @@
           // edge, so a scrolled-to control in a cell keeps its ring (R242).
           scroll-padding: var(--sf-focus-room);
         }
-        @if paint.writes-shape() {
-          border-width: var(--sf-px);
-          border-style: solid;
-        }
-        @if paint.writes-paint() {
-          border-color: var(--sf-table-frame-border-color);
-        }
-        @if paint.writes-shape() {
-          border-radius: var(--sf-table-frame-radius);
-        }
-        @if paint.writes-paint() {
-          background-color: var(--sf-table-frame-background);
-        }
-
         > .table {
             @if paint.writes-shape() {
               inline-size: 100%;
               margin: 0;
             }
             @if paint.writes-shape() {
-              border: 0;
-              border-color: revert-layer;
+              border-width: var(--sf-px);
+              border-style: solid;
             }
             @if paint.writes-paint() {
-              border: 0;
+              border-color: var(--sf-table-frame-border-color);
+              background-color: var(--sf-table-frame-background);
             }
             @if paint.writes-shape() {
-              border-radius: 0;
+              border-radius: var(--sf-table-frame-radius);
               border-collapse: separate;
               border-spacing: 0;
               // The frame scrolls, so a word keeps whole and the column widens
@@ -110,6 +100,38 @@
                 }
             }
 
+            // The four corner cells take the frame's corner less its line,
+            // so a head fill, a stripe, a still first column's background or
+            // a row's state stays inside the rounded frame. The first row is
+            // the head's, or the first body's when there is no head; the last
+            // row's corners are read by position, or by the marks of a table
+            // whose cells span rows.
+            > :where(thead, tbody:not(thead ~ tbody, tbody ~ tbody)) > tr:first-child > #{$table-cell-first} {
+                @if paint.writes-shape() {
+                  border-start-start-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+                }
+            }
+
+            > :where(thead, tbody:not(thead ~ tbody, tbody ~ tbody)) > tr:first-child > #{$table-cell-last} {
+                @if paint.writes-shape() {
+                  border-start-end-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+                }
+            }
+
+            > :last-child > tr:last-child > :where(:first-child:not([data-sf-cell])),
+            > :not(caption) > tr > :where(#{$table-cell-bottom}[data-sf-cell~='first']) {
+                @if paint.writes-shape() {
+                  border-end-start-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+                }
+            }
+
+            > :last-child > tr:last-child > :where(:last-child:not([data-sf-cell])),
+            > :not(caption) > tr > :where(#{$table-cell-bottom}[data-sf-cell~='last']) {
+                @if paint.writes-shape() {
+                  border-end-end-radius: calc(var(--sf-table-frame-radius) - var(--sf-px));
+                }
+            }
+
             // A control cell (the row's check box, its «≡») is as narrow as
             // its control with the frame's own cell room around it, and so
             // is a head cell that holds only a name for a screen reader (the
@@ -127,13 +149,13 @@
             // C105 H4, as a bordered menu row's): the first and the last
             // cell's text stand 16 from the frame's outer edge (12 compact
             // and on a phone), not 17.
-            > :not(caption) > * > :first-child {
+            > :not(caption) > * > #{$table-cell-first} {
                 @if paint.writes-shape() {
                   padding-inline-start: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
                 }
             }
 
-            > :not(caption) > * > :last-child {
+            > :not(caption) > * > #{$table-cell-last} {
                 @if paint.writes-shape() {
                   padding-inline-end: calc(var(--sf-table-frame-cell-padding-inline) - var(--sf-px));
                 }
@@ -156,6 +178,27 @@
                 }
             }
 
+            // The align attribute an HTML table carries (Docara writes
+            // align="right" for a ---: column) is honoured the same way
+            // (C467): the frame's start rule is no longer the last word.
+            > :not(caption) > * > [align='center'] {
+                @if paint.writes-shape() {
+                  text-align: center;
+                }
+            }
+
+            > :not(caption) > * > [align='right'] {
+                @if paint.writes-shape() {
+                  text-align: right;
+                }
+            }
+
+            > :not(caption) > * > [align='left'] {
+                @if paint.writes-shape() {
+                  text-align: left;
+                }
+            }
+
             // A column of numbers is end aligned (C146 (3)), in the frame too.
             > :not(caption) > * > .table-numeric {
                 @if paint.writes-shape() {
@@ -169,7 +212,7 @@
             // head's, in the head), so the others pass under it, and its
             // gridline marks the edge. A row's fill (hover, stripe, active)
             // is the cell's background image, laid over that background.
-            > :not(caption) > tr > :first-child {
+            > :not(caption) > tr > #{$table-cell-first} {
                 @if paint.writes-shape() {
                   position: sticky;
                   inset-inline-start: 0;
@@ -177,7 +220,7 @@
                 }
             }
 
-            > :is(tbody, tfoot) > tr > :first-child {
+            > :is(tbody, tfoot) > tr > #{$table-cell-first} {
                 @if paint.writes-paint() {
                   background-color: var(--sf-table-frame-background);
                 }
@@ -187,25 +230,36 @@
             // row leave theirs off; a table with a foot ends on the foot. The
             // last row keeps its line's room, unpainted, so it stands on the
             // ladder like the others.
-            > :not(caption) > * > *:last-child {
+            > :not(caption) > * > #{$table-cell-last} {
                 @if paint.writes-shape() {
                   border-inline-end-width: var(--sf-0);
                 }
             }
 
-            > :last-child > tr:last-child > * {
+            > :last-child > tr:last-child > *,
+            > :not(caption) > tr > #{$table-cell-bottom} {
                 @if paint.writes-paint() {
                   border-block-end-color: transparent;
                 }
             }
 
+            // The caption stands under the frame, outside it (C467): on the
+            // page, not the frame's surface, its words in line with the
+            // cells' words (the frame's line and the cell's inline room).
+            > caption {
+                @if paint.writes-shape() {
+                  padding-inline: var(--sf-table-frame-cell-padding-inline);
+                }
+            }
+
             > thead > tr > * {
-                // The head is quiet (C146 (2)): the medium weight and the
-                // supporting role, on the frame's own background -- no fill
-                // of its own; the background is laid so that the head's first
-                // cell, standing still, covers what scrolls under it. The
-                // fill's default is a fallback rather than a declaration, so
-                // a fill set on the frame still reaches the head cells.
+                // The head (C146 (2), C467): the medium weight and the
+                // supporting role, on the frame's own background with the
+                // table's light head fill laid over it (.table); the
+                // background is laid so that the head's first cell, standing
+                // still, covers what scrolls under it. The background's
+                // default is a fallback rather than a declaration, so a
+                // background set on the frame still reaches the head cells.
                 @if paint.writes-shape() {
                   padding-block: var(--sf-table-frame-head-padding-block);
                 }

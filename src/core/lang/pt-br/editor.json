@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 392,
-    "translated": 392,
+    "words": 398,
+    "translated": 398,
     "share": 100
   },
   "words": {
@@ -103,6 +103,10 @@
       "sf.composition.content_table.header.column": "Primeira coluna",
       "sf.composition.content_table.header.both": "Linha e coluna",
       "sf.composition.content_table.header.none": "Nenhum",
+      "sf.composition.content_table.look": "Aparência da tabela",
+      "sf.composition.content_table.look_help": "Uma moldura ao redor da tabela ou faixas sem moldura",
+      "sf.composition.content_table.look.frame": "Com moldura",
+      "sf.composition.content_table.look.stripe": "Sem moldura, com faixas",
       "sf.composition.content_figure.src": "Endereço da imagem",
       "sf.composition.content_figure.src_help": "Um link para a imagem: http(s) ou um caminho no site",
       "sf.composition.content_figure.alt": "Descrição da imagem",
@@ -353,6 +357,8 @@
       "sf.composition.catalogue.variant.layout_container.narrow": "Estreito, para texto",
       "sf.composition.catalogue.variant.layout_container.normal": "Largura da página",
       "sf.composition.catalogue.variant.layout_container.soft": "Em fundo suave",
+      "sf.composition.catalogue.variant.content_table.frame": "Tabela com moldura",
+      "sf.composition.catalogue.variant.content_table.stripe": "Tabela com faixas",
       "sf.composition.catalogue.variant.layout_grid.cards_2": "Dois cartões",
       "sf.composition.catalogue.variant.layout_grid.cards_3": "Três cartões",
       "sf.composition.catalogue.variant.layout_grid.cards_4": "Quatro cartões",

@@ -1,0 +1,129 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "table-look-stripe-spans",
+  "summary": "look stripe with merged cells: the bands carry the stripes.",
+  "covers": [
+    "content.table"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "t",
+              "type": "content.table",
+              "data": {
+                "rows": [
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Plan"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Price"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Support"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Team"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "3 490"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "chat"
+                      }
+                    ]
+                  ],
+                  [
+                    [],
+                    [
+                      {
+                        "type": "text",
+                        "value": "4 990"
+                      }
+                    ],
+                    []
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Business"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "on request"
+                      }
+                    ],
+                    []
+                  ]
+                ],
+                "spans": [
+                  {
+                    "row": 1,
+                    "column": 0,
+                    "rows": 2,
+                    "columns": 1
+                  },
+                  {
+                    "row": 1,
+                    "column": 2,
+                    "rows": 2,
+                    "columns": 1
+                  },
+                  {
+                    "row": 3,
+                    "column": 1,
+                    "rows": 1,
+                    "columns": 2
+                  }
+                ]
+              },
+              "props": {
+                "look": "stripe"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": true,
+    "html": "<article data-sf-composition-id=\"root\"><div class=\"overflow-x-auto\" data-sf-composition-id=\"t\"><table class=\"table table-stripe m-0\"><thead><tr><th scope=\"col\" data-sf-cell=\"first\">Plan</th><th scope=\"col\" data-sf-cell=\"even\">Price</th><th scope=\"col\" data-sf-cell=\"last\">Support</th></tr></thead><tbody data-sf-band=\"odd\"><tr><td rowspan=\"2\" data-sf-cell=\"first\">Team</td><td data-sf-cell=\"even\">3 490</td><td rowspan=\"2\" data-sf-cell=\"last\">chat</td></tr><tr><td data-sf-cell=\"even\">4 990</td></tr></tbody><tbody data-sf-band=\"even\"><tr><td data-sf-cell=\"first bottom\">Business</td><td colspan=\"2\" data-sf-cell=\"last even bottom\">on request</td></tr></tbody></table></div></article>",
+    "diagnostics": [],
+    "assets": [
+      "utility/table-frame"
+    ]
+  }
+}

@@ -21,7 +21,8 @@ const tableBlock = () => {
 };
 
 test('--sf-table-head-color defaults to the quiet head role', () => {
-  assert.match(vars, /\$table-head-color: var\(--sf-on-surface-variant\);/u);
+  // On the head's container fill (C467) the quiet role is the container's.
+  assert.match(vars, /\$table-head-color: var\(--sf-on-surface-container-variant\);/u);
   assert.match(tableBlock(), /#\{\$prefix\}head-color: #\{\$table-head-color\};/u);
 });
 
@@ -39,5 +40,6 @@ test('.table declares ten public variables (5-10)', () => {
 });
 
 test('the passport names the minor version that adds it', () => {
-  assert.equal(JSON.parse(read('src/utility/table/passport.json')).version, '1.8.1'); // DF-9: the keyed-actions condition cached
+  // DF-9 (1.8.1): the keyed-actions condition cached; C467 (1.9.0): the head fill, merged-cell marks, alignment, the caption's inset.
+  assert.equal(JSON.parse(read('src/utility/table/passport.json')).version, '1.9.0');
 });

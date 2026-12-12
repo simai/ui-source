@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "utility.table-hover",
   "kind": "utility",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "owner": "simai/ui-source",
   "files": [
     "src/utility/table-hover/default/index.js",
@@ -12,7 +12,7 @@
     "src/utility/table-hover/default/scss/_sf_css__table_stripe.scss",
     "src/utility/table-hover/default/scss/index.scss"
   ],
-  "content_sha256": "5ec03f7331302200466a7251a35f027eb5b1709f0f48f37dbeff1516a0dbb8bf",
+  "content_sha256": "afda66da239aae3c1aa59b54db11d232e983da86488421973cfc6b11bda8dd19",
   "dependencies": [
     {
       "id": "tokens.colour",

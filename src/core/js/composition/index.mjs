@@ -1,4 +1,4 @@
-import { BUILTIN_EDITOR_MANIFESTS, BUILTIN_PORT_MANIFESTS, BUILTIN_TYPE_MANIFESTS, CONTENT_ITEM_PARENTS } from './builtins.mjs';
+import { BUILTIN_EDITOR_MANIFESTS, BUILTIN_PORT_MANIFESTS, BUILTIN_TYPE_MANIFESTS, CONTENT_ITEM_PARENTS, contentTableSpans } from './builtins.mjs';
 import ELEMENT_WORDS from '../lang/composition/index.mjs';
 import { localeText } from '../page-language.js';
 // The editor words are not part of core (localization study LC-1): the
@@ -386,6 +386,14 @@ function validateContentRules(root, diagnostics, { hostSources = false } = {}) {
     if (node.type === 'content.table' && Array.isArray(node.props?.widths) && Array.isArray(node.data?.rows)) {
       const columns = Math.max(0, ...node.data.rows.map((row) => (Array.isArray(row) ? row.length : 0)));
       if (node.props.widths.length !== columns) diagnostics.push(diagnostic('table_widths_count', `${path}.props.widths`, `A table of ${columns} columns takes ${columns} widths, one per column`));
+    }
+    // Merged cells (content.table 1.4.0): each span inside the table, apart
+    // from the others and from the head row, over empty cells only.
+    if (node.type === 'content.table' && Array.isArray(node.data?.spans) && Array.isArray(node.data?.rows)) {
+      const header = node.props?.header ?? 'row';
+      for (const problem of contentTableSpans(node.data.rows, node.data.spans, { headRow: header === 'row' || header === 'both' }).problems) {
+        diagnostics.push(diagnostic(problem.code, `${path}.data.spans[${problem.index}]`, problem.message));
+      }
     }
     // A signature or a seal is a picture: an address by the URL rule or a
     // media reference the host resolves (contract edition 1.1); never bytes.
@@ -930,19 +938,69 @@ function renderTable(node, marks = NO_MARKS) {
   const headRow = header === 'row' || header === 'both';
   const headColumn = header === 'column' || header === 'both';
   const align = Array.isArray(node.props?.align) ? node.props.align : [];
+  const stripe = node.props?.look === 'stripe';
+  // Merged cells (content.table 1.4.0): the spans that stand, each on its
+  // anchor cell; the cells they cover are not drawn.
+  const { spans } = contentTableSpans(rows, node.data.spans, { headRow });
+  const anchors = new Map(spans.map((span) => [`${span.row}:${span.column}`, span]));
+  const covered = new Set(spans.flatMap((span) => Array.from({ length: span.rows * span.columns }, (unused, at) => `${span.row + Math.floor(at / span.columns)}:${span.column + (at % span.columns)}`))
+    .filter((key) => !anchors.has(key)));
+  const width = Math.max(0, ...rows.map((cells) => cells.length));
+  // A table whose cells span writes the cell marks the table utilities read
+  // (C467): where a cell stands is no longer its place in its row.
+  const marked = spans.length > 0;
+  const cellMarks = (rowIndex, column, span) => {
+    if (!marked) return '';
+    const words = [];
+    if (column === 0) words.push('first');
+    if (column + (span?.columns ?? 1) === width) words.push('last');
+    if (column % 2 === 1) words.push('even');
+    if (rowIndex + (span?.rows ?? 1) === rows.length) words.push('bottom');
+    return ` data-sf-cell="${words.join(' ')}"`;
+  };
   // The frame sets every cell to the start; a column set otherwise says so on
   // its cells with the text-align utility class, never a style attribute, so
   // the rendered HTML stays within a strict CSP (2026-11-10 review, P8).
   const cellClass = (index) => (align[index] === 'center' || align[index] === 'end' ? ` class="text-${align[index]}"` : '');
-  const cell = (content, index, tag, scope) => `<${tag}${scope ? ` scope="${scope}"` : ''}${cellClass(index)}>${renderInline(content)}</${tag}>`;
-  const row = (cells, inHead) => `<tr>${cells.map((content, index) => (inHead
-    ? cell(content, index, 'th', 'col')
-    : headColumn && index === 0 ? cell(content, index, 'th', 'row') : cell(content, index, 'td', null))).join('')}</tr>`;
+  const cell = (content, rowIndex, index, tag, scope) => {
+    const span = anchors.get(`${rowIndex}:${index}`);
+    // A head cell keeps col (row): over spanned columns (rows) the scope
+    // covers each of them; colgroup and rowgroup would need col and row
+    // groups the table does not draw.
+    const extent = `${span?.columns > 1 ? ` colspan="${span.columns}"` : ''}${span?.rows > 1 ? ` rowspan="${span.rows}"` : ''}`;
+    return `<${tag}${scope ? ` scope="${scope}"` : ''}${extent}${cellClass(index)}${cellMarks(rowIndex, index, span)}>${renderInline(content)}</${tag}>`;
+  };
+  const row = (cells, rowIndex, inHead) => `<tr>${cells.map((content, index) => (covered.has(`${rowIndex}:${index}`) ? ''
+    : inHead ? cell(content, rowIndex, index, 'th', 'col')
+      : headColumn && index === 0 ? cell(content, rowIndex, index, 'th', 'row') : cell(content, rowIndex, index, 'td', null))).join('')}</tr>`;
   // Drawn for editing, an empty caption is drawn too, so it can be typed in place.
   const caption = Array.isArray(node.data.caption) || marks.editing ? `<caption${marks.field('caption')}>${renderInline(node.data.caption)}</caption>` : '';
-  const head = headRow ? `<thead>${row(rows[0], true)}</thead>` : '';
-  const body = (headRow ? rows.slice(1) : rows).map((cells) => row(cells, false)).join('');
-  return `<div class="table-frame"${id(node)}><table class="table"${marks.table('rows')}>${caption}${head}${body ? `<tbody>${body}</tbody>` : ''}</table></div>`;
+  const head = headRow ? `<thead>${row(rows[0], 0, true)}</thead>` : '';
+  const first = headRow ? 1 : 0;
+  let body = '';
+  if (marked) {
+    // Each band of rows that a row span ties together is a tbody of its own,
+    // odd or even, so a stripe and the row under the pointer take the band
+    // whole and a merged cell never stands half on a stripe.
+    let band = 0;
+    for (let start = first; start < rows.length;) {
+      let end = start;
+      for (let at = start; at <= end; at += 1) for (const span of spans) if (span.row === at) end = Math.max(end, at + span.rows - 1);
+      const parity = band % 2 === 0 ? 'odd' : 'even';
+      body += `<tbody data-sf-band="${parity}">${rows.slice(start, end + 1).map((cells, offset) => row(cells, start + offset, false)).join('')}</tbody>`;
+      band += 1;
+      start = end + 1;
+    }
+  } else {
+    const drawn = rows.slice(first).map((cells, offset) => row(cells, first + offset, false)).join('');
+    body = drawn ? `<tbody>${drawn}</tbody>` : '';
+  }
+  const table = `${caption}${head}${body}`;
+  // No frame, with stripes (owner 2026-12-12, Larena msg-30c0accb): the
+  // look Docara gives its tables, in a block that scrolls sideways when the
+  // columns do not fit; the table's own margin is the flow's gap.
+  if (stripe) return `<div class="overflow-x-auto"${id(node)}><table class="table table-stripe m-0"${marks.table('rows')}>${table}</table></div>`;
+  return `<div class="table-frame"${id(node)}><table class="table"${marks.table('rows')}>${table}</table></div>`;
 }
 
 function renderCode(node, marks = NO_MARKS) {

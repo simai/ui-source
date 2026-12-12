@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "utility.table-frame",
   "kind": "utility",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "owner": "simai/ui-source",
   "files": [
     "src/utility/table-frame/default/index.js",
@@ -12,7 +12,7 @@
     "src/utility/table-frame/default/scss/_sf_css__table_frame.scss",
     "src/utility/table-frame/default/scss/index.scss"
   ],
-  "content_sha256": "d462354c19a37cc840bfad20803d4f8d20dd73e1ee80bd75436a9c27d696f0a5",
+  "content_sha256": "15833623de41967b0cb1b3b33dfbfdb8c9d8719f878176217921b53d47a74b3c",
   "dependencies": [
     {
       "id": "core.styles",
