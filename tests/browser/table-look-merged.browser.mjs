@@ -117,7 +117,8 @@ const measure = () => {
       wrapperBorder: ws ? px(ws.borderTopWidth) : 0,
       tableBorder: px(ts.borderTopWidth),
       captionOutsideWrapper: wrapper ? (capRect.bottom <= wrapper.getBoundingClientRect().top + 0.5 || capRect.top >= wrapper.getBoundingClientRect().bottom - 0.5) : true,
-      captionAboveGrid: capRect.bottom <= gridRect.top - px(ts.borderTopWidth) + 0.5,
+      // The caption (caption-side bottom) lies outside the table's border box, above or below it.
+      captionOutsideGrid: capRect.top >= gridRect.bottom + px(ts.borderBottomWidth) - 0.5 || capRect.bottom <= gridRect.top - px(ts.borderTopWidth) + 0.5,
       captionText: textLeft(cap),
       headText: textLeft(firstHead),
       hairline: (() => { const probe = document.createElement('div'); probe.style.cssText = 'position:absolute;inline-size:var(--sf-px)'; document.body.append(probe); const width = probe.getBoundingClientRect().width; probe.remove(); return width; })(),
@@ -151,7 +152,7 @@ for (const [browserName, type] of Object.entries(BROWSERS)) {
             // wrapper holds the caption inside it (the defect, screenshots 45, 47).
             if (framed) {
               check(at, 'the frame is drawn once, by the table', data.drawer === 'table' && data.wrapperBorder === 0, {drawer: data.drawer, wrapper: data.wrapperBorder, table: data.tableBorder});
-              check(at, 'the caption stands outside the frame', data.captionOutsideWrapper && data.captionAboveGrid, {drawer: data.drawer});
+              check(at, 'the caption stands outside the frame', data.drawer === 'wrapper' ? data.captionOutsideWrapper : data.captionOutsideGrid, {drawer: data.drawer, outsideWrapper: data.captionOutsideWrapper, outsideGrid: data.captionOutsideGrid});
             }
             check(at, 'the caption\'s words start where the cells\' words start', Math.abs(data.captionText - data.headText) <= 1, {caption: data.captionText, head: data.headText});
             const headCells = data.cells.filter((cell) => cell.head);
@@ -177,9 +178,14 @@ for (const [browserName, type] of Object.entries(BROWSERS)) {
               }
             }
             // The edge inset only at the start edge.
+            // In a frame the start cells hold the frame's line inside the inset
+            // (one hairline less than the others); without a frame they take the
+            // edge inset, wider than an inner cell's padding.
             const starts = data.cells.filter((cell) => cell.startEdge).map((cell) => cell.paddingStart);
             const inner = data.cells.filter((cell) => !cell.startEdge).map((cell) => cell.paddingStart);
-            check(at, 'only the cells at the start edge take the edge inset', new Set(starts).size === 1 && inner.every((value) => value < Math.min(...starts)), {starts, inner});
+            const insetOk = new Set(starts).size === 1 && new Set(inner).size === 1
+              && (framed ? Math.abs(starts[0] + data.hairline - inner[0]) <= 0.01 : starts[0] > inner[0]);
+            check(at, 'only the cells at the start edge take the edge inset', insetOk, {starts, inner});
             // A column's alignment wins.
             for (const cell of data.cells.filter((entry) => entry.alignAsked)) {
               check(at, `"${cell.text}" keeps its column's alignment (${cell.alignAsked})`, cell.align === cell.alignAsked, {asked: cell.alignAsked, got: cell.align});

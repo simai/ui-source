@@ -361,7 +361,7 @@
       },
       {
         "path": "src/core/js/composition/html-subset.mjs",
-        "sha256": "39c5d4f3595e02a959d389a0663c4648b3c87cc96bc8113d2b0902397a07b3aa"
+        "sha256": "6b5a06f5e1419ec1e67c66f68d1894be131d5ac13324930aeceb22945f0ec8ad"
       },
       {
         "path": "src/smart/input-rich/scss/_smart__rich_text.scss",
