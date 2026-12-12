@@ -103,8 +103,14 @@ const read = (tab, host) => tab.evaluate(([selector, isForm]) => {
   if (editor && selection.rangeCount && editor.contains(selection.anchorNode)) {
     const range = document.createRange();
     range.selectNodeContents(editor);
-    range.setEnd(selection.anchorNode, selection.anchorOffset);
-    caret = range.toString().length;
+    // A reload under the caret can leave WebKit's selection past its node's
+    // end: that is a lost caret, read as -1, not a crash of the probe.
+    try {
+      range.setEnd(selection.anchorNode, selection.anchorOffset);
+      caret = range.toString().length;
+    } catch {
+      caret = -1;
+    }
   }
   const undo = el?.querySelector('[data-sf-tool="undo"]');
   return {

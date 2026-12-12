@@ -349,7 +349,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-rich/index.js",
-        "sha256": "c5e79b0c024ef3c4e200ca84eddb015734190bec01738d57426c0ce7aa848566"
+        "sha256": "4e29cbc4c06f7016e0ed5aacbdc6fd0947bf9a06c5d990b494977c66eb337c8d"
       },
       {
         "path": "src/smart/input-rich/js/templates/default.js",
