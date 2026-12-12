@@ -1861,7 +1861,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input-rich/smart.manifest.json",
-      "manifest_sha256": "1b5627e6be87c1e21af2dbef6ef6aa45bf19bfd6d80bfef615bd34791fc9e000",
+      "manifest_sha256": "e94af2b85355c7c18f92c9db33869c5e4919814bbd40e17c629ab497e0286f09",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

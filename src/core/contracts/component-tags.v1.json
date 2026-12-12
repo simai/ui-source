@@ -534,7 +534,7 @@
     {
       "tag": "sf-input-rich",
       "package": "smart",
-      "version": "1.11.1",
+      "version": "1.11.3",
       "loaded_by": "loader",
       "rule": "cl-input-rich",
       "id": "smart.input-rich"
@@ -770,7 +770,7 @@
     {
       "tag": "sf-rich-text",
       "package": "smart",
-      "version": "1.11.1",
+      "version": "1.11.3",
       "loaded_by": "loader",
       "rule": "cl-input-rich",
       "id": "smart.input-rich",
