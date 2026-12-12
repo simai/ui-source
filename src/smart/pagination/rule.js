@@ -14,6 +14,7 @@ SF.RuleLoader['cl-pagination'] = {
     { name: 'cl-input' },
     { name: 'cl-list-item' },
     { name: 'cl-spinner' },
+    { name: 'cl-empty-state' },
     { name: 'cl-icon' },
     { name: 'cl-menu-context' },
     { name: 'cl-progress-bar' },

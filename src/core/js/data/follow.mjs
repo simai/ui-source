@@ -115,7 +115,12 @@ export function followData(element, binding, {signal = null, items = null} = {},
   ctx.read = (query) => continued(binding.read(query), 'read');
   ctx.readAt = (query) => continued(binding.readAt(query), 'read');
   // «Повторить» of the failure state: the same query once more.
-  ctx.retry = () => continued(binding.retry(), 'read');
+  ctx.retry = () => {
+    const pager = element.__sfDataPager;
+    if (!pager) return continued(binding.retry(), 'read');
+    if (!shown) pager.loading = true;
+    return ctx.readAt(binding.query);
+  };
   // Draws what is shown again (a pager came or went: the continuation the
   // adapter draws changes); only a ready binding has anything to draw.
   ctx.redraw = () => {

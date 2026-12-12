@@ -153,6 +153,11 @@
         ]
       ]
     },
+    "loading": {
+      "type": "boolean",
+      "default": false,
+      "summary": "The first read is on its way: in place of an empty menu, one line -- the spinner and «Загружаю меню» (sf-empty-state processing inline, loading-text) -- with aria-busy. items and load-failed end it; an sf.data source (data-sf-source) sets it itself. Collapsed to its button, the line is in the panel the button opens."
+    },
     "orientation": {
       "type": "enum",
       "values": [
@@ -361,6 +366,11 @@
       },
       "summary": "A branch opened or closed: id and item of the branch (null for the panel of a collapsed menu's button), open, and source -- user for a press, a key, the pointer resting or leaving, or focus leaving the menu; method for open, close, toggle and close-all. Fires once for each branch that changed. layer names what opened (C436): overlay and drawer with id null and item null, flyout with its root's id, panel for a row's panel or the hosted button's panel, inline for a column's branch and a drill."
     },
+    "retry": {
+      "carries": {},
+      "cancelable": true,
+      "summary": "«Повторить» of the failure state (load-failed error; vocabulary §5 retry): the component shows its loading sign and the host reads the same query again (an sf.data source does so itself). Cancel it to keep the failure."
+    },
     "overflow": {
       "carries": {
         "hidden": {
@@ -496,6 +506,27 @@
         "type": "object",
         "description": "{outcome: applied} or {outcome: refused, reason}"
       }
+    },
+    "load-failed": {
+      "with": {
+        "kind": {
+          "type": "enum",
+          "values": [
+            "error",
+            "no-access",
+            "refused"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "nullable": true
+        }
+      },
+      "x-outcomes": [
+        "applied"
+      ],
+      "summary": "The first read failed and nothing is shown: in place of an empty menu, one line of failure as sf-search shows it (sf-empty-state inline). error: the source is unavailable, «Не удалось загрузить меню» with «Повторить», which sends retry; no-access: forbidden; refused: the host's sentence (text), nothing to press. The next items takes it away. An sf.data source (data-sf-source) calls it itself.",
+      "x-returns": "{outcome: applied}"
     }
   },
   "keyboard": {
@@ -546,6 +577,14 @@
       "name": "cl-input",
       "$comment": [
         "The search field over a column (search, C30 amended R071 a) is sf-input; the page that loads the menu on demand fetches it."
+      ]
+    },
+    {
+      "name": "cl-empty-state",
+      "lazy": true,
+      "$comment": [
+        "The loading sign and the failure of the first read (1.18.0, owner decision C120 (3), (5)):",
+        "sf-empty-state processing, and its error with «Повторить», no access or the host's sentence."
       ]
     }
   ],
@@ -752,7 +791,7 @@
     "1.17.0 (owner decision C436, menu-c436.md; group build 22): first-level, panels, branches, side, adapt and remember from the shared navigation base (core/js/menu-view.js, the vocabulary sf-admin-menu takes too); the resolution R1-R15 reflected in data-first-level, data-branches, data-side, data-panels, data-collapsed and data-resolved, one console.info per element and rule; the overlay, flyouts and the drawer in the top layer of the one stack (CLS 0); Cmd/Ctrl+B with memory, the pin button, toggleCollapsed(), sf-menu-layout and the layer field of sf-menu-toggle. appearance=\"rail\" is a dated alias of first-level=\"rail\" until 2027-01-01 and its branches now open as flyouts, the only change for existing markup besides the view steps of C436 (tablet R10, phone R11) and the top row drawing no first-level icons (R5).",
     "version 1.17.1 (2026-11-29, group build 22 return R1, DEV msg-ee043f65a4544e07a5c1; above 1.17.0, the highest on every origin branch): a patch. A column that becomes the overlay rail at the tablet step (R10) printed its own column there, drawn as a rail by media rules: the pin button 8 px off, its expanded glyph and name («Свернуть меню»), the count beside the icon and no path mark on the root that holds the current page, until the script drew the rail. It now prints that rail beside the column -- the rows and the pin button by the rail's own renderers, from the view resolved for the tablet step -- without the rows' hooks, drawn only when the first-paint snapshot asks for printed stand-ins (SF_BOOT_CONFIG.printStandIns, a live page carries none) and display none but under the printed tablet rule (data-sf-menu-tablet); the printed tablet rule shows it in the column's place, so the printed tablet rail is the live one, frame for frame. The live element never shows it. No setting, event, key or public variable changed.",
     "version 1.17.2 (2026-11-29, group build 23, owner decision C452 and remark R42, DEV msg-8c84c766feaf4d60947e; above 1.17.1, the highest on every origin branch): a patch. Popup anchoring (C452): its row panels and rail flyouts are anchored by core float-anchor instead of SF.Position directly. Where the browser has CSS anchor positioning the browser keeps the surface at its anchor on every frame of a scroll, under load too; SF.Position, which moved it a frame late, is only the fallback for browsers without it. Geometry at rest unchanged. Settings, values, events and keys unchanged.",
-    "version 1.18.0 (2026-12-11, SIMAI Framework Data Format migration plan steps D3+D4; above 1.17.3, the highest on every branch): a minor, an addition. data-sf-source: the menu reads an sf.data source whole (every page); a record's parent nests it under that item and the link role is the item's href; the chunk core-data loads only when the attribute is there, so an element without it draws and loads as before. The source is read through core.runtime (core/js/data/follow.mjs and items.mjs); settings, values, events and keys unchanged."
+    "version 1.18.0 (2026-12-11, SIMAI Framework Data Format migration plan steps D3+D4; above 1.17.3, the highest on every branch): a minor, an addition. data-sf-source: the menu reads an sf.data source whole (every page); a record's parent nests it under that item and the link role is the item's href; the chunk core-data loads only when the attribute is there, so an element without it draws and loads as before. The source is read through core.runtime (core/js/data/follow.mjs and items.mjs); values and keys unchanged. While the first read is on its way the menu shows a loading sign, never an empty menu: the new setting loading draws one line, sf-empty-state processing inline (the spinner and loading-text «Загружаю меню»), with aria-busy. A first read that fails with nothing shown draws one line of failure in place of the rows: the new action load-failed {kind: error | no-access | refused, text} draws sf-empty-state's error inline (as sf-search, C120 (3), (5)), «Повторить» sends the new cancellable event retry and the menu shows its loading line until the answer, which an sf.data source reads whole again; forbidden is no-access without retry, any other refusal the host's sentence; a ready answer with no records is still an empty menu. A menu collapsed to its button shows the line in the panel the button opens (the bar keeps only the button). Words error-text («Не удалось загрузить меню») and loading-text in every language file; relation cl-empty-state (lazy)."
   ],
   "x-rule": {
     "$comment": [

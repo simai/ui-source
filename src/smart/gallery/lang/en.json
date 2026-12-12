@@ -2,6 +2,8 @@
   "title": "Gallery",
   "runtime": {
     "heading": "Gallery",
+    "error-text": "The pictures could not be loaded",
+    "loading-text": "Loading pictures",
     "open-picture": "Open picture {n} of {total}",
     "open-picture-named": "Open picture {n} of {total}: {alt}",
     "show-picture": "Show picture {n}",

@@ -273,6 +273,15 @@ const sfPaginationMeta = {
       "default": "false",
       "description": "Whether a further page exists. It is what moves forward and Show more when no total was sent."
     },
+    "loading": {
+      "kind": "boolean",
+      "values": [
+        "true",
+        "false"
+      ],
+      "default": "false",
+      "description": "The first page is on its way: the pagination draws no pages -- it does not know them, and a guess («1 2» from the default total) would be a page that is not there -- and sets aria-busy. Its own source shows a loading sign; when following another element, that element shows it. Setting it either way ends a failure (load-failed); an sf.data source (data-sf-source or data-sf-for) sets it itself, and clears it with the first page."
+    },
     "show-count-label": {
       "kind": "custom",
       "valueType": "string",

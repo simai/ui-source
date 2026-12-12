@@ -14,6 +14,8 @@
     "new-tab": "s’ouvre dans un nouvel onglet",
     "holds-current": "contient la page actuelle",
     "back": "Retour",
+    "error-text": "Impossible de charger le menu",
+    "loading-text": "Chargement du menu",
     "pin-collapse": "Réduire le menu",
     "pin-expand": "Épingler le menu"
   }

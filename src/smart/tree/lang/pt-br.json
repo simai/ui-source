@@ -2,6 +2,7 @@
   "runtime": {
     "loading": "Carregando…",
     "load-error": "Não foi possível carregar",
+    "error-text": "Não foi possível carregar a árvore",
     "retry": "Tentar de novo",
     "hidden": "oculto",
     "open-label": "Abrir item",

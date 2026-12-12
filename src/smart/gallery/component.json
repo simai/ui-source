@@ -16,6 +16,11 @@
       "default": "grid",
       "summary": "How the pictures stand (owner decision C150 (1), (11)). grid, the default: a grid of picture tiles. thumbnails: the main picture, whole in its frame, with a row of thumbnails under it and the place «3 / 12» -- a product card. masonry: the grid's columns and gap, never fewer than two, every picture in its own shape, uncropped (ratio does not apply), each tile in order into the shortest column, so reading and Tab go by rows, left to right and only down; the browser's display: grid-lanes lays it out where it has one, elsewhere the gallery's script from each picture's width and height -- give them, or a picture holds a square until it arrives. A row that scrolls is sf-slider (C143), not a gallery look."
     },
+    "loading": {
+      "type": "boolean",
+      "default": false,
+      "summary": "The first read is on its way: in place of an empty gallery, sf-empty-state processing inline -- the spinner and «Загружаю фото» (loading-text) -- with aria-busy. Pictures given (the slide slot) and load-failed end it; an sf.data source (data-sf-source) sets it itself. With inline false the gallery draws nothing on the page, so neither this nor the failure shows."
+    },
     "tile-size": {
       "type": "enum",
       "values": [
@@ -334,6 +339,11 @@
         "total": "number"
       },
       "x-summary": "The choice changed (selection many): the chosen pictures' one-based numbers, their count and the number of pictures. Its DOM name is sf-gallery-select."
+    },
+    "retry": {
+      "carries": {},
+      "cancelable": true,
+      "summary": "«Повторить» of the failure state (load-failed error; vocabulary §5 retry): the component shows its loading sign and the host reads the same query again (an sf.data source does so itself). Cancel it to keep the failure."
     }
   },
   "actions": {
@@ -432,6 +442,27 @@
         "type": "object",
         "description": "The outcome: {outcome: applied} or {outcome: refused, reason}."
       }
+    },
+    "load-failed": {
+      "with": {
+        "kind": {
+          "type": "enum",
+          "values": [
+            "error",
+            "no-access",
+            "refused"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "nullable": true
+        }
+      },
+      "x-outcomes": [
+        "applied"
+      ],
+      "summary": "The first read failed and nothing is shown: in place of an empty gallery, a failure as sf-list shows it (sf-empty-state). error: the source is unavailable, «Не удалось загрузить фото» with «Повторить», which sends retry; no-access: forbidden; refused: the host's sentence (text), nothing to press. Pictures given to the slide slot take it away. An sf.data source (data-sf-source) calls it itself.",
+      "x-returns": "{outcome: applied}"
     }
   },
   "slots": {
@@ -478,6 +509,14 @@
     },
     {
       "name": "checkbox"
+    },
+    {
+      "name": "cl-empty-state",
+      "lazy": true,
+      "$comment": [
+        "The loading sign and the failure of the first read (1.6.0, owner decision C120 (3), (5)):",
+        "sf-empty-state processing, and its error with «Повторить», no access or the host's sentence."
+      ]
     }
   ],
   "templates": {
@@ -1074,7 +1113,7 @@
     "version 1.5.4 (2026-11-19, above 1.5.3 of integration/pair-next-15; fix/rtl-direction-icons): a patch, a look. The viewer's previous and next chevrons point outwards in a right-to-left page again: the icons sheet turns them (directional glyphs, C151 point 3), and the gallery's own turn of them turned them back. Settings, values, events and keys unchanged.",
     "version 1.5.5 (2026-11-22, feat/display-settings-ds for group build 17; above 1.5.4, the highest on every origin branch): a patch, a look (DEV acceptance of display settings, return DSA-4, ui-control control/evidence/2026-11-22-dsa). In a colour scheme of the display settings the viewer stands on the scheme's ground with its text, the page's roles back on the viewer and the page's accent, link and ring on its children. A scheme takes the glass's white ink to its ground, and the viewer, drawn black, kept it: on yellow-on-black and white-on-black its buttons, name and count were black on black, and their hover and press were white over a plate it never draws. Its round controls take the scheme's media plate: the text tone with the ground's glyph, the ground at 8 and 12 over it under the pointer and pressed (black 48 / 64 / 80 showed nothing on a black ground and turned grey on a light one, the glyph 3.5:1). Outside a scheme nothing changes. Settings, values, events, keys and words unchanged.",
     "version 1.5.6 (2026-11-22, group build 17 Y7; above 1.5.5 of every origin branch): a patch. In the site theme the viewer's round controls (next, previous, zoom, close) keep their black 48 circle and lay the state family's white over it, 8 under the pointer and 12 pressed, as the controls on the scrim do (--sf-scrim-control-state-hover / -active, VP-16, C14 (3)): black 64 and 80 drew the same black on the black viewer, so rest, hover and press were one colour. A colour scheme keeps its own media plate. Settings, values, events and keys unchanged.",
-    "version 1.6.0 (2026-12-11, SIMAI Framework Data Format migration plan steps D3+D4; above 1.5.6, the highest on every branch): a minor, an addition. data-sf-source: the gallery reads an sf.data source; each record with a picture (the image role: a file or url field, data-sf-fields overriding) becomes a slide with its image and caption, given to the slide slot as a page's own pictures are; the chunk core-data loads only when the attribute is there, so an element without it draws and loads as before. The source is read through core.runtime (core/js/data/follow.mjs and items.mjs); settings, values, events and keys unchanged."
+    "version 1.6.0 (2026-12-11, SIMAI Framework Data Format migration plan steps D3+D4; above 1.5.6, the highest on every branch): a minor, an addition. data-sf-source: the gallery reads an sf.data source; each record with a picture (the image role: a file or url field, data-sf-fields overriding) becomes a slide with its image and caption, given to the slide slot as a page's own pictures are; the chunk core-data loads only when the attribute is there, so an element without it draws and loads as before. The source is read through core.runtime (core/js/data/follow.mjs and items.mjs); values and keys unchanged. While the first read is on its way the gallery shows a loading sign, never an empty gallery: the new setting loading draws sf-empty-state processing inline (the spinner and loading-text «Загружаю фото») with aria-busy. A first read that fails with nothing shown draws a failure in place of the tiles: the new action load-failed {kind: error | no-access | refused, text} draws sf-empty-state's error (as sf-list, C120 (3), (5)), «Повторить» sends the new cancellable event retry and the gallery shows its loading sign until the answer; forbidden is no-access without retry, any other refusal the host's sentence; a ready answer with no records is still an empty gallery. A gallery with inline false draws nothing on the page, so it shows neither. Words error-text («Не удалось загрузить фото») and loading-text in every language file; relation cl-empty-state (lazy)."
   ],
   "x-rule": {
     "regex": "/data-sf-gallery(?:\\s|=|>|$)/"

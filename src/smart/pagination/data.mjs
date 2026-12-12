@@ -10,8 +10,11 @@
 //     appended, and current is the number of portions shown.
 // The pagination draws no records: a page that shows them puts the records'
 // element and the pagination on one binding with data-sf-for="<id>" on the
-// pagination (paginationFollower below; follow.mjs followFor). Pure: Node
-// tests run it.
+// pagination (paginationFollower below; follow.mjs followFor). Until its
+// first page is drawn the pagination is loading and draws no pages (never
+// «1 2» from its defaults); a first read that fails with nothing drawn is its
+// load-failed, still no pages. A pager with its own source offers Retry on failure;
+// a follower leaves the failure and Retry to the records' element. Pure: Node tests run it.
 
 const NUMBERED = new Set(['field', 'numbers', 'arrows']);
 
@@ -70,9 +73,25 @@ function apply(element, state) {
   }
 }
 
+// No page drawn yet and the read failed: no pages, not busy; an element
+// without load-failed (an older one) only ends its loading.
+function failedFirst(element, failure) {
+  if (typeof element.loadFailed === 'function') element.loadFailed(failure);
+  else if (element.loading) element.loading = false;
+}
+
+// The binding has failed with nothing drawn (a follower that came after the
+// failure): the failure, else the loading state until the first page.
+function startState(ctx) {
+  const {binding, element} = ctx;
+  if (binding.status === 'refused' || binding.status === 'unavailable') failedFirst(element, ctx.failure());
+  else if (binding.status !== 'ready') element.loading = true;
+}
+
 export const paginationData = Object.freeze({
   start(ctx) {
     ctx.cursorPage = 1;
+    startState(ctx);
   },
   async first(ctx) {
     await ctx.binding.describe();
@@ -84,14 +103,29 @@ export const paginationData = Object.freeze({
     ctx.pendingCursor = null;
     const appearance = appearanceOf(ctx.element);
     apply(ctx.element, paginationStateOf(view.page, {appearance, shown: view.items.length, current: ctx.cursorPage}));
+    ctx.drawnPage = true;
+    // The first page is drawn: its pages show (setting loading ends a
+    // failure too).
+    ctx.element.loading = false;
+  },
+  // Nothing drawn and the read failed: no pages, not busy.
+  empty(ctx, failure) {
+    if (!ctx.drawnPage) failedFirst(ctx.element, failure);
   },
   failed(ctx) {
+    if (!ctx.drawnPage) {
+      failedFirst(ctx.element, ctx.failure());
+      return;
+    }
     ctx.pendingCursor = null;
     // What is shown stays; the page the person asked for goes back to it.
     const shown = ctx.binding.page?.number ?? ctx.cursorPage;
     apply(ctx.element, {'show-more-busy': null, ...(appearanceOf(ctx.element) === 'more' ? {} : {current: String(shown || 1)})});
   },
   events: {
+    retry(ctx) {
+      ctx.readAt(ctx.binding.query);
+    },
     change(ctx, detail) {
       const target = Number(detail.current);
       if (!Number.isFinite(target) || target < 1) return;

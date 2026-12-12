@@ -14,6 +14,8 @@
     "new-tab": "se abre en una pestaña nueva",
     "holds-current": "contiene la página actual",
     "back": "Atrás",
+    "error-text": "No se pudo cargar el menú",
+    "loading-text": "Cargando el menú",
     "pin-collapse": "Contraer el menú",
     "pin-expand": "Fijar el menú"
   }

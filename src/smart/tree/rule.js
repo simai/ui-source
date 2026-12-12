@@ -21,5 +21,8 @@ SF.RuleLoader['cl-tree'] = {
     { name: 'tooltip' },
     { name: 'checkbox' },
     { name: 'spinner', lazy: true },
+    // The loading line and the failure of the first read (2.7.0, owner decision C120 (3), (5)):
+    // sf-empty-state processing inline, and its error with «Повторить», no access or the host's sentence.
+    { name: 'cl-empty-state', lazy: true },
   ],
 };

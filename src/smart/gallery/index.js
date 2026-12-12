@@ -214,6 +214,8 @@ class SfGallery extends GalleryElement {
     this._press = null;
     this._swallowClick = false;
     this._masonry = new MasonryPlacement();
+    // The first read failed with nothing shown (loadFailed): {kind, text}.
+    this._failure = null;
     this._handleClick = this._handleClick.bind(this);
     this._handleKeyDown = this._handleKeyDown.bind(this);
     this._handleChange = this._handleChange.bind(this);
@@ -265,6 +267,64 @@ class SfGallery extends GalleryElement {
     this._masonry.detach();
     if (this._viewing) viewer.close();
     super.disconnectedCallback();
+  }
+
+  // Pictures given to the slide slot (an empty set too) answer the first
+  // read: its loading sign or its failure goes.
+  setSlot(name, ...elements) {
+    if (name === 'slide') {
+      this._failure = null;
+      if (this.loading) this.loading = false;
+    }
+    return super.setSlot(name, ...elements);
+  }
+
+  /**
+   * The gallery could not be loaded and shows nothing (1.6.0): in place of
+   * the tiles, a failure, as sf-list shows it (C120 (3), (5)). kind error:
+   * the source is unavailable, «Повторить» asks again (retry); no-access:
+   * forbidden; any other refusal: the host's sentence (text), nothing to
+   * press. Pictures given to the slide slot take it away.
+   */
+  loadFailed(first = {}, second = undefined) {
+    const params = typeof first === 'string' ? {kind: first, text: second} : (first ?? {});
+    const kind = ['error', 'no-access', 'refused'].includes(params.kind) ? params.kind : 'error';
+    const said = typeof params.text === 'string' && params.text.trim() ? params.text.trim() : '';
+    this._failure = {kind, text: said};
+    if (this.loading) this.loading = false;
+    this.requestComponentUpdate('failure');
+    return {outcome: 'applied'};
+  }
+
+  // «Повторить» of the failure state: retry, cancellable; the gallery shows
+  // its loading sign until the host answers with pictures or load-failed.
+  onStateAction(event) {
+    event.stopPropagation();
+    if (event.detail?.id !== 'retry' || !this._failure) return;
+    if (!this.sfEmit('retry', {})) return;
+    this._failure = null;
+    this.loading = true;
+    this.requestComponentUpdate('failure');
+  }
+
+  // A gallery with no pictures is its first read on its way (loading: an
+  // inline spinner with «Загружаю фото»), that read failed (loadFailed) or
+  // simply empty (drawn as before). Null while it has pictures or is none of
+  // the first two.
+  _blankState(total) {
+    if (total > 0) return null;
+    if (this.loading === true) return { loading: true, loadingText: this._word('loading-text') };
+    const failure = this._failure;
+    if (!failure) return null;
+    return {
+      loading: false,
+      failure: {
+        kind: failure.kind === 'no-access' ? 'no-access' : 'error',
+        heading: failure.kind === 'no-access' ? '' : this._word('error-text'),
+        text: failure.text,
+        actions: failure.kind === 'error' ? undefined : [],
+      },
+    };
   }
 
   // ── the set ──
@@ -424,6 +484,8 @@ class SfGallery extends GalleryElement {
       clearLabel: this._word('clear-selection'),
       actions: this.hasSlotContent('actions') ? this.getSlotContent('actions') : '',
       countText: this._word('count', { n: this.current, total }),
+      blankState: this._blankState(total),
+      component: this,
       tiles: tiles.map((tile) => {
         const vars = { n: tile.index, total, alt: tile.alt };
         const thumbnails = this.getProp('layout') === 'thumbnails';

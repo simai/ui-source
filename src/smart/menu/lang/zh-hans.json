@@ -14,6 +14,8 @@
     "new-tab": "在新标签页中打开",
     "holds-current": "包含当前页面",
     "back": "返回",
+    "error-text": "无法加载菜单",
+    "loading-text": "正在加载菜单",
     "pin-collapse": "收起菜单",
     "pin-expand": "固定菜单"
   }

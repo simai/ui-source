@@ -119,6 +119,14 @@ determines `pageCount`, while `current` is clamped to that range. A zero
 `total` renders no page action. Without a count (`count-known="false"`) the
 host says `has-next`; an estimate (`total-exact="false"`) reads «~N».
 
+The pagination draws no page controls while its first read is in progress
+(`loading`) or after that read fails (`loadFailed({kind, text})`). With its
+own source it shows a loading indicator and, if the source is unavailable,
+the error with Retry. With `data-sf-for` the followed element shows these
+states and its Retry repeats the same query. Writing a page
+(`total`, `has-next`, `count-known`, `current` or `page-size` changing) or
+setting `loading` ends the failure. A source sets both states itself.
+
 Every word can be localized with its attribute or registered under the same
 key: `SF.language.register('sf-pagination', 'de', {range: '{from}–{to} von
 {total}'})`. The words of 1.5.0: `of-pages`, `range`, `range-many`,

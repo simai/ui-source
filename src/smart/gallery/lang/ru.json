@@ -2,6 +2,8 @@
   "title": "Галерея",
   "runtime": {
     "heading": "Галерея",
+    "error-text": "Не удалось загрузить фото",
+    "loading-text": "Загружаю фото",
     "open-picture": "Открыть фото {n} из {total}",
     "open-picture-named": "Открыть фото {n} из {total}: {alt}",
     "show-picture": "Показать фото {n}",

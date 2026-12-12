@@ -20,5 +20,8 @@ SF.RuleLoader['cl-menu'] = {
     { name: 'dot' },
     // The search field over a column (search, C30 amended R071 a) is sf-input; the page that loads the menu on demand fetches it.
     { name: 'cl-input' },
+    // The loading sign and the failure of the first read (1.18.0, owner decision C120 (3), (5)):
+    // sf-empty-state processing, and its error with «Повторить», no access or the host's sentence.
+    { name: 'cl-empty-state', lazy: true },
   ],
 };

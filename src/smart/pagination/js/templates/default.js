@@ -485,7 +485,21 @@ export function renderPaginationTemplate(context) {
   // Everything on one page: no page navigation (Larena LF-11). The more
   // appearance keeps its «Показано 12 из 12» line; the others draw nothing
   // and the nav is hidden, so it takes no room and is not announced.
-  const empty = !context.footer && appearance !== "more" && context.singlePage;
+  // No page known yet (1.11.0: the first page on its way, or its read
+  // failed): nothing to page either, in any appearance -- drawn as above,
+  // busy while loading; the records' element shows the sign and the failure.
+  if (context.pending && context.ownState) {
+    const failure = context.failure;
+    return html`<div aria-busy=${context.busy ? "true" : nothing}>
+      ${context.busy
+        ? html`<sf-empty-state kind="processing" layout="inline" size="1/2"></sf-empty-state>`
+        : html`<sf-empty-state kind=${failure.kind === "no-access" ? "no-access" : "error"}
+            layout="inline" size="1/2" text=${failure.text || nothing}
+            .actions=${failure.kind === "error" ? undefined : []}
+            @sf-empty-state-action=${(event) => component.onStateAction(event)}></sf-empty-state>`}
+    </div>`;
+  }
+  const empty = context.pending || (!context.footer && appearance !== "more" && context.singlePage);
   const rootClasses = joinClasses(
     "sf-pagination",
     `sf-pagination--size-${stepOf(context)}`,
@@ -500,6 +514,7 @@ export function renderPaginationTemplate(context) {
       class=${rootClasses}
       style=${context.rootStyle || nothing}
       aria-label=${context.ariaLabel}
+      aria-busy=${context.busy ? "true" : nothing}
       ?hidden=${empty}
     >
       ${empty ? nothing : context.footer ? renderFooter(context, component) : VIEWS[appearance](context, component)}

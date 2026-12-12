@@ -64,6 +64,7 @@ is the link's address, else `data-src`, else the picture's own. The caption is
 | `inline` | `true` (default) | `false` draws nothing on the page: the gallery is only its viewer |
 | `lightbox` | `true` (default) | `false`: a press opens nothing |
 | `loop` | `false` (default) | the viewer pages from the last picture to the first |
+| `loading` | `false` (default) | the first pictures are on their way: in place of an empty gallery, a spinner and «Загружаю фото» (`aria-busy`); pictures given and `loadFailed()` end it |
 
 The grid's gap is one group's, `--sf-space-1/3`: 8, and 4 in compact density.
 
@@ -236,6 +237,13 @@ Each answers an outcome, `{outcome: "applied"}` or `{outcome: "refused", reason}
 - `toggle(index)`
 - `goTo(index)`, `next()`, `prev()`
 - `clearSelection()` — refused (`empty`) when nothing is chosen
+- `loadFailed({kind, text})` — the pictures could not be loaded and there are
+  none: in place of an empty gallery, a failure as `sf-list` draws it —
+  «Не удалось загрузить фото» with «Повторить» (`kind: 'error'`), «Нет
+  доступа» without retry (`no-access`), or the host's sentence `text` without
+  retry (`refused`). Pictures given to the `slide` slot take it away. A
+  `data-sf-source` source calls it itself; an answer with no records is an
+  empty gallery, not a failure
 
 ## Slots
 
@@ -249,6 +257,9 @@ Each answers an outcome, `{outcome: "applied"}` or `{outcome: "refused", reason}
 - `sf-gallery-opened {current, total}` — the viewer opened.
 - `sf-gallery-closed {current, total}` — the viewer closed.
 - `sf-gallery-select {selected, count, total}` — the choice changed.
+- `sf-gallery-retry {}` — «Повторить» of the `loadFailed` failure was pressed:
+  the gallery shows its loading sign and the host reads again (a
+  `data-sf-source` source does so itself). Cancelling it keeps the failure.
 
 The detail carries data only. Until 2026-12-01 the old names keep working and
 are noted in `SF.deprecations.list()`: the attribute `title` (now `heading`),

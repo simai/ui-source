@@ -9,13 +9,15 @@
   "status": "reviewed",
   "review": "The language the Framework's words are written in (C177); a language file since C282.",
   "coverage": {
-    "words": 22,
-    "translated": 22,
+    "words": 24,
+    "translated": 24,
     "share": 100
   },
   "words": {
     "sf-gallery": {
       "heading": "Галерея",
+      "error-text": "Не удалось загрузить фото",
+      "loading-text": "Загружаю фото",
       "open-picture": "Открыть фото {n} из {total}",
       "open-picture-named": "Открыть фото {n} из {total}: {alt}",
       "show-picture": "Показать фото {n}",

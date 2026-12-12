@@ -30,6 +30,7 @@
       "smart.button-icon",
       "smart.checkbox",
       "smart.dropdown",
+      "smart.empty-state",
       "smart.icon",
       "smart.input",
       "smart.list-item",
@@ -237,6 +238,11 @@
         "default": false,
         "description": "Whether a further page exists. It is what moves forward and Show more when no total was sent."
       },
+      "loading": {
+        "type": "boolean",
+        "default": false,
+        "description": "The first page is on its way: the pagination draws no pages -- it does not know them, and a guess («1 2» from the default total) would be a page that is not there -- and sets aria-busy. Its own source shows a loading sign; when following another element, that element shows it. Setting it either way ends a failure (load-failed); an sf.data source (data-sf-source or data-sf-for) sets it itself, and clears it with the first page."
+      },
       "show-count-label": {
         "type": "string",
         "description": "Text of the control that asks the host for the number. Empty: the text of the page's language (\"Show the number\" in English)."
@@ -362,6 +368,42 @@
       "returns": {
         "type": "object",
         "description": "The element, for chaining."
+      }
+    },
+    "loadFailed": {
+      "summary": "The first read failed and nothing is shown: the pagination draws no pages and ends loading. With its own source it shows the failure and offers Retry if the source is unavailable. A followed element shows its own failure and Retry. A page the host writes (total, has-next, count-known, current or page-size changing) or the setting loading takes it away. An sf.data source (data-sf-source or data-sf-for) calls it itself.",
+      "arguments": [
+        {
+          "name": "args",
+          "type": "object",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "error",
+                  "no-access",
+                  "refused"
+                ]
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
+        }
+      ],
+      "returns": {
+        "type": "object",
+        "description": "{outcome: applied}"
       }
     },
     "getTopSection": {
@@ -490,6 +532,15 @@
     }
   },
   "events": {
+    "sf-pagination-retry": {
+      "summary": "The person retries the failed first read of the pagination's own source.",
+      "payload": {
+        "type": "object",
+        "required": [],
+        "properties": {},
+        "additionalProperties": true
+      }
+    },
     "sf-pagination-change": {
       "summary": "change (vocabulary).",
       "payload": {

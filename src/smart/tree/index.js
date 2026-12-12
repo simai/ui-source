@@ -23,7 +23,7 @@ import {fileKind, fileType} from '../../core/js/file-types/index.js';
 import {createInlineSpinner} from '../../component/spinner/js/_spinner-draw';
 import {filesDrop, carriesFiles} from '../../core/js/files-drop.js';
 import {rowsWindow} from '../../core/js/rows-window.js';
-import { renderTreeTemplate, renderStaticTreeTemplate } from './js/templates/default';
+import { renderTreeTemplate, renderStaticTreeTemplate, renderTreeStateTemplate } from './js/templates/default';
 import {connectDeclared, followData} from '../../core/js/data/follow.mjs';
 import {treeData} from './data.mjs';
 import manifest from './component.json';
@@ -166,6 +166,8 @@ class SfTree extends TreeElement {
     // until the host answers with a new items (C102 item 6).
     this._retrying = new Set();
     this._spinners = new Map();
+    // The first read failed with nothing shown (loadFailed): {kind, text}.
+    this._failure = null;
   }
 
   // ---- the entries -------------------------------------------------------
@@ -178,6 +180,10 @@ class SfTree extends TreeElement {
 
   set items(value) {
     this._source = Array.isArray(value) ? value : [];
+    // Entries given (an empty list too) answer the first read: its loading
+    // sign or its failure goes.
+    this._failure = null;
+    if (this.loading) this.loading = false;
     this.takeEntries(true);
     this.requestComponentUpdate('items');
   }
@@ -398,14 +404,64 @@ class SfTree extends TreeElement {
   }
 
   // The error row's retry (C102 item 6): the branch shows «Загрузка…» again
-  // and the host is asked to load it once more, retry {id, value}.
+  // and the host is asked to load it once more, retry {id, value}. A page
+  // that cancels it (2.7.0) keeps the error row.
   retryEntry(id) {
     const entry = this._entries.get(text(id));
     if (!entry || !entry.error || this._retrying.has(entry.id)) return;
+    if (!this.sfEmit('retry', {id: entry.id, value: entry.value})) return;
     this._retrying.add(entry.id);
     this._rowsDirty = true;
     this.requestComponentUpdate('retry');
-    this.sfEmit('retry', {id: entry.id, value: entry.value});
+  }
+
+  /**
+   * The tree could not be loaded and shows nothing (2.7.0): in place of the
+   * rows, a failure, as sf-list shows it (C120 (3), (5)). kind error: the
+   * source is unavailable, «Повторить» asks again (retry without an id);
+   * no-access: forbidden; any other refusal: the host's sentence (text),
+   * nothing to press. The next items takes it away.
+   */
+  loadFailed(first = {}, second = undefined) {
+    const params = typeof first === 'string' ? {kind: first, text: second} : (first ?? {});
+    const kind = ['error', 'no-access', 'refused'].includes(params.kind) ? params.kind : 'error';
+    const said = typeof params.text === 'string' && params.text.trim() ? params.text.trim() : '';
+    this._failure = {kind, text: said};
+    if (this.loading) this.loading = false;
+    this.requestComponentUpdate('failure');
+    return {outcome: 'applied'};
+  }
+
+  // «Повторить» of the failure state: retry {id: null, value: null} (the
+  // whole tree), cancellable; the tree shows its loading line until the host
+  // answers with items or load-failed.
+  onStateAction(event) {
+    event.stopPropagation();
+    if (event.detail?.id !== 'retry' || !this._failure) return;
+    if (!this.sfEmit('retry', {id: null, value: null})) return;
+    this._failure = null;
+    this.loading = true;
+    this.requestComponentUpdate('failure');
+  }
+
+  // A tree with no entries is its first read on its way (loading: the
+  // «Загрузка…» line, sf-empty-state processing inline), that read failed
+  // (loadFailed) or simply empty (drawn as before: an empty tree). Null
+  // while it has entries or is none of the first two.
+  blankState() {
+    if (this._entries.size > 0) return null;
+    if (this.loading === true) return {loading: true, loadingText: this.sfWord('loading')};
+    const failure = this._failure;
+    if (!failure) return null;
+    return {
+      loading: false,
+      failure: {
+        kind: failure.kind === 'no-access' ? 'no-access' : 'error',
+        heading: failure.kind === 'no-access' ? '' : this.sfWord('error-text'),
+        text: failure.text,
+        actions: failure.kind === 'error' ? undefined : [],
+      },
+    };
   }
 
   // ---- the old details (aliases.json) ------------------------------------
@@ -1011,6 +1067,18 @@ class SfTree extends TreeElement {
   }
 
   template() {
+    const state = this.blankState();
+    if (state) {
+      this._rows = [];
+      this._rowsDirty = true;
+      return renderTreeStateTemplate(this.createTemplateContext({
+        ...this.getPropsContext(),
+        component: this,
+        state,
+        rootClass: this.getRootClass(),
+        rootStyle: this.getRootStyle(),
+      }));
+    }
     const context = this.templateContext();
     return this.static ? renderStaticTreeTemplate(context) : renderTreeTemplate(context);
   }

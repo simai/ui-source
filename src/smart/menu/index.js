@@ -119,6 +119,7 @@ class SfSmartMenu extends MenuElement {
       ...super.props,
       templateName: {attribute: 'template', default: 'default'},
       items: {default: []},
+      loading: {type: Boolean, default: false},
       orientation: {default: 'vertical', values: MENU_ORIENTATIONS},
       appearance: {default: 'default', values: MENU_APPEARANCES},
       current: {default: ''},
@@ -153,6 +154,8 @@ class SfSmartMenu extends MenuElement {
     this._items = undefined;
     this._childItems = [];
     this._childLabel = '';
+    // The first read failed with nothing shown (loadFailed): {kind, text}.
+    this._failure = null;
     // What the person or the host opened and closed, by item id, over the
     // open flag each item carries.
     this._openState = new Map();
@@ -357,7 +360,59 @@ class SfSmartMenu extends MenuElement {
   set items(next) {
     this._items = normaliseItems(next);
     this._autoCollapsed = false;
+    // Items given (an empty list too) answer the first read: its loading
+    // sign or its failure goes.
+    this._failure = null;
+    if (this.loading) this.loading = false;
     this.requestComponentUpdate('items');
+  }
+
+  /**
+   * The menu could not be loaded and shows nothing (1.18.0): in place of the
+   * rows, one line of failure, as sf-search shows it (sf-empty-state inline,
+   * C120 (3), (5)). kind error: the source is unavailable, «Повторить» asks
+   * again (retry); no-access: forbidden; any other refusal: the host's
+   * sentence (text), nothing to press. The next items takes it away.
+   */
+  loadFailed(first = {}, second = undefined) {
+    const params = typeof first === 'string' ? {kind: first, text: second} : (first ?? {});
+    const kind = ['error', 'no-access', 'refused'].includes(params.kind) ? params.kind : 'error';
+    const said = typeof params.text === 'string' && params.text.trim() ? params.text.trim() : '';
+    this._failure = {kind, text: said};
+    if (this.loading) this.loading = false;
+    this.requestComponentUpdate('failure');
+    return {outcome: 'applied'};
+  }
+
+  // «Повторить» of the failure line: retry, cancellable; the menu shows its
+  // loading line until the host answers with items or load-failed.
+  onStateAction(event) {
+    event.stopPropagation();
+    if (event.detail?.id !== 'retry' || !this._failure) return;
+    if (!this.sfEmit('retry', {})) return;
+    this._failure = null;
+    this.loading = true;
+    this.requestComponentUpdate('failure');
+  }
+
+  // A menu with no items is its first read on its way (loading: one line,
+  // the spinner and «Загружаю меню»), that read failed (loadFailed: the
+  // error line) or simply empty (drawn as before). Null while it has items
+  // or is none of the first two.
+  blankState(all) {
+    if (all.length) return null;
+    if (this.loading === true) return {loading: true, kind: 'processing', line: this.sfWord('loading-text')};
+    const failure = this._failure;
+    if (!failure) return null;
+    const kind = failure.kind === 'no-access' ? 'no-access' : 'error';
+    return {
+      loading: false,
+      kind,
+      // The inline form has no heading: its line is the host's sentence,
+      // else the menu's own («Не удалось загрузить меню»), else no access.
+      line: failure.text || (kind === 'error' ? this.sfWord('error-text') : ''),
+      actions: failure.kind === 'error' ? undefined : [],
+    };
   }
 
   get menuItems() {
@@ -2083,6 +2138,8 @@ class SfSmartMenu extends MenuElement {
       searchPlaceholder: this.getAttribute('search-placeholder') || this.sfWord('search-placeholder'),
       searchEmpty: Boolean(result) && result.items.length === 0,
       searchEmptyWords: this.sfWord('search-empty'),
+      // No items yet: the loading line or the failure of the first read.
+      blankState: this.blankState(all),
       searchStatus: result ? (result.items.length ? this.sfWord('search-found', {count: result.count}) : this.sfWord('search-empty')) : '',
       newTabWords: this.sfWord('new-tab'),
       flyouts: this.flyouts,

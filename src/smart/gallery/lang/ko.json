@@ -1,6 +1,8 @@
 {
   "runtime": {
     "heading": "갤러리",
+    "error-text": "이미지를 불러오지 못했습니다",
+    "loading-text": "이미지를 불러오는 중",
     "open-picture": "이미지 {n}/{total} 열기",
     "open-picture-named": "이미지 {n}/{total} 열기: {alt}",
     "show-picture": "이미지 {n} 보기",

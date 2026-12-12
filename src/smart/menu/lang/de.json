@@ -14,6 +14,8 @@
     "new-tab": "öffnet in neuem Tab",
     "holds-current": "enthält die aktuelle Seite",
     "back": "Zurück",
+    "error-text": "Das Menü konnte nicht geladen werden",
+    "loading-text": "Menü wird geladen",
     "pin-collapse": "Menü einklappen",
     "pin-expand": "Menü anheften"
   }

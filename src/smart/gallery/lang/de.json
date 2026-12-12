@@ -1,6 +1,8 @@
 {
   "runtime": {
     "heading": "Galerie",
+    "error-text": "Die Bilder konnten nicht geladen werden",
+    "loading-text": "Bilder werden geladen",
     "open-picture": "Bild {n} von {total} öffnen",
     "open-picture-named": "Bild {n} von {total} öffnen: {alt}",
     "show-picture": "Bild {n} zeigen",

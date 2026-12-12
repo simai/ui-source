@@ -9,8 +9,8 @@
   "status": "reviewed",
   "review": "The language the Framework's words are written in (C177); a language file since C282.",
   "coverage": {
-    "words": 21,
-    "translated": 21,
+    "words": 23,
+    "translated": 23,
     "share": 100
   },
   "words": {
@@ -29,6 +29,8 @@
       "search-empty": "Ничего не найдено",
       "new-tab": "откроется в новой вкладке",
       "back": "Назад",
+      "error-text": "Не удалось загрузить меню",
+      "loading-text": "Загружаю меню",
       "pin-collapse": "Свернуть меню",
       "pin-expand": "Закрепить меню"
     },
