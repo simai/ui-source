@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 399,
-    "translated": 399,
+    "words": 405,
+    "translated": 405,
     "share": 100
   },
   "words": {
@@ -110,6 +110,10 @@
       "sf.composition.content_table.align.end": "Fin",
       "sf.composition.content_table.widths": "Largeur des colonnes",
       "sf.composition.content_table.widths_help": "La part du tableau que prend chaque colonne, de 1 à 100",
+      "sf.composition.content_table.look": "Aspect du tableau",
+      "sf.composition.content_table.look_help": "Un cadre autour du tableau, ou des bandes sans cadre",
+      "sf.composition.content_table.look.frame": "Avec cadre",
+      "sf.composition.content_table.look.stripe": "Sans cadre, à bandes",
       "sf.composition.content_figure.src": "Adresse de l’image",
       "sf.composition.content_figure.src_help": "Un lien vers l’image : http(s) ou un chemin du site",
       "sf.composition.content_figure.alt": "Description de l’image",
@@ -360,6 +364,8 @@
       "sf.composition.catalogue.variant.layout_container.narrow": "Étroit, pour le texte",
       "sf.composition.catalogue.variant.layout_container.normal": "Largeur de page",
       "sf.composition.catalogue.variant.layout_container.soft": "Sur fond doux",
+      "sf.composition.catalogue.variant.content_table.frame": "Tableau encadré",
+      "sf.composition.catalogue.variant.content_table.stripe": "Tableau à bandes",
       "sf.composition.catalogue.variant.layout_grid.cards_2": "Deux cartes",
       "sf.composition.catalogue.variant.layout_grid.cards_3": "Trois cartes",
       "sf.composition.catalogue.variant.layout_grid.cards_4": "Quatre cartes",

@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 399,
-    "translated": 399,
+    "words": 405,
+    "translated": 405,
     "share": 100
   },
   "words": {
@@ -110,6 +110,10 @@
       "sf.composition.content_table.align.end": "Final",
       "sf.composition.content_table.widths": "Ancho de columnas",
       "sf.composition.content_table.widths_help": "La parte de la tabla que ocupa cada columna, de 1 a 100",
+      "sf.composition.content_table.look": "Aspecto de la tabla",
+      "sf.composition.content_table.look_help": "Un marco alrededor de la tabla o franjas sin marco",
+      "sf.composition.content_table.look.frame": "Con marco",
+      "sf.composition.content_table.look.stripe": "Sin marco, con franjas",
       "sf.composition.content_figure.src": "Dirección de la imagen",
       "sf.composition.content_figure.src_help": "Un enlace a la imagen: http(s) o una ruta del sitio",
       "sf.composition.content_figure.alt": "Descripción de la imagen",
@@ -360,6 +364,8 @@
       "sf.composition.catalogue.variant.layout_container.narrow": "Estrecho, para texto",
       "sf.composition.catalogue.variant.layout_container.normal": "Ancho de página",
       "sf.composition.catalogue.variant.layout_container.soft": "Sobre fondo suave",
+      "sf.composition.catalogue.variant.content_table.frame": "Tabla con marco",
+      "sf.composition.catalogue.variant.content_table.stripe": "Tabla con franjas",
       "sf.composition.catalogue.variant.layout_grid.cards_2": "Dos tarjetas",
       "sf.composition.catalogue.variant.layout_grid.cards_3": "Tres tarjetas",
       "sf.composition.catalogue.variant.layout_grid.cards_4": "Cuatro tarjetas",

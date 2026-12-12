@@ -298,7 +298,8 @@ test('item 5 and the edition: content.foreign\'s data schema is its registry ent
   const pinned = json('contracts/standards/pinned/structured-content-conformance-3.2.0.manifest.json');
   assert.equal(pinned.version, '3.2.0');
   for (const id of pinned.cases) assert.ok(manifest.cases.includes(id), id);
-  assert.deepEqual(pinned.types, manifest.types);
+  // content.table moved on to 1.4.0 with kit 6.0.0 (edition 1.5.0).
+  assert.deepEqual({ ...pinned.types, 'content.table': manifest.types['content.table'] }, manifest.types);
   const report = STANDARD.extensions['simai.composition'].report;
   assert.deepEqual(report.path, { status: 'deprecated', since: '1.2.0', removal: '2.0.0', not_before: '2027-06-30', by: 'pointer and node' });
   const files = json('src/core/passports/core.runtime.json').files;

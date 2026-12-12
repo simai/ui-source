@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 399,
-    "translated": 399,
+    "words": 405,
+    "translated": 405,
     "share": 100
   },
   "words": {
@@ -110,6 +110,10 @@
       "sf.composition.content_table.align.end": "Fine",
       "sf.composition.content_table.widths": "Larghezza delle colonne",
       "sf.composition.content_table.widths_help": "La quota della tabella occupata da ogni colonna, da 1 a 100",
+      "sf.composition.content_table.look": "Aspetto della tabella",
+      "sf.composition.content_table.look_help": "Una cornice attorno alla tabella o righe alternate senza cornice",
+      "sf.composition.content_table.look.frame": "Con cornice",
+      "sf.composition.content_table.look.stripe": "Senza cornice, a righe alterne",
       "sf.composition.content_figure.src": "Indirizzo dell’immagine",
       "sf.composition.content_figure.src_help": "Un link all’immagine: http(s) o un percorso del sito",
       "sf.composition.content_figure.alt": "Descrizione dell’immagine",
@@ -360,6 +364,8 @@
       "sf.composition.catalogue.variant.layout_container.narrow": "Stretto, per il testo",
       "sf.composition.catalogue.variant.layout_container.normal": "Larghezza della pagina",
       "sf.composition.catalogue.variant.layout_container.soft": "Su sfondo tenue",
+      "sf.composition.catalogue.variant.content_table.frame": "Tabella con cornice",
+      "sf.composition.catalogue.variant.content_table.stripe": "Tabella a righe alterne",
       "sf.composition.catalogue.variant.layout_grid.cards_2": "Due schede",
       "sf.composition.catalogue.variant.layout_grid.cards_3": "Tre schede",
       "sf.composition.catalogue.variant.layout_grid.cards_4": "Quattro schede",

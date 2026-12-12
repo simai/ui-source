@@ -9,8 +9,8 @@
   "status": "reviewed",
   "review": "The language the Framework's words are written in (C177); a language file since C282.",
   "coverage": {
-    "words": 399,
-    "translated": 399,
+    "words": 405,
+    "translated": 405,
     "share": 100
   },
   "words": {
@@ -110,6 +110,10 @@
       "sf.composition.content_table.align.end": "В конце",
       "sf.composition.content_table.widths": "Ширина колонок",
       "sf.composition.content_table.widths_help": "Какую долю таблицы занимает каждая колонка, от 1 до 100",
+      "sf.composition.content_table.look": "Вид таблицы",
+      "sf.composition.content_table.look_help": "Рамка вокруг таблицы или полосы без рамки",
+      "sf.composition.content_table.look.frame": "В рамке",
+      "sf.composition.content_table.look.stripe": "Без рамки, с полосами",
       "sf.composition.content_figure.src": "Адрес картинки",
       "sf.composition.content_figure.src_help": "Ссылка на изображение: http(s) или путь на сайте",
       "sf.composition.content_figure.alt": "Описание картинки",
@@ -360,6 +364,8 @@
       "sf.composition.catalogue.variant.layout_container.narrow": "Узкий, для текста",
       "sf.composition.catalogue.variant.layout_container.normal": "Шириной страницы",
       "sf.composition.catalogue.variant.layout_container.soft": "На мягком фоне",
+      "sf.composition.catalogue.variant.content_table.frame": "Таблица в рамке",
+      "sf.composition.catalogue.variant.content_table.stripe": "Таблица с полосами",
       "sf.composition.catalogue.variant.layout_grid.cards_2": "Две карточки",
       "sf.composition.catalogue.variant.layout_grid.cards_3": "Три карточки",
       "sf.composition.catalogue.variant.layout_grid.cards_4": "Четыре карточки",

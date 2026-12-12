@@ -26,7 +26,7 @@ registerLanguageFile('ru');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const kit = resolve(root, 'contracts/conformance/structured-content');
-const KIT_VERSION = '5.0.0';
+const KIT_VERSION = '6.0.0';
 
 // ---------------------------------------------------------------------------
 // Building blocks
@@ -121,6 +121,24 @@ add('document-page-landscape', 'Every page size and both orientations are valid;
 cases.at(-1).document.root.data = { page: { size: 'Letter', orientation: 'landscape' } };
 block('page-break', 'A page break draws an empty, hidden mark: it acts only in the paged outputs.', 'content.page-break', { id: 'pb', type: 'content.page-break' });
 block('table-widths', 'Column widths are relative weights for the paged outputs: the screen table draws as without them (no style attribute).', 'content.table', { id: 't', type: 'content.table', data: { rows }, props: { widths: [50, 25, 25] } });
+// Kit 6.0.0 (content.table 1.4.0, owner 2026-12-12, table look round):
+// merged cells and the look without a frame. A table with a span writes
+// the cell marks (data-sf-cell: first, last, even, bottom) and a tbody per
+// band of rows a row span ties together (data-sf-band odd/even); one
+// without a span is drawn as before.
+const merged = [
+  [[text('Plan')], [text('Price')], [text('Support')]],
+  [[text('Team')], [text('3 490')], [text('chat')]],
+  [[], [text('4 990')], []],
+  [[text('Business')], [text('on request')], []],
+];
+const mergedSpans = [{ row: 1, column: 0, rows: 2, columns: 1 }, { row: 1, column: 2, rows: 2, columns: 1 }, { row: 3, column: 1, rows: 1, columns: 2 }];
+block('table-spans', 'Merged cells: the anchor carries rowspan or colspan, the cells it covers are not drawn, every cell is marked by its column and the last row, and rows a row span ties together share a tbody.', 'content.table', { id: 't', type: 'content.table', data: { rows: merged, spans: mergedSpans } });
+block('table-spans-header-column', 'A row header that spans rows stays th scope="row".', 'content.table', { id: 't', type: 'content.table', data: { rows: merged, spans: mergedSpans }, props: { header: 'both' } });
+block('table-spans-caption-align', 'Merged cells with a caption and an aligned column: the alignment class stays on the anchor.', 'content.table', { id: 't', type: 'content.table', data: { caption: [text('Plans')], rows: merged, spans: mergedSpans }, props: { align: ['start', 'end', 'start'] } });
+block('table-look-stripe', 'look stripe: no frame, the table striped (.table.table-stripe) in a block that scrolls sideways.', 'content.table', { id: 't', type: 'content.table', data: { caption: [text('Sizes')], rows }, props: { look: 'stripe' } });
+block('table-look-frame', 'look frame is the default and draws the frame.', 'content.table', { id: 't', type: 'content.table', data: { rows }, props: { look: 'frame' } });
+block('table-look-stripe-spans', 'look stripe with merged cells: the bands carry the stripes.', 'content.table', { id: 't', type: 'content.table', data: { rows: merged, spans: mergedSpans }, props: { look: 'stripe' } });
 block('signatures', 'Signatures and seals: a title, then a column per party with its role, the signature and seal pictures, name, position and date; a field stands in the name.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { title: [text('Signatures of the parties')], parties: [
   { role: 'Supplier', name: [text('A. Ivanov')], position: [text('Director')], date: [text('04.12.2026')], signature: { src: '/sign/a.png', alt: 'Signature of A. Ivanov' }, seal: { src: '/sign/seal.png', alt: 'Seal' } },
   { role: 'Customer', name: [field('customer.signer', { label: 'Full name' })], position: [field('customer.position')], date: [field('signed.date', { value: '04.12.2026' })] },
@@ -373,6 +391,12 @@ bad('document-page-size', 'A page size from the list.', 'content.document', { id
 cases.at(-1).document.root.data = { page: { size: 'B5' } };
 bad('table-widths-range', 'A column weight is a whole number from 1 to 100.', 'content.table', { id: 't', type: 'content.table', data: { rows }, props: { widths: [0, 100] } });
 bad('table-widths-count', 'One width per column: two widths for a table of three columns.', 'content.table', { id: 't', type: 'content.table', data: { rows }, props: { widths: [50, 50] } });
+bad('table-span-covers-content', 'A merged cell covers only empty cells.', 'content.table', { id: 't', type: 'content.table', data: { rows, spans: [{ row: 1, column: 0, rows: 2, columns: 1 }] } });
+bad('table-span-outside', 'A merged cell lies inside the table.', 'content.table', { id: 't', type: 'content.table', data: { rows: merged, spans: [{ row: 3, column: 1, rows: 1, columns: 3 }] } });
+bad('table-span-overlap', 'Two merged cells do not cover one cell.', 'content.table', { id: 't', type: 'content.table', data: { rows: merged, spans: [{ row: 3, column: 1, rows: 1, columns: 2 }, { row: 2, column: 2, rows: 2, columns: 1 }] } });
+bad('table-span-crosses-head', 'A merged cell does not cross from the head row into the body.', 'content.table', { id: 't', type: 'content.table', data: { rows: [[[text('A')], [text('B')]], [[], [text('2')]]], spans: [{ row: 0, column: 0, rows: 2, columns: 1 }] } });
+bad('table-span-single', 'A merged cell covers more than one cell.', 'content.table', { id: 't', type: 'content.table', data: { rows: merged, spans: [{ row: 1, column: 1, rows: 1, columns: 1 }] } });
+bad('table-look', 'look is frame or stripe.', 'content.table', { id: 't', type: 'content.table', data: { rows }, props: { look: 'plain' } });
 bad('signatures-party-empty', 'A party says something: an empty one is refused.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { parties: [{}] } });
 bad('signatures-parties-empty', 'Signatures need a party.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { parties: [] } });
 bad('signatures-src-data', 'A signature is an address or a media reference, never inline bytes.', 'content.signatures', { id: 'sg', type: 'content.signatures', data: { parties: [{ role: 'A', signature: { src: 'data:image/png;base64,iVBORw0KGgo=' } }] } });
@@ -482,11 +506,17 @@ for (const name of markdownInputs) {
 const MARKDOWN_EXPORTS = [
   ['export-alert-without-title', 'A content.alert without a title: written without one, docara_alert_title_required.', content([{ id: 'w', type: 'content.alert', props: { status: 'error', appearance: 'flat' }, slots: { default: [p('b', 'Body.')] } }])],
   ['export-alert-vocabulary', 'Every status and appearance in Docara\'s words: neutral is clear, error is danger.', content(['neutral', 'info', 'success', 'warning', 'error'].map((status, index) => ({ id: `w${index}`, type: 'content.alert', props: { ...(status === 'neutral' ? {} : { status }), appearance: ['default', 'outlined', 'flat'][index % 3] }, data: { title: [text(status)] }, slots: { default: [p(`b${index}`, 'Body.')] } })))],
-  ['export-not-expressible', 'What Markdown has no place for: presentation, a figure size, a table header column, a caption, a media block, an unknown inline entry.', content([
+  // Kit 6.0.0: a table's header column and caption have a place now, the
+  // :::table block (export-table-block); this case keeps the rest.
+  ['export-not-expressible', 'What Markdown has no place for: presentation, a figure size, a media block, an unknown inline entry.', content([
     { id: 'a', type: 'content.paragraph', data: { content: [text('x'), { type: 'footnote', ref: '1' }] }, presentation: { preset: 'lead' } },
     { id: 'f', type: 'content.figure', data: { ...image, width: 640, height: 480 } },
-    { id: 't', type: 'content.table', props: { header: 'column' }, data: { caption: [text('cap')], rows } },
     { id: 'm', type: 'content.media', data: image, slots: { default: [p('mp', 'Side.')] } },
+  ])],
+  ['export-table-block', 'content.table 1.4.0 in Markdown (owner 2026-12-12): a table with settings a Markdown table cannot hold -- merged cells as cell ranges (the header row is row 1), a header other than the first row, the look without a frame, a caption as the paragraph after the table -- is written in a :::table block with blank lines around the table; a default table stays plain.', content([
+    { id: 't1', type: 'content.table', data: { rows } },
+    { id: 't2', type: 'content.table', props: { header: 'column', look: 'stripe' }, data: { caption: [text('cap', ['em'])], rows } },
+    { id: 't3', type: 'content.table', props: { align: ['start', 'end', 'start'] }, data: { rows: merged, spans: mergedSpans } },
   ])],
   ['export-document-1-1', 'Contract edition 1.1 in Markdown: a filled field is its value (not_expressible), a missing one its label or a blank (field_missing); the page settings, the table widths and the page break have no place; signatures become paragraphs and pictures.', { ...content([]), root: { id: 'root', type: 'content.document', data: { page: { size: 'A4' } }, slots: { default: [
     p('a', text('Customer: '), field('customer.name', { value: 'Romashka LLC', marks: ['strong'] }), text(', INN '), field('customer.inn', { label: 'INN' }), text(', date '), field('signed.date')),

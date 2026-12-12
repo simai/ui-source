@@ -45,7 +45,11 @@
 //                                  breaks and indentation (-> content.code)
 //   {type: 'table', caption, rows} a simple table: rows of {head, cells},
 //                                  each cell {header, leaves} with the
-//                                  subset's inline leaves (-> content.table)
+//                                  subset's inline leaves (-> content.table);
+//                                  with merged cells also spans
+//                                  [{row, column, rows, columns}] over a
+//                                  rectangular grid whose covered cells are
+//                                  empty (-> data.spans)
 //
 // Everything inside them is cleaned by the same rule: the same marks, the
 // same href check, DROPPED goes with its content. A pre or a table inside a
@@ -160,7 +164,8 @@ export function decodeEntities(text) {
 // ---------------------------------------------------------------- readers
 
 // The raw tree both readers give: {type: 'element', name, attrs, children}
-// and {type: 'text', value}. Only href and style are read from attributes.
+// and {type: 'text', value}. Only href and style are read from attributes,
+// and a table cell's colspan and rowspan.
 
 /**
  * Reads an HTML string into the raw tree, without a DOM. Tolerant the way a
@@ -303,6 +308,13 @@ export function treeFromDom(node) {
     if (href !== null) attrs.href = href;
     const style = current.getAttribute('style');
     if (style !== null) attrs.style = style;
+    // A table cell's extent: the paste profile keeps merged cells.
+    if (name === 'td' || name === 'th') {
+      for (const key of ['colspan', 'rowspan']) {
+        const value = current.getAttribute(key);
+        if (value !== null) attrs[key] = value;
+      }
+    }
     const children = name === 'template' ? [] : [...current.childNodes].map(read).filter(Boolean);
     return {type: 'element', name, attrs, children};
   };
@@ -517,25 +529,72 @@ function preText(node) {
 
 // A simple table: thead, tbody, tfoot and rows straight in the table, cells
 // th and td; a cell's content is inline leaves, its paragraphs and list items
-// lines of it. colspan and rowspan are not read: a cell is one cell.
+// lines of it. Merged cells are kept (owner 2026-12-12): a cell's colspan and
+// rowspan lay it over the grid as a browser does (a row span ends with its
+// row group, rowspan="0" reaches the group's end), the cells it covers come
+// out empty in their place, and the table says which cells merge,
+// spans [{row, column, rows, columns}] from 0 (Composition content.table
+// data.spans). Without a span the rows are as written.
+const SPAN_LIMIT = Object.freeze({colspan: 50, rowspan: 1000});
+const extentOf = (cell, key) => {
+  const value = Number.parseInt(String(cell.attrs?.[key] ?? '1'), 10);
+  if (!Number.isFinite(value) || value < 0) return 1;
+  if (key === 'colspan' && value === 0) return 1;
+  return Math.min(value, SPAN_LIMIT[key]);
+};
 function readTable(node, context) {
   const table = {type: 'table', caption: [], rows: []};
+  const spans = [];
+  // The grid of the row group being read: which places a row span above
+  // already holds, row by row from the group's first row.
+  let group = null;
   const readRow = (row, head) => {
     const cells = [];
+    const rowIndex = table.rows.length;
+    const local = rowIndex - group.start;
+    const held = group.held.get(local) || new Map();
+    let column = 0;
+    const fill = () => {
+      while (held.has(column)) {
+        cells.push({header: held.get(column), leaves: [], covered: true});
+        column += 1;
+      }
+    };
     for (const cell of row.children) {
       if (cell.type !== 'element' || (cell.name !== 'td' && cell.name !== 'th')) continue;
+      fill();
       const flow = new Flow('item');
       walkChildren(cell.children, flow, {...context, marks: marksOf(cell, context.marks)});
       flow.flush();
-      cells.push({header: cell.name === 'th', leaves: flatLeaves(flow.blocks)});
+      const header = cell.name === 'th';
+      const columns = extentOf(cell, 'colspan');
+      const rowspan = extentOf(cell, 'rowspan');
+      const rows = rowspan === 0 ? Infinity : rowspan;
+      cells.push({header, leaves: flatLeaves(flow.blocks)});
+      for (let offset = 1; offset < columns; offset += 1) cells.push({header, leaves: [], covered: true});
+      for (let down = 1; down < rows && down < SPAN_LIMIT.rowspan; down += 1) {
+        if (!group.held.has(local + down)) group.held.set(local + down, new Map());
+        for (let offset = 0; offset < columns; offset += 1) group.held.get(local + down).set(column + offset, header);
+      }
+      if (columns > 1 || rows > 1) spans.push({row: rowIndex, column, rows, columns, group: group.id});
+      column += columns;
     }
-    if (cells.length) table.rows.push({head, cells});
+    fill();
+    if (cells.length) {
+      table.rows.push({head, cells});
+      rowGroups.push(group.id);
+    }
   };
+  const rowGroups = [];
+  let groups = 0;
   const readSection = (section, head) => {
+    group = {id: groups += 1, start: table.rows.length, held: new Map()};
     for (const child of section.children) {
       if (child.type === 'element' && child.name === 'tr') readRow(child, head);
     }
+    group = null;
   };
+  let loose = null;
   for (const child of node.children) {
     if (child.type !== 'element') continue;
     if (child.name === 'caption') {
@@ -543,10 +602,26 @@ function readTable(node, context) {
       walkChildren(child.children, flow, context);
       flow.flush();
       table.caption = flatLeaves(flow.blocks);
-    } else if (child.name === 'thead') readSection(child, true);
-    else if (child.name === 'tbody' || child.name === 'tfoot') readSection(child, false);
-    else if (child.name === 'tr') readRow(child, false);
+      loose = null;
+    } else if (child.name === 'thead') { readSection(child, true); loose = null; }
+    else if (child.name === 'tbody' || child.name === 'tfoot') { readSection(child, false); loose = null; }
+    else if (child.name === 'tr') {
+      // Rows straight in the table are one row group, as a browser reads them.
+      if (!loose) loose = {id: groups += 1, start: table.rows.length, held: new Map()};
+      group = loose;
+      readRow(child, false);
+      group = null;
+    }
   }
+  if (!spans.length) return table;
+  // A row span ends with its row group (the last row read in it); the grid
+  // is made rectangular, the places past a short row empty.
+  const groupEnd = new Map(rowGroups.map((id, index) => [id, index]));
+  const width = Math.max(...table.rows.map((row) => row.cells.length));
+  for (const row of table.rows) while (row.cells.length < width) row.cells.push({header: false, leaves: []});
+  table.spans = spans
+    .map(({row, column, rows, columns, group: id}) => ({row, column, rows: Math.min(rows, groupEnd.get(id) - row + 1), columns}))
+    .filter((span) => span.rows > 1 || span.columns > 1);
   return table;
 }
 
@@ -738,10 +813,18 @@ function tidyBlocks(blocks, mode) {
     } else if (block.type === 'pre') {
       if (block.text.trim()) tidy = {type: 'pre', text: block.text};
     } else if (block.type === 'table') {
-      // A row with no text in any cell is not kept, as an empty paragraph is not.
-      const rows = block.rows.map((row) => ({head: row.head, cells: row.cells.map((cell) => ({header: cell.header, leaves: tidyLeaves(cell.leaves, 'value')}))}))
-        .filter((row) => row.cells.some((cell) => hasText(cell.leaves)));
-      if (rows.length) tidy = {type: 'table', caption: tidyLeaves(block.caption, 'value'), rows};
+      // A row with no text in any cell is not kept, as an empty paragraph is
+      // not, unless a merged cell reaches it; the merges follow the rows kept.
+      const spans = Array.isArray(block.spans) ? block.spans : [];
+      const all = block.rows.map((row) => ({head: row.head, cells: row.cells.map((cell) => ({header: cell.header, leaves: tidyLeaves(cell.leaves, 'value')}))}));
+      const kept = all.map((row, index) => row.cells.some((cell) => hasText(cell.leaves)) || spans.some((span) => index >= span.row && index < span.row + span.rows));
+      const place = [];
+      kept.reduce((next, keep, index) => { place[index] = next; return keep ? next + 1 : next; }, 0);
+      const rows = all.filter((row, index) => kept[index]);
+      if (rows.length) {
+        tidy = {type: 'table', caption: tidyLeaves(block.caption, 'value'), rows};
+        if (spans.length) tidy.spans = spans.map((span) => ({...span, row: place[span.row]}));
+      }
     } else {
       const leaves = tidyLeaves(block.leaves, mode);
       if (mode === 'value') {

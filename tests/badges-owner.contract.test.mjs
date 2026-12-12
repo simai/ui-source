@@ -303,8 +303,9 @@ test('striped, hovered and active table cells are fills of their accent (C43 D3,
   // The row under the pointer and the selected row (aria-selected, C185 (3))
   // are the fills of the table itself (C146 (4)); a cell at rest declares
   // nothing.
-  assert.equal(table.match(fill)?.length, 2, 'the hovered and the selected row');
-  assert.match(table, /> tbody > tr:where\(:hover\) > \* \{\s*#\{\$prefix\}accent-bg: var\(#\{\$prefix\}hover-bg\);/u);
+  // The head row's light fill is one too (C467).
+  assert.equal(table.match(fill)?.length, 3, 'the head, the hovered and the selected row');
+  assert.match(table, /> tbody > tr:where\(:hover\) > \*,\s*> tbody:where\(\[data-sf-band\]:hover\) > tr > \* \{\s*#\{\$prefix\}accent-bg: var\(#\{\$prefix\}hover-bg\);/u);
 });
 
 // C43 D3 and D4, the rows the first round left out (badge-rows-5, 2026-11-13):

@@ -1,7 +1,7 @@
 {
   "schema": "simai.composition.structured-content-conformance",
   "schema_version": 1,
-  "version": "5.0.0",
+  "version": "6.0.0",
   "summary": "Documents any renderer of structured content must draw, and what it must draw: every content type with its defaults and each parameter value, the inline model, escaping, the html@1 cleaning, the outlet, and invalid Documents with their diagnostics.",
   "document": {
     "schema": "simai.composition.document",
@@ -34,13 +34,13 @@
     "content.step": "1.3.0",
     "content.steps": "1.0.0",
     "content.tab": "1.0.0",
-    "content.table": "1.3.0",
+    "content.table": "1.4.0",
     "content.tabs": "1.0.0"
   },
   "comparison": "README.md#comparing-html",
   "normalization": "normalization.json",
   "counts": {
-    "cases": 313,
+    "cases": 325,
     "alert": 10,
     "break": 1,
     "card": 6,
@@ -58,7 +58,7 @@
     "heading": 7,
     "html": 37,
     "inline": 30,
-    "invalid": 86,
+    "invalid": 92,
     "list": 10,
     "math": 1,
     "media": 9,
@@ -68,9 +68,9 @@
     "quote": 1,
     "signatures": 3,
     "steps": 7,
-    "table": 11,
+    "table": 17,
     "tabs": 2,
-    "markdown": 33,
+    "markdown": 35,
     "editorjs": 4
   },
   "cases": [
@@ -124,6 +124,12 @@
     "document-page-landscape",
     "page-break",
     "table-widths",
+    "table-spans",
+    "table-spans-header-column",
+    "table-spans-caption-align",
+    "table-look-stripe",
+    "table-look-frame",
+    "table-look-stripe-spans",
     "signatures",
     "signatures-minimal",
     "signatures-media-reference",
@@ -381,6 +387,12 @@
     "invalid-document-page-size",
     "invalid-table-widths-range",
     "invalid-table-widths-count",
+    "invalid-table-span-covers-content",
+    "invalid-table-span-outside",
+    "invalid-table-span-overlap",
+    "invalid-table-span-crosses-head",
+    "invalid-table-span-single",
+    "invalid-table-look",
     "invalid-signatures-party-empty",
     "invalid-signatures-parties-empty",
     "invalid-signatures-src-data",
@@ -421,8 +433,10 @@
       "export-losses-truncated",
       "export-not-expressible",
       "export-pointers-1-2",
+      "export-table-block",
       "export-text-of-foreign",
-      "inline-forms"
+      "inline-forms",
+      "table-block"
     ],
     "editorjs": [
       "standard-tools",

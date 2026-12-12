@@ -100,7 +100,9 @@ const MATRIX = {
     'content.quote': M('quote', { status: 'exact' }, 'form', 'exact'),
     'content.code': M('code (lang, title, numbers)', { status: 'exact' }, 'form', 'form'),
     'content.divider': M('divider', { status: 'exact' }, 'form', 'exact'),
-    'content.table': M('table (rows, caption, header, align, widths)', { status: 'partial', what: 'caption; header other than row; widths' }, 'exact: widths as w:gridCol', 'exact: widths as col'),
+    // content.table 1.4.0 (edition 1.5): the caption, the header, merged
+    // cells and the look are written in a :::table block; widths have no place.
+    'content.table': M('table (rows, caption, header, align, spans, look, widths)', { status: 'partial', what: 'widths' }, 'exact: widths as w:gridCol', 'exact: widths as col'),
     'content.figure': M('figure (src, alt, caption, size, fit, ratio)', { status: 'partial', what: 'width, height' }, 'hook', 'hook'),
     'content.alert': M('alert (status, title)', { status: 'exact', what: 'an alert without a title is reported' }, 'form', 'form'),
     'content.details': M('details (summary, open)', { status: 'exact' }, 'form', 'form'),
@@ -150,7 +152,7 @@ const everyNodes = [
   (every['content.quote'] = { id: 'quote', type: 'content.quote', slots: { default: [{ id: 'quote-p', type: 'content.paragraph', data: { content: [text('Quoted.')] } }] } }),
   (every['content.code'] = { id: 'code', type: 'content.code', props: { lang: 'js', title: 'a.js', numbers: true }, data: { code: 'const a = 1;' } }),
   (every['content.divider'] = { id: 'divider', type: 'content.divider' }),
-  (every['content.table'] = { id: 'table', type: 'content.table', props: { header: 'both', align: ['start', 'end'] }, data: { caption: [text('Caption')], rows: [[[text('Name')], [text('Sum')]], [[text('A')], [text('1')]]] } }),
+  (every['content.table'] = { id: 'table', type: 'content.table', props: { header: 'both', align: ['start', 'end'], widths: [70, 30] }, data: { caption: [text('Caption')], rows: [[[text('Name')], [text('Sum')]], [[text('A')], [text('1')]]] } }),
   (every['content.figure'] = { id: 'figure', type: 'content.figure', props: { ratio: '4/3', fit: 'cover' }, data: { src: '/images/a.png', alt: 'A picture', width: 640, height: 480, caption: [text('Figure caption')] } }),
   (every['content.alert'] = { id: 'alert', type: 'content.alert', props: { status: 'warning', appearance: 'outlined' }, data: { title: [text('Mind')] }, slots: { default: [{ id: 'alert-p', type: 'content.paragraph', data: { content: [text('Alert body.')] } }] } }),
   (every['content.details'] = { id: 'details', type: 'content.details', props: { open: true, layout: 'surface' }, data: { summary: [text('More')] }, slots: { default: [{ id: 'details-p', type: 'content.paragraph', data: { content: [text('Hidden body.')] } }] } }),

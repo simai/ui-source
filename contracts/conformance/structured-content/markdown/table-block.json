@@ -1,0 +1,197 @@
+{
+  "schema": "simai.composition.structured-content-conformance-markdown",
+  "schema_version": 1,
+  "id": "table-block",
+  "input": "table-block.md",
+  "expect": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "m1",
+              "type": "content.table",
+              "props": {
+                "align": [
+                  "start",
+                  "end",
+                  "start"
+                ]
+              },
+              "data": {
+                "caption": [
+                  {
+                    "type": "text",
+                    "value": "Plans and prices"
+                  }
+                ],
+                "rows": [
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Plan"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Price"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Support"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Team"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "3 490"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "chat"
+                      }
+                    ]
+                  ],
+                  [
+                    [],
+                    [
+                      {
+                        "type": "text",
+                        "value": "4 990"
+                      }
+                    ],
+                    []
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Business"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "on request"
+                      }
+                    ],
+                    []
+                  ]
+                ],
+                "spans": [
+                  {
+                    "row": 1,
+                    "column": 0,
+                    "rows": 2,
+                    "columns": 1
+                  },
+                  {
+                    "row": 1,
+                    "column": 2,
+                    "rows": 2,
+                    "columns": 1
+                  },
+                  {
+                    "row": 3,
+                    "column": 1,
+                    "rows": 1,
+                    "columns": 2
+                  }
+                ]
+              }
+            },
+            {
+              "id": "m4",
+              "type": "content.table",
+              "data": {
+                "rows": [
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "A"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "B"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "1"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "2"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "x"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "4"
+                      }
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "losses": [
+      {
+        "code": "form_normalized",
+        "pointer": "/root/slots/default/1",
+        "node": "m4",
+        "path": "$.root.slots.default[1]",
+        "what": "table merge A2:A3: A span covers a cell that is not empty; the table reads without merges"
+      }
+    ],
+    "bytes_equal": false,
+    "printed": ":::table {merge=\"A2:A3 C2:C3 B4:C4\"}\n\n| Plan | Price | Support |\n| --- | ---: | --- |\n| Team | 3 490 | chat |\n|  | 4 990 |  |\n| Business | on request |  |\n\nPlans and prices\n\n:::\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n| x | 4 |\n",
+    "print_losses": [
+      {
+        "code": "not_expressible",
+        "pointer": "",
+        "path": "$",
+        "what": "block ids"
+      }
+    ]
+  }
+}

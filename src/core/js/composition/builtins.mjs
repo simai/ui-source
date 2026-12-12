@@ -179,6 +179,46 @@ export const CONTENT_ALERT_APPEARANCES = Object.freeze(['default', 'outlined', '
 // A media type in its lowercase form: type/subtype, no parameters.
 export const CONTENT_FILE_MIME = '^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$';
 export const CONTENT_TABLE_HEADERS = Object.freeze(['row', 'column', 'both', 'none']);
+// A table's look (content.table 1.4.0, owner 2026-12-12): in a frame (the
+// default), or without one and with stripes, as Docara draws its tables
+// (.table.table-stripe; Larena msg-30c0accb).
+export const CONTENT_TABLE_LOOKS = Object.freeze(['frame', 'stripe']);
+
+const TABLE_START = Object.freeze(Array.from({ length: 3 }, () => Object.freeze(Array.from({ length: 3 }, () => Object.freeze([])))));
+const emptyCell = (cell) => cell === undefined || (Array.isArray(cell) && cell.length === 0);
+
+/**
+ * The merged cells of a table that stand (content.table 1.4.0), and the
+ * problems of those that do not. A span stands when it covers more than one
+ * cell, lies inside the table (its rows, and the longest row's columns), does
+ * not cross from a head row into the body, overlaps no other span and every
+ * cell it covers besides its anchor is empty. A renderer draws only the spans
+ * that stand; validate reports the rest. Pure: rows are inline content.
+ * @returns {{spans: Array<{row:number,column:number,rows:number,columns:number}>, problems: Array<{code:string,index:number,message:string}>}}
+ */
+export function contentTableSpans(rows, spans, { headRow = false } = {}) {
+  const grid = Array.isArray(rows) ? rows : [];
+  const width = Math.max(0, ...grid.map((row) => (Array.isArray(row) ? row.length : 0)));
+  const taken = new Map();
+  const standing = [];
+  const problems = [];
+  (Array.isArray(spans) ? spans : []).forEach((span, index) => {
+    const { row, column, rows: height, columns: breadth } = span || {};
+    if (![row, column, height, breadth].every(Number.isInteger) || row < 0 || column < 0 || height < 1 || breadth < 1) return problems.push({ code: 'table_span_invalid', index, message: 'A span is {row, column, rows, columns}, whole numbers' });
+    if (height === 1 && breadth === 1) return problems.push({ code: 'table_span_invalid', index, message: 'A span covers more than one cell' });
+    if (row + height > grid.length || column + breadth > width) return problems.push({ code: 'table_span_outside', index, message: `A span reaches past the table of ${grid.length} rows and ${width} columns` });
+    if (headRow && row === 0 && height > 1) return problems.push({ code: 'table_span_crosses_head', index, message: 'A span does not cross from the head row into the body' });
+    const cells = [];
+    for (let r = row; r < row + height; r += 1) for (let c = column; c < column + breadth; c += 1) cells.push([r, c]);
+    if (cells.some(([r, c]) => taken.has(`${r}:${c}`))) return problems.push({ code: 'table_span_overlap', index, message: 'Two spans cover one cell' });
+    if (cells.some(([r, c]) => (r !== row || c !== column) && !emptyCell(grid[r]?.[c]))) return problems.push({ code: 'table_span_covers_content', index, message: 'A span covers a cell that is not empty' });
+    for (const [r, c] of cells) taken.set(`${r}:${c}`, index);
+    standing.push({ row, column, rows: height, columns: breadth });
+    return undefined;
+  });
+  standing.sort((left, right) => left.row - right.row || left.column - right.column);
+  return { spans: standing, problems };
+}
 // Which parent an item type stands in; validate reports any other place.
 export const CONTENT_ITEM_PARENTS = Object.freeze({
   'content.list-item': 'content.list',
@@ -781,7 +821,11 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     // field), and widths: one relative weight per column (1-100), read by the
     // paged outputs (DOCX, print); the screen table stays automatic, since a
     // renderer writes no style attribute.
-    version: '1.3.0',
+    // 1.4.0 (2026-12-13, owner 2026-12-12, table look round): merged cells,
+    // data.spans, each {row, column, rows, columns} from 0, the covered cells
+    // kept empty in rows so the grid stays rectangular; and props.look, the
+    // frame (default) or no frame with stripes (Docara's look).
+    version: '1.4.0',
     mode: 'leaf',
     data_schema: closed({
       caption: inlineContentSchema,
@@ -791,14 +835,34 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
         maxItems: 1000,
         items: { type: 'array', minItems: 1, maxItems: 50, items: inlineContentSchema },
       },
+      spans: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 1000,
+        items: closed({
+          row: { type: 'integer', minimum: 0, maximum: 999 },
+          column: { type: 'integer', minimum: 0, maximum: 49 },
+          rows: { type: 'integer', minimum: 1, maximum: 1000 },
+          columns: { type: 'integer', minimum: 1, maximum: 50 },
+        }, ['row', 'column', 'rows', 'columns']),
+      },
     }, ['rows']),
     props_schema: closed({
       header: { enum: [...CONTENT_TABLE_HEADERS] },
       align: { type: 'array', maxItems: 50, items: { enum: ['start', 'center', 'end'] } },
       widths: { type: 'array', minItems: 1, maxItems: 50, items: { type: 'integer', minimum: 1, maximum: 100 } },
+      look: { enum: [...CONTENT_TABLE_LOOKS] },
     }),
     assets: ['utility/table-frame'],
     capabilities: ['html', 'rich-text'],
+    // The catalogue offers the look without a frame as a starting state of
+    // its own (Larena msg-30c0accb: the author picks it, and changes it in
+    // the block's settings).
+    // Each starts as a head row and two body rows of three empty cells.
+    variants: [
+      { id: 'frame', label_key: variantWord('content.table', 'frame'), data: { rows: TABLE_START } },
+      { id: 'stripe', label_key: variantWord('content.table', 'stripe'), props: { look: 'stripe' }, data: { rows: TABLE_START } },
+    ],
   }),
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   // 1.2.0 (2026-11-16, owner decision C230): ratio takes 3/4.
@@ -1398,7 +1462,8 @@ const DECLARED_EDITOR_MANIFESTS = [
     // editor offers alignment in the table bar and widths in the settings.
     contentField('content.table', 'align', 'props', 'choice', { choices: ['start', 'center', 'end'], each: 'column', quick: false }),
     contentField('content.table', 'widths', 'props', 'integer', { constraints: { min: 1, max: 100 }, each: 'column' }),
-  ]), type_version: '1.3.0' },
+    contentField('content.table', 'look', 'props', 'choice', { choices: [...CONTENT_TABLE_LOOKS], default: 'frame' }),
+  ]), type_version: '1.4.0' },
   // src is the one field the type requires besides alt: a host draws a
   // complete form from the manifest alone (simai/ui-source#64). The address
   // is a text field; validate applies the Document's URL rule on top.
@@ -1484,7 +1549,7 @@ const QUICK_FIELDS = {
   'form.button-submit': ['text', 'appearance', 'size'],
   'content.list': ['ordered', 'start'],
   'content.code': ['lang', 'title', 'numbers'],
-  'content.table': ['header'],
+  'content.table': ['header', 'look'],
   'content.figure': ['src', 'alt', 'ratio'],
   'content.alert': ['status', 'appearance'],
   'content.details': ['open', 'layout'],

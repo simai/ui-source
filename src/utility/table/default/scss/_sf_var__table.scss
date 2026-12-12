@@ -16,7 +16,9 @@ $table-accent-bg: var(--sf-transparent);
 
 // The head's text (C146 (2)): the quiet supporting role. Public as
 // --sf-table-head-color, so a host restyles the head's words without a rule.
-$table-head-color: var(--sf-on-surface-variant);
+// The head stands on the container fill (C467), so its quiet text is the
+// container's dimmed role (C16: 4.0:1 in the dark theme).
+$table-head-color: var(--sf-on-surface-container-variant);
 
 $table-stripe-color: var(--sf-on-surface);
 // The zebra is a fill, the lightest layer (C16): 4. The row under the pointer
@@ -72,6 +74,24 @@ $table-two-lines-room-sm: calc(var(--sf-ui-1--control-height) - 2 * #{$table-lin
 $table-cell-padding-y-sm: calc(#{$table-two-lines-room-sm} / 2);
 $table-cell-padding-x-sm: calc(var(--sf-space-1\/2) / 2);
 $table-cell-inset-sm: max(var(--sf-space-1\/2), var(--sf-b2));
+
+// Merged cells (owner 2026-12-12, C467). A rule that means a column -- the
+// first, the last, every second -- or the last row cannot pick a cell by its
+// place in its row once a cell spans rows or columns: under a cell that spans
+// two rows the next row's first cell stands in the second column. A renderer
+// that knows each cell's column (Composition content.table with data.spans)
+// writes data-sf-cell on every cell of such a table, its words first, last,
+// even and bottom, and puts each band of rows a row span ties together in a
+// tbody of its own with data-sf-band odd or even. A table without the marks
+// is read by position, as before; a marked cell is read by its marks only.
+// Each :is() weighs as the position it replaces (one pseudo-class), so no
+// rule that uses one moves in the cascade.
+$table-cell-first: ":is(:where(:first-child:not([data-sf-cell])), [data-sf-cell~='first'])";
+$table-cell-last: ":is(:where(:last-child:not([data-sf-cell])), [data-sf-cell~='last'])";
+$table-cell-even: ":is(:where(:nth-child(2n):not([data-sf-cell])), [data-sf-cell~='even'])";
+$table-row-odd: ":is(:where(:nth-of-type(odd):not([data-sf-band] > *)), [data-sf-band~='odd'] > *)";
+// A cell in the last row, or one that a row span carries down to it.
+$table-cell-bottom: "[data-sf-cell~='bottom']";
 
 $table-array-layout: (
     auto: auto,

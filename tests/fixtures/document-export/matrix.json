@@ -124,10 +124,10 @@
       "pdf": "exact"
     },
     "content.table": {
-      "part": "table (rows, caption, header, align, widths)",
+      "part": "table (rows, caption, header, align, spans, look, widths)",
       "markdown": {
         "status": "partial",
-        "what": "caption; header other than row; widths"
+        "what": "widths"
       },
       "docx": "exact: widths as w:gridCol",
       "pdf": "exact: widths as col"

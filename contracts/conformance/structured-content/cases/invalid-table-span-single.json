@@ -1,0 +1,119 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "invalid-table-span-single",
+  "summary": "A merged cell covers more than one cell.",
+  "covers": [
+    "content.table"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "t",
+              "type": "content.table",
+              "data": {
+                "rows": [
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Plan"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Price"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Support"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Team"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "3 490"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "chat"
+                      }
+                    ]
+                  ],
+                  [
+                    [],
+                    [
+                      {
+                        "type": "text",
+                        "value": "4 990"
+                      }
+                    ],
+                    []
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Business"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "on request"
+                      }
+                    ],
+                    []
+                  ]
+                ],
+                "spans": [
+                  {
+                    "row": 1,
+                    "column": 1,
+                    "rows": 1,
+                    "columns": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": false,
+    "html": "",
+    "diagnostics": [
+      {
+        "code": "table_span_invalid",
+        "pointer": "/root/slots/default/0/data/spans/0",
+        "node": "t",
+        "path": "$.root.slots.default[0].data.spans[0]"
+      }
+    ],
+    "assets": []
+  }
+}

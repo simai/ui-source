@@ -32,7 +32,7 @@ plain table and `sf-view-table`. What the classes draw:
 | C146 | What the classes do |
 | --- | --- |
 | (1) Row 40, compact 32, two lines 48, the head the same height | A row is a step of the ladder: the step is the cells' least height and the content stands in its middle, so a line of text and a 24 badge keep the row on the step. A name clamped to two lines stands on the two-line rung. |
-| (2) A quiet head | The head cells: the row's text, the medium weight, `--sf-on-surface-variant` through the public variable `--sf-table-head-color` (utility.table 1.8.0; in a `.table-frame`, `--sf-table-frame-head-color`), no fill of their own, the row's line under them. |
+| (2) The head stands apart (amended 2026-12-12, C467) | The head cells: the row's text, the medium weight, `--sf-on-surface-variant` through the public variable `--sf-table-head-color` (utility.table 1.8.0; in a `.table-frame`, `--sf-table-frame-head-color`), a light fill of their own (`--sf-surface-container`, the fill family's 12; utility.table 1.9.0), the row's line under them. |
 | (3) The number column type | `.table-numeric` on the column's `<th>` and `<td>`s: end aligned, `tabular-nums`, `white-space: nowrap`. The unit goes in the head (`Сумма, ₽`). |
 | (4) Lines, hover and selected; zebra by choice | Lines between rows (`--sf-outline-variant`); the row under the pointer on the hover layer; a selected row (`.table-active`) on the select layer, also under the pointer; `.table-stripe` only when the author asks for it. |
 | (5) Row actions, variant В | The check box and the row menu «≡» stand in cells of their own at the row's start, each as narrow as its control; the main field (the name) is a plain `<a href>` that opens the record (a middle click and a new tab work), the link colour at rest, underlined under the pointer and on keyboard focus. The right button, the menu key / Shift+F10 and a long press open the same menu as «≡» (the page wires it, see Row actions). No quick buttons under the pointer; on a phone the row keeps its key cells (C259, below). |
@@ -41,6 +41,33 @@ plain table and `sf-view-table`. What the classes draw:
 | (8) A table with actions is a grid | Not in the classes: a plain table has no keys of its own. |
 | (9) On a phone a plain table scrolls in its frame, the first column still | `.table-frame` scrolls sideways and its first column (head and body) stands still. A table that can be wider than a phone stands in `.table-frame`. |
 | C259 (2026-11-16, variant Б): on a phone a table with row actions leaves the frame | Below 44rem (the md breakpoint, where the row menu is the sheet at the bottom, C164 (6)) a table whose body rows hold «≡» and that marks its key cells (`.table-key`) keeps the check box, «≡» and the key cells only: the name with its second line (`.table-key-line`), the status, the sum; every other cell, in the head and the body, goes, and the record shows it. A `.table-frame` around it draws nothing there: no border, no scroll, no gridlines, no still column. All actions stay in the one row menu (also the right button, the menu key and a long press). A plain table, and a table with actions that marks no key cell, keep every column (in the frame, scrolling: C146 (9)). |
+
+### The frame, the caption, two looks and merged cells (C467, 2026-12-12)
+
+- **The table draws the frame.** In `.table-frame` the border, the corner
+  and the background are the table's (utility.table-frame 1.5.0); the wrapper
+  only scrolls. A caption is laid outside a table's border, so a visible
+  caption stands under the frame, not inside it, and its words start where
+  the cells' words start, in every look. The corner cells take the frame's
+  inner corner, so the head fill and a row's fill stay inside it.
+- **Two looks.** In a frame (`<div class="table-frame"><table class="table">`),
+  or without a frame, striped: `<div class="overflow-x-auto"><table
+  class="table table-stripe m-0">`, the same markup as Docara's `table
+  table-stripe`. Composition `content.table` 1.4.0 `props.look`: `frame` (the
+  default) or `stripe`.
+- **Merged cells.** `rowspan` and `colspan` draw in every look. A table whose
+  cells span marks them, so the classes read a cell's place by its mark and
+  not by `:first-child` or `:nth-child`: `data-sf-cell` holds `first`,
+  `last` (the cell touches that edge), `even` (it starts in an even column)
+  and `bottom` (it reaches the last row); every band of rows a row span ties
+  together is a `<tbody data-sf-band="odd|even">` of its own, so a stripe
+  colours the band, a merged cell with it, and hover lights the band. A table
+  without spans needs no marks: its cells are read by position as before.
+  The Composition renderer writes the marks; a hand-written table with spans
+  writes them too.
+- **Alignment.** `.text-center`, `.text-end` and the `align` attribute
+  (`center`, `right`, `left`) on a cell win over the head's and the frame's
+  start alignment.
 
 Badges in cells are tonal (C140): `<sf-badge appearance="tonal" scheme="success" text="Оплачен">`.
 

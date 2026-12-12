@@ -63,11 +63,11 @@ $prefix: --sf-table-;
         // The table's edge: the first and the last cell take a list row's
         // inset (C77). Low in weight (:where), so a frame or a host that sets
         // its own cell padding keeps it.
-        > :not(caption) > * > :where(:first-child) {
+        > :not(caption) > * > :where(:first-child:not([data-sf-cell]), [data-sf-cell~='first']) {
             padding-inline-start: $table-cell-inset;
         }
 
-        > :not(caption) > * > :where(:last-child) {
+        > :not(caption) > * > :where(:last-child:not([data-sf-cell]), [data-sf-cell~='last']) {
             padding-inline-end: $table-cell-inset;
         }
 
@@ -96,6 +96,39 @@ $prefix: --sf-table-;
             font-weight: var(--sf-weight--medium);
         }
 
+        // The head row stands apart (C146 (2) as amended on 2026-12-12,
+        // C467): a light fill of its own, the fill family's first step, 12
+        // (the alpha scale: fill 12-32), laid as the cell's fill over the
+        // place, as a stripe is; what reads the dimmed role on it reads the
+        // container's.
+        > thead > tr > * {
+            --sf-on-surface-variant: var(--sf-on-surface-container-variant);
+            #{$prefix}accent-bg: var(--sf-surface-container);
+            @include places.sf-place-fill(var(#{$prefix}accent-bg));
+        }
+
+        // A column aligned otherwise says so on its cells: the text-align
+        // utility (Composition content.table) or the align attribute an HTML
+        // table carries (Docara writes align="right" for a ---: column). The
+        // head's start rule above weighs more than a utility and more than
+        // the attribute, so the table honours both itself (C467).
+        > :not(caption) > * > .text-center,
+        > :not(caption) > * > [align='center'] {
+            text-align: center;
+        }
+
+        > :not(caption) > * > .text-end {
+            text-align: end;
+        }
+
+        > :not(caption) > * > [align='right'] {
+            text-align: right;
+        }
+
+        > :not(caption) > * > [align='left'] {
+            text-align: left;
+        }
+
         // A row's own head still reads as the row's name.
         > tbody > tr > th[scope='row'] {
             font-weight: var(--sf-font-weight-bold);
@@ -105,7 +138,11 @@ $prefix: --sf-table-;
         // 8, drawn over a zebra's 4 (C185 (3), .table-stripe); a zebra is the
         // author's choice. Low in weight (:where), so a selected row keeps its
         // own fill and line under the pointer.
-        > tbody > tr:where(:hover) > * {
+        // A band of rows a row span ties together (a tbody of its own,
+        // data-sf-band) lights as one, so a merged cell lights with the row
+        // under the pointer.
+        > tbody > tr:where(:hover) > *,
+        > tbody:where([data-sf-band]:hover) > tr > * {
             #{$prefix}accent-bg: var(#{$prefix}hover-bg);
             color: var(#{$prefix}hover-color);
             // A translucent fill over the place, as a list row's (C43 D3, D4,
@@ -124,7 +161,7 @@ $prefix: --sf-table-;
             @include places.sf-place-fill(var(#{$prefix}accent-bg));
         }
 
-        > tbody > tr[aria-selected='true'] > :first-child {
+        > tbody > tr[aria-selected='true'] > #{$table-cell-first} {
             box-shadow: inset $table-selected-line-width 0 0 $table-selected-line-color;
 
             &:dir(rtl) {
@@ -177,8 +214,11 @@ $prefix: --sf-table-;
             margin-block-end: clamp(calc(-1 * var(--sf-px)), #{$table-two-lines-room}, 0px);
         }
 
+        // The caption stands under the table, out of a frame (C467), its
+        // words in line with the cells' words: the edge inset.
         > caption {
             padding-block: var(--sf-space-1\/2);
+            padding-inline: $table-cell-inset;
             color: var(--sf-on-surface-variant);
             font-size: var(--sf-text-size-1\/2);
             line-height: var(--sf-text-height-1\/2);
@@ -276,12 +316,16 @@ $prefix: --sf-table-;
             margin-block-end: clamp(calc(-1 * var(--sf-px)), #{$table-two-lines-room-sm}, 0px);
         }
 
-        > :not(caption) > * > :where(:first-child) {
+        > :not(caption) > * > :where(:first-child:not([data-sf-cell]), [data-sf-cell~='first']) {
             padding-inline-start: $table-cell-inset-sm;
         }
 
-        > :not(caption) > * > :where(:last-child) {
+        > :not(caption) > * > :where(:last-child:not([data-sf-cell]), [data-sf-cell~='last']) {
             padding-inline-end: $table-cell-inset-sm;
+        }
+
+        > caption {
+            padding-inline: $table-cell-inset-sm;
         }
     }
 // }
