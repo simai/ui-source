@@ -249,7 +249,10 @@ class SfRichText extends ShownRequired(FormField(RichTextElement)) {
     const clean = sanitizeRichText(next === null || next === undefined ? '' : String(next), {mode: 'value'});
     if (next === null || next === undefined) this.removeAttribute('value');
     else this.setAttribute('value', clean);
-    this._load(clean);
+    // The value the field already holds, given back, is no new value: the
+    // text, the caret and the history stay (_holdsValue).
+    if (this._holdsValue(clean)) this._loadedAttribute = this.getAttribute('value') ?? '';
+    else this._load(clean);
     this.sfSyncFormState();
   }
 
@@ -486,7 +489,10 @@ class SfRichText extends ShownRequired(FormField(RichTextElement)) {
     if (!editor) return;
     if (editor.__sfRichText !== this) this._bindEditor(editor);
     const attribute = this.getAttribute('value') ?? '';
-    if (!this._loaded || attribute !== this._loadedAttribute) this._load(attribute);
+    if (!this._loaded || attribute !== this._loadedAttribute) {
+      if (this._holdsValue(attribute)) this._loadedAttribute = attribute;
+      else this._load(attribute);
+    }
     this._syncEmpty();
     this.sfSyncFormState();
   }
@@ -538,6 +544,17 @@ class SfRichText extends ShownRequired(FormField(RichTextElement)) {
     this._updateState();
     // A value from code or a reset says no input: the count follows it here.
     if (this.maxlength && this._countDrawn !== editor.textContent.length) this.requestComponentUpdate('count');
+  }
+
+  // A host that keeps the value (a lit template's value=${...} fed from the
+  // field's own input, sf-property-view's html edit) writes back what the
+  // person just typed. Cleaned, it is the value the surface holds: loading it
+  // again would rewrite the surface, drop the history and put the caret at the
+  // start, so the next key lands first ("zyx" for x, y, z). Only a value that
+  // differs from the surface is loaded.
+  _holdsValue(html) {
+    if (!this._loaded || !this.editor) return false;
+    return sanitizeRichText(String(html ?? ''), {mode: 'value'}) === this.value;
   }
 
   _syncEmpty() {
