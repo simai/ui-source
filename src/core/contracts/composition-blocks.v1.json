@@ -137,6 +137,7 @@
       "field": "data-sf-composition-field",
       "handle": "data-sf-composition-handle",
       "item": "data-sf-composition-item",
+      "placeholder": "data-sf-composition-placeholder",
       "slot": "data-sf-composition-slot",
       "table": "data-sf-composition-table"
     },

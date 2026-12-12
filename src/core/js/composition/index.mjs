@@ -1013,10 +1013,15 @@ const defined = (inputs) => Object.fromEntries(Object.entries(inputs).filter(([,
 // own width (the prototype's inline button) instead of the column's.
 const elementBlock = (node, html) => (html ? `<div class="flex"${id(node)}>${html}</div>` : '');
 // The text slot of a printed element, marked as the block's text field, when
-// the Document is drawn for editing.
-const withTextSlot = (marks, text, html) => (marks.editing && html
-  ? html.replace(/(<\/[a-z][a-z0-9-]*>)$/u, `<span slot="text"${marks.field('text')}>${escapeHtml(text ?? '')}</span>$1`)
-  : html);
+// the Document is drawn for editing. With no text the slot shows the word a
+// page shows (placeholder), marked as such, so the element keeps its size and
+// its word on the canvas (desk return B1: an empty slot drew a 48x16 button).
+const withTextSlot = (marks, text, shown, html) => {
+  if (!marks.editing || !html) return html;
+  const span = text ? `<span slot="text"${marks.field('text')}>${escapeHtml(text)}</span>`
+    : `<span slot="text"${marks.field('text')}${marks.placeholder(shown)}>${escapeHtml(shown)}</span>`;
+  return html.replace(/(<\/[a-z][a-z0-9-]*>)$/u, `${span}$1`);
+};
 
 // The space between the blocks of a section or a container (visual parity,
 // 2026-11-04): the prototype's 24 px at the desktop, space-3 of the SIMAI
@@ -1088,11 +1093,12 @@ const BUILTIN_RENDERERS = {
   'layout.spacer': ({ node }) => `<div aria-hidden="true"${id(node)}></div>`,
   // Drawn for editing (core.runtime 1.89.0), the label is the button's text
   // field: sf-button's text slot, a span it places in the button as it is,
-  // so the label is typed in place. Empty, it stays empty there (the editor
-  // shows its placeholder); the published page prints the attribute alone.
+  // so the label is typed in place. Empty, it shows the page's word marked as
+  // a placeholder (data-sf-composition-placeholder); the published page
+  // prints the attribute alone.
   'element.button': ({ node, elements, locale, marks = NO_MARKS }) => {
     const props = node.props || {};
-    return elementBlock(node, withTextSlot(marks, node.data?.text, elements.print('sf-button', defined({
+    return elementBlock(node, withTextSlot(marks, node.data?.text, placeholder(locale, 'button'), elements.print('sf-button', defined({
       text: node.data?.text || placeholder(locale, 'button'),
       // A button with an address is a link with the button's look (sf-button 1.4.0).
       href: node.data?.href,

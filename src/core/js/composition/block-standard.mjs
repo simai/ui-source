@@ -46,6 +46,12 @@ export const MARK_ATTRIBUTES = Object.freeze({
   // button stands for the tab whose panel is the tab's element. The marks
   // inside a handle belong to the node it names (core.runtime 1.89.0).
   handle: 'data-sf-composition-handle',
+  // A field drawn for editing with no value shows the word a page shows in
+  // its place (a new button reads «Button»), so it keeps its size and has
+  // something to aim at. The mark says the text is that word, not the
+  // value: an editor clears it on the first key and saves nothing until
+  // then. Its value is the word shown (core.runtime 1.89.0, desk return B1).
+  placeholder: 'data-sf-composition-placeholder',
 });
 
 export const TEXT_INLINE = Object.freeze(['plain', 'rich']);
@@ -735,7 +741,7 @@ const escapeAttribute = (value) => String(value).replaceAll('&', '&amp;').replac
  */
 export function markWriter(editing) {
   const write = (name) => (value) => (editing ? ` ${MARK_ATTRIBUTES[name]}="${escapeAttribute(value)}"` : '');
-  return Object.freeze({ editing: editing === true, field: write('field'), item: write('item'), table: write('table'), slot: write('slot'), handle: write('handle') });
+  return Object.freeze({ editing: editing === true, field: write('field'), item: write('item'), table: write('table'), slot: write('slot'), handle: write('handle'), placeholder: write('placeholder') });
 }
 
 /** Adds an attribute to the element that carries a node's id, once. */
@@ -830,7 +836,9 @@ const rowsOf = (table) => {
  * - mark_duplicate: a value marked twice in one node;
  * - mark_outside_item: an item field's mark outside its item's mark;
  * - field_transformed: a drawn text differs from the stored value (inlineText
- *   gives the text of inline content), a table's rows or cells differ;
+ *   gives the text of inline content), a table's rows or cells differ; a
+ *   field marked as showing its placeholder holds no value (1.89.0), and one
+ *   that holds a value never shows a placeholder;
  * - slot_unmarked: a block that writes marks leaves a declared place unmarked;
  * - item_title_unmarked: a part whose place declares items with a name field
  *   (or a block whose run does) draws that name unmarked (1.89.0);
@@ -940,7 +948,10 @@ export function checkMarks(html, { document, fieldsFor, manifestFor, inlineText 
           const constraints = constraintsOf(entry.field);
           if (constraints.view !== 'drawn') {
             const expected = constraints.inline === 'rich' ? inlineText(Array.isArray(entry.value) ? entry.value : []) : (typeof entry.value === 'string' ? entry.value : '');
-            if (expected !== null && textOf(element) !== expected) diagnostics.push(diagnostic('field_transformed', at, `${fieldPath} draws text other than its value`));
+            const shown = element.attributes[MARK_ATTRIBUTES.placeholder];
+            if (shown !== undefined) {
+              if (expected !== '') diagnostics.push(diagnostic('field_transformed', at, `${fieldPath} shows a placeholder over its value`));
+            } else if (expected !== null && textOf(element) !== expected) diagnostics.push(diagnostic('field_transformed', at, `${fieldPath} draws text other than its value`));
           }
         }
       }

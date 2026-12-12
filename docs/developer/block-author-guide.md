@@ -846,6 +846,7 @@ The renderer writes them with `marks`:
 | `marks.item('items.2')` | `data-sf-composition-item` | the element of one list item, around its fields' marks |
 | `marks.table('rows')` | `data-sf-composition-table` | the `table` element; cells are found by `tr`, `th`, `td` |
 | `marks.slot('body')` | `data-sf-composition-slot` | the element that holds the place's children |
+| `marks.placeholder(word)` | `data-sf-composition-placeholder` | beside a field's mark when the field has no value and the element shows the page's word instead (a new button reads «Button»): the text is not the value, an editor clears it on the first key (core.runtime 1.89.0) |
 | `marks.handle(child.id)` | `data-sf-composition-handle` | a control of one part drawn outside the part's own element, such as a tab's button: the marks inside it belong to that part (core.runtime 1.89.0) |
 
 ```js
@@ -883,7 +884,8 @@ leaves a place unmarked); a list or table drawn without its mark is a
 warning, `field_unmarked`: it is edited in the panel. Since core.runtime
 1.89.0 a handle that names no part is `mark_undeclared`, two handles of one
 part `mark_duplicate`, and a part whose name is declared (`title_field`) but
-drawn unmarked is `item_title_unmarked`. `validatePlaces` and
+drawn unmarked is `item_title_unmarked`. A field marked as showing its
+placeholder must hold no value (`field_transformed` otherwise). `validatePlaces` and
 `validateTypeManifest` check the places, `validateFieldKinds` and
 `validateEditorManifest` the fields. The block check runs `checkMarks` on
 every valid case (output group).

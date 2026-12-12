@@ -53,6 +53,7 @@ test('the built-in places and runs declare their parts', () => {
   assert.deepEqual(ITEM_AXES, ['inline', 'block', 'grid']);
   assert.deepEqual(ITEM_ACTIONS, ['insert', 'move', 'duplicate', 'rename', 'kind', 'remove']);
   assert.equal(MARK_ATTRIBUTES.handle, 'data-sf-composition-handle');
+  assert.equal(MARK_ATTRIBUTES.placeholder, 'data-sf-composition-placeholder');
   assert.deepEqual(slotItems(type('content.tabs'), 'tabs'), { axis: 'inline', actions: ['insert', 'move', 'duplicate', 'rename', 'remove'], title_field: 'label', label_key: 'sf.composition.content_tabs.item', min: 1, max: 20 });
   assert.deepEqual(slotItems(type('content.steps'), 'steps'), { axis: 'block', actions: ITEM_ACTIONS, title_field: 'title', kind_field: 'kind', label_key: 'sf.composition.content_steps.item', min: 1, max: 100 });
   assert.deepEqual(slotItems(type('content.list'), 'items'), { axis: 'block', actions: ['insert', 'move', 'duplicate', 'remove'], label_key: 'sf.composition.content_list.item', min: 1, max: 500 });
@@ -107,6 +108,17 @@ test('drawn for editing, every part is addressable and every title typed in plac
   assert.deepEqual(laid.diagnostics, []);
   assert.match(laid.html, /data-sf-composition-id="bt"><sf-button text="Buy"><span slot="text" data-sf-composition-field="text">Buy<\/span><\/sf-button>/u);
   assert.deepEqual(checkMarks(laid.html, layout(button)), { valid: true, diagnostics: [], warnings: [] });
+  // A new button (the catalogue inserts it with no data) shows the page's
+  // word in its slot, marked as a placeholder, so it keeps its size on the
+  // canvas (desk return B1: an empty slot drew a 48x16 button).
+  const bare = { id: 'bt', type: 'element.button' };
+  const fresh = await render(layout(bare), { options: { editing: true } });
+  assert.deepEqual(fresh.diagnostics, []);
+  assert.match(fresh.html, /<span slot="text" data-sf-composition-field="text" data-sf-composition-placeholder="Button">Button<\/span><\/sf-button>/u);
+  assert.deepEqual(checkMarks(fresh.html, layout(bare)), { valid: true, diagnostics: [], warnings: [] });
+  const over = laid.html.replace('data-sf-composition-field="text">', 'data-sf-composition-field="text" data-sf-composition-placeholder="Button">');
+  assert.deepEqual(checkMarks(over, layout(button)).diagnostics.map(({ code }) => code), ['field_transformed'], 'a placeholder over a value');
+  assert.doesNotMatch((await render(layout(bare))).html, /data-sf-composition-placeholder|slot="text"/u, 'the published page prints the attribute alone');
 });
 
 test('checkMarks names a handle that names no part and a title left unmarked', async () => {
