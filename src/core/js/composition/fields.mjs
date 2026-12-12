@@ -129,10 +129,15 @@ export function validateFieldValue(field, value, path = '$') {
   if (!kind) return [diagnostic('field_kind_unknown', path, 'The field does not map to exactly one published kind')];
   // A field edited in place: its value as the block standard reads it.
   if (inPlaceKind(field)) return checkFieldValue(field, value, path, { present: true });
-  // A value per column (each: 'column'): an array, one entry per column, each of the field's kind.
+  // A value per column (each: 'column'): an array of at most 50 entries, each
+  // of the field's kind; how many the Document's own rules say (widths: one
+  // per column; align: up to one per column, a missing column is start). One
+  // value alone, as an editor that does not know each writes it, is accepted
+  // and means that value for every column (editor fields 1.6.0).
   if (field.each === 'column') {
-    if (!Array.isArray(value) || value.length < 1 || value.length > EACH_COLUMN_MAX) return [diagnostic('field_value_type', path, `Value must be an array of 1 to ${EACH_COLUMN_MAX} entries`)];
     const { each, ...entry } = field;
+    if (!Array.isArray(value)) return validateFieldValue(entry, value, path);
+    if (value.length > EACH_COLUMN_MAX) return [diagnostic('field_value_type', path, `Value must be at most ${EACH_COLUMN_MAX} entries`)];
     return value.flatMap((item, index) => validateFieldValue(entry, item, `${path}[${index}]`));
   }
   const constraints = isPlainObject(field.constraints) ? field.constraints : {};
@@ -168,11 +173,13 @@ export function validateFieldKinds(editorManifest) {
       problems.push(diagnostic('field_kind_unknown', path, 'The field does not map to exactly one published kind'));
       return;
     }
+    // Only a choice or an integer holds a value per column: checked before a
+    // field edited in place leaves (the table's own rows, round 3).
+    if (field.each !== undefined && kind.kind !== 'choice' && kind.kind !== 'integer') problems.push(diagnostic('field_each_kind', `${path}.each`, `A value per column is a choice or an integer, not ${kind.kind}`));
     if (inPlaceKind(field)) {
       problems.push(...validateInPlaceField(field, path));
       return;
     }
-    if (field.each !== undefined && kind.kind !== 'choice' && kind.kind !== 'integer') problems.push(diagnostic('field_each_kind', `${path}.each`, 'A value per column is a choice or an integer'));
     const constraints = isPlainObject(field.constraints) ? field.constraints : {};
     for (const key of Object.keys(constraints)) {
       if (!kind.constraints.allowed.includes(key)) problems.push(diagnostic('field_constraint_unknown', `${path}.constraints.${key}`, `${key} is not a ${kind.kind} constraint`));

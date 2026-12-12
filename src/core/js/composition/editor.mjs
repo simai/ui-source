@@ -2,7 +2,8 @@ import { canonical, isPlainObject, stableStringify } from './canonical.mjs';
 import { isSchema } from './schema-name.mjs';
 import { expandParameterSets } from './parameter-sets.mjs';
 import { isResponsive } from './utilities.mjs';
-import { checkInPlaceSchema, inPlaceKind, validateConversions, validateQuickFields } from './block-standard.mjs';
+import { checkInPlaceSchema, inPlaceKind, readTableColumns, validateConversions, validateQuickFields } from './block-standard.mjs';
+import { resolveFieldKind } from './fields.mjs';
 
 const SCHEMA = 'simai.composition.editor-manifest.v1';
 // converts_to: the blocks this block turns into (the block standard F5).
@@ -210,8 +211,13 @@ export function validateEditorManifest(editorManifest, given, options = {}) {
     }
     if (inPlaceKind(field) && field.plane !== 'data') diagnostics.push(diagnostic('editor_in_place_plane', `${path}.plane`, 'A field edited in place is the node\'s data'));
     if (field.each !== undefined) {
+      // Only a choice or an integer holds a value per column (round 3, desk
+      // return on ff79bb1c2): never a field edited in place, the table's own
+      // rows included, nor a text or a toggle.
+      const eachKind = inPlaceKind(field) ? inPlaceKind(field) : resolveFieldKind(field)?.kind;
       if (!EACH.has(field.each)) diagnostics.push(diagnostic('editor_each_unknown', `${path}.each`, 'each is column or absent'));
-      else if (!editorManifest.fields.some((entry) => isPlainObject(entry) && inPlaceKind(entry) === 'table')) diagnostics.push(diagnostic('editor_each_no_table', `${path}.each`, 'A value per column needs the block\'s table field'));
+      else if (eachKind !== 'choice' && eachKind !== 'integer') diagnostics.push(diagnostic('editor_each_kind', `${path}.each`, `A value per column is a choice or an integer, not ${eachKind ?? 'an unknown kind'}`));
+      else if (!editorManifest.fields.some((entry) => entry !== field && isPlainObject(entry) && inPlaceKind(entry) === 'table')) diagnostics.push(diagnostic('editor_each_no_table', `${path}.each`, 'A value per column needs the block\'s table field beside it'));
       if (field.plane !== 'props' && field.plane !== 'data') diagnostics.push(diagnostic('editor_each_plane', `${path}.plane`, 'A value per column is the node\'s props or data'));
       else if (isPlainObject(typeManifest)) {
         const schema = (field.plane === 'props' ? typeManifest.props_schema : typeManifest.data_schema)?.properties?.[field.target];
@@ -228,7 +234,9 @@ export function validateEditorManifest(editorManifest, given, options = {}) {
 
 const BREAKPOINT_KEYS = new Set(['xs', 'sm', 'md', 'lg', 'xl', 'xxl']);
 
-function nodeValue(node, field, typeManifest) {
+function nodeValue(given, field, typeManifest) {
+  // A scalar value per column is read as its array (block-standard.mjs readTableColumns).
+  const node = field.each === 'column' ? readTableColumns(given) : given;
   const plane = node?.[field.plane];
   if (isPlainObject(plane) && field.target in plane) {
     const value = plane[field.target];

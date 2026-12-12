@@ -73,6 +73,8 @@ export const FIELD_MANIFEST_CASES = [
   { id: 'manifest.unknown-property-format', expect: 'invalid', mutate: (manifest) => { manifest.fields[1].property = { ...manifest.fields[1].property, format: 'image' }; } },
   // each: 'column' (core.runtime 1.86.0) needs the block's table field; the region has none.
   { id: 'manifest.each-column-without-table', expect: 'invalid', mutate: (manifest) => { manifest.fields[1].each = 'column'; } },
+  // Round 3: each on a kind other than choice or integer is refused by its kind.
+  { id: 'manifest.each-column-on-text', expect: 'invalid', mutate: (manifest) => { manifest.fields[1].each = 'column'; delete manifest.fields[1].choices; } },
 ];
 
 export const FIELD_FALLBACK_CASES = [

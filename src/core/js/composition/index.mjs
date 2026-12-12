@@ -27,7 +27,7 @@ import { INLINE_MARKS, inlineComponentView, inlineLength, inlineText, isFieldFil
 import { readInlineDom, renderInlineDom, textOffset } from './inline-dom.mjs';
 import {
   CONVERSION_LOSSES, IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, QUICK_MAX, QUICK_MIN, checkFieldValue, checkMarks as readMarks, emptyFieldValue,
-  emptyItem, inPlaceKind, markWriter, placeProblems, readMarkup, textOf, validatePlaces, withNodeAttribute,
+  emptyItem, inPlaceKind, markWriter, placeProblems, readMarkup, readTableColumns, textOf, validatePlaces, withNodeAttribute,
 } from './block-standard.mjs';
 import {
   ENDPOINT_EXTENSION,
@@ -546,6 +546,31 @@ const inPlaceFields = (index, manifest) => (index.get(`${manifest?.type}@${manif
  * Pointer (RFC 6901) into the Document, node the nearest node's id, path the
  * 1.1 form (deprecated, kept until edition 2.0.0).
  */
+// The whole tree read so; the same object when nothing changes.
+function readColumnValues(document) {
+  let changed = false;
+  const visit = (node) => {
+    if (!isPlainObject(node)) return node;
+    let next = readTableColumns(node);
+    if (next !== node) changed = true;
+    if (isPlainObject(next.slots)) {
+      const slots = {};
+      let slotChanged = false;
+      for (const [name, children] of Object.entries(next.slots)) {
+        if (!Array.isArray(children)) { slots[name] = children; continue; }
+        const read = children.map(visit);
+        if (read.some((child, index) => child !== children[index])) slotChanged = true;
+        slots[name] = read;
+      }
+      if (slotChanged) next = { ...next, slots };
+    }
+    return next;
+  };
+  if (!isPlainObject(document) || !isPlainObject(document.root)) return document;
+  const root = visit(document.root);
+  return changed ? { ...document, root } : document;
+}
+
 export function validate(document, registry = undefined, options = {}) {
   return located(checkDocument(document, registry, options), document);
 }
@@ -560,7 +585,9 @@ function located(result, document) {
   };
 }
 
-function checkDocument(document, registry = undefined, options = {}) {
+function checkDocument(stored, registry = undefined, options = {}) {
+  // A scalar value per column is read as its array (readTableColumns).
+  const document = readColumnValues(stored);
   const diagnostics = [];
   const notices = [];
   const resolvedRegistry = normalizeRegistry(registry);
@@ -729,7 +756,7 @@ async function normalizeDocument(document, registry = undefined, options = {}) {
   const resolvedRegistry = normalizeRegistry(registry);
   const result = checkDocument(document, resolvedRegistry, options);
   if (!result.valid) return { document: null, digest: null, dependencies: { assets: [], bindings: [] }, diagnostics: result.diagnostics };
-  const normalized = canonical(JSON.parse(JSON.stringify(document)));
+  const normalized = canonical(JSON.parse(JSON.stringify(readColumnValues(document))));
   const dependencies = { assets: new Set(), bindings: new Map() };
   const visit = (node, depth = 0) => {
     const manifest = resolvedRegistry.types.get(node.type);

@@ -26,7 +26,7 @@ descriptor:
 | --- | --- |
 | `key` | stable field key |
 | `property.type`, `property.version` | exact registered Property identity |
-| `each` | optional; `column`: the value is an array, one entry per column of the block's table field, each of the field's kind (a choice or an integer); edited with the table, no server fallback control (core.runtime 1.86.0) |
+| `each` | optional; `column`: the value is an array, one entry per column of the block's table field, each of the field's kind; only on a choice or an integer beside the table field (`editor_each_kind`, `field_each_kind`, `editor_each_no_table`); edited with the table, no server fallback control. One value stored instead of the array is accepted and read as that value for every column (core.runtime 1.86.0) |
 | `property.format` | optional; `media`: an address the host may fill from its own media (an upload giving `media:<id>`); a plain address stays valid (core.runtime 1.86.0) |
 | `constraints` | Property-owned constraint validation |
 | `label_key`, `help_key` | product localization lookup |

@@ -22784,15 +22784,20 @@
       "owner": "ui-source",
       "kind": "behaviour",
       "id": "behaviour-table-column-fields",
-      "summary": "core.runtime 1.86.0 (ui-editor 1.12.0 order, owner remark 10): the content.table editor manifest (type 1.3.0) offers align (start, center, end) and widths (1 to 100) per column, props the type already held, through a new optional editor-field key each: 'column' (editor fields 1.6.0). Not quick; edited with the table, no server fallback control. The Document and the drawing are unchanged.",
+      "summary": "core.runtime 1.86.0 (ui-editor 1.12.0 order, owner remark 10): the content.table editor manifest (type 1.3.0) offers align (start, center, end) and widths (1 to 100) per column, props the type already held, through a new optional editor-field key each: 'column' (editor fields 1.6.0). Not quick; edited with the table, no server fallback control. The Document and the drawing are unchanged. Only a choice or an integer may say each, beside the table field (editor_each_kind, field_each_kind; round 3). Compatibility rule: a scalar align or widths (as ui-editor 792e764 stores it) is accepted, never refused, and means that value for every column; validate, normalize, render and projectEditorFields read it as the array, one per column of the longest row; normalize returns the array.",
       "items": [
         {
           "component": "core.runtime (content.table editor manifest)",
           "from": "rows, caption, header",
           "to": "rows, caption, header, align (each column), widths (each column)"
+        },
+        {
+          "component": "core.runtime (content.table props align, widths)",
+          "from": "a scalar refused (schema_type: Expected array)",
+          "to": "a scalar accepted, read as that value for every column"
         }
       ],
-      "manual": "Nothing to rewrite. A host that draws every editor field as a form control skips a field with each (renderFieldFallback draws none for it).",
+      "manual": "Nothing to rewrite. A host that draws every editor field as a form control skips a field with each (renderFieldFallback draws none for it). A host that stored a scalar align or widths may keep it; to store the read form, save normalize's document.",
       "source": "src/core/js/composition/builtins.mjs"
     }
   ]

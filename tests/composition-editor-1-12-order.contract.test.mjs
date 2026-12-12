@@ -169,7 +169,8 @@ test('round 2: content.table editor fields align and widths, each column', async
   assert.equal(validateFieldValue(align, ['left'])[0].code, 'field_value_choice');
   assert.deepEqual(validateFieldValue(widths, [30, 70]), []);
   assert.equal(validateFieldValue(widths, [0])[0].code, 'field_value_range');
-  assert.equal(validateFieldValue(widths, 30)[0].code, 'field_value_type');
+  // A scalar is one value for every column (round 3 compatibility rule).
+  assert.deepEqual(validateFieldValue(widths, 30), []);
   assert.equal(parseFieldSubmission(align, 'start').error.code, 'field_submission_unsupported');
   assert.equal(renderFieldFallback(widths, { instance: 't' }), '');
   const table = createRegistry().types.get('content.table');
@@ -187,4 +188,75 @@ test('round 2: content.table editor fields align and widths, each column', async
     const flat = wordsOf(language);
     for (const key of ['align', 'align_help', 'align.start', 'align.center', 'align.end', 'widths', 'widths_help']) assert.ok(flat[`sf.composition.content_table.${key}`], `${language} ${key}`);
   }
+});
+
+// Round 3 (desk return on ff79bb1c2): each only on a choice or an integer, beside a table field.
+test('round 3: each is refused on the table\'s rows and on any kind but choice and integer, by both validators', () => {
+  const table = createRegistry().types.get('content.table');
+  const manifest = BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'content.table');
+  const withEach = (key) => ({ ...manifest, fields: manifest.fields.map((field) => (field.key === key ? { ...field, each: 'column' } : field)) });
+  // The table's own rows (table@1): the desk's case.
+  const rows = withEach('rows');
+  assert.ok(validateEditorManifest(rows, table).diagnostics.some((entry) => entry.code === 'editor_each_kind' && /table/u.test(entry.message)), JSON.stringify(validateEditorManifest(rows, table).diagnostics));
+  assert.ok(validateFieldKinds(rows).some((entry) => entry.code === 'field_each_kind' && entry.path === '$.fields[0].each'), JSON.stringify(validateFieldKinds(rows)));
+  // A text run in place (the caption) and a choice kept for a later check.
+  const caption = withEach('caption');
+  assert.ok(validateEditorManifest(caption, table).diagnostics.some((entry) => entry.code === 'editor_each_kind'));
+  assert.ok(validateFieldKinds(caption).some((entry) => entry.code === 'field_each_kind'));
+  // A plain text field and a toggle elsewhere: refused by kind in both.
+  const file = BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'content.file');
+  const label = { ...file, fields: file.fields.map((field) => (field.key === 'label' ? { ...field, each: 'column' } : field)) };
+  assert.ok(validateEditorManifest(label, createRegistry().types.get('content.file')).diagnostics.some((entry) => entry.code === 'editor_each_kind'));
+  assert.ok(validateFieldKinds(label).some((entry) => entry.code === 'field_each_kind'));
+  // A choice beside no table: refused for the table, not for its kind.
+  const header = { ...manifest, fields: manifest.fields.filter((field) => field.key !== 'rows') };
+  const codes = validateEditorManifest(header, table).diagnostics.map((entry) => entry.code);
+  assert.ok(codes.includes('editor_each_no_table') && !codes.includes('editor_each_kind'), codes.join(','));
+  // The shipped manifest stays valid in both.
+  assert.deepEqual(validateEditorManifest(manifest, table).diagnostics, []);
+  assert.deepEqual(validateFieldKinds(manifest), []);
+});
+
+// Round 3: a scalar align or widths (ui-editor 792e764 writes one) is accepted and means that value for every column.
+test('round 3: a stored scalar align or widths is read as one value per column, never refused', async () => {
+  const cell = (value) => [{ type: 'text', value }];
+  const table = (props) => documentOf({ id: 't', type: 'content.table', props, data: { rows: [['a', 'b', 'c'].map(cell), ['d', 'e'].map(cell)] } });
+  for (const props of [{ align: 'center' }, { widths: 40 }, { align: 'end', widths: 40 }, { header: 'row', align: 'center', widths: 40 }]) {
+    const stored = table(props);
+    assert.deepEqual(validate(stored).diagnostics, [], JSON.stringify(props));
+    // validate does not rewrite the stored Document.
+    assert.deepEqual(stored.root.slots.default[0].props, props);
+    const page = await render(stored, {});
+    assert.deepEqual(page.diagnostics, []);
+    if (props.align) {
+      const cells = page.html.match(/<t[dh](?:\s[^>]*)?>/gu);
+      assert.ok(cells.length >= 5, page.html);
+      for (const cell of cells) assert.match(cell, props.align === 'center' ? /class="text-center"/u : /class="text-end"/u, page.html);
+    }
+  }
+  // The array is the read form: three columns, the longest row.
+  const { normalize } = await import('../src/core/js/composition/index.mjs');
+  const read = await normalize(table({ align: 'center', widths: 40 }));
+  assert.deepEqual(read.document.root.slots.default[0].props, { align: ['center', 'center', 'center'], widths: [40, 40, 40] });
+  // The editor reads the same.
+  const manifest = BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'content.table');
+  const node = table({ align: 'center', widths: 40 }).root.slots.default[0];
+  const projected = projectEditorFields(manifest, createRegistry().types.get('content.table'), node);
+  assert.deepEqual(projected.diagnostics, []);
+  assert.deepEqual(projected.fields.find((field) => field.key === 'align').value, ['center', 'center', 'center']);
+  assert.deepEqual(projected.fields.find((field) => field.key === 'widths').value, [40, 40, 40]);
+  // The field accepts one value, or up to 50; a value outside the kind stays refused.
+  const align = manifest.fields.find((field) => field.key === 'align');
+  const widths = manifest.fields.find((field) => field.key === 'widths');
+  assert.deepEqual(validateFieldValue(align, 'center'), []);
+  assert.deepEqual(validateFieldValue(widths, 40), []);
+  assert.deepEqual(validateFieldValue(align, []), []);
+  assert.equal(validateFieldValue(align, 'left')[0].code, 'field_value_choice');
+  assert.equal(validateFieldValue(widths, 0)[0].code, 'field_value_range');
+  assert.equal(validateFieldValue(widths, Array(51).fill(1))[0].code, 'field_value_type');
+  // A scalar outside the kind is still refused by the Document's own schema.
+  assert.ok(validate(table({ align: 'left' })).diagnostics.length > 0);
+  assert.ok(validate(table({ widths: 0 })).diagnostics.length > 0);
+  // An older partial align stays as it is: the missing columns are start.
+  assert.deepEqual(validate(table({ align: ['end'] })).diagnostics, []);
 });

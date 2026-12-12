@@ -73,6 +73,23 @@ adds `align` (choice `start`, `center`, `end`) and `widths` (integer 1..100)
 per column, props the type already held; not quick. A field without `each`
 is read as before.
 
+Only a choice or an integer field may say `each`: a field edited in place
+(the table's own `rows`, a text run, a list), a text or a toggle is refused by
+its kind in both checks (`editor_each_kind` in validateEditorManifest,
+`field_each_kind` in validateFieldKinds), and the block's table field must
+stand beside it, never be it (`editor_each_no_table`).
+
+Compatibility rule (1.6.0): a value per column stored as one value, as an
+editor that does not know `each` writes it (ui-editor 792e764: `align:
+"center"`, `widths: 40`), is accepted and never refused. It means that value
+for every column: read (validate, normalize, render, projectEditorFields), it
+is the array of that value, one entry per column of the longest row (at most
+50). validate does not rewrite the stored Document; normalize returns the
+array. How many entries an array holds stays the Document's rule: `widths`
+one per column (`table_widths_count`), `align` up to one per column, a
+missing column being `start` (an older partial `align` opens as it was). The
+field value check accepts one value or 0 to 50 entries, each of its kind.
+
 ## Файлы
 
 - README.md — этот текст, нормативный.
