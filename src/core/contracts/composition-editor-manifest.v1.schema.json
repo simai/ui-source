@@ -42,7 +42,8 @@
       "required": ["type", "version"],
       "properties": {
         "type": {"$ref": "#/$defs/stableKey"},
-        "version": {"type": "integer", "minimum": 1}
+        "version": {"type": "integer", "minimum": 1},
+        "format": {"enum": ["media"], "description": "What the value means beyond its property type (core.runtime 1.86.0): media is an address the host may fill from its own media (an upload giving a media:<id> reference); a plain address stays valid. Optional; a field without it is read as before."}
       }
     },
     "field": {
@@ -72,7 +73,8 @@
         "owner": {"type": "string", "pattern": "^[a-z][a-z0-9.-]*/[a-z][a-z0-9.-]*$"},
         "placeholder_key": {"$ref": "#/$defs/stableKey", "description": "A text field edited in place (property text@1): the word shown while it is empty (the block standard, core.runtime 1.81.0)."},
         "item": {"$ref": "#/$defs/item", "description": "A list field (property list@1): the fields of one item, the item a new one starts as, and its word (the block standard)."},
-        "quick": {"type": "boolean", "description": "One of the main fields the frame's gear opens: at most 5 per block, at least 3 when the block has 3 or more fields for the gear (a warning below); never a field edited in place (the block standard F5)."}
+        "quick": {"type": "boolean", "description": "One of the main fields the frame's gear opens: at most 5 per block, at least 3 when the block has 3 or more fields for the gear (a warning below); never a field edited in place (the block standard F5)."},
+        "each": {"enum": ["column"], "description": "A value per column of the block's table field (core.runtime 1.86.0): the value is an array, one entry per column, each of the field's kind (a choice or an integer); edited with the table, no server fallback control."}
       }
     },
     "address": {"type": "string", "pattern": "^(?:[a-z][a-z0-9_]*|slot:[a-z][a-z0-9-]*)$", "description": "A field of the block (a property of its data or its props) or one of its places, slot:<name>."},

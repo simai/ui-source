@@ -403,6 +403,30 @@ export function placeProblems(slot, ownerType, child, lineage, path) {
   return problems;
 }
 
+// ------------------------------------------- a value per column (each: 'column')
+
+// A table's value per column stored as one value (core.runtime 1.86.0,
+// editor fields 1.6.0 compatibility rule): an editor that does not know
+// each: 'column' (ui-editor 792e764) writes align 'center' or widths 40. It is
+// accepted and means that value for every column: read, it is the array of
+// that value, one per column of the longest row (at most 50). The Document
+// stored is not rewritten by validate; normalize and render read the array.
+export const TABLE_COLUMN_PROPS = Object.freeze(['align', 'widths']);
+export function tableColumnCount(node) {
+  const rows = Array.isArray(node.data?.rows) ? node.data.rows : [];
+  return Math.min(50, Math.max(1, ...rows.map((row) => (Array.isArray(row) ? row.length : 0))));
+}
+const scalarColumnValue = (value) => typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value));
+/** The node with a scalar align or widths of a content.table read as one value per column; the same node when there is none. */
+export function readTableColumns(node) {
+  if (!isPlainObject(node) || node.type !== 'content.table' || !isPlainObject(node.props)) return node;
+  const scalar = TABLE_COLUMN_PROPS.filter((key) => scalarColumnValue(node.props[key]));
+  if (!scalar.length) return node;
+  const columns = tableColumnCount(node);
+  const props = { ...node.props };
+  for (const key of scalar) props[key] = Array.from({ length: columns }, () => node.props[key]);
+  return { ...node, props };
+}
 // ------------------------------------------- the gear and the conversions (F5)
 
 // The gear of a block's frame opens its main fields: an editor manifest field
@@ -413,8 +437,9 @@ export function placeProblems(slot, ownerType, child, lineage, path) {
 export const QUICK_MAX = 5;
 export const QUICK_MIN = 3;
 
-// The fields the gear can show: not edited in place, not hidden.
-const gearFields = (fields) => fields.filter((field) => isPlainObject(field) && !isInPlaceField(field) && field.visibility !== 'hidden');
+// The fields the gear can show: not edited in place, not hidden, not a value
+// per column (each: 'column', core.runtime 1.86.0: edited with the table).
+const gearFields = (fields) => fields.filter((field) => isPlainObject(field) && !isInPlaceField(field) && field.visibility !== 'hidden' && field.each === undefined);
 
 /** The quick rules of an editor manifest: {diagnostics, warnings}. */
 export function validateQuickFields(editorManifest) {
@@ -427,6 +452,7 @@ export function validateQuickFields(editorManifest) {
     const path = `$.fields[${index}].quick`;
     if (typeof field.quick !== 'boolean') diagnostics.push(diagnostic('field_quick_invalid', path, 'quick is a boolean'));
     else if (field.quick && isInPlaceField(field)) diagnostics.push(diagnostic('field_quick_in_place', path, 'A field edited in place is typed on the canvas, not in the gear'));
+    else if (field.quick && field.each !== undefined) diagnostics.push(diagnostic('field_quick_each', path, 'A value per column is edited with the table, not in the gear'));
     // A hidden field is not shown: the gear skips it, as a host may hide any field.
     else if (field.quick && field.visibility !== 'hidden') quick += 1;
   });

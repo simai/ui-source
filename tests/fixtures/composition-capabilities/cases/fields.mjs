@@ -68,6 +68,13 @@ export const FIELD_MANIFEST_CASES = [
   { id: 'manifest.text-with-old-string-version', expect: 'invalid', mutate: (manifest) => { manifest.fields[1].property = { type: 'string', version: 1 }; } },
   { id: 'manifest.choice-longer-than-max-length', expect: 'invalid', mutate: (manifest) => { manifest.fields[0].constraints.max_length = 4; } },
   { id: 'manifest.text-inverted-length', expect: 'invalid', mutate: (manifest) => { manifest.fields[1].constraints.min_length = 50; manifest.fields[1].constraints.max_length = 10; } },
+  // Editor fields 1.6.0 (core.runtime 1.86.0): property.format media, additive; any other format is refused.
+  { id: 'manifest.text-format-media', expect: 'valid', mutate: (manifest) => { manifest.fields[1].property = { ...manifest.fields[1].property, format: 'media' }; } },
+  { id: 'manifest.unknown-property-format', expect: 'invalid', mutate: (manifest) => { manifest.fields[1].property = { ...manifest.fields[1].property, format: 'image' }; } },
+  // each: 'column' (core.runtime 1.86.0) needs the block's table field; the region has none.
+  { id: 'manifest.each-column-without-table', expect: 'invalid', mutate: (manifest) => { manifest.fields[1].each = 'column'; } },
+  // Round 3: each on a kind other than choice or integer is refused by its kind.
+  { id: 'manifest.each-column-on-text', expect: 'invalid', mutate: (manifest) => { manifest.fields[1].each = 'column'; delete manifest.fields[1].choices; } },
 ];
 
 export const FIELD_FALLBACK_CASES = [

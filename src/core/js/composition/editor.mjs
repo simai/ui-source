@@ -2,7 +2,8 @@ import { canonical, isPlainObject, stableStringify } from './canonical.mjs';
 import { isSchema } from './schema-name.mjs';
 import { expandParameterSets } from './parameter-sets.mjs';
 import { isResponsive } from './utilities.mjs';
-import { checkInPlaceSchema, inPlaceKind, validateConversions, validateQuickFields } from './block-standard.mjs';
+import { checkInPlaceSchema, inPlaceKind, readTableColumns, validateConversions, validateQuickFields } from './block-standard.mjs';
+import { resolveFieldKind } from './fields.mjs';
 
 const SCHEMA = 'simai.composition.editor-manifest.v1';
 // converts_to: the blocks this block turns into (the block standard F5).
@@ -17,8 +18,18 @@ const FIELD_FIELDS = new Set([
   'item', 'placeholder_key',
   // F5: a main field the frame's gear opens.
   'quick',
+  // core.runtime 1.86.0 (ui-editor 1.12.0 order): each: 'column', a value per
+  // column of the block's table field (an array, one entry per column, each
+  // entry of the field's kind); edited with the table, no server fallback.
+  'each',
 ]);
-const PROPERTY_FIELDS = new Set(['type', 'version']);
+const EACH = new Set(['column']);
+// format (core.runtime 1.86.0, ui-editor 1.12.0 usability pass): what the
+// value means beyond its property type. 'media' marks an address the host may
+// fill from its own media (an upload giving media:<id>); a plain address
+// stays valid. Additive and optional: a field without it is read as before.
+const PROPERTY_FIELDS = new Set(['type', 'version', 'format']);
+const PROPERTY_FORMATS = new Set(['media']);
 const PLANES = new Set(['props', 'data', 'presentation']);
 const GROUPS = new Set(['preset', 'basic', 'advanced']);
 const VISIBILITIES = new Set(['visible', 'collapsed', 'hidden']);
@@ -172,6 +183,7 @@ export function validateEditorManifest(editorManifest, given, options = {}) {
       unknownFields(field.property, PROPERTY_FIELDS, `${path}.property`, diagnostics);
       if (!stableKey(field.property.type)) diagnostics.push(diagnostic('editor_property_type_invalid', `${path}.property.type`, 'Property type must be stable'));
       if (!Number.isInteger(field.property.version) || field.property.version < 1) diagnostics.push(diagnostic('editor_property_version_invalid', `${path}.property.version`, 'Property version must be positive'));
+      if (field.property.format !== undefined && !PROPERTY_FORMATS.has(field.property.format)) diagnostics.push(diagnostic('editor_property_format_unknown', `${path}.property.format`, 'Property format is unknown'));
       if (availablePropertyTypes && !availablePropertyTypes.has(`${field.property.type}@${field.property.version}`)) {
         diagnostics.push(diagnostic('editor_property_registration_unknown', `${path}.property`, 'Property type and version are not registered by the host'));
       }
@@ -198,6 +210,20 @@ export function validateEditorManifest(editorManifest, given, options = {}) {
       else if (inPlaceKind(field)) diagnostics.push(...checkInPlaceSchema(field, schema.properties[field.target], `${path}`));
     }
     if (inPlaceKind(field) && field.plane !== 'data') diagnostics.push(diagnostic('editor_in_place_plane', `${path}.plane`, 'A field edited in place is the node\'s data'));
+    if (field.each !== undefined) {
+      // Only a choice or an integer holds a value per column (round 3, desk
+      // return on ff79bb1c2): never a field edited in place, the table's own
+      // rows included, nor a text or a toggle.
+      const eachKind = inPlaceKind(field) ? inPlaceKind(field) : resolveFieldKind(field)?.kind;
+      if (!EACH.has(field.each)) diagnostics.push(diagnostic('editor_each_unknown', `${path}.each`, 'each is column or absent'));
+      else if (eachKind !== 'choice' && eachKind !== 'integer') diagnostics.push(diagnostic('editor_each_kind', `${path}.each`, `A value per column is a choice or an integer, not ${eachKind ?? 'an unknown kind'}`));
+      else if (!editorManifest.fields.some((entry) => entry !== field && isPlainObject(entry) && inPlaceKind(entry) === 'table')) diagnostics.push(diagnostic('editor_each_no_table', `${path}.each`, 'A value per column needs the block\'s table field beside it'));
+      if (field.plane !== 'props' && field.plane !== 'data') diagnostics.push(diagnostic('editor_each_plane', `${path}.plane`, 'A value per column is the node\'s props or data'));
+      else if (isPlainObject(typeManifest)) {
+        const schema = (field.plane === 'props' ? typeManifest.props_schema : typeManifest.data_schema)?.properties?.[field.target];
+        if (isPlainObject(schema) && schema.type !== 'array') diagnostics.push(diagnostic('editor_each_schema', `${path}.target`, 'A value per column is an array in the type manifest'));
+      }
+    }
   });
   // The block standard F5: the gear's quick fields and the conversions.
   const quick = validateQuickFields(editorManifest);
@@ -208,7 +234,9 @@ export function validateEditorManifest(editorManifest, given, options = {}) {
 
 const BREAKPOINT_KEYS = new Set(['xs', 'sm', 'md', 'lg', 'xl', 'xxl']);
 
-function nodeValue(node, field, typeManifest) {
+function nodeValue(given, field, typeManifest) {
+  // A scalar value per column is read as its array (block-standard.mjs readTableColumns).
+  const node = field.each === 'column' ? readTableColumns(given) : given;
   const plane = node?.[field.plane];
   if (isPlainObject(plane) && field.target in plane) {
     const value = plane[field.target];
@@ -232,7 +260,8 @@ export function projectEditorFields(editorManifest, given, node, options = {}) {
   const diagnostics = [];
   const fields = editorManifest.fields.map((field) => {
     const current = nodeValue(node, field, typeManifest);
-    if (current.source !== 'unset' && field.choices && !field.choices.some((choice) => stableStringify(choice) === stableStringify(current.value))) {
+    const values = field.each && Array.isArray(current.value) ? current.value : [current.value];
+    if (current.source !== 'unset' && field.choices && !values.every((value) => field.choices.some((choice) => stableStringify(choice) === stableStringify(value)))) {
       diagnostics.push(diagnostic('editor_choice_unknown', `node:${node?.id || ''}.${field.plane}.${field.target}`, 'Current value is not an allowed choice'));
     }
     return canonical({ ...field, destination: `${field.plane}.${field.target}`, ...current });

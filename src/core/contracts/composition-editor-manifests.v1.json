@@ -3098,6 +3098,62 @@
           "quick": true,
           "target": "header",
           "visibility": "visible"
+        },
+        {
+          "capability_hints": [
+            "composition.props.align"
+          ],
+          "choices": [
+            "start",
+            "center",
+            "end"
+          ],
+          "constraints": {
+            "max_length": 16,
+            "min_length": 1
+          },
+          "each": "column",
+          "group": "basic",
+          "help_key": "sf.composition.content_table.align_help",
+          "key": "align",
+          "label_key": "sf.composition.content_table.align",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "props",
+          "property": {
+            "type": "string",
+            "version": 2
+          },
+          "quick": false,
+          "target": "align",
+          "visibility": "visible"
+        },
+        {
+          "capability_hints": [
+            "composition.props.widths"
+          ],
+          "constraints": {
+            "max": 100,
+            "min": 1
+          },
+          "each": "column",
+          "group": "basic",
+          "help_key": "sf.composition.content_table.widths_help",
+          "key": "widths",
+          "label_key": "sf.composition.content_table.widths",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "props",
+          "property": {
+            "type": "integer",
+            "version": 1
+          },
+          "target": "widths",
+          "visibility": "visible"
         }
       ],
       "schema": "simai.composition.editor-manifest",
@@ -3125,6 +3181,7 @@
           ],
           "plane": "data",
           "property": {
+            "format": "media",
             "type": "string",
             "version": 2
           },
@@ -3736,6 +3793,7 @@
           ],
           "plane": "data",
           "property": {
+            "format": "media",
             "type": "string",
             "version": 2
           },
@@ -3882,6 +3940,7 @@
           ],
           "plane": "data",
           "property": {
+            "format": "media",
             "type": "string",
             "version": 2
           },

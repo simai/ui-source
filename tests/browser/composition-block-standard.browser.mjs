@@ -153,7 +153,8 @@ try {
       }).filter((entry) => entry !== 'form.form:editor_executable_or_secret_field_forbidden');
       result.quickOff = manifests.filter((manifest) => {
         const quick = manifest.fields.filter((field) => field.quick === true).length;
-        const gear = manifest.fields.filter((field) => !C.inPlaceKind(field) && field.visibility !== 'hidden').length;
+        // A value per column (each, core.runtime 1.86.0) is edited with the table, not in the gear.
+        const gear = manifest.fields.filter((field) => !C.inPlaceKind(field) && field.visibility !== 'hidden' && field.each === undefined).length;
         return quick > C.QUICK_MAX || quick < Math.min(C.QUICK_MIN, gear);
       }).map(({type}) => type);
       result.quickCount = manifests.reduce((sum, manifest) => sum + manifest.fields.filter((field) => field.quick === true).length, 0);
