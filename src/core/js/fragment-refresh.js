@@ -489,11 +489,14 @@ function writeHistory(address, how) {
     // A product's own fields in the entry are kept as they are.
     globalThis.history.replaceState({...(isObject(current) ? current : {}), sfFragment: true}, '', address);
   } else {
-    // The entry left keeps the scroll, so region navigation can bring it back.
+    // The entry left keeps the scroll, so region navigation can bring it back:
+    // the scroll of the box that scrolls the region, which region navigation
+    // knows (an admin shell's work area; the document when no box scrolls).
+    const scroll = globalThis.SF?.RegionNavigation?.scrollPosition?.() ?? globalThis.scrollY;
     if (isObject(current) && (current.sfRegion || current.sfFragment)) {
-      globalThis.history.replaceState({...current, scroll: globalThis.scrollY}, '');
+      globalThis.history.replaceState({...current, scroll}, '');
     }
-    const region = isObject(current) && current.sfRegion ? {sfRegion: true, scroll: globalThis.scrollY} : {};
+    const region = isObject(current) && current.sfRegion ? {sfRegion: true, scroll} : {};
     globalThis.history.pushState({...region, sfFragment: true}, '', address);
   }
   lastHref = globalThis.location.href;

@@ -69,6 +69,16 @@ a marked element is content like any other and goes into the root.
 
 The answer contract does not change: these parts travel inside `html`.
 
+## Scroll
+
+A new page starts at the top, and Back and Forward bring back the scroll of
+the entry, of the box that scrolls the region: the root itself when it
+scrolls, else its nearest scrolling ancestor (an admin shell's work area,
+`sf-admin-shell`), and the document only when no box does
+([foundation-sticky-and-scroll.md](../foundation-sticky-and-scroll.md),
+rule 4). `SF.RegionNavigation.scrollPosition()` answers that scroll now;
+block refresh keeps it in the entry it leaves.
+
 ## Focus
 
 Focus goes to the `h1` of the new page: first one inside a part moved to the

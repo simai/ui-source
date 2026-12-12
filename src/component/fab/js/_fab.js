@@ -4,6 +4,10 @@ import { pageText } from '../../../core/js/page-language';
 // The words live in the component's language files (localization study LC-4).
 import LANG_WORDS from '../lang/index.mjs';
 import { watchFabs } from './_fab-checks.js';
+// The box that scrolls the button's place (null for the document): in an
+// admin shell the work area, not the window (foundation-sticky-and-scroll.md,
+// rule 4).
+import { scrollerOf } from '../../../core/js/reading-position.js';
 
 const FAB_TEXT = LANG_WORDS;
 
@@ -13,6 +17,9 @@ class Fab extends ComponentObserver {
   static componentName = 'Fab';
   html = null;
   scrollHandler = this.scrollSetup.bind(this);
+  topHandler = this.top.bind(this);
+  scrollBox = null;
+  watching = false;
 
   constructor(props) {
     super(props);
@@ -87,14 +94,14 @@ class Fab extends ComponentObserver {
 
   top() {
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({
+    (this.scrollBox ?? window).scrollTo({
       top: 0,
       behavior: reduceMotion ? 'auto' : 'smooth',
     });
   }
 
   scrollSetup() {
-    if (window.scrollY > 200) {
+    if ((this.scrollBox ? this.scrollBox.scrollTop : window.scrollY) > 200) {
       this.button.classList.replace('opacity-0', 'opacity-full');
       this.button.classList.replace('invisible', 'visible');
     } else {
@@ -104,14 +111,30 @@ class Fab extends ComponentObserver {
   }
 
   init() {
-    this.button.addEventListener('click', this.top);
-    window.addEventListener('scroll', this.scrollHandler);
+    this.button.addEventListener('click', this.topHandler);
+    this.watchScroll();
+    // The button is placed after init: the box that scrolls its place is
+    // known once it stands in the page.
+    if (!this.button.isConnected) requestAnimationFrame(() => this.watchScroll());
+  }
+
+  // Listens to the box that scrolls the button's place, or the window.
+  watchScroll() {
+    if (!this.button) return;
+    const box = this.button.isConnected ? scrollerOf(this.button) : null;
+    if (this.watching && box === this.scrollBox) return;
+    if (this.watching) (this.scrollBox ?? window).removeEventListener('scroll', this.scrollHandler);
+    this.scrollBox = box;
+    (box ?? window).addEventListener('scroll', this.scrollHandler, { passive: true });
+    this.watching = true;
     this.scrollSetup();
   }
 
   destroyInternal() {
-    window.removeEventListener('scroll', this.scrollHandler);
-    this.button.removeEventListener('click', this.top);
+    if (this.watching) (this.scrollBox ?? window).removeEventListener('scroll', this.scrollHandler);
+    this.watching = false;
+    this.scrollBox = null;
+    this.button.removeEventListener('click', this.topHandler);
   }
 }
 
