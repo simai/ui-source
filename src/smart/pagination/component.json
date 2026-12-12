@@ -474,7 +474,12 @@
       "name": "cl-spinner"
     },
     {
-      "name": "cl-empty-state"
+      "name": "cl-empty-state",
+      "lazy": true,
+      "$comment": [
+        "The loading sign and the failure of the first read of the pagination's own source (1.11.0, owner decision C120 (3), (5)),",
+        "drawn only then: lazy, so a page with a pagination does not load the empty state's sheets for it."
+      ]
     },
     {
       "name": "cl-icon"

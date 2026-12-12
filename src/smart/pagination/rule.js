@@ -14,7 +14,9 @@ SF.RuleLoader['cl-pagination'] = {
     { name: 'cl-input' },
     { name: 'cl-list-item' },
     { name: 'cl-spinner' },
-    { name: 'cl-empty-state' },
+    // The loading sign and the failure of the first read of the pagination's own source (1.11.0, owner decision C120 (3), (5)),
+    // drawn only then: lazy, so a page with a pagination does not load the empty state's sheets for it.
+    { name: 'cl-empty-state', lazy: true },
     { name: 'cl-icon' },
     { name: 'cl-menu-context' },
     { name: 'cl-progress-bar' },
