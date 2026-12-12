@@ -20,7 +20,10 @@
 // not the page's own, a failure -- and the page is loaded in full instead. A
 // half-swapped page is never left on screen.
 //
-// What is kept true: Back and Forward work and bring the scroll back; focus
+// What is kept true: Back and Forward work and bring the scroll back -- the
+// scroll of the box that scrolls the region (the root's own, or its nearest
+// scrolling ancestor, as an admin shell's work area), the document's only when
+// no box does (foundation-sticky-and-scroll.md, rule 4); focus
 // goes to the new heading; an asset already on the page is not asked for
 // again, whether it came in `assets` or as a <link>/<script src> in the html;
 // the elements that leave are disconnected, so their routes and listeners go
@@ -55,6 +58,8 @@
 import {reducedMotion} from './motion.js';
 // One asset registry and one skeleton delay with block refresh (assets-once).
 import {SKELETON_DELAY_MS, loadAsset, noteAssets, parseMarkup} from './page-assets.js';
+// The box that scrolls a node (null for the document).
+import {scrollerOf} from './reading-position.js';
 
 const TIMEOUT_MS = 15000;
 // The mark of a part of the page that stands in the slot host, not the root.
@@ -75,6 +80,29 @@ const absolute = (href) => {
 function rootElement() {
   if (!config) return null;
   return typeof config.root === 'string' ? globalThis.document.querySelector(config.root) : config.root;
+}
+
+// The box that scrolls the region: the root itself when it scrolls, else its
+// nearest scrolling ancestor; null when the document scrolls it.
+function regionScroller() {
+  const root = rootElement();
+  if (!root) return null;
+  const view = root.ownerDocument?.defaultView;
+  if (view && /^(auto|scroll|overlay)$/u.test(view.getComputedStyle(root).overflowY)) return root;
+  return scrollerOf(root);
+}
+
+// The region's scroll now: what an entry keeps for Back (block refresh asks
+// it too, through SF.RegionNavigation.scrollPosition()).
+export function scrollPosition() {
+  const box = regionScroller();
+  return box ? box.scrollTop : (globalThis.scrollY ?? 0);
+}
+
+function scrollRegionTo(top) {
+  const box = regionScroller();
+  if (box) box.scrollTop = top;
+  else globalThis.scrollTo(0, top);
 }
 
 function slotHostElement() {
@@ -170,7 +198,7 @@ function onPopState(event) {
 // The scroll of the entry being left, so Back brings it back.
 function rememberScroll() {
   const state = globalThis.history.state ?? {};
-  globalThis.history.replaceState({...state, sfRegion: true, scroll: globalThis.scrollY}, '');
+  globalThis.history.replaceState({...state, sfRegion: true, scroll: scrollPosition()}, '');
 }
 
 function fullLoad(url, reason) {
@@ -281,7 +309,7 @@ export async function navigate(url, {history = 'push', scroll = 0} = {}) {
   if (transition) await transition.updateCallbackDone.catch(() => {});
   else swap();
   for (const asset of assets.filter((entry) => entry.kind === 'javascript')) await loadAsset(asset);
-  globalThis.scrollTo(0, history === 'none' ? scroll : 0);
+  scrollRegionTo(history === 'none' ? scroll : 0);
   // The heading of the new page: in a part moved to the slot host (a page
   // head) before the root. A moved part that has not drawn its heading yet is
   // waited for (drawnPart above), never with a timer: without a view
@@ -334,7 +362,7 @@ export function enable(options = {}) {
   if ('scrollRestoration' in globalThis.history) globalThis.history.scrollRestoration = 'manual';
   // The entry the page opened on takes part in Back like any other.
   const state = globalThis.history.state ?? {};
-  globalThis.history.replaceState({...state, sfRegion: true, scroll: state.scroll ?? globalThis.scrollY}, '');
+  globalThis.history.replaceState({...state, sfRegion: true, scroll: state.scroll ?? scrollPosition()}, '');
   return true;
 }
 
@@ -352,6 +380,7 @@ if (typeof window !== 'undefined') {
     enable,
     disable,
     navigate,
+    scrollPosition,
     get enabled() {
       return Boolean(config);
     },

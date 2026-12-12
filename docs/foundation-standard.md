@@ -19,6 +19,7 @@ these pages.
 | Breakpoints and container steps | [foundation-container-steps.md](foundation-container-steps.md) | `tests/foundation-container-steps-c181.contract.test.mjs` |
 | Touch screens | [foundation-touch-screens.md](foundation-touch-screens.md) | `tests/device-scope-s-a.contract.test.mjs`, `tests/touch-targets.contract.test.mjs`, `tests/browser/touch-targets.browser.mjs` |
 | Keyboard shortcuts | [foundation-keyboard-shortcuts.md](foundation-keyboard-shortcuts.md) | `tests/shortcuts-registry.contract.test.mjs`, `tests/browser/shortcuts-registry.browser.mjs` |
+| Sticky parts and scrolling | [foundation-sticky-and-scroll.md](foundation-sticky-and-scroll.md) | `tests/region-navigation.contract.test.mjs`; the shell: ui-admin `package/tests/browser/admin-shell-content-scroll.browser.mjs` (set admin browser gate) |
 
 Not written yet, from the list in C181 (4): colours, focus, motion and names.
 Their rules live in the decisions and in the older pages below until they get

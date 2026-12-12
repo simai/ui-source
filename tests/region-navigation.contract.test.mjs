@@ -350,6 +350,22 @@ test('the option is opt-in, and the page documents the rule', () => {
   for (const word of ['slotHost', 'data-sf-region-slot', 'never touched', 'whenRendered', 'customElements.whenDefined']) assert.ok(doc.includes(word), word);
   const api = JSON.parse(read('src/core/contracts/public-js-api.json'));
   const entry = (api.globals ?? api.entries ?? Object.values(api).find(Array.isArray)).find((item) => item.name === 'SF.RegionNavigation');
-  assert.deepEqual(entry.members, ['enable', 'disable', 'navigate', 'enabled']);
+  assert.deepEqual(entry.members, ['enable', 'disable', 'navigate', 'scrollPosition', 'enabled']);
   assert.ok(entry.summary.includes('data-sf-region-slot'));
+});
+
+// foundation-sticky-and-scroll.md rule 4 (owner decision q-e7f8dcdc10): the
+// scroll an entry keeps and Back brings back is the scroll of the box that
+// scrolls the region, the document's only when no box does.
+test('the scroll kept and brought back is the region box\'s, not the window\'s', () => {
+  const source = read('src/core/js/region-navigation.js');
+  assert.match(source, /import \{scrollerOf\} from '\.\/reading-position\.js';/u);
+  assert.match(source, /function regionScroller\(\) \{[\s\S]*?return scrollerOf\(root\);\n\}/u);
+  assert.match(source, /export function scrollPosition\(\) \{\n  const box = regionScroller\(\);\n  return box \? box\.scrollTop : \(globalThis\.scrollY \?\? 0\);/u);
+  assert.match(source, /scrollRegionTo\(history === 'none' \? scroll : 0\);/u);
+  assert.doesNotMatch(source, /globalThis\.scrollTo\(0, history/u, 'the window is scrolled only when no box scrolls the region');
+  assert.equal((source.match(/scroll: globalThis\.scrollY/gu) ?? []).length, 0, 'no entry keeps the window\'s scroll directly');
+  const refresh = read('src/core/js/fragment-refresh.js');
+  assert.match(refresh, /globalThis\.SF\?\.RegionNavigation\?\.scrollPosition\?\.\(\) \?\? globalThis\.scrollY/u, 'block refresh keeps the scroll region navigation brings back');
+  assert.ok(read('docs/developer/region-navigation.md').includes('scrollPosition()'));
 });
