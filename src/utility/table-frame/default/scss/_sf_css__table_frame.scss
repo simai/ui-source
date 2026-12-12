@@ -212,6 +212,9 @@
             // head's, in the head), so the others pass under it, and its
             // gridline marks the edge. A row's fill (hover, stripe, active)
             // is the cell's background image, laid over that background.
+            // The table draws the frame (C467), so while the columns are
+            // scrolled the still column stands over the start line, which
+            // scrolls away with the table.
             > :not(caption) > tr > #{$table-cell-first} {
                 @if paint.writes-shape() {
                   position: sticky;

@@ -168,7 +168,8 @@ try {
   check('the head is quiet: the medium weight and the supporting role', measured.head['font-weight'] === measured.head.mediumWeight.replace(/[^0-9]/gu, '') && measured.head.color === measured.head.variantInk, measured.head);
   // On its container fill the head reads the container's dimmed role (C467); the body the page's.
   check('the head reads the container\'s dimmed role, the body the page\'s', measured.head['--sf-on-surface-variant'] === measured.body.containerInk && measured.body['--sf-on-surface-variant'] === measured.body.pageInk, {head: measured.head['--sf-on-surface-variant'], body: measured.body['--sf-on-surface-variant']});
-  check('the first column stands still while the rest scroll', near(measured.wide.moved.first, 0) && measured.wide.moved.second > 100, measured.wide);
+  // It stops at the scroll area's edge, over the table's start line (C467: the table draws the frame), so it moves by that line at most.
+  check('the first column stands still while the rest scroll', measured.wide.moved.first <= px(measured.steps.hairline) + 0.5 && measured.wide.moved.second > 100, measured.wide);
   check('the still first column covers what scrolls under it', measured.wide.firstBackground === measured.frame['background-color'], measured.wide);
   check('a number column is end aligned on one line', measured.wide.numberAlign === 'end' && measured.wide.numberWrap === 'nowrap', measured.wide);
 
