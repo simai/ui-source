@@ -41,8 +41,9 @@ test('C167 (1): two settings, shown-label and load (button | auto, default butto
   assert.equal(component.settings.load.type, 'enum');
   assert.deepEqual(component.settings.load.values, ['button', 'auto']);
   assert.equal(component.settings.load.default, 'button');
-  // No new event: auto and the button ask by the existing load-more.
-  assert.deepEqual(Object.keys(component.events).sort(), ['action-change', 'action-for-all-change', 'apply', 'change', 'count', 'load-more', 'selection-clear', 'size-change']);
+  // No new event: auto and the button ask by the existing load-more. retry
+  // (1.11.0, sf.data) is «Повторить» of a failed first read of its own source.
+  assert.deepEqual(Object.keys(component.events).sort(), ['action-change', 'action-for-all-change', 'apply', 'change', 'count', 'load-more', 'retry', 'selection-clear', 'size-change']);
   assert.ok(component['x-decisions'].some((line) => line.startsWith('version 1.7.0') && line.includes('C167 (1)')));
 });
 
