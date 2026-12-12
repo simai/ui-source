@@ -499,8 +499,8 @@ test('render takes the media option: a media:<id> picture or file draws from the
     assert.ok(body.startsWith('<figure class="sf-figure sf-figure--ratio-4x3" data-sf-media-unresolved="media:42" data-sf-composition-id="f"><div class="sf-figure-media" role="img" aria-label="Kept"></div><figcaption class="sf-figure-caption">Cap</figcaption></figure>'), body);
     assert.match(body, /<div class="grid grid-col-1 md:grid-col-2 gap-3 items-cross-center" data-sf-composition-id="m"><figure class="sf-figure sf-figure--ratio-16x9" data-sf-media-unresolved="media:7"><div class="sf-figure-media" aria-hidden="true"><\/div><\/figure><div class="min-w-0"><p data-sf-composition-id="mt">Text<\/p><\/div><\/div>/u);
     assert.match(body, /<span class="sf-download-file" aria-disabled="true" data-sf-media-unresolved="media:9" data-sf-composition-id="x">.*picture_as_pdf.*>Report\.pdf<\/span>/u);
-    // A file without a label shows nothing on a page (core.runtime 1.86.0): never its reference.
-    assert.match(body, /<span class="sf-download-file" aria-disabled="true" hidden data-sf-media-unresolved="media:10" data-sf-composition-id="y"><\/span>/u);
+    // A file without a label prints nothing on a page (core.runtime 1.86.0): never its reference, no element.
+    assert.doesNotMatch(body, /data-sf-composition-id="y"/u);
     assert.doesNotMatch(body, />media:/u, 'a reference is never a word on the page');
     assert.doesNotMatch(body, /<img src="media:|href="media:/u, 'a reference is never drawn as an address');
     assert.match(body, /<img src="\.\/a\.png"/u);

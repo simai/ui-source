@@ -17,7 +17,12 @@ const FIELD_FIELDS = new Set([
   'item', 'placeholder_key',
   // F5: a main field the frame's gear opens.
   'quick',
+  // core.runtime 1.86.0 (ui-editor 1.12.0 order): each: 'column', a value per
+  // column of the block's table field (an array, one entry per column, each
+  // entry of the field's kind); edited with the table, no server fallback.
+  'each',
 ]);
+const EACH = new Set(['column']);
 // format (core.runtime 1.86.0, ui-editor 1.12.0 usability pass): what the
 // value means beyond its property type. 'media' marks an address the host may
 // fill from its own media (an upload giving media:<id>); a plain address
@@ -204,6 +209,15 @@ export function validateEditorManifest(editorManifest, given, options = {}) {
       else if (inPlaceKind(field)) diagnostics.push(...checkInPlaceSchema(field, schema.properties[field.target], `${path}`));
     }
     if (inPlaceKind(field) && field.plane !== 'data') diagnostics.push(diagnostic('editor_in_place_plane', `${path}.plane`, 'A field edited in place is the node\'s data'));
+    if (field.each !== undefined) {
+      if (!EACH.has(field.each)) diagnostics.push(diagnostic('editor_each_unknown', `${path}.each`, 'each is column or absent'));
+      else if (!editorManifest.fields.some((entry) => isPlainObject(entry) && inPlaceKind(entry) === 'table')) diagnostics.push(diagnostic('editor_each_no_table', `${path}.each`, 'A value per column needs the block\'s table field'));
+      if (field.plane !== 'props' && field.plane !== 'data') diagnostics.push(diagnostic('editor_each_plane', `${path}.plane`, 'A value per column is the node\'s props or data'));
+      else if (isPlainObject(typeManifest)) {
+        const schema = (field.plane === 'props' ? typeManifest.props_schema : typeManifest.data_schema)?.properties?.[field.target];
+        if (isPlainObject(schema) && schema.type !== 'array') diagnostics.push(diagnostic('editor_each_schema', `${path}.target`, 'A value per column is an array in the type manifest'));
+      }
+    }
   });
   // The block standard F5: the gear's quick fields and the conversions.
   const quick = validateQuickFields(editorManifest);
@@ -238,7 +252,8 @@ export function projectEditorFields(editorManifest, given, node, options = {}) {
   const diagnostics = [];
   const fields = editorManifest.fields.map((field) => {
     const current = nodeValue(node, field, typeManifest);
-    if (current.source !== 'unset' && field.choices && !field.choices.some((choice) => stableStringify(choice) === stableStringify(current.value))) {
+    const values = field.each && Array.isArray(current.value) ? current.value : [current.value];
+    if (current.source !== 'unset' && field.choices && !values.every((value) => field.choices.some((choice) => stableStringify(choice) === stableStringify(value)))) {
       diagnostics.push(diagnostic('editor_choice_unknown', `node:${node?.id || ''}.${field.plane}.${field.target}`, 'Current value is not an allowed choice'));
     }
     return canonical({ ...field, destination: `${field.plane}.${field.target}`, ...current });

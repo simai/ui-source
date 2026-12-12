@@ -110,6 +110,10 @@ function hasControl(value) {
 // maps to exactly one of them.
 const ALL_FIELD_KINDS = Object.freeze([...BUILTIN_FIELD_KINDS, ...IN_PLACE_FIELD_KINDS]);
 
+// A value per column holds at most as many entries as a table has columns
+// (content.table: max_columns 50, its align and widths maxItems 50).
+const EACH_COLUMN_MAX = 50;
+
 /** Returns the kind manifest that governs an editor field, or null. */
 export function resolveFieldKind(field, kinds = ALL_FIELD_KINDS) {
   if (!isPlainObject(field?.property)) return null;
@@ -125,6 +129,12 @@ export function validateFieldValue(field, value, path = '$') {
   if (!kind) return [diagnostic('field_kind_unknown', path, 'The field does not map to exactly one published kind')];
   // A field edited in place: its value as the block standard reads it.
   if (inPlaceKind(field)) return checkFieldValue(field, value, path, { present: true });
+  // A value per column (each: 'column'): an array, one entry per column, each of the field's kind.
+  if (field.each === 'column') {
+    if (!Array.isArray(value) || value.length < 1 || value.length > EACH_COLUMN_MAX) return [diagnostic('field_value_type', path, `Value must be an array of 1 to ${EACH_COLUMN_MAX} entries`)];
+    const { each, ...entry } = field;
+    return value.flatMap((item, index) => validateFieldValue(entry, item, `${path}[${index}]`));
+  }
   const constraints = isPlainObject(field.constraints) ? field.constraints : {};
   const problems = [];
   if (kind.kind === 'choice') {
@@ -162,6 +172,7 @@ export function validateFieldKinds(editorManifest) {
       problems.push(...validateInPlaceField(field, path));
       return;
     }
+    if (field.each !== undefined && kind.kind !== 'choice' && kind.kind !== 'integer') problems.push(diagnostic('field_each_kind', `${path}.each`, 'A value per column is a choice or an integer'));
     const constraints = isPlainObject(field.constraints) ? field.constraints : {};
     for (const key of Object.keys(constraints)) {
       if (!kind.constraints.allowed.includes(key)) problems.push(diagnostic('field_constraint_unknown', `${path}.constraints.${key}`, `${key} is not a ${kind.kind} constraint`));
@@ -212,6 +223,8 @@ export function parseFieldSubmission(field, raw) {
     const problems = checkFieldValue(field, text, '$', { present: true });
     return problems.length ? { error: problems[0] } : { value: text };
   }
+  // A value per column is edited with the table, not submitted.
+  if (field.each !== undefined) return { error: diagnostic('field_submission_unsupported', '$', 'A value per column is edited with the table, not submitted') };
   if (raw === null || raw === '') return { unset: true };
   if (kind.kind === 'integer') {
     if (!INTEGER_TEXT.test(raw)) return { error: diagnostic('field_value_type', '$', 'Value must be a decimal integer') };
@@ -257,6 +270,8 @@ export function renderFieldFallback(field, { instance, messages = {} } = {}) {
   // Hidden fields are not rendered; a form handler must skip them so that
   // their stored values stay unchanged.
   if (field.visibility === 'hidden') return '';
+  // A value per column is edited with the table: no control of its own.
+  if (field.each !== undefined) return '';
   const id = controlId(instance, field);
   const name = escapeHtml(`${instance}.${field.plane}.${field.target}`);
   const label = escapeHtml(messages[field.label_key] ?? field.label_key);

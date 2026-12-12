@@ -71,6 +71,8 @@ export const FIELD_MANIFEST_CASES = [
   // Editor fields 1.6.0 (core.runtime 1.86.0): property.format media, additive; any other format is refused.
   { id: 'manifest.text-format-media', expect: 'valid', mutate: (manifest) => { manifest.fields[1].property = { ...manifest.fields[1].property, format: 'media' }; } },
   { id: 'manifest.unknown-property-format', expect: 'invalid', mutate: (manifest) => { manifest.fields[1].property = { ...manifest.fields[1].property, format: 'image' }; } },
+  // each: 'column' (core.runtime 1.86.0) needs the block's table field; the region has none.
+  { id: 'manifest.each-column-without-table', expect: 'invalid', mutate: (manifest) => { manifest.fields[1].each = 'column'; } },
 ];
 
 export const FIELD_FALLBACK_CASES = [

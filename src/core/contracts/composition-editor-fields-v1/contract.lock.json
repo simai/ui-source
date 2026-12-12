@@ -6,6 +6,7 @@
   },
   "compatibility": {
     "block_standard_f5": "every locked manifest marks its quick fields (the frame gear: layout.section background, width, padding_y; layout.columns columns, gap; content.heading level, align, hidden; layout.region placement, label, sticky); content.heading adds its in-place content field (text@1, inline rich, Enter splits; the data it already held) last and converts_to the paragraph, quote, list, alert and code; its other fields unchanged",
+    "each_column": "simai.composition.editor-manifest.v1: additive optional field key each, one value column (core.runtime 1.86.0, ui-editor 1.12.0 order): a choice or integer field whose value is an array, one entry per column of the block's table field; edited with the table (no server fallback control, no form submission); the content.table manifest adds align (choice start/center/end) and widths (integer 1..100) per column, props its type already held; a field without it is read as before",
     "editor_manifest": "simai.composition.editor-manifest.v1: additive optional quick (a field) and converts_to (a manifest), the block standard F5 (core.runtime 1.84.0, 2026-12-11); a manifest without them is read as before",
     "existing_fields": "the layout.section surface field and the content.heading fields unchanged; the content.heading manifest follows its type to 1.1.0 (inline atoms), and to 1.3.0 (inline model 1.2.0: the break and the mark strike; 2026-11-10), and to 1.4.0 (inline model 1.3.0: the badge atom icon-only, C134; 2026-11-16), and to 1.5.0 (inline model 1.4.0: the form field, composition contract edition 1.1; 2026-12-04), its fields unchanged",
     "field_kinds": "new simai.composition.editor-field-kind-registry.v1 in composition-editor-field-kinds.v1.json",
@@ -14,7 +15,7 @@
     "property_format": "simai.composition.editor-manifest.v1: additive optional property.format, one value media (core.runtime 1.86.0, ui-editor 1.12.0 usability pass, 2026-12-11): an address the host may fill from its own media; the content.figure and content.media src and the content.file href declare it, their type data schemas unchanged (a plain address stays valid); a field without it is read as before; the four locked manifests unchanged",
     "registry": "additive layout.region entry in composition-editor-manifests.v1.json"
   },
-  "contractDigest": "sha256:25720751b9b78840a8b66b44591c191a5c36fba94becf269ef5cdec845839e95",
+  "contractDigest": "sha256:0b035e06d7b50f4503df63493ef005315e5d8836495ed96de6137131e31d207f",
   "manifests": {
     "editor:content.heading@1.5.0": "sha256:6b1aae6f533cdc62cd9cdce19fd8573d1663da97afd3c6b814000c9f5aeee294",
     "editor:layout.columns@1.1.0": "sha256:9af1b104dde51925c5b004ee221ac9b2d1e589391c85a86cf9929f50c25ae42f",
@@ -26,8 +27,8 @@
     "field-kind:toggle@1": "sha256:c44dc5e62c2f45154497a89710fcb889670feb60c1659064fb72ef9ccca04d5c"
   },
   "normativeFiles": {
-    "README.md": "sha256:4e46f38ae40d09dde781c2854f5e6f26b257e42123e8a2d5212db19f38c2ec14",
-    "fixtures/field-kinds.json": "sha256:fee35f42813187d7297c447c4d1d22f6c2d944945f6b157f30e96847406d0832"
+    "README.md": "sha256:a6760105f90139fd4f683d698030d4896d2e75830145b1c82c034aee16bb1359",
+    "fixtures/field-kinds.json": "sha256:09e46c31a23c52863855a99b647326bac10101e859dcb142d0d6c4799d96eb34"
   },
   "schema": "simai.composition.capability-contract-lock.v1",
   "status": "owner-accepted-candidate",

@@ -488,8 +488,10 @@ const {html, diagnostics} = await SF.Composition.render(document, {
     as a `<span aria-disabled="true">` with no link. The reference is never
     shown as the name (core.runtime 1.86.0; before, a file without a label
     printed its reference, such as `media:unfilled`). A file without a
-    label has nothing to show: on a page it is an empty, `hidden` span with
-    no icon (owner 2026-12-11: no data, show nothing); drawn for an editor
+    label has nothing to show: on a page it prints nothing, as a blank
+    paragraph does, so it is no flow child, no grid cell and moves no
+    neighbour's margin (owner 2026-12-11: no data, show nothing); render
+    still reports `media_unresolved`. Drawn for an editor
     (`options.editing`) it keeps the row and its icon with an empty name, for
     the editor to say what to fill.
 

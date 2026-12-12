@@ -355,7 +355,8 @@ test('F4: checkMarks names what a renderer got wrong', async () => {
 const registryTypes = () => createRegistry().types;
 const editorOf = (type) => JSON.parse(JSON.stringify(BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === type)));
 const checkEditor = (manifest) => validateEditorManifest(manifest, registryTypes().get(manifest.type), { types: registryTypes() });
-const gear = (manifest) => manifest.fields.filter((field) => !inPlaceKind(field) && field.visibility !== 'hidden');
+// A value per column (each, core.runtime 1.86.0) is edited with the table, not in the gear.
+const gear = (manifest) => manifest.fields.filter((field) => !inPlaceKind(field) && field.visibility !== 'hidden' && field.each === undefined);
 
 test('F5: every shipped block marks its quick fields, 3 to 5, or all when it has fewer than 3', () => {
   for (const manifest of BUILTIN_EDITOR_MANIFESTS) {
@@ -374,6 +375,9 @@ test('F5: the quick rules, each with its reason; too few quick fields is a warni
   const many = editorOf('element.button');
   for (const field of many.fields) field.quick = true;
   assert.deepEqual(codes(checkEditor(many)), ['field_quick_too_many']);
+  const table = editorOf('content.table');
+  table.fields.find(({ key }) => key === 'align').quick = true;
+  assert.deepEqual(codes(checkEditor(table)), ['field_quick_each']);
   const wrong = editorOf('element.button');
   wrong.fields[0].quick = 'yes';
   assert.deepEqual(codes(checkEditor(wrong)), ['field_quick_invalid']);

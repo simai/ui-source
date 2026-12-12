@@ -413,8 +413,9 @@ export function placeProblems(slot, ownerType, child, lineage, path) {
 export const QUICK_MAX = 5;
 export const QUICK_MIN = 3;
 
-// The fields the gear can show: not edited in place, not hidden.
-const gearFields = (fields) => fields.filter((field) => isPlainObject(field) && !isInPlaceField(field) && field.visibility !== 'hidden');
+// The fields the gear can show: not edited in place, not hidden, not a value
+// per column (each: 'column', core.runtime 1.86.0: edited with the table).
+const gearFields = (fields) => fields.filter((field) => isPlainObject(field) && !isInPlaceField(field) && field.visibility !== 'hidden' && field.each === undefined);
 
 /** The quick rules of an editor manifest: {diagnostics, warnings}. */
 export function validateQuickFields(editorManifest) {
@@ -427,6 +428,7 @@ export function validateQuickFields(editorManifest) {
     const path = `$.fields[${index}].quick`;
     if (typeof field.quick !== 'boolean') diagnostics.push(diagnostic('field_quick_invalid', path, 'quick is a boolean'));
     else if (field.quick && isInPlaceField(field)) diagnostics.push(diagnostic('field_quick_in_place', path, 'A field edited in place is typed on the canvas, not in the gear'));
+    else if (field.quick && field.each !== undefined) diagnostics.push(diagnostic('field_quick_each', path, 'A value per column is edited with the table, not in the gear'));
     // A hidden field is not shown: the gear skips it, as a host may hide any field.
     else if (field.quick && field.visibility !== 'hidden') quick += 1;
   });

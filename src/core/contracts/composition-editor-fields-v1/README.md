@@ -63,6 +63,16 @@ address stays valid and draws as before. The field kind is still read from
 `type` and `version` alone. The four locked manifests and the field kinds are
 unchanged; a field without `format` is read as before.
 
+Also in 1.6.0: a field takes one more optional, additive key, `each`, with one
+value, `column`. Its value is an array with one entry per column of the
+block's table field (a `table@1` field edited in place), each entry of the
+field's kind; only a choice or an integer may say it. It is edited with the
+table: it has no server fallback control and is not submitted by a form
+(`field_submission_unsupported`). The `content.table` manifest (type 1.3.0)
+adds `align` (choice `start`, `center`, `end`) and `widths` (integer 1..100)
+per column, props the type already held; not quick. A field without `each`
+is read as before.
+
 ## Файлы
 
 - README.md — этот текст, нормативный.

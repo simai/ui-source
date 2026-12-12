@@ -4,7 +4,8 @@ import test from 'node:test';
 import './support/russian-language-file.mjs';
 
 import { BUILTIN_EDITOR_MANIFESTS } from '../src/core/js/composition/builtins.mjs';
-import { catalogue, createRegistry, render, validate, validateEditorManifest } from '../src/core/js/composition/index.mjs';
+import { catalogue, createRegistry, render, validate, validateEditorManifest, projectEditorFields } from '../src/core/js/composition/index.mjs';
+import { parseFieldSubmission, renderFieldFallback, resolveFieldKind, validateFieldKinds, validateFieldValue } from '../src/core/js/composition/fields.mjs';
 
 // The ui-editor 1.12.0 usability pass ordered three Framework fixes
 // (ui-editor docs/studies/scenarios-1.12/README.ru.md, findings 2, 6 and 7;
@@ -109,7 +110,9 @@ test('finding 2: an empty file prints nothing from its reference on a page', asy
     const page = await render(stored, context);
     assert.deepEqual(page.diagnostics.map(({ code, reference }) => `${code} ${reference}`), ['media_unresolved media:unfilled', 'media_unresolved media:42']);
     const body = inner(page.html);
-    assert.ok(body.startsWith('<span class="sf-download-file" aria-disabled="true" hidden data-sf-media-unresolved="media:unfilled" data-sf-composition-id="empty"></span>'), body);
+    // No element at all (desk R1/R2): no flow child, no grid cell.
+    assert.ok(body.startsWith('<span class="sf-download-file" aria-disabled="true" data-sf-media-unresolved="media:42"'), body);
+    assert.doesNotMatch(body, /data-sf-composition-id="empty"|media:unfilled/u, body);
     // What a reader sees: the text between the tags.
     const visible = body.replace(/<[^>]*>/gu, ' ');
     assert.doesNotMatch(visible, /media:|unfilled/u, visible);
@@ -119,4 +122,69 @@ test('finding 2: an empty file prints nothing from its reference on a page', asy
   const editing = await render(stored, { options: { editing: true } });
   assert.match(editing.html, /<span class="sf-download-file" aria-disabled="true" data-sf-media-unresolved="media:unfilled"[^>]*data-sf-composition-id="empty"[^>]*>.*<span class="sf-download-file__name sf-download-file-file-name"><\/span>/u);
   assert.doesNotMatch(editing.html.replace(/<[^>]*>/gu, ' '), /media:/u);
+});
+
+// Round 2 (desk R2): a grid gives no cell to a child that prints nothing.
+test('round 2: layout.grid and content.grid skip a child that prints nothing', async () => {
+  const say = (value) => ({ id: `p-${value}`, type: 'content.paragraph', data: { content: [{ type: 'text', value }] } });
+  const children = () => [
+    { id: 'e', type: 'content.file', data: { href: 'media:unfilled' } },
+    { id: 'b', type: 'content.paragraph', data: { content: [] } },
+    say('One'),
+    say('Two'),
+  ];
+  const documents = [
+    documentOf({ id: 'g', type: 'content.grid', props: { columns: 3 }, slots: { default: children() } }),
+    { schema: 'simai.composition.document', schema_version: 1, id: 'doc', profile: 'ui-layout', root: { id: 'root', type: 'layout.section', slots: { default: [{ id: 'g', type: 'layout.grid', slots: { default: children() } }] } } },
+  ];
+  for (const stored of documents) {
+    assert.deepEqual(validate(stored).diagnostics, [], stored.profile);
+    const page = await render(stored, {});
+    assert.equal((page.html.match(/<div class="min-w-0">/gu) || []).length, 2, page.html);
+    assert.doesNotMatch(page.html, /<div class="min-w-0"><\/div>/u);
+    // For an editor every child keeps its cell.
+    const editing = await render(stored, { options: { editing: true } });
+    assert.equal((editing.html.match(/<div class="min-w-0">/gu) || []).length, 4, editing.html);
+  }
+});
+
+// Round 2 (desk R3): no Framework catalogue word in English is the host's «Text area» (layout.area).
+test('round 2: form.textarea is «Multiline field» in English, distinct from layout.area', async () => {
+  const flat = wordsOf('en');
+  assert.equal(flat['sf.composition.catalogue.type.form_textarea'], 'Multiline field');
+  const types = Object.entries(flat).filter(([key]) => key.startsWith('sf.composition.catalogue.type.')).map(([, value]) => value);
+  assert.ok(!types.includes('Text area'), types.join(', '));
+});
+
+// Round 2 (UI Editor msg-c0a48640): content.table offers align and widths per column.
+test('round 2: content.table editor fields align and widths, each column', async () => {
+  const manifest = BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'content.table');
+  const align = manifest.fields.find((field) => field.key === 'align');
+  const widths = manifest.fields.find((field) => field.key === 'widths');
+  assert.deepEqual([align.plane, align.target, align.group, align.each, align.choices, align.quick ?? false], ['props', 'align', 'basic', 'column', ['start', 'center', 'end'], false]);
+  assert.deepEqual([widths.plane, widths.target, widths.group, widths.each, widths.constraints], ['props', 'widths', 'basic', 'column', { min: 1, max: 100 }]);
+  assert.equal(resolveFieldKind(align).kind, 'choice');
+  assert.equal(resolveFieldKind(widths).kind, 'integer');
+  assert.deepEqual(validateFieldValue(align, ['start', 'end']), []);
+  assert.equal(validateFieldValue(align, ['left'])[0].code, 'field_value_choice');
+  assert.deepEqual(validateFieldValue(widths, [30, 70]), []);
+  assert.equal(validateFieldValue(widths, [0])[0].code, 'field_value_range');
+  assert.equal(validateFieldValue(widths, 30)[0].code, 'field_value_type');
+  assert.equal(parseFieldSubmission(align, 'start').error.code, 'field_submission_unsupported');
+  assert.equal(renderFieldFallback(widths, { instance: 't' }), '');
+  const table = createRegistry().types.get('content.table');
+  const checked = validateEditorManifest(manifest, table);
+  assert.deepEqual(checked.diagnostics, []);
+  assert.deepEqual(validateFieldKinds(manifest), []);
+  const node = { id: 't', type: 'content.table', props: { align: ['start', 'end'], widths: [40, 60] }, data: { rows: [['a', 'b']] } };
+  const projected = projectEditorFields(manifest, table, node);
+  assert.deepEqual(projected.diagnostics, []);
+  assert.deepEqual(projected.fields.find((field) => field.key === 'align').value, ['start', 'end']);
+  // each needs a table field and an array prop.
+  const broken = { ...manifest, fields: manifest.fields.filter((field) => field.key !== 'rows') };
+  assert.ok(validateEditorManifest(broken, table).diagnostics.some((entry) => entry.code === 'editor_each_no_table'));
+  for (const language of ['en', 'ru']) {
+    const flat = wordsOf(language);
+    for (const key of ['align', 'align_help', 'align.start', 'align.center', 'align.end', 'widths', 'widths_help']) assert.ok(flat[`sf.composition.content_table.${key}`], `${language} ${key}`);
+  }
 });

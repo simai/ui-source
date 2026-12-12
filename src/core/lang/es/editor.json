@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 392,
-    "translated": 392,
+    "words": 399,
+    "translated": 399,
     "share": 100
   },
   "words": {
@@ -103,6 +103,13 @@
       "sf.composition.content_table.header.column": "Primera columna",
       "sf.composition.content_table.header.both": "Fila y columna",
       "sf.composition.content_table.header.none": "Ninguno",
+      "sf.composition.content_table.align": "Alineación de columnas",
+      "sf.composition.content_table.align_help": "Cómo se alinea el texto de cada columna",
+      "sf.composition.content_table.align.start": "Inicio",
+      "sf.composition.content_table.align.center": "Centro",
+      "sf.composition.content_table.align.end": "Final",
+      "sf.composition.content_table.widths": "Ancho de columnas",
+      "sf.composition.content_table.widths_help": "La parte de la tabla que ocupa cada columna, de 1 a 100",
       "sf.composition.content_figure.src": "Dirección de la imagen",
       "sf.composition.content_figure.src_help": "Un enlace a la imagen: http(s) o una ruta del sitio",
       "sf.composition.content_figure.alt": "Descripción de la imagen",

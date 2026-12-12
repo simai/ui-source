@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 392,
-    "translated": 392,
+    "words": 399,
+    "translated": 399,
     "share": 100
   },
   "words": {
@@ -103,6 +103,13 @@
       "sf.composition.content_table.header.column": "首列",
       "sf.composition.content_table.header.both": "首行和首列",
       "sf.composition.content_table.header.none": "无",
+      "sf.composition.content_table.align": "列对齐",
+      "sf.composition.content_table.align_help": "每列文本的对齐方式",
+      "sf.composition.content_table.align.start": "开头",
+      "sf.composition.content_table.align.center": "居中",
+      "sf.composition.content_table.align.end": "末尾",
+      "sf.composition.content_table.widths": "列宽",
+      "sf.composition.content_table.widths_help": "每列占表格的比例，1 到 100",
       "sf.composition.content_figure.src": "图片网址",
       "sf.composition.content_figure.src_help": "图片链接：http(s) 或站内路径",
       "sf.composition.content_figure.alt": "图片描述",

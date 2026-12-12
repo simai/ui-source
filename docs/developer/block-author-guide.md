@@ -292,7 +292,10 @@ part that holds any block, cards and sections too, and keeps its columns on
 the phone. `content.grid`, a grid of a text that stands its blocks in one
 column on the phone, and `content.list`, a list of text, carry no catalogue
 word of the Framework's: a host names them (ui-editor: «Сетка», «Список»).
-`form.select` is the «Dropdown list» («Выпадающий список»).
+`form.select` is the «Dropdown list» («Выпадающий список»); `form.textarea`
+is the «Multiline field» in English («Многострочное поле»), as the host's
+`layout.area` is the «Text area». A grid (`layout.grid`, `content.grid`) gives
+no cell to a child that prints nothing (a blank paragraph, an empty file).
 
 The SIMAI Framework's built-in Elements and Layout (2026-11-04), each with
 its editor manifest, words in English and Russian and an icon:
