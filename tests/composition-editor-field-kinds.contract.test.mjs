@@ -26,10 +26,12 @@ const readJson = async (path) => JSON.parse(await readFile(resolve(root, path), 
 const regionEditor = BUILTIN_EDITOR_MANIFESTS.find(({ type }) => type === 'layout.region');
 const field = (key) => regionEditor.fields.find((entry) => entry.key === key);
 // text@1 since editor fields 1.5.0 (the block standard F5): the heading's text.
-const hostPropertyTypes = [{ type: 'string', version: 1 }, { type: 'string', version: 2 }, { type: 'integer', version: 1 }, { type: 'boolean', version: 1 }, { type: 'text', version: 1 }];
+// multiline@1 since editor fields 1.7.0 (core.runtime 1.89.0): the multiline kind.
+const hostPropertyTypes = [{ type: 'string', version: 1 }, { type: 'string', version: 2 }, { type: 'integer', version: 1 }, { type: 'boolean', version: 1 }, { type: 'text', version: 1 }, { type: 'multiline', version: 1 }];
 
-test('publishes four kinds and maps every published field to exactly one', () => {
-  assert.deepEqual(BUILTIN_FIELD_KINDS.map(({ kind, status }) => `${kind}:${status}`), ['choice:formalized-existing', 'integer:formalized-existing', 'text:new', 'toggle:new']);
+test('publishes five kinds and maps every published field to exactly one', () => {
+  // multiline since core.runtime 1.89.0 (editor fields 1.7.0).
+  assert.deepEqual(BUILTIN_FIELD_KINDS.map(({ kind, status }) => `${kind}:${status}`), ['choice:formalized-existing', 'integer:formalized-existing', 'text:new', 'multiline:new', 'toggle:new']);
   for (const manifest of BUILTIN_EDITOR_MANIFESTS) {
     for (const entry of manifest.fields) assert.ok(resolveFieldKind(entry), `${manifest.type}.${entry.key}`);
     assert.deepEqual(validateFieldKinds(manifest), [], manifest.type);
@@ -110,4 +112,23 @@ test('applyFieldValue refuses unsuccessful parse results', () => {
   const node = { id: 'x', type: 'layout.region', props: { name: 'x', landmark: 'none' } };
   assert.throws(() => applyFieldValue(node, field('label'), parseFieldSubmission(field('label'), 'a\nb')), TypeError);
   assert.throws(() => applyFieldValue(node, field('label'), {}), TypeError);
+});
+
+test('multiline: line breaks kept as LF, the tab kept, rows bounded, a textarea fallback', () => {
+  const placeholder = BUILTIN_EDITOR_MANIFESTS.find(({ type }) => type === 'form.textarea').fields.find(({ key }) => key === 'placeholder');
+  assert.equal(resolveFieldKind(placeholder).kind, 'multiline');
+  assert.deepEqual(placeholder.property, { type: 'multiline', version: 1 });
+  assert.deepEqual(parseFieldSubmission(placeholder, 'a\r\nb\rc\td'), { value: 'a\nb\nc\td' });
+  assert.deepEqual(parseFieldSubmission(placeholder, ''), { unset: true });
+  assert.equal(parseFieldSubmission(placeholder, `a${String.fromCharCode(7)}b`).error.code, 'field_value_control');
+  assert.equal(parseFieldSubmission(placeholder, 'a'.repeat(201)).error.code, 'field_value_length');
+  const html = renderFieldFallback({ ...placeholder, value: 'one\n<two>' }, { instance: 'm', messages: {} });
+  assert.match(html, /<textarea class="sf-editor-field-control" dir="auto" rows="3" maxlength="200" id="sf-field-m-placeholder" name="m\.data\.placeholder"[^>]*>one\n&lt;two&gt;<\/textarea>/u);
+  const rows = JSON.parse(JSON.stringify(BUILTIN_EDITOR_MANIFESTS.find(({ type }) => type === 'form.textarea')));
+  rows.fields.find(({ key }) => key === 'placeholder').constraints.rows = 13;
+  assert.deepEqual(validateFieldKinds(rows).map(({ code }) => code), ['field_constraint_invalid']);
+  // A host that registers its property types and not multiline@1 is told.
+  const type = createRegistry().types.get('form.textarea');
+  const older = validateEditorManifest(BUILTIN_EDITOR_MANIFESTS.find(({ type: name }) => name === 'form.textarea'), type, { propertyTypes: hostPropertyTypes.slice(0, 5) });
+  assert.ok(older.diagnostics.some(({ code }) => code === 'editor_property_registration_unknown'));
 });

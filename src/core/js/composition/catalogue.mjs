@@ -138,12 +138,57 @@ export const BUILTIN_CATALOGUE_ICONS = Object.freeze({
   'element.icon': 'star',
   'form.form': 'contact_mail',
   'form.input': 'input',
-  'form.textarea': 'notes',
+  // Not the paragraph's lines (ui-editor round 1.13, owner 2026-12-12): text
+  // that wraps onto more lines.
+  'form.textarea': 'wrap_text',
   'form.checkbox': 'check_box',
   'form.switch': 'toggle_on',
   'form.select': 'arrow_drop_down_circle',
   'form.button-submit': 'send',
 });
+
+// The search words of the built-in types whose manifest carries none
+// (core.runtime 1.89.0, owner 2026-12-12: «нумерованный» finds the list and
+// the steps, «фото» the picture). English here; Russian is the words the ru
+// language file registered for sf-composition (its editor part,
+// sf.composition.catalogue.keywords.<type>, the words joined by commas), read
+// when they are asked, as for the types that carry their own. A type's own
+// catalogue.keywords wins.
+const KEYWORDS_EN = {
+  'layout.section': ['section', 'band', 'block', 'background'],
+  'layout.columns': ['columns', 'two columns', 'side by side', 'split'],
+  'layout.area': ['text area', 'column of text', 'area'],
+  'content.heading': ['heading', 'title', 'subtitle', 'header'],
+  'content.paragraph': ['paragraph', 'text', 'body text'],
+  'content.list': ['list', 'bulleted', 'numbered', 'ordered', 'bullets'],
+  'content.quote': ['quote', 'citation', 'testimonial'],
+  'content.code': ['code', 'snippet', 'program'],
+  'content.divider': ['divider', 'line', 'separator', 'rule'],
+  'content.alert': ['note', 'callout', 'warning', 'tip'],
+  'content.math': ['formula', 'math', 'equation', 'latex'],
+  'content.table': ['table', 'rows', 'columns', 'pricing'],
+  'content.figure': ['image', 'picture', 'photo', 'illustration'],
+  'content.media': ['media', 'picture and text', 'photo and text'],
+  'content.file': ['file', 'download', 'attachment', 'document'],
+  'content.html': ['html', 'embed', 'markup'],
+  'content.diagram': ['diagram', 'chart', 'flowchart', 'mermaid'],
+  'content.details': ['details', 'accordion', 'faq', 'question', 'spoiler'],
+  'content.tabs': ['tabs', 'tab', 'switcher'],
+  'content.steps': ['steps', 'procedure', 'instructions', 'numbered', 'how to'],
+  'content.grid': ['grid', 'cards', 'tiles'],
+  'content.card': ['card', 'tile', 'feature', 'price'],
+};
+const keywordsOf = (type, en) => {
+  const key = `sf.composition.catalogue.keywords.${type.replace('.', '_').replaceAll('-', '_')}`;
+  return Object.freeze(Object.defineProperty({ en: Object.freeze([...en]) }, 'ru', {
+    enumerable: true,
+    get: () => {
+      const word = globalThis.__sfPageLanguage?.registered?.get?.('sf-composition')?.get?.('ru')?.[key];
+      return typeof word === 'string' ? word.split(',').map((one) => one.trim()).filter(Boolean) : [];
+    },
+  }));
+};
+export const BUILTIN_CATALOGUE_KEYWORDS = Object.freeze(Object.fromEntries(Object.entries(KEYWORDS_EN).map(([type, en]) => [type, keywordsOf(type, en)])));
 
 // The further sections a built-in type stands in beside its own (type
 // manifest 1.6.0, catalogue.also_in; the ui-editor host's G-20, 2026-11-04):
@@ -200,7 +245,7 @@ export function catalogueEntry(manifest) {
     ...(icon ? { icon } : {}),
     ...(own?.label_key ? { label_key: own.label_key } : {}),
     ...(own?.help_key ? { help_key: own.help_key } : {}),
-    keywords: isPlainObject(own?.keywords) ? own.keywords : {},
+    keywords: isPlainObject(own?.keywords) ? own.keywords : BUILTIN_CATALOGUE_KEYWORDS[manifest.type] ?? {},
     ...(own?.preview ? { preview: own.preview } : {}),
     order: Number.isInteger(own?.order) ? own.order : 500,
     variants: (Array.isArray(manifest.variants) ? manifest.variants : []).map((variant) => ({

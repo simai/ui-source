@@ -61,7 +61,7 @@ export const BUNDLES = Object.freeze([
   {
     directory: 'composition-editor-fields-v1',
     capability: 'simai.composition.editor-fields',
-    version: '1.5.0',
+    version: '1.7.0',
     status: 'owner-accepted-candidate',
     compatibility: {
       editor_manifest: 'simai.composition.editor-manifest.v1: additive optional quick (a field) and converts_to (a manifest), the block standard F5 (core.runtime 1.84.0, 2026-12-11); a manifest without them is read as before',
@@ -71,9 +71,10 @@ export const BUNDLES = Object.freeze([
       existing_fields: 'the layout.section surface field and the content.heading fields unchanged; the content.heading manifest follows its type to 1.1.0 (inline atoms), and to 1.3.0 (inline model 1.2.0: the break and the mark strike; 2026-11-10), and to 1.4.0 (inline model 1.3.0: the badge atom icon-only, C134; 2026-11-16), and to 1.5.0 (inline model 1.4.0: the form field, composition contract edition 1.1; 2026-12-04), its fields unchanged',
       layout_section: 'the layout.section manifest follows its type to 1.1.0: the surface field unchanged, the fields of its seven parameter sets added after it (choice, integer and toggle; boolean@1 is needed for the toggles); one block editor, 2026-11-03. It follows its type to 1.2.0: the width field defaults to normal and padding_y to 8, what the section prints unset (parameter_defaults); no field added or removed; visual parity, 2026-11-04. It follows its type to 1.3.0: the background field offers accent as well (the primary fill with on-primary text, as the accent variant sets it); no field added or removed; ui-editor host, 2026-11-04. It follows its type to 1.4.0: the content part prints flex flex-col gap-y-3 instead of the retired space-y-3 (C212 (4)); no field added or removed; 2026-11-16',
       layout_columns: 'the layout.columns manifest follows its type to 1.1.0: the columns field unchanged, an additive gap field (integer 0..8); dispatcher decision 2026-11-03 (one block editor, Part A)',
+      multiline: 'new field kind multiline@1 (property multiline@1, a textarea; constraints min_length, max_length, rows 2..12; CRLF stored as LF, the tab kept), core.runtime 1.89.0; the form.textarea manifest is locked and its placeholder field moves from text (string@2) to multiline, the stored value a string as before; a host that registers its property types and not multiline@1 gets editor_property_registration_unknown, as for any identity it does not register; a host that names none (the sf-editor) reads the field as before',
     },
     schemas: [],
-    entries: () => [...kinds(), ...editors('layout.region', 'layout.section', 'layout.columns', 'content.heading')],
+    entries: () => [...kinds(), ...editors('layout.region', 'layout.section', 'layout.columns', 'content.heading', 'form.textarea')],
   },
 ]);
 

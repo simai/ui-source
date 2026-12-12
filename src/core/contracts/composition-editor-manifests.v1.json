@@ -1117,6 +1117,7 @@
             "composition.data.text"
           ],
           "constraints": {
+            "inline": "plain",
             "max_length": 200,
             "min_length": 1
           },
@@ -1130,10 +1131,9 @@
           ],
           "plane": "data",
           "property": {
-            "type": "string",
-            "version": 2
+            "type": "text",
+            "version": 1
           },
-          "quick": true,
           "target": "text",
           "visibility": "visible"
         },
@@ -1994,7 +1994,8 @@
           ],
           "constraints": {
             "max_length": 200,
-            "min_length": 1
+            "min_length": 1,
+            "rows": 3
           },
           "group": "basic",
           "help_key": "sf.composition.form_textarea.placeholder_help",
@@ -2006,8 +2007,8 @@
           ],
           "plane": "data",
           "property": {
-            "type": "string",
-            "version": 2
+            "type": "multiline",
+            "version": 1
           },
           "quick": true,
           "target": "placeholder",
@@ -3285,6 +3286,28 @@
       "fields": [
         {
           "capability_hints": [
+            "composition.data.title"
+          ],
+          "constraints": {
+            "inline": "rich"
+          },
+          "group": "basic",
+          "key": "title",
+          "label_key": "sf.composition.content_alert.title",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "data",
+          "property": {
+            "type": "text",
+            "version": 1
+          },
+          "target": "title",
+          "visibility": "visible"
+        },
+        {
+          "capability_hints": [
             "composition.props.status"
           ],
           "choices": [
@@ -3355,6 +3378,28 @@
     },
     {
       "fields": [
+        {
+          "capability_hints": [
+            "composition.data.summary"
+          ],
+          "constraints": {
+            "inline": "rich"
+          },
+          "group": "basic",
+          "key": "summary",
+          "label_key": "sf.composition.content_details.summary",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "data",
+          "property": {
+            "type": "text",
+            "version": 1
+          },
+          "target": "summary",
+          "visibility": "visible"
+        },
         {
           "capability_hints": [
             "composition.props.open"
@@ -3454,8 +3499,10 @@
             "composition.data.label"
           ],
           "constraints": {
+            "inline": "plain",
             "max_length": 120,
-            "min_length": 1
+            "min_length": 1,
+            "required": true
           },
           "group": "basic",
           "help_key": "sf.composition.content_tab.label_help",
@@ -3467,10 +3514,9 @@
           ],
           "plane": "data",
           "property": {
-            "type": "string",
-            "version": 2
+            "type": "text",
+            "version": 1
           },
-          "quick": true,
           "target": "label",
           "visibility": "visible"
         }
@@ -3547,6 +3593,67 @@
       "fields": [
         {
           "capability_hints": [
+            "composition.data.title"
+          ],
+          "constraints": {
+            "inline": "rich"
+          },
+          "group": "basic",
+          "key": "title",
+          "label_key": "sf.composition.content_step.title",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "data",
+          "property": {
+            "type": "text",
+            "version": 1
+          },
+          "target": "title",
+          "visibility": "visible"
+        },
+        {
+          "capability_hints": [
+            "composition.props.kind"
+          ],
+          "choices": [
+            "default",
+            "done",
+            "current"
+          ],
+          "constraints": {
+            "max_length": 16,
+            "min_length": 1
+          },
+          "default": "default",
+          "group": "basic",
+          "help_key": "sf.composition.content_step.kind_help",
+          "key": "kind",
+          "label_key": "sf.composition.content_step.kind",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "props",
+          "property": {
+            "type": "string",
+            "version": 2
+          },
+          "quick": true,
+          "target": "kind",
+          "visibility": "visible"
+        }
+      ],
+      "schema": "simai.composition.editor-manifest",
+      "schema_version": 1,
+      "type": "content.step",
+      "type_version": "1.4.0"
+    },
+    {
+      "fields": [
+        {
+          "capability_hints": [
             "composition.props.columns"
           ],
           "constraints": {
@@ -3605,6 +3712,28 @@
     },
     {
       "fields": [
+        {
+          "capability_hints": [
+            "composition.data.title"
+          ],
+          "constraints": {
+            "inline": "rich"
+          },
+          "group": "basic",
+          "key": "title",
+          "label_key": "sf.composition.content_card.title",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "data",
+          "property": {
+            "type": "text",
+            "version": 1
+          },
+          "target": "title",
+          "visibility": "visible"
+        },
         {
           "capability_hints": [
             "composition.props.variant"
@@ -3972,9 +4101,8 @@
             "type": "string",
             "version": 2
           },
-          "quick": true,
           "target": "engine",
-          "visibility": "collapsed"
+          "visibility": "hidden"
         }
       ],
       "schema": "simai.composition.editor-manifest",

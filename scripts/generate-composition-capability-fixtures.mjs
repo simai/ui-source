@@ -124,8 +124,9 @@ async function build() {
   });
   const types = createRegistry().types;
   // Since editor fields 1.5.0 (the block standard F5) the host also knows text@1:
-  // the heading's text is typed in place.
-  const hostPropertyTypes = [{ type: 'string', version: 1 }, { type: 'string', version: 2 }, { type: 'integer', version: 1 }, { type: 'boolean', version: 1 }, { type: 'text', version: 1 }];
+  // the heading's text is typed in place. Since editor fields 1.7.0 multiline@1,
+  // the multiline panel kind (core.runtime 1.89.0).
+  const hostPropertyTypes = [{ type: 'string', version: 1 }, { type: 'string', version: 2 }, { type: 'integer', version: 1 }, { type: 'boolean', version: 1 }, { type: 'text', version: 1 }, { type: 'multiline', version: 1 }];
   const submissions = FIELD_SUBMISSION_CASES.map((entry) => {
     const parsed = parseFieldSubmission(entry.field, entry.raw);
     const accepted = !parsed.error;

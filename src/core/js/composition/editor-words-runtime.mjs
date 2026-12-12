@@ -139,13 +139,16 @@ export function editorFieldMessages(manifests, { node = null, locale, words } = 
   const messages = {};
   const read = (key) => localeText(table, key, language, EDITOR_WORDS_OWNER);
   // Without a manifest, the words of the built-in types' named places too
-  // (a slot's label_key and empty_key; one block editor, 2026-11-03).
+  // (a slot's label_key and empty_key; one block editor, 2026-11-03), and
+  // the name of their repeated parts (items, run; core.runtime 1.89.0).
   // And the catalogue's words (2026-11-04): each group's name, and the name
   // of each built-in type and variant that gives a label_key.
   if (manifests === undefined) {
     for (const slot of BUILTIN_TYPE_MANIFESTS.flatMap((manifest) => Object.values(manifest.slots || {}))) {
-      for (const key of [slot.label_key, slot.empty_key].filter(Boolean)) messages[key] = read(key);
+      for (const key of [slot.label_key, slot.empty_key, slot.items?.label_key].filter(Boolean)) messages[key] = read(key);
     }
+    // The name of one repeated part (core.runtime 1.89.0): a place's items and a block's run.
+    for (const manifest of BUILTIN_TYPE_MANIFESTS) if (manifest.run?.label_key) messages[manifest.run.label_key] = read(manifest.run.label_key);
     for (const key of catalogueWordKeys()) messages[key] = read(key);
   }
   for (const manifest of list) {

@@ -113,8 +113,29 @@
         "version": 1
       }
     ],
+    "items": {
+      "actions": [
+        "insert",
+        "move",
+        "duplicate",
+        "rename",
+        "kind",
+        "remove"
+      ],
+      "axes": [
+        "inline",
+        "block",
+        "grid"
+      ],
+      "handle_mark": "data-sf-composition-handle",
+      "kind_field": "kind_field",
+      "name_field": "title_field",
+      "slot_field": "items",
+      "type_field": "run"
+    },
     "marks": {
       "field": "data-sf-composition-field",
+      "handle": "data-sf-composition-handle",
       "item": "data-sf-composition-item",
       "slot": "data-sf-composition-slot",
       "table": "data-sf-composition-table"
@@ -299,13 +320,312 @@
       "form.input": "input",
       "form.select": "arrow_drop_down_circle",
       "form.switch": "toggle_on",
-      "form.textarea": "notes",
+      "form.textarea": "wrap_text",
       "layout.area": "edit_note",
       "layout.columns": "view_column",
       "layout.container": "width_normal",
       "layout.grid": "grid_on",
       "layout.section": "crop_landscape",
       "layout.spacer": "height"
+    },
+    "keywords": {
+      "content.alert": {
+        "en": [
+          "note",
+          "callout",
+          "warning",
+          "tip"
+        ],
+        "ru": [
+          "заметка",
+          "выноска",
+          "предупреждение",
+          "совет"
+        ]
+      },
+      "content.card": {
+        "en": [
+          "card",
+          "tile",
+          "feature",
+          "price"
+        ],
+        "ru": [
+          "карточка",
+          "плитка",
+          "возможность",
+          "тариф"
+        ]
+      },
+      "content.code": {
+        "en": [
+          "code",
+          "snippet",
+          "program"
+        ],
+        "ru": [
+          "код",
+          "фрагмент кода",
+          "программа"
+        ]
+      },
+      "content.details": {
+        "en": [
+          "details",
+          "accordion",
+          "faq",
+          "question",
+          "spoiler"
+        ],
+        "ru": [
+          "подробности",
+          "аккордеон",
+          "вопрос",
+          "вопросы и ответы",
+          "спойлер"
+        ]
+      },
+      "content.diagram": {
+        "en": [
+          "diagram",
+          "chart",
+          "flowchart",
+          "mermaid"
+        ],
+        "ru": [
+          "диаграмма",
+          "схема",
+          "блок-схема",
+          "mermaid"
+        ]
+      },
+      "content.divider": {
+        "en": [
+          "divider",
+          "line",
+          "separator",
+          "rule"
+        ],
+        "ru": [
+          "разделитель",
+          "линия",
+          "черта"
+        ]
+      },
+      "content.figure": {
+        "en": [
+          "image",
+          "picture",
+          "photo",
+          "illustration"
+        ],
+        "ru": [
+          "картинка",
+          "изображение",
+          "фото",
+          "фотография",
+          "иллюстрация"
+        ]
+      },
+      "content.file": {
+        "en": [
+          "file",
+          "download",
+          "attachment",
+          "document"
+        ],
+        "ru": [
+          "файл",
+          "скачать",
+          "вложение",
+          "документ"
+        ]
+      },
+      "content.grid": {
+        "en": [
+          "grid",
+          "cards",
+          "tiles"
+        ],
+        "ru": [
+          "сетка",
+          "карточки",
+          "плитки"
+        ]
+      },
+      "content.heading": {
+        "en": [
+          "heading",
+          "title",
+          "subtitle",
+          "header"
+        ],
+        "ru": [
+          "заголовок",
+          "подзаголовок",
+          "название"
+        ]
+      },
+      "content.html": {
+        "en": [
+          "html",
+          "embed",
+          "markup"
+        ],
+        "ru": [
+          "html",
+          "встроить",
+          "разметка",
+          "код"
+        ]
+      },
+      "content.list": {
+        "en": [
+          "list",
+          "bulleted",
+          "numbered",
+          "ordered",
+          "bullets"
+        ],
+        "ru": [
+          "список",
+          "маркированный",
+          "нумерованный",
+          "перечень"
+        ]
+      },
+      "content.math": {
+        "en": [
+          "formula",
+          "math",
+          "equation",
+          "latex"
+        ],
+        "ru": [
+          "формула",
+          "математика",
+          "уравнение",
+          "латех"
+        ]
+      },
+      "content.media": {
+        "en": [
+          "media",
+          "picture and text",
+          "photo and text"
+        ],
+        "ru": [
+          "медиа",
+          "картинка с текстом",
+          "фото с текстом"
+        ]
+      },
+      "content.paragraph": {
+        "en": [
+          "paragraph",
+          "text",
+          "body text"
+        ],
+        "ru": [
+          "абзац",
+          "текст",
+          "параграф"
+        ]
+      },
+      "content.quote": {
+        "en": [
+          "quote",
+          "citation",
+          "testimonial"
+        ],
+        "ru": [
+          "цитата",
+          "отзыв",
+          "высказывание"
+        ]
+      },
+      "content.steps": {
+        "en": [
+          "steps",
+          "procedure",
+          "instructions",
+          "numbered",
+          "how to"
+        ],
+        "ru": [
+          "шаги",
+          "этапы",
+          "инструкция",
+          "нумерованный",
+          "как начать"
+        ]
+      },
+      "content.table": {
+        "en": [
+          "table",
+          "rows",
+          "columns",
+          "pricing"
+        ],
+        "ru": [
+          "таблица",
+          "строки",
+          "столбцы",
+          "тарифы"
+        ]
+      },
+      "content.tabs": {
+        "en": [
+          "tabs",
+          "tab",
+          "switcher"
+        ],
+        "ru": [
+          "вкладки",
+          "вкладка",
+          "переключатель"
+        ]
+      },
+      "layout.area": {
+        "en": [
+          "text area",
+          "column of text",
+          "area"
+        ],
+        "ru": [
+          "текстовая область",
+          "колонка текста",
+          "область"
+        ]
+      },
+      "layout.columns": {
+        "en": [
+          "columns",
+          "two columns",
+          "side by side",
+          "split"
+        ],
+        "ru": [
+          "колонки",
+          "две колонки",
+          "рядом",
+          "разделить"
+        ]
+      },
+      "layout.section": {
+        "en": [
+          "section",
+          "band",
+          "block",
+          "background"
+        ],
+        "ru": [
+          "секция",
+          "полоса",
+          "блок",
+          "фон"
+        ]
+      }
     },
     "tabs": [
       "text",

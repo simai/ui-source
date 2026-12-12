@@ -1,0 +1,86 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "steps-kind",
+  "summary": "A step's kind: done, current and default draw the complete, current and plain markers; current is aria-current.",
+  "covers": [
+    "content.step"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "s",
+              "type": "content.steps",
+              "slots": {
+                "steps": [
+                  {
+                    "id": "s1",
+                    "type": "content.step",
+                    "data": {
+                      "title": [
+                        {
+                          "type": "text",
+                          "value": "Done"
+                        }
+                      ]
+                    },
+                    "props": {
+                      "kind": "done"
+                    }
+                  },
+                  {
+                    "id": "s2",
+                    "type": "content.step",
+                    "data": {
+                      "title": [
+                        {
+                          "type": "text",
+                          "value": "Now"
+                        }
+                      ]
+                    },
+                    "props": {
+                      "kind": "current"
+                    }
+                  },
+                  {
+                    "id": "s3",
+                    "type": "content.step",
+                    "data": {
+                      "title": [
+                        {
+                          "type": "text",
+                          "value": "Later"
+                        }
+                      ]
+                    },
+                    "props": {
+                      "kind": "default"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": true,
+    "html": "<article data-sf-composition-id=\"root\"><ol class=\"sf-procedure\" data-sf-composition-id=\"s\"><li class=\"sf-procedure-step sf-procedure-step--complete\" data-sf-composition-id=\"s1\"><div class=\"sf-procedure-title\">Done</div><div class=\"sf-procedure-content\"></div></li><li class=\"sf-procedure-step sf-procedure-step--current\" data-sf-composition-id=\"s2\" aria-current=\"step\"><div class=\"sf-procedure-title\">Now</div><div class=\"sf-procedure-content\"></div></li><li class=\"sf-procedure-step\" data-sf-composition-id=\"s3\"><div class=\"sf-procedure-title\">Later</div><div class=\"sf-procedure-content\"></div></li></ol></article>",
+    "diagnostics": [],
+    "assets": [
+      "component/procedure"
+    ]
+  }
+}

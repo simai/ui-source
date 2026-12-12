@@ -9,6 +9,9 @@ import { IN_PLACE_FIELD_KINDS, checkFieldValue, inPlaceKind, validateInPlaceFiel
 // the server-rendered fallback control. Hosts keep persistence and access.
 
 const STABLE_SEGMENT = /^[a-z][a-z0-9_]*$/u;
+// The longest multiline text, and its rows in the fallback (default 4).
+const MULTILINE_MAX = 20000;
+const MULTILINE_ROWS = Object.freeze({ min: 2, max: 12, default: 4 });
 const INTEGER_TEXT = /^-?(?:0|[1-9][0-9]*)$/u;
 
 export const BUILTIN_FIELD_KINDS = Object.freeze([
@@ -60,6 +63,28 @@ export const BUILTIN_FIELD_KINDS = Object.freeze([
     localization: { label: 'label_key', help: 'help_key', value_labels: 'none', direction: 'dir=auto per value; value is author content in the Document locale' },
     server_fallback: { element: 'input', type: 'text', attributes: ['maxlength', 'dir=auto'], enhanced_control: 'sf-input' },
   },
+  // Text of several lines for a settings panel (core.runtime 1.89.0, owner
+  // 2026-12-12): a placeholder, a description, a note. Its own property
+  // identity, multiline@1, so a host that does not know it says so instead of
+  // drawing a one-line field that refuses the line break (text, string@2). A
+  // line break is kept as LF; no other control character but the tab. Not
+  // text@1, the text edited in place on the block (block-standard.mjs).
+  {
+    ...schemaFields('simai.composition.editor-field-kind', 1),
+    kind: 'multiline',
+    version: 1,
+    status: 'new',
+    match: { property: [{ type: 'multiline', version: 1 }], choices: 'forbidden' },
+    value_schema: { type: 'string', minLength: 1, maxLength: MULTILINE_MAX },
+    default: { kind: null, field: 'must-satisfy-constraints' },
+    constraints: { allowed: ['min_length', 'max_length', 'rows'], required: ['max_length'] },
+    normalization: { form: 'exact-string-crlf-to-lf-no-trim-no-unicode-normalization', unset: 'empty-text', stored: 'value' },
+    validation: ['code-point-length', 'no-control-characters-but-line-feed-and-tab', 'well-formed-unicode'],
+    accessibility: { control: 'textarea', role: 'textbox', name: 'label_key', description: 'help_key via aria-describedby', keyboard: ['Tab', 'text entry', 'Enter types a new line'], attributes: ['dir=auto', 'maxlength', 'rows'] },
+    themes: { modes: ['light', 'dark'], tokens: ['--sf-surface-1', '--sf-on-surface', '--sf-outline', '--sf-primary'], contrast: 'WCAG 2.2 AA' },
+    localization: { label: 'label_key', help: 'help_key', value_labels: 'none', direction: 'dir=auto per value; value is author content in the Document locale' },
+    server_fallback: { element: 'textarea', attributes: ['maxlength', 'rows', 'dir=auto'], enhanced_control: 'sf-input-textarea' },
+  },
   {
     ...schemaFields('simai.composition.editor-field-kind', 1),
     kind: 'toggle',
@@ -98,10 +123,10 @@ function wellFormed(value) {
   return true;
 }
 
-function hasControl(value) {
+function hasControl(value, allowed = '') {
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index);
-    if (code < 32 || code === 127) return true;
+    if ((code < 32 || code === 127) && !allowed.includes(value[index])) return true;
   }
   return false;
 }
@@ -142,6 +167,16 @@ export function validateFieldValue(field, value, path = '$') {
       const max = Math.min(2000, Number.isInteger(constraints.max_length) ? constraints.max_length : 2000);
       if (length < min || length > max) problems.push(diagnostic('field_value_length', path, 'Value length is outside the allowed range'));
     }
+  } else if (kind.kind === 'multiline') {
+    if (typeof value !== 'string') problems.push(diagnostic('field_value_type', path, 'Value must be a string'));
+    else if (!wellFormed(value)) problems.push(diagnostic('field_value_unicode', path, 'Value must be well-formed Unicode'));
+    else if (hasControl(value, '\n\t')) problems.push(diagnostic('field_value_control', path, 'Value cannot contain control characters but a line feed and a tab'));
+    else {
+      const length = codePoints(value);
+      const min = Math.max(1, Number.isInteger(constraints.min_length) ? constraints.min_length : 1);
+      const max = Math.min(MULTILINE_MAX, Number.isInteger(constraints.max_length) ? constraints.max_length : MULTILINE_MAX);
+      if (length < min || length > max) problems.push(diagnostic('field_value_length', path, 'Value length is outside the allowed range'));
+    }
   } else if (kind.kind === 'toggle' && typeof value !== 'boolean') {
     problems.push(diagnostic('field_value_type', path, 'Value must be a boolean'));
   }
@@ -180,8 +215,11 @@ export function validateFieldKinds(editorManifest) {
     if (kind.kind === 'integer' && Number.isInteger(constraints.min) && Number.isInteger(constraints.max) && constraints.min > constraints.max) {
       problems.push(diagnostic('field_constraint_invalid', `${path}.constraints`, 'min must not exceed max'));
     }
-    if (kind.kind === 'text' && Number.isInteger(constraints.min_length) && Number.isInteger(constraints.max_length) && constraints.min_length > constraints.max_length) {
+    if ((kind.kind === 'text' || kind.kind === 'multiline') && Number.isInteger(constraints.min_length) && Number.isInteger(constraints.max_length) && constraints.min_length > constraints.max_length) {
       problems.push(diagnostic('field_constraint_invalid', `${path}.constraints`, 'min_length must not exceed max_length'));
+    }
+    if (kind.kind === 'multiline' && constraints.rows !== undefined && !(Number.isInteger(constraints.rows) && constraints.rows >= MULTILINE_ROWS.min && constraints.rows <= MULTILINE_ROWS.max)) {
+      problems.push(diagnostic('field_constraint_invalid', `${path}.constraints.rows`, `rows is an integer from ${MULTILINE_ROWS.min} to ${MULTILINE_ROWS.max}`));
     }
     if (kind.kind === 'toggle' && 'default' in field && field.default !== false) problems.push(diagnostic('field_default_invalid', `${path}.default`, 'A toggle default must be false or absent'));
     if (kind.kind !== 'toggle' && 'default' in field) problems.push(...validateFieldValue(field, field.default, `${path}.default`).map((entry) => ({ ...entry, code: 'field_default_invalid' })));
@@ -216,6 +254,9 @@ export function parseFieldSubmission(field, raw) {
   if (kind.kind === 'integer') {
     if (!INTEGER_TEXT.test(raw)) return { error: diagnostic('field_value_type', '$', 'Value must be a decimal integer') };
     value = Number(raw);
+  } else if (kind.kind === 'multiline') {
+    // A form sends CRLF; the stored text keeps LF.
+    value = raw.replace(/\r\n?/gu, '\n');
   } else {
     value = raw;
   }
@@ -289,6 +330,10 @@ export function renderFieldFallback(field, { instance, messages = {} } = {}) {
   } else if (kind.kind === 'integer') {
     const bounds = `${Number.isInteger(constraints.min) ? ` min="${constraints.min}"` : ''}${Number.isInteger(constraints.max) ? ` max="${constraints.max}"` : ''}`;
     control = `<label for="${id}">${label}</label><input class="sf-editor-field-control" type="number" inputmode="numeric" step="1"${bounds} id="${id}" name="${name}" value="${value === null ? '' : escapeHtml(value)}"${described}>`;
+  } else if (kind.kind === 'multiline') {
+    const max = Math.min(MULTILINE_MAX, Number.isInteger(constraints.max_length) ? constraints.max_length : MULTILINE_MAX);
+    const rows = Number.isInteger(constraints.rows) ? constraints.rows : MULTILINE_ROWS.default;
+    control = `<label for="${id}">${label}</label><textarea class="sf-editor-field-control" dir="auto" rows="${rows}" maxlength="${max}" id="${id}" name="${name}"${described}>${value === null ? '' : escapeHtml(value)}</textarea>`;
   } else {
     const max = Math.min(2000, Number.isInteger(constraints.max_length) ? constraints.max_length : 2000);
     control = `<label for="${id}">${label}</label><input class="sf-editor-field-control" type="text" dir="auto" maxlength="${max}" id="${id}" name="${name}" value="${value === null ? '' : escapeHtml(value)}"${described}>`;

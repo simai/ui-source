@@ -53,6 +53,21 @@ already held) and its conversions into the paragraph, quote, list, alert and
 code. No other field changes; a manifest without the new keys is read as
 before. The field kinds are unchanged.
 
+1.7.0 (2026-12-13, in-place actions, core.runtime 1.89.0; 1.6.0 is the
+integration/gb33 edition, which this one follows): a fifth field kind,
+`multiline@1`, for text of several lines in a settings panel. Its property
+identity is `multiline@1` (not `text@1`, the text edited in place on the
+block, and not `string@2`, the one-line `text` kind, which refuses a line
+break). It takes `min_length`, `max_length` (required, at most 20000) and
+`rows` (2..12, default 4); a submitted CRLF or CR is stored as LF, the tab is
+kept, every other control character is refused; the fallback is a
+`<textarea dir="auto">` with `rows` and `maxlength`. The `form.textarea`
+manifest joins the lock: its `placeholder` field moves from `text` to
+`multiline` (the stored value a string, as before), its other fields
+unchanged. The other locked manifests are unchanged. A host that registers its property
+types and not `multiline@1` gets `editor_property_registration_unknown`, as
+for any identity it does not register.
+
 ## Файлы
 
 - README.md — этот текст, нормативный.

@@ -11,25 +11,26 @@ import { render } from '../src/core/js/composition/index.mjs';
 // paragraph with nothing to read prints nothing on a page, no empty p; drawn
 // for an editor it stays. The expectation of paragraph-empty changed, a major
 // of the kit by its own rule. No Document, type or requirement change; 1.3.0
-// (kit 4.0.0) keeps its published bytes in history.
+// (kit 4.0.0) keeps its published bytes in history. Superseded by 1.5.0
+// (kit 5.1.0, content.step 1.4.0): 1.4.0 keeps its bytes in history too.
 
 const read = (relative) => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
 const json = (relative) => JSON.parse(read(relative));
-const STANDARD = json('contracts/standards/simai.composition/1.4.0/standard.json');
+const STANDARD = json('contracts/standards/history/simai.composition/1.4.0/standard.json');
 const PREVIOUS = json('contracts/standards/history/simai.composition/1.3.0/standard.json');
-const manifest = json('contracts/conformance/structured-content/manifest.json');
+// The kit 1.4.0 pins, as pinned (the live kit is 5.1.0 since edition 1.5.0).
+const manifest = json('contracts/standards/pinned/structured-content-conformance-5.0.0.manifest.json');
 const uses = (standard, id) => standard.uses.find((entry) => entry.id === id);
 const KIT = 'simai.composition.structured-content-conformance';
 const ADDED = ['paragraph-blank', 'paragraph-blank-between', 'paragraph-blank-link'];
 
-test('edition 1.4.0 pins kit 5.0.0, the live kit, by version and digest', () => {
+test('edition 1.4.0 pins kit 5.0.0 by version and digest', () => {
   assert.equal(STANDARD.version, '1.4.0');
   assert.equal(manifest.version, '5.0.0');
   const pin = uses(STANDARD, KIT);
   assert.equal(pin.version, '5.0.0');
   assert.equal(pin.path, '../../pinned/structured-content-conformance-5.0.0.manifest.json');
   assert.equal(createHash('sha256').update(read('contracts/standards/pinned/structured-content-conformance-5.0.0.manifest.json')).digest('hex'), pin.sha256);
-  assert.deepEqual(json('contracts/standards/pinned/structured-content-conformance-5.0.0.manifest.json'), manifest);
 });
 
 test('edition 1.3.0 stays as released and still pins kit 4.0.0', () => {
@@ -52,7 +53,8 @@ test('kit 5.0.0 against 4.0.0: three cases added, paragraph-empty changed, the s
   assert.deepEqual(manifest.cases.filter((id) => !ADDED.includes(id)), pinned.cases);
   for (const id of ADDED) assert.ok(manifest.cases.includes(id), id);
   assert.deepEqual(manifest.types, pinned.types, 'no type version moves with the kit');
-  for (const { type, version } of BUILTIN_TYPE_MANIFESTS) if (manifest.types[type]) assert.equal(version, manifest.types[type], type);
+  // content.step moved on to 1.4.0 with kit 5.1.0 (edition 1.5.0).
+  for (const { type, version } of BUILTIN_TYPE_MANIFESTS) if (manifest.types[type] && type !== 'content.step') assert.equal(version, manifest.types[type], type);
   const empty = json('contracts/conformance/structured-content/cases/paragraph-empty.json');
   assert.equal(empty.expect.html, '<article data-sf-composition-id="root"></article>');
 });

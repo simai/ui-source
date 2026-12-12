@@ -9,11 +9,11 @@ import { fieldKindRegistry } from '../src/core/js/composition/fields.mjs';
 import { EDITOR_FIELD_WORDS, EDITOR_WORDS_OWNER, fieldWords } from '../src/core/js/composition/editor-words.mjs';
 import { stableStringify } from '../src/core/js/composition/index.mjs';
 import { schemaFields } from '../src/core/js/composition/schema-name.mjs';
-import { BUILTIN_CATALOGUE, BUILTIN_CATALOGUE_ALSO_IN, BUILTIN_CATALOGUE_ICONS, CATALOGUE_GROUPS, CATALOGUE_GROUP_ALIASES, CATALOGUE_GROUP_TABLE, CATALOGUE_TABS } from '../src/core/js/composition/catalogue.mjs';
+import { BUILTIN_CATALOGUE, BUILTIN_CATALOGUE_ALSO_IN, BUILTIN_CATALOGUE_ICONS, BUILTIN_CATALOGUE_KEYWORDS, CATALOGUE_GROUPS, CATALOGUE_GROUP_ALIASES, CATALOGUE_GROUP_TABLE, CATALOGUE_TABS } from '../src/core/js/composition/catalogue.mjs';
 import { BINDING_STATES, DATA_SHAPES, SOURCE_PORT } from '../src/core/js/composition/data.mjs';
 import { UTILITY_BREAKPOINTS } from '../src/core/js/composition/utilities.mjs';
 import { parameterSetTable } from '../src/core/js/composition/parameter-sets.mjs';
-import { CONVERSION_KEYS, CONVERSION_LOSSES, CONVERSION_MAX, IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, QUICK_MAX, QUICK_MIN, SLOT_ACCEPTS, SLOT_ROLES, TABLE_HEADERS, TEXT_ENTER, TEXT_INLINE, TEXT_VIEW } from '../src/core/js/composition/block-standard.mjs';
+import { CONVERSION_KEYS, CONVERSION_LOSSES, CONVERSION_MAX, IN_PLACE_FIELD_KINDS, ITEM_ACTIONS, ITEM_AXES, MARK_ATTRIBUTES, QUICK_MAX, QUICK_MIN, SLOT_ACCEPTS, SLOT_ROLES, TABLE_HEADERS, TEXT_ENTER, TEXT_INLINE, TEXT_VIEW } from '../src/core/js/composition/block-standard.mjs';
 import { registerLanguageFile } from './language-file-node.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -105,8 +105,10 @@ const blocksOutput = `${JSON.stringify(JSON.parse(stableStringify({
   // Since 2026-11-04: each group's icon and word, the groups' dated aliases,
   // and each offered built-in type's icon (a type's own catalogue.icon wins).
   // Since type manifest 1.6.0 the further groups a built-in type stands in
-  // (also_in; a type's own catalogue.also_in wins).
-  catalogue: { groups: CATALOGUE_GROUPS, group_table: CATALOGUE_GROUP_TABLE, group_aliases: CATALOGUE_GROUP_ALIASES, tabs: CATALOGUE_TABS, builtin: BUILTIN_CATALOGUE, icons: BUILTIN_CATALOGUE_ICONS, also_in: BUILTIN_CATALOGUE_ALSO_IN, variant_extension: 'simai.composition:variant' },
+  // (also_in; a type's own catalogue.also_in wins). Since core.runtime
+  // 1.89.0 the search words of the built-in types that carry none in their
+  // manifest (keywords: en and ru; a type's own catalogue.keywords wins).
+  catalogue: { groups: CATALOGUE_GROUPS, group_table: CATALOGUE_GROUP_TABLE, group_aliases: CATALOGUE_GROUP_ALIASES, tabs: CATALOGUE_TABS, builtin: BUILTIN_CATALOGUE, icons: BUILTIN_CATALOGUE_ICONS, also_in: BUILTIN_CATALOGUE_ALSO_IN, keywords: BUILTIN_CATALOGUE_KEYWORDS, variant_extension: 'simai.composition:variant' },
   utilities: { keyword: 'x-simai-utility', breakpoints: UTILITY_BREAKPOINTS, modifiers_extension: 'simai.composition:modifiers' },
   data: { shapes: DATA_SHAPES, states: BINDING_STATES, extension: 'simai.composition:data', runtime_owner: 'section', source_port: SOURCE_PORT },
   composed: { extension: 'simai.composition:composed', renderer: 'composed', text_path: '<node id>/<field>' },
@@ -126,6 +128,10 @@ const blocksOutput = `${JSON.stringify(JSON.parse(stableStringify({
     // conversions between blocks (editor manifest converts_to).
     quick: { field: 'quick', max: QUICK_MAX, min: QUICK_MIN },
     conversions: { field: 'converts_to', keys: CONVERSION_KEYS, losses: CONVERSION_LOSSES, place_address: 'slot:<name>', max: CONVERSION_MAX },
+    // Since core.runtime 1.89.0 (in-place actions, type manifest 1.8.0): a
+    // place's repeated parts (items) and a block's run, what an editor offers
+    // on one part; the limits are the place's min and max.
+    items: { slot_field: 'items', type_field: 'run', axes: ITEM_AXES, actions: ITEM_ACTIONS, name_field: 'title_field', kind_field: 'kind_field', handle_mark: MARK_ATTRIBUTES.handle },
   },
 })), null, 2)}\n`;
 const current = (path) => { try { return readFileSync(path, 'utf8'); } catch { return null; } };

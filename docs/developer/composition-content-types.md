@@ -43,7 +43,7 @@ for a parameter, the type uses it; elsewhere Docara's names stand.
 | `content.tabs` | `label` | | `tabs`: `content.tab` | component `tabs` (`.sf-tabs`) |
 | `content.tab` | `label` | | `default` | a `.sf-tabs-main-tab` panel |
 | `content.steps` | | `current`, `layout` (timeline, list) | `steps`: `content.step` | component `procedure` |
-| `content.step` | `title` (inline) | | `default` | `.sf-procedure-step` |
+| `content.step` | `title` (inline) | `kind` (default, done, current; 1.4.0) | `default` | `.sf-procedure-step` |
 | `content.grid` | | `columns` (1-4), `gap` (0-4) | `default` | `grid` and `grid-col-*` utilities, one column on a phone |
 | `content.card` | | `variant` (default, plain) | `default` | component `card` |
 | `content.media` | `src`, `alt`, `width`, `height` | `side` (left, right), `ratio` | `default` | `grid` utilities and component `figure` |
@@ -73,6 +73,14 @@ space U+00A0, in any marks) and soft breaks, draws no `p` and no node in its
 place. Drawn for an editor (`options.editing`, or an editor's canvas:
 `options.unknown: 'placeholder'` or `preview: true`) it stays, so it can be
 typed in. A port of the renderer (Larena Layout) prints the same.
+
+A step's own `kind` (`content.step` 1.4.0, conformance kit 5.1.0, edition
+1.5.0) draws the procedure's markers: `done` the complete one
+(`sf-procedure-step--complete`), `current` the current one
+(`sf-procedure-step--current`, `aria-current="step"`), `default` the plain
+one. It wins over what the steps' `current` says for that step; a step
+without a kind follows `current` as before. A Markdown export reports the
+kind it cannot write, as any field it does not write.
 
 The first block of a section, an area or a column has no block-start margin,
 and its last block no block-end margin, whatever the block (a heading, a

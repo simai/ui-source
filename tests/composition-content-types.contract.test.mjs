@@ -124,7 +124,9 @@ test('the registry carries the first edition, each type at 1.0.0 with a builtin 
     // one minor more for each type with an inline field; content.table 1.3.0
     // also takes widths, content.document 1.1.0 its page settings. Contract
     // edition 1.2 (2026-12-07): content.foreign 1.1.0, the optional text.
-    const inlineFields = {'content.foreign': '1.1.0', 'content.document': '1.1.0', 'content.table': '1.3.0', 'content.list-item': '1.3.0', 'content.figure': '1.4.0', 'content.alert': '1.3.0', 'content.details': '1.3.0', 'content.step': '1.3.0', 'content.media': '1.1.0', 'content.card': '1.2.0'};
+    // Contract edition 1.5 (2026-12-13, in-place actions): content.step
+    // 1.4.0, the step's own kind.
+    const inlineFields = {'content.foreign': '1.1.0', 'content.document': '1.1.0', 'content.table': '1.3.0', 'content.list-item': '1.3.0', 'content.figure': '1.4.0', 'content.alert': '1.3.0', 'content.details': '1.3.0', 'content.step': '1.4.0', 'content.media': '1.1.0', 'content.card': '1.2.0'};
     assert.equal(manifest.version, inlineFields[type] ?? '1.0.0', type);
     assert.equal(manifest.category, 'content', type);
     assert.equal(manifest.renderer.kind, ['content.diagram', 'content.math'].includes(type) ? 'registered' : 'builtin', type);
@@ -335,7 +337,7 @@ test('the fixture Document holding every type validates', async () => {
 
 test('editor manifests bind each parameterised type and map every field to one kind', () => {
   const registry = createRegistry();
-  const withEditor = ['content.paragraph', 'content.heading', 'content.quote', 'content.list', 'content.list-item', 'content.code', 'content.table', 'content.figure', 'content.alert', 'content.details', 'content.tabs', 'content.tab', 'content.steps', 'content.grid', 'content.card', 'content.media', 'content.file', 'content.diagram', 'content.math'];
+  const withEditor = ['content.paragraph', 'content.heading', 'content.quote', 'content.list', 'content.list-item', 'content.code', 'content.table', 'content.figure', 'content.alert', 'content.details', 'content.tabs', 'content.tab', 'content.steps', 'content.step', 'content.grid', 'content.card', 'content.media', 'content.file', 'content.diagram', 'content.math'];
   for (const type of withEditor) {
     const manifest = BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === type);
     assert.ok(manifest, type);
@@ -345,7 +347,9 @@ test('editor manifests bind each parameterised type and map every field to one k
     for (const field of manifest.fields) assert.ok(resolveFieldKind(field), `${type}.${field.key}`);
   }
   const alert = BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'content.alert');
+  // Since core.runtime 1.89.0 its title is typed in place, first.
   assert.deepEqual(alert.fields.map(({ key, choices, default: value }) => [key, choices, value]), [
+    ['title', undefined, undefined],
     ['status', ['neutral', 'info', 'success', 'warning', 'error'], 'neutral'],
     ['appearance', ['default', 'outlined', 'flat'], 'default'],
   ], 'the alert speaks sf-alert\'s words');
@@ -364,7 +368,8 @@ test('editor manifests bind each parameterised type and map every field to one k
   // content.list-item has one field since core.runtime 1.81.0: its text, edited in place (the block standard).
   // content.quote has a manifest without fields since 1.84.0: it declares its conversions (F5).
   assert.deepEqual(BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'content.quote').fields, []);
-  for (const type of ['content.document', 'content.divider', 'content.step', 'content.html', 'content.outlet']) {
+  // content.step has a manifest since core.runtime 1.89.0: its title in place and its kind.
+  for (const type of ['content.document', 'content.divider', 'content.html', 'content.outlet']) {
     assert.equal(BUILTIN_EDITOR_MANIFESTS.some((entry) => entry.type === type), false, `${type} has no parameters`);
   }
 });

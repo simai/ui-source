@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://simai.io/contracts/composition-type-manifest.v1.schema.json",
   "title": "SIMAI Composition Type Manifest v1",
-  "x-simai-version": "1.7.0",
+  "x-simai-version": "1.8.0",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -196,9 +196,17 @@
             "minimum": 1,
             "maximum": 16,
             "description": "The most levels of the block's own type inside each other through this place: 1 lets no block of the same type stand inside (1.7.0). Unset: no limit."
+          },
+          "items": {
+            "$ref": "#/$defs/itemsDeclaration",
+            "description": "The place holds repeated parts an editor acts on in place, one at a time (1.8.0, in-place actions): insert, move, duplicate, rename, change kind, remove. The limits are the place's min and max."
           }
         }
       }
+    },
+    "run": {
+      "$ref": "#/$defs/itemsDeclaration",
+      "description": "Blocks of this type standing next to each other in one place are one collection of parts (1.8.0, in-place actions), e.g. a run of details is a list of questions. The fields named are the type's own; the limits are the parent place's."
     },
     "renderer": {
       "type": "object",
@@ -548,6 +556,53 @@
     "stableKey": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
+    },
+    "itemsDeclaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "axis"
+      ],
+      "properties": {
+        "axis": {
+          "enum": [
+            "inline",
+            "block",
+            "grid"
+          ],
+          "description": "The direction the parts run in: a row, a column or a grid. An editor chooses its arrows and words by it and flips a row under rtl."
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "insert",
+              "move",
+              "duplicate",
+              "rename",
+              "kind",
+              "remove"
+            ]
+          },
+          "description": "What an editor offers on one part. Unset: every action the declaration allows (rename with title_field, kind with kind_field; move, insert and duplicate when two parts fit; remove when max is above min)."
+        },
+        "title_field": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "The part's name: a text field edited in place (text@1) of the part's data, which rename focuses. The part's renderer marks it."
+        },
+        "kind_field": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "The part's kind: a choice field of the part, offered as a menu beside the part."
+        },
+        "label_key": {
+          "$ref": "#/$defs/stableKey",
+          "description": "The name of one part (a word): Tab, Step, Question."
+        }
+      }
     }
   }
 }

@@ -28,6 +28,7 @@ import { readInlineDom, renderInlineDom, textOffset } from './inline-dom.mjs';
 import {
   CONVERSION_LOSSES, IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, QUICK_MAX, QUICK_MIN, checkFieldValue, checkMarks as readMarks, emptyFieldValue,
   emptyItem, inPlaceKind, markWriter, placeProblems, readMarkup, textOf, validatePlaces, withNodeAttribute,
+  ITEM_ACTIONS, ITEM_AXES, slotItems, typeRun, validateItemDeclarations, validateItemFields,
 } from './block-standard.mjs';
 import {
   ENDPOINT_EXTENSION,
@@ -62,6 +63,7 @@ import {
   BUILTIN_CATALOGUE,
   BUILTIN_CATALOGUE_ALSO_IN,
   BUILTIN_CATALOGUE_ICONS,
+  BUILTIN_CATALOGUE_KEYWORDS,
   CATALOGUE_GROUPS,
   CATALOGUE_GROUP_ALIASES,
   CATALOGUE_GROUP_TABLE,
@@ -882,9 +884,9 @@ function renderImage(data) {
 // the level -- and one action at its end, an icon link of size 1/2 in the
 // quiet on-surface look (component.card .sf-card-header). Nothing when the
 // card has neither.
-function renderCardHeader(node) {
+function renderCardHeader(node, marks = NO_MARKS) {
   const data = node.data || {};
-  const title = Array.isArray(data.title) && data.title.length ? `<h3>${renderInline(data.title)}</h3>` : '';
+  const title = (Array.isArray(data.title) && data.title.length) || marks.editing ? `<h3${marks.field('title')}>${renderInline(data.title)}</h3>` : '';
   const action = typeof data.action_icon === 'string' && typeof data.action_label === 'string' && typeof data.action_href === 'string' && validUrl(data.action_href)
     ? `<a class="sf-icon-button sf-icon-button--icon sf-icon-button--ghost sf-icon-button--on-surface sf-icon-button--size-1/2" href="${escapeHtml(data.action_href)}" aria-label="${escapeHtml(data.action_label)}"><i class="sf-icon" aria-hidden="true">${escapeHtml(data.action_icon)}</i></a>`
     : '';
@@ -959,21 +961,28 @@ function renderTabs(node, slots, marks = NO_MARKS) {
   const panels = slots.tabsList || [];
   const label = node.data?.label ? ` aria-label="${escapeHtml(node.data.label)}"` : '';
   // The first tab is selected; the tabs runtime adds roles, ids and keys.
-  const buttons = tabs.map((tab, index) => `<button type="button" class="sf-button sf-button--default sf-button--primary sf-button--size-1${index === 0 ? ' selected' : ''}"><span class="sf-button-text-container">${escapeHtml(tab.data.label)}</span></button>`).join('');
+  // Drawn for editing (core.runtime 1.89.0), a tab's button is its handle
+  // (the tab's own element is its panel) and its label the tab's name field.
+  const buttons = tabs.map((tab, index) => `<button type="button" class="sf-button sf-button--default sf-button--primary sf-button--size-1${index === 0 ? ' selected' : ''}"${marks.handle(tab.id)}><span class="sf-button-text-container"${marks.field('label')}>${escapeHtml(tab.data.label)}</span></button>`).join('');
   // A tab's panel is the tab's element and holds its place (default).
   const bodies = tabs.map((tab, index) => `<div class="sf-tabs-main-tab${index === 0 ? ' selected' : ''}"${id(tab)}${marks.slot('default')}${index === 0 ? '' : ' hidden'}>${panels[index] || ''}</div>`).join('');
   return `<div class="sf-tabs sf-tabs--underline flex flex-col"${id(node)}><div class="sf-tabs-top-container"><div class="sf-tabs-top flex"${label}>${buttons}</div></div><div class="sf-tabs-main-container"${marks.slot('tabs')}>${bodies}</div></div>`;
 }
 
-function renderSteps(node, slots) {
+// A step's own kind (content.step 1.4.0) wins over the place the steps'
+// current gives it: done draws the done marker, current the current one,
+// default the plain one. A step without a kind takes it from current.
+const STEP_STATES = Object.freeze({ done: ' sf-procedure-step--complete', current: ' sf-procedure-step--current', default: '' });
+function renderSteps(node, slots, marks = NO_MARKS) {
   const steps = node.slots.steps;
   const items = slots.stepsList || [];
   const current = Number.isInteger(node.props?.current) ? node.props.current : null;
   const layout = node.props?.layout === 'list' ? ' sf-procedure--list' : '';
-  return `<ol class="sf-procedure${layout}"${id(node)}>${steps.map((step, index) => {
+  return `<ol class="sf-procedure${layout}"${id(node)}${marks.slot('steps')}>${steps.map((step, index) => {
     const number = index + 1;
-    const state = current === null ? '' : number < current ? ' sf-procedure-step--complete' : number === current ? ' sf-procedure-step--current' : '';
-    return `<li class="sf-procedure-step${state}"${id(step)}${current === number ? ' aria-current="step"' : ''}>${items[index] || ''}</li>`;
+    const derived = current === null ? 'default' : number < current ? 'done' : number === current ? 'current' : 'default';
+    const kind = Object.hasOwn(STEP_STATES, step.props?.kind) ? step.props.kind : derived;
+    return `<li class="sf-procedure-step${STEP_STATES[kind]}"${id(step)}${kind === 'current' ? ' aria-current="step"' : ''}>${items[index] || ''}</li>`;
   }).join('')}</ol>`;
 }
 
@@ -1003,6 +1012,11 @@ const defined = (inputs) => Object.fromEntries(Object.entries(inputs).filter(([,
 // element draws inside it. The block is a flex row, so an element keeps its
 // own width (the prototype's inline button) instead of the column's.
 const elementBlock = (node, html) => (html ? `<div class="flex"${id(node)}>${html}</div>` : '');
+// The text slot of a printed element, marked as the block's text field, when
+// the Document is drawn for editing.
+const withTextSlot = (marks, text, html) => (marks.editing && html
+  ? html.replace(/(<\/[a-z][a-z0-9-]*>)$/u, `<span slot="text"${marks.field('text')}>${escapeHtml(text ?? '')}</span>$1`)
+  : html);
 
 // The space between the blocks of a section or a container (visual parity,
 // 2026-11-04): the prototype's 24 px at the desktop, space-3 of the SIMAI
@@ -1072,9 +1086,13 @@ const BUILTIN_RENDERERS = {
   'layout.container': ({ node, slots, manifest }) => `<div${id(node)}><div data-sf-composition-part="frame"><div${rhythm(effectiveProps(node, manifest))} data-sf-composition-part="content">${slots.default || ''}</div></div></div>`,
   'layout.grid': ({ node, slots }) => `<div${id(node)}><div class="grid" data-sf-composition-part="content">${(slots.defaultList || []).map((child) => `<div class="min-w-0">${child}</div>`).join('')}</div></div>`,
   'layout.spacer': ({ node }) => `<div aria-hidden="true"${id(node)}></div>`,
-  'element.button': ({ node, elements, locale }) => {
+  // Drawn for editing (core.runtime 1.89.0), the label is the button's text
+  // field: sf-button's text slot, a span it places in the button as it is,
+  // so the label is typed in place. Empty, it stays empty there (the editor
+  // shows its placeholder); the published page prints the attribute alone.
+  'element.button': ({ node, elements, locale, marks = NO_MARKS }) => {
     const props = node.props || {};
-    return elementBlock(node, elements.print('sf-button', defined({
+    return elementBlock(node, withTextSlot(marks, node.data?.text, elements.print('sf-button', defined({
       text: node.data?.text || placeholder(locale, 'button'),
       // A button with an address is a link with the button's look (sf-button 1.4.0).
       href: node.data?.href,
@@ -1083,7 +1101,7 @@ const BUILTIN_RENDERERS = {
       size: props.size,
       icon: props.icon,
       'icon-position': props.icon ? props.icon_position : undefined,
-    })));
+    }))));
   },
   'element.button-icon': ({ node, elements, locale }) => {
     const props = node.props || {};
@@ -1205,34 +1223,43 @@ const BUILTIN_RENDERERS = {
     const caption = Array.isArray(node.data.caption) ? `<figcaption class="sf-figure-caption">${renderInline(node.data.caption)}</figcaption>` : '';
     return `<figure class="sf-figure${ratioClass(node.props?.ratio)}${fit}"${id(node)}><div class="sf-figure-media">${renderImage(node.data)}</div>${caption}</figure>`;
   },
-  'content.alert': ({ node, slots }) => {
+  // Drawn for editing (core.runtime 1.89.0), the title is the note's name
+  // field, drawn empty too so it can be typed in place, and the text part
+  // holds its place.
+  'content.alert': ({ node, slots, marks = NO_MARKS }) => {
     const status = node.props?.status ?? 'neutral';
     const appearance = node.props?.appearance ?? 'default';
-    const title = Array.isArray(node.data?.title) ? `<div class="sf-alert-text">${renderInline(node.data.title)}</div>` : '';
-    const body = slots.default ? `<div class="sf-alert-supporting-text">${slots.default}</div>` : '';
+    const title = Array.isArray(node.data?.title) || marks.editing ? `<div class="sf-alert-text"${marks.field('title')}>${renderInline(node.data?.title)}</div>` : '';
+    const body = slots.default || marks.editing ? `<div class="sf-alert-supporting-text"${marks.slot('default')}>${slots.default || ''}</div>` : '';
     return `<div class="sf-alert sf-alert--${status} sf-alert--${appearance} flex items-start"${id(node)}><i class="sf-icon" aria-hidden="true">${ALERT_ICONS[status]}</i><div class="sf-alert-wrap flex flex-col flex-1"><div class="sf-alert-content flex flex-col flex-1">${title}${body}</div></div></div>`;
   },
   // Native details: it opens and closes with no script.
-  'content.details': ({ node, slots }) => {
+  // Drawn for editing (core.runtime 1.89.0), the summary is the name field
+  // and the answer part holds its place.
+  'content.details': ({ node, slots, marks = NO_MARKS }) => {
     const lines = node.props?.layout === 'lines';
     const frame = lines ? 'border-bottom-1 border-bottom-solid border-outline-variant p-y-1' : 'bg-surface-page border-1 border-solid border-outline-variant radius-2 p-2';
-    return `<details class="${frame}"${id(node)}${node.props?.open === true ? ' open' : ''}><summary class="weight-medium cursor-pointer">${renderInline(node.data.summary)}</summary><div class="p-top-1">${slots.default || ''}</div></details>`;
+    return `<details class="${frame}"${id(node)}${node.props?.open === true ? ' open' : ''}><summary class="weight-medium cursor-pointer"${marks.field('summary')}>${renderInline(node.data.summary)}</summary><div class="p-top-1"${marks.slot('default')}>${slots.default || ''}</div></details>`;
   },
   'content.tabs': ({ node, slots, marks = NO_MARKS }) => renderTabs(node, slots, marks),
   // A tab is drawn by its tabs: the panel is theirs, the content its own.
   'content.tab': ({ slots }) => slots.default || '',
-  'content.steps': ({ node, slots }) => renderSteps(node, slots),
+  'content.steps': ({ node, slots, marks = NO_MARKS }) => renderSteps(node, slots, marks),
   // A step is drawn by its steps: the item is theirs, title and content its own.
-  'content.step': ({ node, slots }) => {
-    const title = Array.isArray(node.data?.title) ? `<div class="sf-procedure-title">${renderInline(node.data.title)}</div>` : '';
-    return `${title}<div class="sf-procedure-content">${slots.default || ''}</div>`;
+  // Drawn for editing (core.runtime 1.89.0), the title is the step's name
+  // field, drawn empty too so it can be typed in place.
+  'content.step': ({ node, slots, marks = NO_MARKS }) => {
+    const title = Array.isArray(node.data?.title) || marks.editing ? `<div class="sf-procedure-title"${marks.field('title')}>${renderInline(node.data?.title)}</div>` : '';
+    return `${title}<div class="sf-procedure-content"${marks.slot('default')}>${slots.default || ''}</div>`;
   },
   'content.grid': ({ node, slots }) => {
     const columns = GRID_COLUMNS[node.props?.columns ?? 3];
     const gap = Number.isInteger(node.props?.gap) ? node.props.gap : 2;
     return `<div class="grid ${columns} gap-${gap}"${id(node)}>${(slots.defaultList || []).map((child) => `<div class="min-w-0">${child}</div>`).join('')}</div>`;
   },
-  'content.card': ({ node, slots }) => `<div class="sf-card${node.props?.variant === 'plain' ? ' sf-card--plain' : ''}"${id(node)}>${renderCardHeader(node)}${slots.default || ''}</div>`,
+  // Drawn for editing (core.runtime 1.89.0), the card's head title is its
+  // name field, drawn empty too, and the card's element is its place.
+  'content.card': ({ node, slots, marks = NO_MARKS }) => `<div class="sf-card${node.props?.variant === 'plain' ? ' sf-card--plain' : ''}"${id(node)}${marks.slot('default')}>${renderCardHeader(node, marks)}${slots.default || ''}</div>`,
   'content.media': ({ node, slots }) => renderMedia(node, slots),
   'content.file': ({ node, locale }) => renderFile(node, locale),
   // Cleaned at render by the html@1 subset's one rule: no script, no style, no
@@ -1586,10 +1613,23 @@ export function validateTypeManifest(manifest, registry = undefined, options = {
   diagnostics.push(...validateUtilityDeclarations(expandParameterSets(manifest)));
   diagnostics.push(...validateDataDeclarations(manifest, options.shapes));
   diagnostics.push(...validatePlaces(manifest));
+  // In-place actions (type manifest schema 1.8.0): the shape of items and
+  // run, then the name and kind fields they name, read from the parts'
+  // editor manifests (the SIMAI Framework's and options.editorManifests).
+  const itemShapes = validateItemDeclarations(manifest);
+  diagnostics.push(...itemShapes);
   let resolved = normalizeRegistry(registry);
   if (resolved.types.get(manifest.type) !== manifest) {
     const others = [...resolved.types.values()].filter((entry) => entry.type !== manifest.type);
     resolved = { types: new Map([...others, expandParameterSets(manifest)].map((entry) => [entry.type, entry])), renderers: resolved.renderers };
+  }
+  if (!itemShapes.length) {
+    const editors = editorManifestIndex(options.editorManifests);
+    const fieldsOf = (type) => {
+      const part = type === manifest.type ? manifest : resolved.types.get(type);
+      return part ? editors.get(`${part.type}@${part.version}`)?.fields ?? null : null;
+    };
+    diagnostics.push(...validateItemFields(manifest, fieldsOf));
   }
   if (isComposed(manifest)) {
     const again = defineComposed({ ...manifest, root: manifest.composed.root }, resolved, (document, current) => checkDocument(document, current, options));
@@ -1761,6 +1801,7 @@ export const Composition = Object.freeze({
   BUILTIN_CATALOGUE,
   BUILTIN_CATALOGUE_ALSO_IN,
   BUILTIN_CATALOGUE_ICONS,
+  BUILTIN_CATALOGUE_KEYWORDS,
   CATALOGUE_GROUPS,
   CATALOGUE_GROUP_ALIASES,
   CATALOGUE_GROUP_TABLE,
@@ -1829,6 +1870,13 @@ export const Composition = Object.freeze({
   CONVERSION_LOSSES,
   QUICK_MAX,
   QUICK_MIN,
+  // In-place actions (core.runtime 1.89.0, type manifest schema 1.8.0): a
+  // place's repeated parts and a block's run, what an editor offers on one
+  // part; validateTypeManifest checks both.
+  ITEM_ACTIONS,
+  ITEM_AXES,
+  slotItems,
+  typeRun,
 });
 
 if (typeof globalThis !== 'undefined') {
@@ -1851,7 +1899,7 @@ export { FRAGMENT_DESCRIPTOR_SCHEMA, checkFragmentDescriptor, defineFragmentBoun
 export { INLINE_MARKS, inlineText, marksIn, normalizeInline, replaceRange, setLink, startInlineEdit, toggleMark };
 export { BUILTIN_FIELD_KINDS, applyFieldValue, parseFieldSubmission, renderFieldFallback, resolveFieldKind, validateFieldKinds, validateFieldValue };
 export { MODIFIERS_EXTENSION, UTILITY_BREAKPOINTS, checkModifiers, ownModifiers, utilityClassSpace, utilityClasses, valuesByBreakpoint };
-export { BUILTIN_CATALOGUE, BUILTIN_CATALOGUE_ALSO_IN, BUILTIN_CATALOGUE_ICONS, CATALOGUE_GROUPS, CATALOGUE_GROUP_ALIASES, CATALOGUE_GROUP_TABLE, CATALOGUE_TABS, catalogue, catalogueEntry, entryGroups, instantiateVariant, slotAccepts, slotPlaces };
+export { BUILTIN_CATALOGUE, BUILTIN_CATALOGUE_ALSO_IN, BUILTIN_CATALOGUE_ICONS, BUILTIN_CATALOGUE_KEYWORDS, CATALOGUE_GROUPS, CATALOGUE_GROUP_ALIASES, CATALOGUE_GROUP_TABLE, CATALOGUE_TABS, catalogue, catalogueEntry, entryGroups, instantiateVariant, slotAccepts, slotPlaces };
 export { COMPOSED_EXTENSION, composedInstance, composedPart, composedTextPaths, expandComposed };
 export { BINDING_STATES, DATA_EXTENSION, DATA_SHAPES, RUNTIME_OWNER, SOURCE_PORT, bindingSettings, createShapeRegistry, demoData };
 export { PARAMETER_SETS, PARAMETER_SET_NAMES, effectiveProps, expandParameterSets, parameterSetFields, parameterSetParts, utilityPartClasses, validateParameterSets, withParameterSetFields };

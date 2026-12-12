@@ -88,7 +88,8 @@ const steps = (data) => ({ id: 's1', type: 'acme.steps', data });
 // ------------------------------------------------------------------ F1 kinds
 
 test('F1: three field kinds are edited in place, beside the four panel kinds', () => {
-  assert.deepEqual(BUILTIN_FIELD_KINDS.map(({ kind }) => kind), ['choice', 'integer', 'text', 'toggle'], 'the published panel registry is unchanged');
+  // Since core.runtime 1.89.0 the panel has a fifth kind, multiline (multiline@1).
+  assert.deepEqual(BUILTIN_FIELD_KINDS.map(({ kind }) => kind), ['choice', 'integer', 'text', 'multiline', 'toggle'], 'the published panel registry');
   assert.deepEqual(IN_PLACE_FIELD_KINDS.map(({ kind, match }) => `${kind}:${match.property[0].type}@${match.property[0].version}`), ['text-run:text@1', 'list:list@1', 'table:table@1']);
   assert.equal(resolveFieldKind(stepsEditor.fields[0]).kind, 'text-run');
   assert.equal(resolveFieldKind(stepsEditor.fields[1]).kind, 'list');
@@ -149,10 +150,18 @@ test('F1: the built-in content types declare their in-place fields within their 
     // F5 (E6): the heading's and the paragraph's text, Enter splits.
     'content.heading.content': 'text-run:{"enter":"split","inline":"rich"}',
     'content.paragraph.content': 'text-run:{"enter":"split","inline":"rich"}',
+    // Since core.runtime 1.89.0 (in-place actions): the button's label, the
+    // note's title, the question, a tab's name, a step's title and a card's head.
+    'element.button.text': 'text-run:{"inline":"plain","max_length":200,"min_length":1}',
     'content.list-item.content': 'text-run:{"enter":"split","inline":"rich"}',
     'content.code.code': 'text-run:{"enter":"newline","inline":"plain","max_length":200000}',
     'content.table.rows': 'table:{"cell":{"inline":"rich"},"header_prop":"header","max_columns":50,"max_rows":1000,"min_columns":1,"min_rows":1}',
     'content.table.caption': 'text-run:{"inline":"rich"}',
+    'content.alert.title': 'text-run:{"inline":"rich"}',
+    'content.details.summary': 'text-run:{"inline":"rich"}',
+    'content.tab.label': 'text-run:{"inline":"plain","max_length":120,"min_length":1,"required":true}',
+    'content.step.title': 'text-run:{"inline":"rich"}',
+    'content.card.title': 'text-run:{"inline":"rich"}',
     'content.diagram.source': 'text-run:{"enter":"newline","inline":"plain","max_length":200000,"view":"drawn"}',
     'content.math.source': 'text-run:{"enter":"newline","inline":"plain","max_length":200000,"view":"drawn"}',
   });
@@ -372,17 +381,18 @@ test('F5: the quick rules, each with its reason; too few quick fields is a warni
   const button = editorOf('element.button');
   assert.deepEqual(checkEditor(button), { valid: true, diagnostics: [], warnings: [] });
   const many = editorOf('element.button');
-  for (const field of many.fields) field.quick = true;
+  // Every panel field: the label is typed in place since core.runtime 1.89.0, never quick.
+  for (const field of many.fields) if (!inPlaceKind(field)) field.quick = true;
   assert.deepEqual(codes(checkEditor(many)), ['field_quick_too_many']);
   const wrong = editorOf('element.button');
-  wrong.fields[0].quick = 'yes';
+  wrong.fields.find((field) => !inPlaceKind(field)).quick = 'yes';
   assert.deepEqual(codes(checkEditor(wrong)), ['field_quick_invalid']);
   const typed = editorOf('content.paragraph');
   typed.fields.find(({ key }) => key === 'content').quick = true;
   assert.deepEqual(codes(checkEditor(typed)), ['field_quick_in_place']);
   const few = editorOf('element.button');
   for (const field of few.fields) delete field.quick;
-  few.fields[0].quick = true;
+  few.fields.find((field) => !inPlaceKind(field)).quick = true;
   const warned = checkEditor(few);
   assert.deepEqual([warned.valid, warned.warnings.map(({ code }) => code)], [true, ['field_quick_few']]);
   // A hidden field is skipped by the gear: it does not count.
