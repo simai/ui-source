@@ -30,6 +30,8 @@ const failures = [];
 const note = (detail) => failures.push(detail);
 const browser = await chromium.launch();
 try {
+  for (let load = 1; load <= LOADS; load += 1) {
+  // A fresh page per load: a reused one keeps the custom element registry.
   const page = await browser.newPage();
   const consoleLines = [];
   page.on('pageerror', (error) => note({said: `page error: ${error.message}`}));
@@ -47,7 +49,6 @@ try {
       ? route.fulfill({status: 200, contentType: file.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8', body: readFileSync(file)})
       : route.fulfill({status: 404, body: ''});
   });
-  for (let load = 1; load <= LOADS; load += 1) {
   const at = failures.length;
   await page.goto('http://probe.test/');
   await page.setContent(`<!doctype html><html lang="ru"><head><meta charset="utf-8">
@@ -153,6 +154,7 @@ try {
   if (!ensured.ready.includes('sf-slider-range')) note({case: 'SF.Loader.ensure loads the tag', load, got: ensured});
   await page.waitForTimeout(300);
   if (consoleLines.length) note({case: 'console clean', load, got: consoleLines.splice(0)});
+  await page.close();
   console.log(JSON.stringify({load, failures: failures.length - at, fields: fields.map((row) => (row.missing ? {tag: row.tag, missing: true} : {tag: row.tag, outcome: row.afterSet.outcome, customError: row.afterSet.customError, formValid: row.afterSet.formValid, shown: row.afterSet.shown})), dropdown, whenDefined: waited, ensure: {ready: ensured.ready}}));
   }
 } finally {
