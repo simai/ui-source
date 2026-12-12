@@ -922,6 +922,38 @@
       "reason": "behaviour of the scrolling row only (focus without the browser's scroll, an absolute clamped place, one pixel of rounding in the edge mark); the class markup and the sheet of component.tabs are untouched",
       "decision": "coordinator brief fix/sf-tabs-scroll 2026-12-11 (train letter msg-0606e1b8, GB28 acceptance N1.1 / N1.3)",
       "date": "2026-12-11"
+    },
+    {
+      "unit": "smart.input",
+      "version": "1.18.0",
+      "twin": "component.inputs",
+      "reason": "fix/smart-guide-gs-r2: the action set-error {message} is the element's script (attributes plus a custom error on its ElementInternals); the class inputs draw the error the two attributes always drew and have no action, so component.inputs stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; docs pre-review of guide/smart-components 2026-11-10 (GS-F6, GS-F7), redone in fix/smart-guide-gs-r2",
+      "date": "2026-12-13"
+    },
+    {
+      "unit": "smart.input-textarea",
+      "version": "1.15.0",
+      "twin": "component.textarea",
+      "reason": "fix/smart-guide-gs-r2: the action set-error {message} is the element's script (attributes plus a custom error on its ElementInternals); the class textarea has no action and draws nothing new, so component.textarea stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; docs pre-review of guide/smart-components 2026-11-10 (GS-F6, GS-F7), redone in fix/smart-guide-gs-r2",
+      "date": "2026-12-13"
+    },
+    {
+      "unit": "smart.input-quantity",
+      "version": "1.13.3",
+      "twin": "component.quantity",
+      "reason": "fix/smart-guide-gs-r2: words only, the actions' summaries and returns in component.json say the outcome; the class quantity has no actions, so component.quantity stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; docs pre-review of guide/smart-components 2026-11-10 (GS-F6, GS-F7), redone in fix/smart-guide-gs-r2",
+      "date": "2026-12-13"
+    },
+    {
+      "unit": "smart.dropdown",
+      "version": "1.26.0",
+      "twin": "component.dropdown",
+      "reason": "fix/smart-guide-gs-r2: the element's action methods (openDropdown, closeDropdown, toggleDropdown) answer an outcome instead of the element, and the actions' words say so; the class dropdown script and sheet are untouched, so component.dropdown stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; docs pre-review of guide/smart-components 2026-11-10 (GS-F6, GS-F7), redone in fix/smart-guide-gs-r2",
+      "date": "2026-12-13"
     }
   ]
 }
