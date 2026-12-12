@@ -2,6 +2,7 @@
   "runtime": {
     "loading": "불러오는 중…",
     "load-error": "불러오지 못했습니다",
+    "error-text": "트리를 불러오지 못했습니다",
     "retry": "다시 시도",
     "hidden": "숨김",
     "open-label": "항목 열기",

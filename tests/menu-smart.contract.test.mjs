@@ -331,7 +331,8 @@ test('smart menu: the manifest is the element', () => {
     const key = name.replace(/-([a-z])/gu, (_, letter) => letter.toUpperCase());
     assert.ok(props.includes(`${key === 'template' ? 'templateName' : key}:`), name);
   }
-  for (const method of Object.keys(manifest.methods)) assert.match(source, new RegExp(`\\n  ${method}\\((id)?\\) \\{`, 'u'), method);
+  assert.match(source, /\n  loadFailed\(first = \{\}, second = undefined\) \{/u);
+  for (const method of Object.keys(manifest.methods).filter((name) => name !== 'loadFailed')) assert.match(source, new RegExp(`\\n  ${method}\\((id)?\\) \\{`, 'u'), method);
   // The events are component.json's verbs, sent through sfEmit (standard 1.3.8
   // §8); the old colon names are aliases.json's.
   const sent = new Set([...source.matchAll(/this\.sfEmit\('([^']+)'/gu)].map((match) => match[1]));
@@ -393,7 +394,7 @@ test('smart menu: the loader knows it and asks for what it draws with', () => {
   assert.match(read('src/core/js/rule.src.js'), /import '\.\.\/\.\.\/smart\/menu\/rule\.js';/u);
   // The class dot draws an item's status (sf-menu 1.3.0).
   assert.match(rule, /\{ name: 'badges' \},\n(?: {4}\/\/.*\n)* {4}\{ name: 'dot' \},/u);
-  assert.deepEqual(manifest.composition.uses, ['component.badges', 'component.dot', 'component.icon-buttons', 'component.icons', 'component.menu', 'smart.input']);
+  assert.deepEqual(manifest.composition.uses, ['component.badges', 'component.dot', 'component.icon-buttons', 'component.icons', 'component.menu', 'smart.empty-state', 'smart.input']);
 });
 
 // The public variables (2026-10-25): nine, read by the class sheet sf-menu

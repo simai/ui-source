@@ -1,6 +1,8 @@
 {
   "runtime": {
     "heading": "Galería",
+    "error-text": "No se pudieron cargar las imágenes",
+    "loading-text": "Cargando imágenes",
     "open-picture": "Abrir la imagen {n} de {total}",
     "open-picture-named": "Abrir la imagen {n} de {total}: {alt}",
     "show-picture": "Mostrar la imagen {n}",

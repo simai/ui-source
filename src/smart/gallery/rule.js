@@ -11,5 +11,8 @@ SF.RuleLoader['cl-gallery'] = {
     { name: 'cl-button-close' },
     { name: 'figure' },
     { name: 'checkbox' },
+    // The loading sign and the failure of the first read (1.6.0, owner decision C120 (3), (5)):
+    // sf-empty-state processing, and its error with «Повторить», no access or the host's sentence.
+    { name: 'cl-empty-state', lazy: true },
   ],
 };

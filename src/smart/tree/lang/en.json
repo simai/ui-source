@@ -3,6 +3,7 @@
   "runtime": {
     "loading": "Loading…",
     "load-error": "Could not load",
+    "error-text": "The tree could not be loaded",
     "retry": "Retry",
     "hidden": "hidden",
     "open-label": "Open item",

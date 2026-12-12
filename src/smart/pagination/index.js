@@ -188,6 +188,10 @@ export function ofPagesParts(word) {
   return {before: text.slice(0, at).trim(), after: text.slice(at + "{page}".length).trim()};
 }
 
+// The attributes a page of records writes (an sf.data source among them):
+// one changing ends a failure of the first read.
+const PAGE_ATTRIBUTES = new Set(["total", "has-next", "count-known", "current", "page-size"]);
+
 class SfPagination extends PaginationElement {
   static get props() {
     return {
@@ -406,6 +410,50 @@ class SfPagination extends PaginationElement {
   get total() {
     const parsed = Math.trunc(this.getNumberAttr("total", 10));
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : 10;
+  }
+
+  // The first page on its way (1.11.0): the pagination draws no pages -- a
+  // guess from its defaults («1 2» of total 10) would be pages that are not
+  // there -- and its nav says aria-busy. Setting it either way ends a failure
+  // (load-failed): the host is reading again, or has answered.
+  get loading() {
+    return this.getBooleanAttr("loading", false);
+  }
+
+  set loading(value) {
+    this._failure = null;
+    const on = Boolean(value);
+    if (on !== this.hasAttribute("loading")) this.toggleAttribute("loading", on);
+    this.requestComponentUpdate?.("loading");
+  }
+
+  /**
+   * The first read failed and nothing is shown (1.11.0): the pagination draws
+   * no pages, not busy. When following another component, that component
+   * shows the failure and its retry action. kind error | no-access | refused, as sf-list takes it. A
+   * page the host writes (total, has-next, count-known, current or
+   * page-size changing), or the setting loading, takes it away.
+   */
+  loadFailed(first = {}, second = undefined) {
+    const params = typeof first === "string" ? {kind: first, text: second} : (first ?? {});
+    const kind = ["error", "no-access", "refused"].includes(params.kind) ? params.kind : "error";
+    const said = typeof params.text === "string" && params.text.trim() ? params.text.trim() : "";
+    if (this.hasAttribute("loading")) this.toggleAttribute("loading", false);
+    this._failure = {kind, text: said};
+    this.requestComponentUpdate?.("failure");
+    return {outcome: "applied"};
+  }
+
+  onStateAction(event) {
+    event.stopPropagation();
+    if (event.detail?.id !== "retry" || this._failure?.kind !== "error") return;
+    if (this.sfEmit("retry", {})) this.loading = true;
+  }
+
+  // Whether the pagination knows no page yet: its first page on its way, or
+  // its first read failed.
+  get pending() {
+    return this.loading || Boolean(this._failure);
   }
 
   // Whether the number of records is known at all. A host that does not count
@@ -890,6 +938,13 @@ class SfPagination extends PaginationElement {
       // Everything fits one page (C97, C167 (1), Larena LF-11): no page to
       // go to either way, so the page navigation is not drawn.
       singlePage: this.current <= 1 && !this.hasNext,
+      // No page known yet (1.11.0): the first page on its way, or its read
+      // failed. Drawn as a single page is -- the nav hidden -- busy while
+      // loading.
+      pending: this.pending,
+      busy: this.loading,
+      ownState: !this.getAttribute("data-sf-for") || this.hasAttribute("data-sf-source"),
+      failure: this._failure,
       countKnown: this.countKnown,
       totalExact: this.totalExact,
       shownTotal: this.shownTotal,
@@ -1054,6 +1109,9 @@ class SfPagination extends PaginationElement {
 
   onConnected() {
     super.onConnected?.();
+    if (!this.__sfDataFollow && (this.hasAttribute("data-sf-source") || this.getAttribute("data-sf-for"))) {
+      this.loading = true;
+    }
     connectDeclared(this);
     // Without its own data-sf-source, the binding of the element data-sf-for
     // names (design D3, "After the build"); followFor ignores it otherwise.
@@ -1437,6 +1495,11 @@ class SfPagination extends PaginationElement {
   // back, so a second action after a change no longer goes to all N.
   attributeChangedCallback(name, oldValue, newValue) {
     super.attributeChangedCallback?.(name, oldValue, newValue);
+    // A page the host writes answers the first read: its failure goes.
+    if (this._failure && oldValue !== newValue && PAGE_ATTRIBUTES.has(name)) {
+      this._failure = null;
+      this.requestComponentUpdate?.("failure");
+    }
     if (name === "selected-count" && this.isConnected && oldValue !== null && oldValue !== newValue && this.actionForAll) {
       this.setActionForAll(false);
     }

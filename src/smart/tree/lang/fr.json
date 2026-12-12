@@ -2,6 +2,7 @@
   "runtime": {
     "loading": "Chargement…",
     "load-error": "Chargement impossible",
+    "error-text": "Impossible de charger l’arborescence",
     "retry": "Réessayer",
     "hidden": "masqué",
     "open-label": "Ouvrir l’élément",

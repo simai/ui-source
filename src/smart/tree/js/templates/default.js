@@ -70,3 +70,18 @@ export function renderStaticTreeTemplate(context) {
   return html`<div class=${rootClasses} style=${context.rootStyle || nothing}><ul
       class="sf-tree-group" role="list" aria-label=${context.ariaLabel || nothing}>${context.nodes.map(renderStaticNode)}</ul></div>`;
 }
+
+// A tree with no entries yet (2.7.0): its first read on its way -- the
+// «Загрузка…» line (sf-empty-state processing, inline, as sf-list-feed's) --
+// or the failure of that read: sf-empty-state's error with «Повторить», no
+// access, or the host's sentence (as sf-list draws it, C120 (3), (5)).
+export function renderTreeStateTemplate(context) {
+  const rootClasses = joinClasses('sf-tree sf-tree--state flex flex-col', sizeClass(context.size), context.rootClass);
+  const {state} = context;
+  return html`<div class=${rootClasses} style=${context.rootStyle || nothing} aria-busy=${state.loading ? 'true' : nothing}>${state.loading
+      ? html`<sf-empty-state kind="processing" layout="inline" size="1/2" text=${state.loadingText}></sf-empty-state>`
+      : html`<sf-empty-state kind=${state.failure.kind} size="1/2"
+            heading=${state.failure.heading || nothing} text=${state.failure.text || nothing}
+            .actions=${state.failure.actions}
+            @sf-empty-state-action=${(event) => context.component.onStateAction(event)}></sf-empty-state>`}</div>`;
+}

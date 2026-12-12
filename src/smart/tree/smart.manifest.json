@@ -31,6 +31,7 @@
       "component.tooltip",
       "component.tree",
       "component.tree-item",
+      "smart.empty-state",
       "smart.tree-item"
     ],
     "public_parts": []
@@ -102,6 +103,11 @@
         "type": "boolean",
         "default": false,
         "description": "An entry can be dragged to another place in the tree: before or after a row, or into a folder or a page; the tree asks with move {ids, parent, before} and moves nothing itself"
+      },
+      "loading": {
+        "type": "boolean",
+        "default": false,
+        "description": "The first read is on its way: in place of an empty tree, the «Загрузка…» line (sf-empty-state processing inline, the word loading) and aria-busy. items and load-failed end it; an sf.data source (data-sf-source) sets it itself."
       },
       "accept-records": {
         "type": "boolean",
@@ -221,6 +227,42 @@
         "type": "object"
       }
     },
+    "loadFailed": {
+      "summary": "The first read failed and nothing is shown: in place of an empty tree, a failure as sf-list shows it (sf-empty-state). error: the source is unavailable, «Повторить» sends retry {id: null}; no-access: forbidden; refused: the host's sentence (text), nothing to press. The next items takes it away. An sf.data source (data-sf-source) calls it itself.",
+      "arguments": [
+        {
+          "name": "args",
+          "type": "object",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "error",
+                  "no-access",
+                  "refused"
+                ]
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
+        }
+      ],
+      "returns": {
+        "type": "object",
+        "description": "{outcome: applied}"
+      }
+    },
     "onToggle": {
       "summary": "Adds a listener for sf-tree-toggle from any item in the tree; the handler is called with (item, detail, event).",
       "arguments": [
@@ -305,7 +347,7 @@
       "canonical": true
     },
     "sf-tree-retry": {
-      "summary": "«Повторить» on the error row of a lazy branch (vocabulary §5 retry): the branch shows «Загрузка…» again; the host loads its children once more and gives a new items",
+      "summary": "«Повторить» (vocabulary §5 retry): on the error row of a lazy branch {id, value}, the branch shows «Загрузка…» again and the host loads its children once more and gives a new items; on the failure state of the whole tree (load-failed error) {id: null, value: null}, the tree shows its loading line and the host reads the tree again (an sf.data source does both itself). Cancel it to keep the error row or the failure.",
       "payload": {
         "type": "object",
         "required": [
@@ -583,11 +625,11 @@
     "source_artifacts": [
       {
         "path": "src/smart/tree/index.js",
-        "sha256": "069037deb4db8feb49b84c76a5798d0524526f0ce5388b991b47cf51c5427362"
+        "sha256": "f9a907a9ef6b86896e759494ff852a9e58f36fa2de6d6f0b1d0bf82a1ac93036"
       },
       {
         "path": "src/smart/tree/js/templates/default.js",
-        "sha256": "629edd659efba2c9ab853af99ded509a43ada95cb71070afc8685b54fb86ff8b"
+        "sha256": "ff19d25f8727204cef7feaac9f517ae3cc0d2d1c5c28776a1c6a9b5dee2a29c9"
       },
       {
         "path": "src/smart/tree/js/templates/default.css",
@@ -595,11 +637,11 @@
       },
       {
         "path": "src/smart/tree/rule.js",
-        "sha256": "fb0d3098d1e76327e9666cd26b231d652836723bf3974aa56e00df60683591ed"
+        "sha256": "d7f4f9adf543c9c5fc1459e312c593a524fa8a6109623739483a0795ba04009e"
       },
       {
         "path": "src/smart/tree/docs/docs.md",
-        "sha256": "cc79c67b179bfd83fc0ab07c941fd6f5420935efd3c42e3a76207a156d6329d9"
+        "sha256": "66cab824cec2529de6a08f0e55e09dd131514ca184686fa3d80792fdf69a34bc"
       }
     ],
     "generated_runtime": [

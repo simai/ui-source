@@ -420,7 +420,7 @@ function renderDrawer(context) {
   return html`<div class="sf-smart-menu-drawer" data-sf-menu-drawer data-side=${context.side} ?hidden=${!context.panelOpen}>
     <div class="sf-smart-menu-drawer-scrim" data-sf-menu-scrim></div>
     <div class="sf-smart-menu-drawer-panel" id=${`${context.id}--list`} role="dialog" aria-modal="true" aria-label=${context.label || context.toggleLabel} tabindex="-1" ?hidden=${!context.panelOpen}>
-      ${context.panelOpen ? html`<ul class=${columnClasses(context)}>${renderColumnRows(context, context.columnItems)}</ul>` : nothing}
+      ${context.panelOpen ? html`<ul class=${columnClasses(context)}>${renderColumnRows(context, context.columnItems)}</ul>${renderBlankState(context)}` : nothing}
     </div>
   </div>`;
 }
@@ -441,6 +441,21 @@ function renderPin(context) {
       </button>
     </li>
   </ul>`;
+}
+
+// A menu with no items yet (1.18.0): its first read on its way -- one line,
+// the spinner and «Загружаю меню» (sf-empty-state processing, inline) -- or
+// the failure of that read: the error line with «Повторить», no access, or
+// the host's sentence (sf-empty-state inline, as sf-search draws it, C120
+// (3), (5)). The inline form is the one a menu holds: one line, no heading.
+function renderBlankState(context) {
+  const state = context.blankState;
+  if (!state) return nothing;
+  return html`<div class="sf-smart-menu-state" aria-busy=${state.loading ? 'true' : nothing}>${state.loading
+    ? html`<sf-empty-state kind="processing" layout="inline" size="1/2" text=${state.line}></sf-empty-state>`
+    : html`<sf-empty-state kind=${state.kind} layout="inline" size="1/2" text=${state.line || nothing}
+          .actions=${state.actions}
+          @sf-empty-state-action=${(event) => context.component.onStateAction(event)}></sf-empty-state>`}</div>`;
 }
 
 export function renderMenuTemplate(context) {
@@ -468,6 +483,7 @@ export function renderMenuTemplate(context) {
         <ul class=${railClasses} id=${`${context.id}--list`} data-sf-menu-rail>
           ${repeat(context.items, (item) => item.id, (item) => renderRailItem(context, item))}
         </ul>
+        ${renderBlankState(context)}
         ${context.overlay ? renderOverlay(context) : nothing}
         ${context.railFlyouts ? renderFlyouts(context) : nothing}
         ${renderPin(context)}
@@ -499,6 +515,7 @@ export function renderMenuTemplate(context) {
         ${context.drill && !context.flyouts ? renderColumnRows(context, context.items) : renderItems(context, context.items, 1)}${context.moreItem ? renderItem(context, context.moreItem, 1) : nothing}
       </ul>
       ${context.search && context.searchEmpty ? html`<p class="sf-smart-menu-search-empty">${context.searchEmptyWords}</p>` : nothing}
+      ${(context.collapsed && !context.panelOpen) ? nothing : renderBlankState(context)}
       ${context.flyouts ? nothing : renderPin(context)}
       ${context.flyouts || context.collapsed ? nothing : renderTabletStandIn(context)}
       ${context.collapsed ? nothing : renderPhoneStandIn(context)}

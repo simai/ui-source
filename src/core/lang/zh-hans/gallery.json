@@ -9,13 +9,15 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 22,
-    "translated": 22,
+    "words": 24,
+    "translated": 24,
     "share": 100
   },
   "words": {
     "sf-gallery": {
       "heading": "图库",
+      "error-text": "无法加载图片",
+      "loading-text": "正在加载图片",
       "open-picture": "打开第 {n} 张图片，共 {total} 张",
       "open-picture-named": "打开第 {n} 张图片，共 {total} 张：{alt}",
       "show-picture": "显示第 {n} 张图片",

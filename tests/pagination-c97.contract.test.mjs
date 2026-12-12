@@ -219,8 +219,9 @@ test('migration: what the footer keeps is noted once in SF.deprecations and reco
     assert.equal(record.remove_after, '2027-01-01');
     assert.ok(record.items.every((item) => item.component === 'sf-pagination'));
   }
-  // Every event name still sent: 8 of the vocabulary, 8 legacy (until 2026-12-01).
-  assert.equal(Object.keys(component.events).length, 8);
+  // Eight navigation events and Retry; the eight legacy aliases still match.
+  assert.ok(Object.hasOwn(component.events, 'retry'));
+  assert.equal(Object.keys(component.events).length, 9);
   assert.equal(component.aliases.rows.filter((row) => row.kind === 'event').length, 8);
 });
 

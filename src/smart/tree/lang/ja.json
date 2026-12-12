@@ -2,6 +2,7 @@
   "runtime": {
     "loading": "読み込み中…",
     "load-error": "読み込めませんでした",
+    "error-text": "ツリーを読み込めませんでした",
     "retry": "再試行",
     "hidden": "非表示",
     "open-label": "項目を開く",

@@ -1167,7 +1167,8 @@
           "component.checkbox",
           "component.figure",
           "smart.button-close",
-          "smart.button-icon"
+          "smart.button-icon",
+          "smart.empty-state"
         ]
       },
       "contract_schema": {
@@ -1179,7 +1180,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/gallery/smart.manifest.json",
-      "manifest_sha256": "3660f4259449b39ce1f3f064e32cf6eab8c289ef09dc1122eb66fd82c2d3bb98",
+      "manifest_sha256": "2eb5455e2a37a62228e224a76ec7823b5d215c54b77e0dc3c864722c373b3949",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2270,6 +2271,7 @@
           "component.icon-buttons",
           "component.icons",
           "component.menu",
+          "smart.empty-state",
           "smart.input"
         ]
       },
@@ -2282,7 +2284,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/menu/smart.manifest.json",
-      "manifest_sha256": "fb610372616dedb9fb306ec2953fcfd3b44eed7eeaa6ba2f00a87f6969a6dad8",
+      "manifest_sha256": "2da47a6fcafaab070a41a74c853ec52241dbb9935468621c411c4cfebde36fa6",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2440,6 +2442,7 @@
           "smart.button-icon",
           "smart.checkbox",
           "smart.dropdown",
+          "smart.empty-state",
           "smart.icon",
           "smart.input",
           "smart.list-item",
@@ -2457,7 +2460,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/pagination/smart.manifest.json",
-      "manifest_sha256": "ee4f007ff47309cc500854ab2ed4afe1906425b310bb6027ba8cc52231bcd81f",
+      "manifest_sha256": "01b9d95ecf2531711b93273131311bd6152436133d8e8ae627c063a599a46610",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -3578,6 +3581,7 @@
           "component.tooltip",
           "component.tree",
           "component.tree-item",
+          "smart.empty-state",
           "smart.tree-item"
         ]
       },
@@ -3590,7 +3594,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/tree/smart.manifest.json",
-      "manifest_sha256": "0dd3e5e5c750a210ddd79ad0e71dd91d0514d778802020ff725ea446d585b222",
+      "manifest_sha256": "9e76d75861b0479f444d28723c1186df65a5614f4d7631043475c992b316f129",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

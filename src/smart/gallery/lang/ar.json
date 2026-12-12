@@ -1,6 +1,8 @@
 {
   "runtime": {
     "heading": "المعرض",
+    "error-text": "تعذّر تحميل الصور",
+    "loading-text": "جارٍ تحميل الصور",
     "open-picture": "فتح الصورة {n} من {total}",
     "open-picture-named": "فتح الصورة {n} من {total}: {alt}",
     "show-picture": "إظهار الصورة {n}",

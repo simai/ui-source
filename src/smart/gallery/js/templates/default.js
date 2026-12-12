@@ -108,7 +108,27 @@ function renderBar(context) {
   `;
 }
 
+// A gallery with no pictures yet (1.6.0): its first read on its way -- an
+// inline spinner with «Загружаю фото» (sf-empty-state processing, as
+// sf-list-feed's) -- or the failure of that read: sf-empty-state's error
+// with «Повторить», no access, or the host's sentence (as sf-list draws it,
+// C120 (3), (5)).
+function renderBlankState(context) {
+  const state = context.blankState;
+  return html`
+    <div class=${joinClasses('sf-gallery sf-gallery--state', context.rootClass)} aria-busy=${state.loading ? 'true' : nothing}>
+      ${state.loading
+        ? html`<sf-empty-state kind="processing" layout="inline" size="1/2" text=${state.loadingText}></sf-empty-state>`
+        : html`<sf-empty-state kind=${state.failure.kind} size="1/2"
+            heading=${state.failure.heading || nothing} text=${state.failure.text || nothing}
+            .actions=${state.failure.actions}
+            @sf-empty-state-action=${(event) => context.component.onStateAction(event)}></sf-empty-state>`}
+    </div>
+  `;
+}
+
 export function renderGalleryTemplate(context) {
   if (!context.inline) return html`<div class=${joinClasses('sf-gallery', context.rootClass)} hidden></div>`;
+  if (context.blankState) return renderBlankState(context);
   return context.layout === 'thumbnails' ? renderThumbnails(context) : renderGrid(context);
 }

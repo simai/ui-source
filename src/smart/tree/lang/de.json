@@ -2,6 +2,7 @@
   "runtime": {
     "loading": "Wird geladen…",
     "load-error": "Laden fehlgeschlagen",
+    "error-text": "Der Baum konnte nicht geladen werden",
     "retry": "Wiederholen",
     "hidden": "ausgeblendet",
     "open-label": "Element öffnen",

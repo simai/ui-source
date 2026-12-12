@@ -34,6 +34,7 @@
       "component.icon-buttons",
       "component.icons",
       "component.menu",
+      "smart.empty-state",
       "smart.input"
     ],
     "public_parts": []
@@ -55,6 +56,11 @@
         "type": "string",
         "default": "",
         "description": "Inline style declarations set on the root element the component draws, custom properties included."
+      },
+      "loading": {
+        "type": "boolean",
+        "default": false,
+        "description": "The first read is on its way: in place of an empty menu, one line -- the spinner and «Загружаю меню» (sf-empty-state processing inline, loading-text) -- with aria-busy. items and load-failed end it; an sf.data source (data-sf-source) sets it itself. Collapsed to its button, the line is in the panel the button opens."
       },
       "orientation": {
         "type": "string",
@@ -531,6 +537,42 @@
         "description": "{outcome: applied} or {outcome: refused, reason}"
       }
     },
+    "loadFailed": {
+      "summary": "The first read failed and nothing is shown: in place of an empty menu, one line of failure as sf-search shows it (sf-empty-state inline). error: the source is unavailable, «Не удалось загрузить меню» with «Повторить», which sends retry; no-access: forbidden; refused: the host's sentence (text), nothing to press. The next items takes it away. An sf.data source (data-sf-source) calls it itself.",
+      "arguments": [
+        {
+          "name": "args",
+          "type": "object",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "error",
+                  "no-access",
+                  "refused"
+                ]
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
+        }
+      ],
+      "returns": {
+        "type": "object",
+        "description": "{outcome: applied}"
+      }
+    },
     "isOpen": {
       "summary": "Whether the branch with this id is open.",
       "arguments": [
@@ -609,6 +651,15 @@
         "additionalProperties": true
       },
       "canonical": true
+    },
+    "sf-menu-retry": {
+      "summary": "«Повторить» of the failure state (load-failed error; vocabulary §5 retry): the component shows its loading sign and the host reads the same query again (an sf.data source does so itself). Cancel it to keep the failure.",
+      "payload": {
+        "type": "object",
+        "required": [],
+        "properties": {},
+        "additionalProperties": true
+      }
     },
     "sf-menu-overflow": {
       "summary": "A row with overflow more changed which first-level items it shows: hidden, the ids of the items now in «Ещё», in their order (empty when all fit again); fits, false when no item is left beside «Ещё» -- not even one section and «Ещё» fit the row, so the place it stands in can collapse (sf-header-site collapse auto does).",
@@ -882,7 +933,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/menu/index.js",
-        "sha256": "5af70768fe289286f35fe9df9335980e016fe5f873ce89e29a98e3c8a386cd15"
+        "sha256": "1d87143d58d723f276b73de0a6d9a55d7f3493f92d36aba4c07a5579c3fb1ab5"
       },
       {
         "path": "src/smart/menu/items.mjs",
@@ -890,7 +941,7 @@
       },
       {
         "path": "src/smart/menu/js/templates/default.js",
-        "sha256": "e71f1944edf9070e22f3cb86b5f7834ae091d8abe39f79713c77ef41ede2d84b"
+        "sha256": "7a2638b8100959f8a708836ad22d733397f24a74f85230c06603512bf2708f56"
       },
       {
         "path": "src/smart/menu/scss/_smart__menu.scss",
@@ -898,11 +949,11 @@
       },
       {
         "path": "src/smart/menu/rule.js",
-        "sha256": "af826cccf11d4689a4d761491e4718b4fd25999f4abf1d21cf3a45ef3c12cd96"
+        "sha256": "603306acf112161cf28a90935276bc569c6def1f324cbddd6b4a977c884bf7d5"
       },
       {
         "path": "src/smart/menu/docs.md",
-        "sha256": "1cfb71a1a51c1ee824e52ca826f6c4295ea7c2feee3b7a05ce00c391bf0e5ca6"
+        "sha256": "5cc27c5f619bc593d8d1f18ae9f7156675d0828af672a813c0a34dd3db63e2f5"
       }
     ],
     "generated_runtime": []

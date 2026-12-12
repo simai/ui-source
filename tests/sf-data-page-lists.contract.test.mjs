@@ -302,6 +302,37 @@ function failingServer({how = 'unavailable', rows = 7} = {}) {
   return server;
 }
 
+test('first read failure and retry for tree, menu, gallery and pagination', async () => {
+  const adapters = [
+    ['sf-tree', treeData],
+    ['sf-menu', menuData],
+    ['sf-gallery', galleryData],
+    ['sf-pagination', paginationData],
+  ];
+  for (const [tag, adapter] of adapters) {
+    const server = failingServer();
+    const element = new Stand(tag, {'data-sf-source': 'things'});
+    const binding = await connect(element, adapter, clientOver(server));
+    assert.equal(element.loading, true, `${tag}: loading before the first response`);
+    await until(() => element.failure?.kind === 'error', `${tag}: failure after an unavailable response`);
+    assert.equal(element.loading, false);
+    assert.equal(element.count('setSlot'), 0);
+    assert.equal(element.getAttribute('total'), null);
+
+    server.how = null;
+    element.emit('retry', {});
+    await until(() => binding.status === 'ready', `${tag}: successful retry`);
+    const reads = server.calls.filter((call) => call.op === 'read');
+    assert.equal(reads.length, 2);
+    assert.deepEqual(reads[1].query, reads[0].query, `${tag}: retry keeps the query`);
+    assert.equal(element.loading, false);
+
+    const denied = new Stand(tag, {'data-sf-source': 'things'});
+    await connect(denied, adapter, clientOver(failingServer({how: 'forbidden'})));
+    await until(() => denied.failure?.kind === 'no-access', `${tag}: forbidden is a no-access state`);
+  }
+});
+
 test('sf-list and sf-list-feed (R2): a failed first read is the failure state, not the empty one; retry reads the same query; forbidden is no access; a ready empty answer is empty', async () => {
   for (const [tag, adapter] of [['sf-list', listData], ['sf-list-feed', feedData]]) {
     for (const how of ['unavailable', '503']) {

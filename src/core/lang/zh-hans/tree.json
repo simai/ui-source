@@ -9,14 +9,15 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 8,
-    "translated": 8,
+    "words": 9,
+    "translated": 9,
     "share": 100
   },
   "words": {
     "sf-tree": {
       "loading": "正在加载…",
       "load-error": "加载失败",
+      "error-text": "无法加载树",
       "retry": "重试",
       "hidden": "已隐藏",
       "open-label": "展开项目",

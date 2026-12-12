@@ -4,8 +4,12 @@
 // its level with query.parent = its id through a binding of its own (the
 // tree's level, read whole). A level that does not come shows the tree's
 // error row; its retry reads it again. A source without the tree extension
-// is read flat, nested by `parent` where records carry it. Pure: Node tests
-// run it.
+// is read flat, nested by `parent` where records carry it. While the roots
+// are on their way the tree shows its loading line; a first read that fails
+// with nothing shown is the tree's failure (load-failed: «Повторить» when the
+// source is unavailable, no access when forbidden, the host's sentence for
+// any other refusal), never an empty tree; retry without an id reads the
+// whole tree again. Pure: Node tests run it.
 
 import {nestByParent} from '../../core/js/data/follow.mjs';
 
@@ -67,6 +71,24 @@ async function loadLevel(ctx, id) {
   treeData.redraw(ctx);
 }
 
+// The failure state of a first read; an element without load-failed (an
+// older one) only ends its loading.
+function failedFirst(element, failure) {
+  if (typeof element.loadFailed === 'function') element.loadFailed(failure);
+  else if (element.loading) element.loading = false;
+}
+
+// The roots (or the flat list) as the view has them: drawn whole.
+function drawTree(ctx, view) {
+  ctx.roots = isTree(ctx.binding) ? view.items : null;
+  if (!ctx.roots) {
+    // Flat: nested by parent where records carry it.
+    ctx.element.items = nestByParent(view.items, treeItemOf);
+    return;
+  }
+  treeData.redraw(ctx);
+}
+
 export const treeData = Object.freeze({
   start(ctx) {
     ctx.levels = new Map();
@@ -74,6 +96,8 @@ export const treeData = Object.freeze({
     ctx.loading = new Set();
     ctx.bindings = new Map();
     ctx.roots = null;
+    // The roots are on their way: the loading line, not an empty tree.
+    if (!(ctx.element.items?.length)) ctx.element.loading = true;
   },
   async first(ctx) {
     await ctx.binding.describe();
@@ -82,13 +106,19 @@ export const treeData = Object.freeze({
   },
   draw(ctx, view) {
     if (ctx.binding.page?.has_more) return;
-    ctx.roots = isTree(ctx.binding) ? view.items : null;
-    if (!ctx.roots) {
-      // Flat: nested by parent where records carry it.
-      ctx.element.items = nestByParent(view.items, treeItemOf);
-      return;
-    }
-    treeData.redraw(ctx);
+    drawTree(ctx, view);
+  },
+  // Nothing shown and the read failed: the failure state.
+  empty({element}, failure) {
+    failedFirst(element, failure);
+  },
+  // A later page of the whole tree that did not come: what came is drawn;
+  // a first read that failed with nothing shown is the failure state.
+  failed(ctx, kind) {
+    if (ctx.roots || ctx.element.items?.length) return;
+    const {items} = ctx.view();
+    if (kind === 'more' && items.length) drawTree(ctx, ctx.view());
+    else if (kind !== 'more' || !items.length) failedFirst(ctx.element, ctx.failure());
   },
   redraw(ctx) {
     if (!ctx.roots) return;
@@ -107,6 +137,12 @@ export const treeData = Object.freeze({
       if (known(ctx.roots) || [...ctx.levels.values()].some(known)) loadLevel(ctx, id);
     },
     retry(ctx, detail) {
+      // Without an id: «Повторить» of the tree's failure -- the whole tree
+      // is read again, as at first.
+      if (detail.id === null || detail.id === undefined) {
+        treeData.first(ctx).catch(() => failedFirst(ctx.element, ctx.failure()));
+        return;
+      }
       const id = String(detail.id);
       ctx.levels.delete(id);
       loadLevel(ctx, id);

@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 21,
-    "translated": 21,
+    "words": 23,
+    "translated": 23,
     "share": 100
   },
   "words": {
@@ -29,6 +29,8 @@
       "search-empty": "Nessun risultato",
       "new-tab": "si apre in una nuova scheda",
       "back": "Indietro",
+      "error-text": "Impossibile caricare il menu",
+      "loading-text": "Caricamento del menu",
       "pin-collapse": "Comprimi il menu",
       "pin-expand": "Fissa il menu"
     },

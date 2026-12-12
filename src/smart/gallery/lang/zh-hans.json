@@ -1,6 +1,8 @@
 {
   "runtime": {
     "heading": "图库",
+    "error-text": "无法加载图片",
+    "loading-text": "正在加载图片",
     "open-picture": "打开第 {n} 张图片，共 {total} 张",
     "open-picture-named": "打开第 {n} 张图片，共 {total} 张：{alt}",
     "show-picture": "显示第 {n} 张图片",

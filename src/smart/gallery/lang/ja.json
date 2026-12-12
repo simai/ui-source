@@ -1,6 +1,8 @@
 {
   "runtime": {
     "heading": "ギャラリー",
+    "error-text": "画像を読み込めませんでした",
+    "loading-text": "画像を読み込んでいます",
     "open-picture": "画像 {n}/{total} を開く",
     "open-picture-named": "画像 {n}/{total} を開く: {alt}",
     "show-picture": "画像 {n} を表示",
