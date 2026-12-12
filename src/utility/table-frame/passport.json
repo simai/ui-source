@@ -12,7 +12,7 @@
     "src/utility/table-frame/default/scss/_sf_css__table_frame.scss",
     "src/utility/table-frame/default/scss/index.scss"
   ],
-  "content_sha256": "15833623de41967b0cb1b3b33dfbfdb8c9d8719f878176217921b53d47a74b3c",
+  "content_sha256": "c38f1373414fec0465851846d2885c2279d2b1c27c93559b8236a38a152b0b76",
   "dependencies": [
     {
       "id": "core.styles",

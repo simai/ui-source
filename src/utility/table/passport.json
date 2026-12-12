@@ -13,7 +13,7 @@
     "src/utility/table/default/scss/_sf_var__table.scss",
     "src/utility/table/default/scss/index.scss"
   ],
-  "content_sha256": "c3d9e9fa9b8605ea93f9acf80d1488d4a9c54bfc5e080b4a5ef4d41d6619dd3c",
+  "content_sha256": "1ec83ccb03099f95e62ba97f5154356541788bfba5ed4d4af483e4e0b15243d9",
   "dependencies": [
     {
       "id": "tokens.breakpoint",

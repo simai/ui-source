@@ -12,7 +12,7 @@
     "src/utility/table-stripe/default/scss/_sf_css__table_stripe.scss",
     "src/utility/table-stripe/default/scss/index.scss"
   ],
-  "content_sha256": "0b8670ea6c1f5301df7aec153cd9f7a2fd70a3a0622643d62b0d5d4a6b91d4e0",
+  "content_sha256": "f9f5b29d5cbd11638979b448d6ce4dd6631ac2a02df9cdb33c6b47815bd65abb",
   "dependencies": [
     {
       "id": "tokens.colour",
