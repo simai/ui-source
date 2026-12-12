@@ -625,11 +625,11 @@
     "source_artifacts": [
       {
         "path": "src/smart/tree/index.js",
-        "sha256": "069037deb4db8feb49b84c76a5798d0524526f0ce5388b991b47cf51c5427362"
+        "sha256": "f9a907a9ef6b86896e759494ff852a9e58f36fa2de6d6f0b1d0bf82a1ac93036"
       },
       {
         "path": "src/smart/tree/js/templates/default.js",
-        "sha256": "629edd659efba2c9ab853af99ded509a43ada95cb71070afc8685b54fb86ff8b"
+        "sha256": "ff19d25f8727204cef7feaac9f517ae3cc0d2d1c5c28776a1c6a9b5dee2a29c9"
       },
       {
         "path": "src/smart/tree/js/templates/default.css",
@@ -637,11 +637,11 @@
       },
       {
         "path": "src/smart/tree/rule.js",
-        "sha256": "fb0d3098d1e76327e9666cd26b231d652836723bf3974aa56e00df60683591ed"
+        "sha256": "d7f4f9adf543c9c5fc1459e312c593a524fa8a6109623739483a0795ba04009e"
       },
       {
         "path": "src/smart/tree/docs/docs.md",
-        "sha256": "cc79c67b179bfd83fc0ab07c941fd6f5420935efd3c42e3a76207a156d6329d9"
+        "sha256": "66cab824cec2529de6a08f0e55e09dd131514ca184686fa3d80792fdf69a34bc"
       }
     ],
     "generated_runtime": [

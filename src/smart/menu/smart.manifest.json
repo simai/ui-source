@@ -933,7 +933,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/menu/index.js",
-        "sha256": "6432ce4e7320708f29735654aae656f4f419e7a50ab78c5cdefbcbfabacad4c6"
+        "sha256": "84167eafda45f8e1e1000d363645d64f84344d0bcd6bea2dfae9348f54934909"
       },
       {
         "path": "src/smart/menu/items.mjs",
@@ -941,7 +941,7 @@
       },
       {
         "path": "src/smart/menu/js/templates/default.js",
-        "sha256": "e71f1944edf9070e22f3cb86b5f7834ae091d8abe39f79713c77ef41ede2d84b"
+        "sha256": "7a2638b8100959f8a708836ad22d733397f24a74f85230c06603512bf2708f56"
       },
       {
         "path": "src/smart/menu/scss/_smart__menu.scss",
@@ -949,11 +949,11 @@
       },
       {
         "path": "src/smart/menu/rule.js",
-        "sha256": "af826cccf11d4689a4d761491e4718b4fd25999f4abf1d21cf3a45ef3c12cd96"
+        "sha256": "603306acf112161cf28a90935276bc569c6def1f324cbddd6b4a977c884bf7d5"
       },
       {
         "path": "src/smart/menu/docs.md",
-        "sha256": "2f36b69acd5dde3dafef6277b12c2fdfd0278c86c83aa4fb9bb5453e19498685"
+        "sha256": "47f6bc55425cd10c24cd8f9ea1fe34569536091cddb35f6606c4fd7b683b2a48"
       }
     ],
     "generated_runtime": []

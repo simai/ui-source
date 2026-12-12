@@ -22669,7 +22669,7 @@
       "owner": "ui-source",
       "id": "behaviour-sf-data-page-lists-and-search",
       "kind": "behaviour",
-      "summary": "core.runtime 1.85.0 (SIMAI Framework Data Format sf.data 1.0, migration plan steps D3+D4): page-fed lists and the search panel read an sf.data source by attribute. An element with data-sf-source (and data-sf-endpoint or the sf-data-endpoint meta tag) connects itself through core/js/data/follow.mjs and draws the source through its own properties; data-sf-fields overrides the field of a role (title, link, image, caption, icon, badge, description); sf-pagination with data-sf-for=\"<id>\" follows the binding of that element, which is paged while it does (its own Show more and end-of-list request do not run; its first read is the pager's page, the page's page-size winning over the answer's); sf-search answers its own simai.search-port from the source. A first read that fails with nothing shown is no longer the empty state on sf-list and sf-list-feed: their new action load-failed draws sf-empty-state's error with «Повторить» (the new cancellable event retry reads the same query again), no access when forbidden, the host's sentence for any other refusal; sf-list-feed shows a loading sign (new setting loading) while its first page is on its way. An addition: without the attributes no chunk is loaded and every element draws as before.",
+      "summary": "core.runtime 1.85.0 (SIMAI Framework Data Format sf.data 1.0, migration plan steps D3+D4): page-fed lists and the search panel read an sf.data source by attribute. An element with data-sf-source (and data-sf-endpoint or the sf-data-endpoint meta tag) connects itself through core/js/data/follow.mjs and draws the source through its own properties; data-sf-fields overrides the field of a role (title, link, image, caption, icon, badge, description); sf-pagination with data-sf-for=\"<id>\" follows the binding of that element, which is paged while it does (its own Show more and end-of-list request do not run; its first read is the pager's page, the page's page-size winning over the answer's); sf-search answers its own simai.search-port from the source. A first read that fails with nothing shown is no longer the empty state on sf-list and sf-list-feed: their new action load-failed draws sf-empty-state's error with «Повторить» (the new cancellable event retry reads the same query again), no access when forbidden, the host's sentence for any other refusal; sf-list-feed shows a loading sign (new setting loading) while its first page is on its way. sf-tree, sf-menu and sf-gallery take the same: the new setting loading (a loading sign while the first read is on its way, never the empty look), the new action load-failed {kind: error | no-access | refused, text} (sf-empty-state's error with «Повторить», no access, the host's sentence) and the cancellable event retry (sf-tree's existing retry, now cancellable, with id null for the whole tree; sf-menu and sf-gallery gain retry {}); an sf.data source reads the same query again (the tree and the menu read whole again). sf-pagination gains loading and load-failed: until its first page is drawn it draws no pages (never «1 2» from its defaults) -- following a list (data-sf-for) it is hidden while that list shows the sign and the failure; with its own source it shows them itself, «Повторить» sending its new cancellable event retry. An addition: without the attributes no chunk is loaded and every element draws as before.",
       "items": [
         {
           "component": "sf-list",
@@ -22684,22 +22684,22 @@
         {
           "component": "sf-pagination",
           "from": "reads its data from the page or a host port only",
-          "to": "data-sf-source: the page stream becomes its attributes and its requests drive the binding; data-sf-for=\"<id>\" follows another element's binding and pages it at the page-size the page gave"
+          "to": "data-sf-source: the page stream becomes its attributes and its requests drive the binding; data-sf-for=\"<id>\" follows another element's binding and pages it at the page-size the page gave; loading and load-failed draw no pages until the first page (no «1 2» from the defaults); with its own source it shows the loading sign and the failure with retry"
         },
         {
           "component": "sf-tree",
           "from": "reads its data from the page or a host port only",
-          "to": "data-sf-source: roots with query.parent null, lazy branches read on opening"
+          "to": "data-sf-source: roots with query.parent null, lazy branches read on opening; loading while the roots are on their way; a failed first read is load-failed (error with retry {id: null}, no-access, the host's sentence), not an empty tree; retry is cancellable"
         },
         {
           "component": "sf-menu",
           "from": "reads its data from the page or a host port only",
-          "to": "data-sf-source: the source read whole, nested by parent"
+          "to": "data-sf-source: the source read whole, nested by parent; loading while it is on its way (one inline line); a failed first read is load-failed (one inline line: error with retry, no-access, the host's sentence), not an empty menu"
         },
         {
           "component": "sf-gallery",
           "from": "reads its data from the page or a host port only",
-          "to": "data-sf-source: records with a picture become slides"
+          "to": "data-sf-source: records with a picture become slides; loading while the first page is on its way; a failed first read is load-failed (error with retry, no-access, the host's sentence), not an empty gallery"
         },
         {
           "component": "sf-search",

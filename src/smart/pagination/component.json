@@ -287,7 +287,8 @@
   "events": {
     "retry": {
       "carries": {},
-      "summary": "The person retries the failed first read of the pagination's own source."
+      "cancelable": true,
+      "summary": "«Повторить» of the failure state of the pagination's own source (load-failed error; vocabulary §5 retry): the pagination shows its loading sign and the host reads the same query again (an sf.data source does so itself). Cancel it to keep the failure. A pagination that follows another element (data-sf-for) leaves the failure and its «Повторить» to that element and sends none."
     },
     "change": {
       "x-native": false,

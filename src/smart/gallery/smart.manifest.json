@@ -825,7 +825,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/gallery/index.js",
-        "sha256": "b8b10f1f2235773cdf4957b35453e6f36e6ef6029575225de13cfbb36c1f6efd"
+        "sha256": "b60b8de86a457702ef82c0299c174cbc1ded019554a2cf65ece0977a08978a78"
       }
     ],
     "generated_runtime": [

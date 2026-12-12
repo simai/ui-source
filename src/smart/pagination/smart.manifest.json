@@ -533,7 +533,7 @@
   },
   "events": {
     "sf-pagination-retry": {
-      "summary": "The person retries the failed first read of the pagination's own source.",
+      "summary": "«Повторить» of the failure state of the pagination's own source (load-failed error; vocabulary §5 retry): the pagination shows its loading sign and the host reads the same query again (an sf.data source does so itself). Cancel it to keep the failure. A pagination that follows another element (data-sf-for) leaves the failure and its «Повторить» to that element and sends none.",
       "payload": {
         "type": "object",
         "required": [],
@@ -1233,7 +1233,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/pagination/index.js",
-        "sha256": "5f37ec782cbf5fde12cee3150190b602c13f75b2116ef2402acd9bd745318ec0"
+        "sha256": "d4f736b81da1e00ade8a9538654223b61f90ad53ff39f7b5a9c694e857d79be3"
       }
     ],
     "generated_runtime": [
