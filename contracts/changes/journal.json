@@ -22719,6 +22719,30 @@
       ],
       "manual": "Nothing to rewrite. A class button (no Smart element) may write sf-button--hyphens itself on a button whose label it knows is forced; a page that wants no hyphen leaves the label's lang unset or writes hyphens: manual on the label.",
       "source": "src/component/buttons/js/label-hyphens.js"
+    },
+    {
+      "id": "behaviour-dropdown-actions-answer-outcome",
+      "recorded_on": "2026-12-13",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "sf-dropdown 1.26.0 (docs pre-review of guide/smart-components GS-F7, fix/smart-guide-gs-r2; the train may renumber): openDropdown(), closeDropdown() and toggleDropdown() -- the actions open-dropdown, close-dropdown and toggle-dropdown, written on the class -- answer an outcome as every action does (standard §4.4): {outcome: 'applied'}, or {outcome: 'refused', reason} with inactive on a disabled control and unchanged when the list already is as asked. They returned the element. Nothing opens or closes differently.",
+      "items": [
+        {
+          "component": "sf-dropdown",
+          "from": "openDropdown() / closeDropdown() / toggleDropdown() return the element",
+          "to": "they answer {outcome, reason?}"
+        }
+      ],
+      "deprecated_on": "2026-12-13",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "A page that chained a call on the answer (dropdown.openDropdown().focus()) calls the next method on the element itself; a page that only called the method changes nothing.",
+      "examples": {
+        "before": "dropdown.openDropdown().focus()",
+        "after": "dropdown.openDropdown(); dropdown.focus()"
+      },
+      "owner": "ui-source",
+      "source": "src/smart/dropdown/index.js"
     }
   ]
 }

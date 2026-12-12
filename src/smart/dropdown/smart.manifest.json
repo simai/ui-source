@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.dropdown",
-  "version": "1.25.3",
+  "version": "1.26.0",
   "title": "Dropdown",
   "summary": "Accessible single or multiple selection control with searchable options and optional portal projection.",
   "kind": "smart",
@@ -259,31 +259,31 @@
   },
   "methods": {
     "openDropdown": {
-      "summary": "Opens the option list unless the control is disabled or already open. Returns the element.",
+      "summary": "Opens the option list. Refused (inactive) when the control is disabled, (unchanged) when the list is already open. Answers the outcome (§4.4).",
       "arguments": [],
       "returns": {
         "type": "object",
-        "description": "The element, for chaining."
+        "description": "The outcome."
       }
     },
     "closeDropdown": {
-      "summary": "Closes the option list and clears the search text. Returns the element.",
+      "summary": "Closes the option list and clears the search text. Refused (unchanged) when the list is already closed. Answers the outcome (§4.4).",
       "arguments": [],
       "returns": {
         "type": "object",
-        "description": "The element, for chaining."
+        "description": "The outcome."
       }
     },
     "toggleDropdown": {
-      "summary": "Closes the list when open, opens it otherwise. Returns the element.",
+      "summary": "Closes the list when open, opens it otherwise. Refused (inactive) when the control is disabled and closed. Answers the outcome (§4.4).",
       "arguments": [],
       "returns": {
         "type": "object",
-        "description": "The element, for chaining."
+        "description": "The outcome."
       }
     },
     "setError": {
-      "summary": "Show an error message and the invalid state, or clear both with an empty message. Writes error-message and invalid and sets the custom error the form will not submit over. Returns the element.",
+      "summary": "Show an error message and the invalid state, or clear both with an empty message. Writes error-message and invalid and sets the custom error the form will not submit over. Answers the outcome applied (§4.4).",
       "arguments": [
         {
           "name": "args",
@@ -304,7 +304,7 @@
       ],
       "returns": {
         "type": "object",
-        "description": "The element, for chaining."
+        "description": "The outcome."
       }
     },
     "resetToInherited": {
@@ -530,7 +530,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/dropdown/index.js",
-        "sha256": "30b647099fc2e51ee7c0ca70ccfc43b2141a6347dd5688a153c143a9d2d4de23"
+        "sha256": "4a2abbbb633514265017457262966c643561c7a119afe9f208ded9c1d1cead9d"
       },
       {
         "path": "src/smart/dropdown/rule.js",

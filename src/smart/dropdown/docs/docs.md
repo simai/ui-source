@@ -218,6 +218,11 @@ without ElementInternals submits through the named hidden input, as before.
   drawn, as sf-input draws none.
 - `setError({message})` (the action `set-error`) writes both and sets a
   custom error the form will not submit over; an empty message clears them.
+  It answers `{outcome: 'applied'}`. Since 1.26.0 `openDropdown()`,
+  `closeDropdown()` and `toggleDropdown()` answer an outcome too, as every
+  action does: `applied`, or `refused` with the reason `inactive` (a disabled
+  control) or `unchanged` (the list already is as asked). They returned the
+  element before.
 - A person's choice that leaves a value clears the shown error, the page's
   included. Form reset clears the required error.
 - The trigger carries `aria-invalid="true"` and names the message in

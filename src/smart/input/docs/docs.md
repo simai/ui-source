@@ -250,6 +250,26 @@ words under the field in the field-message type, and `aria-invalid` /
 `aria-errormessage` on the control. The page's `invalid` with `error-message`
 wins over it.
 
+## The page's error from code (set-error)
+
+Since 1.18.0 `setError({message})` (the action `set-error`, standard §17.2)
+does from a script what `invalid` with `error-message` does in the markup, and
+also sets a custom error, so the form does not submit over it: a server's
+answer stays under the field until the page clears it. `setError({message:
+''})` clears all three. It answers `{outcome: 'applied'}`, as every action
+answers an outcome; it does not return the element. `setError('…')` takes the
+message positionally too.
+
+```html
+<form>
+  <sf-input name="email" label="Email"></sf-input>
+</form>
+<script>
+  document.querySelector('sf-input[name="email"]')
+    .setError({message: 'Этот адрес уже занят'});
+</script>
+```
+
 ## Appearance: plain (C313)
 
 Since 1.16.0 `appearance="plain"` draws the field with no frame, no fill and

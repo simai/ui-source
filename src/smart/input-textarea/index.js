@@ -25,11 +25,32 @@ import {files as languageFiles} from './lang/index.mjs';
 // trait's old event sf-field:reset (aliases.json). The host is the form
 // control through ElementInternals: it submits the text and reports the native
 // textarea's validity, and the textarea carries no name (§17.1).
+
+// The error message shown in place of the hint, and a custom error the form
+// will not submit over (§17.2), as sf-input-quantity, sf-input-image and
+// sf-dropdown take it. An empty message clears both. The generated method
+// answers the outcome applied (§4.4).
+const actions = {
+  'set-error'({ message } = {}) {
+    const text = String(message ?? '');
+    if (text) {
+      this.setAttribute('error-message', text);
+      this.setAttribute('invalid', '');
+    } else {
+      this.removeAttribute('error-message');
+      this.removeAttribute('invalid');
+    }
+    this.setCustomValidity(text);
+    return 'applied';
+  },
+};
+
 const TextareaElement = elementFromManifest(manifest, {
   base: InheritedValueField(SfBaseElement),
   lang: languageFiles,
   source: 'ru',
   aliases,
+  actions,
 });
 
 class SfTextarea extends ShownRequired(FormField(TextareaElement)) {

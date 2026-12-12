@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input-image",
-  "version": "1.10.8",
+  "version": "1.10.9",
   "title": "Image field",
   "summary": "A form field for one image: a row (thumbnail, name and size, the buttons) or a preview (the picture in its frame, the row under it); a file chosen, dropped or pasted, or a picture from the page's library or an address; the upload core's checks with the reason under the field; the description and «Декоративная» inside the field, the frame and the focal point in a window over the page; label, help, error, required, disabled and read-only as every field has them. It raises the chosen File, or sends it through the page's uploader.",
   "kind": "smart",
@@ -253,29 +253,31 @@
   },
   "methods": {
     "clear": {
-      "summary": "Empty the field from code; the same as setValue(null). Returns the element.",
+      "summary": "Empty the field from code; the same as setValue(null). Refused (unchanged) when it is already empty. Answers the outcome (§4.4).",
       "arguments": [],
       "returns": {
         "type": "object",
-        "description": "The element, for chaining."
+        "description": "The outcome."
       }
     },
     "choose": {
-      "summary": "Open the platform file dialog, as «Выбрать…» and «Заменить…» do with the device source. Returns false when the field is disabled or read-only.",
+      "summary": "Open the platform file dialog, as «Выбрать…» and «Заменить…» do with the device source. Refused (inactive) when the field is disabled or read-only, (not-drawn) before the field is drawn. Answers the outcome (§4.4).",
       "arguments": [],
       "returns": {
-        "type": "boolean"
+        "type": "object",
+        "description": "The outcome."
       }
     },
     "removeImage": {
-      "summary": "Remove the image as the person would with the remove button: input, change and sf-input-image-detach fire, focus goes to «Выбрать…»; a required field then says it is empty. Returns whether there was an image to remove.",
+      "summary": "Remove the image as the person would with the remove button: input, change and sf-input-image-detach fire, focus goes to «Выбрать…»; a required field then says it is empty. Refused (empty) when there is no image to remove, (inactive) when the field is disabled or read-only. Answers the outcome (§4.4).",
       "arguments": [],
       "returns": {
-        "type": "boolean"
+        "type": "object",
+        "description": "The outcome."
       }
     },
     "takeFile": {
-      "summary": "Take a File as the person would by choosing it (source input, drop, paste or another the host names): the checks run (accept, max-size, min-width, min-height), the thumbnail shows it from an object URL and input, change and sf-input-image-attach fire; a refused file is said under the field and in rejected instead. With min-width or min-height the picture is read first, and the answer is a promise of the outcome.",
+      "summary": "Take a File as the person would by choosing it (source input, drop, paste or another the host names): the checks run (accept, max-size, min-width, min-height), the thumbnail shows it from an object URL and input, change and sf-input-image-attach fire; a refused file is said under the field and in rejected instead, and the action is refused (rejected); (no-file) without a file, (inactive) when the field is disabled or read-only. With min-width or min-height the picture is read first, and the answer is a promise of the outcome. Answers the outcome (§4.4).",
       "arguments": [
         {
           "name": "args",
@@ -298,11 +300,12 @@
         }
       ],
       "returns": {
-        "type": "boolean"
+        "type": "object",
+        "description": "The outcome."
       }
     },
     "setError": {
-      "summary": "Show an error message and the invalid state, or clear both with an empty message. Writes error-message and invalid. Returns the element.",
+      "summary": "Show an error message and the invalid state, or clear both with an empty message. Writes error-message and invalid and sets custom-error, so the form does not submit over it (§17.2). Answers the outcome applied (§4.4).",
       "arguments": [
         {
           "name": "args",
@@ -323,7 +326,7 @@
       ],
       "returns": {
         "type": "object",
-        "description": "The element, for chaining."
+        "description": "The outcome."
       }
     },
     "setValue": {

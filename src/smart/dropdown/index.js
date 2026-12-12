@@ -1,5 +1,5 @@
 import SfBaseElement, { toBoolean } from '../../core/js/smart-base';
-import { elementFromManifest } from '../../core/js/element-manifest';
+import { elementFromManifest, applied, refused } from '../../core/js/element-manifest';
 import { ladderSize } from '../../component/field-size';
 import { renderDropdownTemplate } from './js/templates/default';
 import { createDropdownInteraction } from '../../component/dropdown/interaction';
@@ -58,6 +58,7 @@ const actions = {
       this.removeAttribute('invalid');
     }
     this.setCustomValidity(text);
+    return 'applied';
   },
 };
 
@@ -771,20 +772,24 @@ class SfDropdown extends FormField(DropdownElement) {
     super.onDisconnected();
   }
 
+  // The actions open-dropdown, close-dropdown and toggle-dropdown are these
+  // methods, which shadow the generated ones, so they answer the outcome
+  // themselves (§4.4; they returned the element before 1.26.0).
   openDropdown() {
-    if (this.disabled || this._open) return this;
+    if (this.disabled) return refused('inactive');
+    if (this._open) return refused('unchanged');
     this._open = true;
     this.requestComponentUpdate('open');
-    return this;
+    return applied();
   }
 
   closeDropdown() {
-    if (!this._open) return this;
+    if (!this._open) return refused('unchanged');
     this._interaction?.beforeClose();
     this._open = false;
     this._searchValue = '';
     this.requestComponentUpdate('close');
-    return this;
+    return applied();
   }
 
   toggleDropdown() {
