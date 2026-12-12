@@ -61,7 +61,7 @@ for (const id of ['echo', 'text']) {
 }
 const form = document.getElementById('form');
 form.fields = [{key: 'body', label: 'Текст', propertyType: 'html'}];
-form.values = {body: ''};
+form.value = {body: ''};
 </script>
 </body></html>`;
 
@@ -116,7 +116,7 @@ const read = (tab, host) => tab.evaluate(([selector, isForm]) => {
     focused: Boolean(editor && editor.contains(document.activeElement) || document.activeElement === editor),
     canUndo: Boolean(el?._state?.canUndo),
     undoDisabled: undo ? (undo.disabled || undo.getAttribute('aria-disabled') === 'true' || undo.hasAttribute('disabled')) : null,
-    formValue: isForm ? document.getElementById('form').values?.body ?? null : undefined,
+    formValue: isForm ? document.getElementById('form').value?.body ?? null : undefined,
   };
 }, [SELECTOR[host], host === 'form']);
 
@@ -187,11 +187,11 @@ async function externalValues(tab, where) {
   check(where, 'a different value from code loads', code.value === '<p>Из кода</p>' && code.text === 'Из кода', {got: code.value});
   check(where, 'a value from code starts the history again', code.canUndo === false, {canUndo: code.canUndo});
 
-  // The form: values set from code are the saved state, drawn anew.
-  await tab.evaluate(() => { document.getElementById('form').values = {body: '<p>Сохранено</p>'}; });
+  // The form: a value set from code is the saved state, drawn anew.
+  await tab.evaluate(() => { document.getElementById('form').value = {body: '<p>Сохранено</p>'}; });
   await tab.waitForFunction(() => document.querySelector('#form sf-input-rich .sf-rich-text-editor')?.textContent === 'Сохранено', null, {timeout: 5000}).catch(() => {});
   const form = await read(tab, 'form');
-  check(where, 'form: values set from code load into the field', form.value === '<p>Сохранено</p>', {got: form.value});
+  check(where, 'form: a value set from code loads into the field', form.value === '<p>Сохранено</p>', {got: form.value});
   rows.push({where, host: 'external', before, same, attr, code, form});
 }
 
