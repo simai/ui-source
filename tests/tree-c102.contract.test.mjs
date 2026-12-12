@@ -222,7 +222,9 @@ test('C102 6: a lazy branch shows «Загрузка…», an error row with ret
   assert.equal(ru.runtime.retry, 'Повторить');
   assert.ok(en.runtime.loading && en.runtime['load-error'] && en.runtime.retry);
   assert.match(source, /if \(open && !entry\.childIds\.length && entry\.hasChildren\) \{\n\s+const placeholder = entry\.error && !this\._retrying\.has\(id\) \? 'error' : 'loading';/u);
-  assert.match(source, /this\.sfEmit\('retry', \{id: entry\.id, value: entry\.value\}\);/u);
+  // 2.7.0: retry is cancellable; a cancelled branch retry keeps the error row.
+  assert.match(source, /if \(!this\.sfEmit\('retry', \{id: entry\.id, value: entry\.value\}\)\) return;/u);
+  assert.equal(tree.events.retry.cancelable, true);
   assert.match(source, /createInlineSpinner\(\{className: 'sf-tree-item-spinner-ring'\}\)/u);
   assert.ok(tree.relations.some((relation) => relation.name === 'spinner' && relation.lazy === true));
 });
