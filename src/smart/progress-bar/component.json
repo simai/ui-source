@@ -2,7 +2,7 @@
   "$comment": "The source of sf-progress-bar's element plumbing (core/js/element-manifest.js). Taken from simai/ui-control control/smart-architecture/migration/out/progress-bar (migration/convert-1.3.8.mjs over simai/ui-source@5100227); standard simai.smart-component 1.3.8, vocabulary 1.1.5. Every x-todo of the conversion is decided: x-decisions says how.",
   "id": "smart.progress-bar",
   "tag": "sf-progress-bar",
-  "version": "1.5.8",
+  "version": "1.5.9",
   "kind": "leaf",
   "family": "progress",
   "settings": {
@@ -15,13 +15,15 @@
         "2",
         "3"
       ],
-      "default": "1"
+      "default": "1",
+      "summary": "The step of the size ladder: the track's thickness and the size of the percentage text grow with it (a 4 px track at 1/3 and 1/2, 8 at 1 and 2). 1 is the default."
     },
     "value": {
       "type": "number",
       "default": 0,
       "min": 0,
-      "max": 100
+      "max": 100,
+      "summary": "How much is done, in per cent from 0 to 100; clamped. Not read while indeterminate."
     },
     "text-position": {
       "type": "enum",
@@ -82,11 +84,13 @@
     },
     "label": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "summary": "The accessible name of the bar: what is in progress («Загрузка файла»). With text-position top it also stands at the start of the line over the bar. Without it the host's aria-label names the bar."
     },
     "value-text": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "summary": "The value as people say it («3 из 5 файлов»), read by a screen reader instead of the percentage; the bar still shows the percentage."
     }
   },
   "values": {},
@@ -272,7 +276,8 @@
     "version 1.5.4 (2026-11-17, feat/lang-file-c282; numbered above 1.5.3 on origin/integration/pair-next-11): a patch. Russian is a language file (owner decision C282, 2026-11-17): the bundle carries the English words only (lang/index.mjs, written by scripts/build-language-packs.mjs from src/core/lang/built-in.json); the Russian ones come from core/lang/ru.js included before core, or from the ru part of its family that core fetches, and SF.Loader holds the definition until that part is here (at most 800 ms). A page with the language file draws the same Russian as before; lang/ru.json is unchanged.",
     "version 1.5.5 (2026-11-18, group build 13; above every origin branch): a patch, words only. The C278 language packs (feat/lang-packs-c278 in fix/lang-follow, and the group build's words for the merged branches) gave this component its language files in de, es, fr, it, pt-br, ja, ko, zh-hans and ar; the pair before carried them under the same number. No behaviour, setting, key or Russian and English word changes.",
     "version 1.5.6 (2026-11-19, group build 14; above every origin branch): a patch, probe only. fix/manifest-probes-round (ui-control control/evidence/2026-11-19-manifest-probes-round) made the manifest probe (examples.json and the probe.json generated from it) follow the decided behaviour (p11-top p9-paused); the pair before carried the old checks under the same number. No code, setting, word or drawing changes.",
-    "version 1.5.8 (2026-12-02, group build 25): a patch, the Studio fixture only: value is the number the manifest declares (UI Studio msg-88d1d650)."
+    "version 1.5.8 (2026-12-02, group build 25): a patch, the Studio fixture only: value is the number the manifest declares (UI Studio msg-88d1d650).",
+    "version 1.5.9 (2026-12-13, fix/manifest-descriptions; ui-control expert queue triage items 10, 11, 12, 15 and 17): a patch, words only. The reference words for size, value, label, value-text and aria-label (PG-18), which the docs showed as a dash. Settings, values, events, keys and the drawing unchanged."
   ],
   "x-registry": {
     "capabilities": [
@@ -400,6 +405,9 @@
     "inputs": {
       "value": {
         "pattern": "^(?:100|[1-9]?[0-9])(?:\\.[0-9]+)?$"
+      },
+      "aria-label": {
+        "description": "The accessible name when there is no label; label wins when both are set."
       }
     }
   },

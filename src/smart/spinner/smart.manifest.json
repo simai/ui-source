@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.spinner",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "title": "Spinner",
   "summary": "Indeterminate waiting indicator, one look (the arc) on the size ladder, shown after a delay (1 s by default), in the place's quiet ink, with optional polite status announcement and Framework-owned motion.",
   "kind": "smart",
@@ -84,11 +84,13 @@
       },
       "infinite": {
         "type": "boolean",
-        "default": false
+        "default": false,
+        "description": "Turns for as long as the spinner is shown; without it the motion plays one cycle and stops. A spinner a control draws in its icon's place is always endless."
       },
       "announce": {
         "type": "boolean",
-        "default": false
+        "default": false,
+        "description": "Makes the spinner a polite live status (role status, aria-live polite), so a screen reader says its label once, when the spinner appears, without moving focus. Needs a label; label-hidden keeps it unseen and still said. Off: the spinner is named and not announced."
       },
       "variant": {
         "type": "string",

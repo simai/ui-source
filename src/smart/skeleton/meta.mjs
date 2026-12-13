@@ -38,7 +38,8 @@ const sfSkeletonMeta = {
         "6",
         "7"
       ],
-      "default": "1"
+      "default": "1",
+      "description": "The step of the size ladder the placeholder stands for: a text line as high as that text size, and for circle, square and rounded without a width or height of their own the square box of that step (an sf-avatar or an sf-button of the same size)."
     },
     "width": {
       "kind": "custom",
@@ -57,7 +58,8 @@ const sfSkeletonMeta = {
       "valueType": "integer",
       "default": 1,
       "minimum": 1,
-      "maximum": 20
+      "maximum": 20,
+      "description": "How many shapes to draw, 1 to 20, one under another. Several lines of text with one width end in a short line, 60 %, as a paragraph does."
     },
     "animation": {
       "kind": "enum",
@@ -66,7 +68,8 @@ const sfSkeletonMeta = {
         "wave",
         "none"
       ],
-      "default": "pulse"
+      "default": "pulse",
+      "description": "The motion while it waits: pulse (the default, the whole placeholder breathes), wave (a highlight runs across) or none. Under reduced motion nothing moves."
     },
     "kind": {
       "kind": "enum",
@@ -91,7 +94,8 @@ const sfSkeletonMeta = {
     "items": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "Attributes for each shape in turn, one group per shape separated by |, pairs by commas: «data-row=1,aria-label=x|data-row=2». Only aria-* and data-* attributes are set; the list repeats when there are more shapes."
     },
     "variant": {
       "kind": "enum",

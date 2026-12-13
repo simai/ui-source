@@ -30,7 +30,8 @@ const sfProgressScaleMeta = {
         "2",
         "3"
       ],
-      "default": "1"
+      "default": "1",
+      "description": "The step of the size ladder: the segments' height and the size of the value text grow with it (4 px segments at 1/3 and 1/2, 8 at 1 and 2). 1 is the default."
     },
     "line": {
       "kind": "enum",
@@ -48,7 +49,8 @@ const sfProgressScaleMeta = {
       "valueType": "number",
       "default": 0,
       "minimum": 0,
-      "maximum": 100
+      "maximum": 100,
+      "description": "How much is done, in per cent from 0 to 100; clamped. Lights the segments the value reaches; with steps, the steps."
     },
     "steps": {
       "kind": "custom",
@@ -63,7 +65,8 @@ const sfProgressScaleMeta = {
         "true",
         "false"
       ],
-      "default": "true"
+      "default": "true",
+      "description": "Shows the value after the segments: the percentage, or with steps the level («4 из 5»). On by default; false leaves the value to the screen reader alone."
     },
     "status": {
       "kind": "enum",
@@ -104,17 +107,20 @@ const sfProgressScaleMeta = {
     "label": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "The accessible name of the scale: what it measures. Without it the host's aria-label names the scale."
     },
     "value-text": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "The value as people say it («3 из 5 файлов»), read by a screen reader instead of the percentage or the level, and shown in the level's place with steps."
     },
     "aria-label": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "The accessible name when there is no label; label wins when both are set."
     },
     "tone": {
       "kind": "enum",

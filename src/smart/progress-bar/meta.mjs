@@ -30,14 +30,16 @@ const sfProgressBarMeta = {
         "2",
         "3"
       ],
-      "default": "1"
+      "default": "1",
+      "description": "The step of the size ladder: the track's thickness and the size of the percentage text grow with it (a 4 px track at 1/3 and 1/2, 8 at 1 and 2). 1 is the default."
     },
     "value": {
       "kind": "custom",
       "valueType": "number",
       "default": 0,
       "minimum": 0,
-      "maximum": 100
+      "maximum": 100,
+      "description": "How much is done, in per cent from 0 to 100; clamped. Not read while indeterminate."
     },
     "text-position": {
       "kind": "enum",
@@ -115,17 +117,20 @@ const sfProgressBarMeta = {
     "label": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "The accessible name of the bar: what is in progress («Загрузка файла»). With text-position top it also stands at the start of the line over the bar. Without it the host's aria-label names the bar."
     },
     "value-text": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "The value as people say it («3 из 5 файлов»), read by a screen reader instead of the percentage; the bar still shows the percentage."
     },
     "aria-label": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "The accessible name when there is no label; label wins when both are set."
     },
     "tone": {
       "kind": "enum",

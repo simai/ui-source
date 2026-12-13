@@ -28,7 +28,8 @@ const sfBadgeMeta = {
         "1/2",
         "1"
       ],
-      "default": "1/3"
+      "default": "1/3",
+      "description": "The step of the size ladder: the badge's height, text and icon. 1/3, the default, fits a list row or a table cell; 1/2 a row of size 2; 1 a section heading of size 3."
     },
     "line": {
       "kind": "enum",
@@ -136,7 +137,8 @@ const sfBadgeMeta = {
     "text": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "The badge's words. Empty: the activity's own word, or none. The text slot takes markup in its place."
     },
     "value": {
       "kind": "custom",
@@ -152,17 +154,20 @@ const sfBadgeMeta = {
     "icon": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "An icon shortcut drawn at icon-position, start by default. Empty: the activity's own icon, or none. icon-start and icon-end name each side directly and win over it."
     },
     "icon-start": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "The icon before the text, by name. Wins over icon; an empty icon-start leaves the start without the icon of icon. The icon-start slot takes markup in its place."
     },
     "icon-end": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "The icon after the text, by name. Wins over icon; an empty icon-end leaves the end without the icon of icon. The icon-end slot takes markup in its place."
     },
     "icon-position": {
       "kind": "enum",
@@ -170,12 +175,14 @@ const sfBadgeMeta = {
         "start",
         "end"
       ],
-      "default": "start"
+      "default": "start",
+      "description": "Which side the icon of the icon setting stands on: start (the default) or end."
     },
     "aria-label": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "The accessible name, said in place of the visible text, which is then hidden from screen readers. Without it and without text the badge is decorative and hidden from them."
     },
     "type": {
       "kind": "enum",

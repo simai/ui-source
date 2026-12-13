@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.toast",
-  "version": "1.4.11",
+  "version": "1.4.12",
   "title": "Toast",
   "summary": "Transient overlay feedback with semantic roles, optional action, pause-safe lifetime and dismiss behavior.",
   "kind": "smart",
@@ -67,7 +67,8 @@
       },
       "heading": {
         "type": "string",
-        "default": ""
+        "default": "",
+        "description": "The message itself, the toast's first line; supporting-text adds a line under it. show({text}) writes it."
       },
       "supporting-text": {
         "type": "string",
@@ -323,7 +324,7 @@
       }
     },
     "sf-toast-closed": {
-      "summary": "closed (vocabulary).",
+      "summary": "The toast is going away: sent right after close when no listener prevented it, with the same reason. Unlike close it cannot be cancelled.",
       "payload": {
         "type": "object",
         "required": [

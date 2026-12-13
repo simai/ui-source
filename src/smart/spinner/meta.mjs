@@ -69,7 +69,8 @@ const sfSpinnerMeta = {
         "true",
         "false"
       ],
-      "default": "false"
+      "default": "false",
+      "description": "Turns for as long as the spinner is shown; without it the motion plays one cycle and stops. A spinner a control draws in its icon's place is always endless."
     },
     "announce": {
       "kind": "boolean",
@@ -77,7 +78,8 @@ const sfSpinnerMeta = {
         "true",
         "false"
       ],
-      "default": "false"
+      "default": "false",
+      "description": "Makes the spinner a polite live status (role status, aria-live polite), so a screen reader says its label once, when the spinner appears, without moving focus. Needs a label; label-hidden keeps it unseen and still said. Off: the spinner is named and not announced."
     },
     "variant": {
       "kind": "enum",

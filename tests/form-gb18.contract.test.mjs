@@ -16,7 +16,7 @@ const template = () => read('src/smart/form/js/templates/default.js');
 
 test('GB18 versions: above every origin branch at the time of writing', () => {
   assert.equal(form().version, '1.18.0'); // slot footer-action (C460, View round 31 order) // GB25: C165 (3), FK-11 // pair GB24 cut: waiting read as open // group build 18: moved on by the merged branches or a GB15 assembly item
-  assert.equal(json('src/smart/checkbox/component.json').version, '1.6.2'); // GB19 touch size (C428)
+  assert.equal(json('src/smart/checkbox/component.json').version, '1.6.3'); // GB19 touch size (C428)
   assert.equal(json('src/smart/radio/component.json').version, '1.4.6'); // GB19 touch size (C428)
   assert.equal(json('src/smart/switch/component.json').version, '1.10.3'); // GB19 touch size (C428)
   assert.equal(json('src/core/passports/module.smart-field-renderers.json').version, '1.32.3') // GB19 B: include view owns no lit DOM // GB18 L6; // GB23 F2 (1.32.0, above F1 1.31.0): file list, colour names, include language, number locale // GB26 item 3: the include value framed from its first frame

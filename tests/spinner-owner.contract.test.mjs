@@ -30,7 +30,9 @@ test('Spinner owns optional polite status semantics without entering focus order
   assert.match(ordinary, /toggleAttribute\('aria-hidden', !hasLabel\)/);
   // Standard 1.3.8: announce is a boolean setting of component.json, off by default.
   assert.match(smart, /elementFromManifest\(manifest, \{/);
-  assert.deepEqual(JSON.parse(await read('src/smart/spinner/component.json')).settings.announce, {type: 'boolean', default: false});
+  const announce = JSON.parse(await read('src/smart/spinner/component.json')).settings.announce;
+  assert.deepEqual({type: announce.type, default: announce.default}, {type: 'boolean', default: false});
+  assert.match(announce.summary, /polite live status/u); // fix/manifest-descriptions: the setting says what it does
   assert.match(template, /data-announce=\$\{String\(!!context\.announce\)\}/);
   assert.doesNotMatch(template, /tabindex=/);
 });
