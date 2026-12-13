@@ -135,7 +135,7 @@
       },
       "actions": {
         "type": "array",
-        "description": "The buttons to draw, a list of {id, text, appearance}, set through the property; each press sends action with its id. Unset: error and offline offer «Повторить» (id retry), first-use «Создать» (id create); an empty list draws none."
+        "description": "The buttons to draw, a list of {id, text, appearance}, set through the property or as JSON in the attribute; each press sends action with its id, and the inline layout shows the first as a link. Unset: error and offline offer «Повторить» (id retry), first-use «Создать» (id create); an empty list draws none."
       }
     },
     "additionalProperties": false

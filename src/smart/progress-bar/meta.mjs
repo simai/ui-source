@@ -31,7 +31,7 @@ const sfProgressBarMeta = {
         "3"
       ],
       "default": "1",
-      "description": "The step of the size ladder: the track's thickness and the size of the percentage text grow with it (a 4 px track at 1/3 and 1/2, 8 at 1 and 2). 1 is the default."
+      "description": "The step of the size ladder: the track's thickness and the size of the percentage text grow with it (a 4 px track at 1/3 and 1/2, 8 at 1 and 2, 12 at 3). 1 is the default."
     },
     "value": {
       "kind": "custom",

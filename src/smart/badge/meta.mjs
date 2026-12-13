@@ -29,7 +29,7 @@ const sfBadgeMeta = {
         "1"
       ],
       "default": "1/3",
-      "description": "The step of the size ladder: the badge's height, text and icon. 1/3, the default, fits a list row or a table cell; 1/2 a row of size 2; 1 a section heading of size 3."
+      "description": "The step of the size ladder: the badge's height, text and icon. 1/3, the default, fits a list row or a table cell; 1/2 a row of size 2; 1 beside a page title."
     },
     "line": {
       "kind": "enum",

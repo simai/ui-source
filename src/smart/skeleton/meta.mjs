@@ -39,7 +39,7 @@ const sfSkeletonMeta = {
         "7"
       ],
       "default": "1",
-      "description": "The step of the size ladder the placeholder stands for: a text line as high as that text size, and for circle, square and rounded without a width or height of their own the square box of that step (an sf-avatar or an sf-button of the same size)."
+      "description": "The step of the size ladder the placeholder stands for: a line of text takes the step's line height, its bar as tall as the text's capitals (12 px in a 24 px line at 1); circle, square and rounded without a width or height of their own are the square box of that step (an sf-avatar or an sf-button of the same size; below 1/3 the text size)."
     },
     "width": {
       "kind": "custom",

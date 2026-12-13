@@ -93,7 +93,7 @@
         "text": "string",
         "appearance": "string"
       },
-      "summary": "The buttons to draw, a list of {id, text, appearance}, set through the property; each press sends action with its id. Unset: error and offline offer «Повторить» (id retry), first-use «Создать» (id create); an empty list draws none."
+      "summary": "The buttons to draw, a list of {id, text, appearance}, set through the property or as JSON in the attribute; each press sends action with its id, and the inline layout shows the first as a link. Unset: error and offline offer «Повторить» (id retry), first-use «Создать» (id create); an empty list draws none."
     }
   },
   "values": {},
@@ -270,7 +270,7 @@
     "version 1.6.8 (2026-11-20, group build 15, A3: the twins level, C251; above every origin branch): a patch, probe only. probe.json p9 (from examples.json) reads the ring's «100%» as sf-progress-ring 1.6.5 writes it inside the ring (fix/look-answers-gb15 f81435b1d changed it under 1.6.7). Drawing, settings and events unchanged.",
     "forms-fb PR-1 (2026-11-22): the first paint snapshots write the progress ring's public variable --sf-progress-ring-value; nothing else changes",
     "version 1.6.10 (2026-12-02, group build 25): a patch, the Studio fixture only: heading-level is the integer the manifest declares (UI Studio msg-88d1d650).",
-    "version 1.6.11 (2026-12-13, fix/manifest-descriptions; ui-control expert queue triage items 10, 11, 12, 15 and 17): a patch, words only. The reference words for heading, text and actions (actions had x-summary, which no generator reads), which the docs showed as a dash. Settings, values, events, keys and the drawing unchanged."
+    "version 1.6.11 (2026-12-13, fix/manifest-descriptions; ui-control expert queue triage items 10, 11, 12, 15 and 17): a patch, words only. The reference words for heading, text and actions (actions had x-summary, which no generator reads), which the docs showed as a dash. Desk round 1 (2026-12-13) corrected the words of actions. Settings, values, events, keys and the drawing unchanged."
   ],
   "x-registry": {
     "capabilities": [

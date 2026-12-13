@@ -52,7 +52,7 @@
     "announce": {
       "type": "boolean",
       "default": false,
-      "summary": "Makes the spinner a polite live status (role status, aria-live polite), so a screen reader says its label once, when the spinner appears, without moving focus. Needs a label; label-hidden keeps it unseen and still said. Off: the spinner is named and not announced."
+      "summary": "Makes the spinner a polite live status (role status, aria-live polite), so a screen reader can say its label without moving focus. Needs a label (the default word counts; label=\"\" silences it); label-hidden keeps it unseen and still said. Off: the spinner is named and not announced."
     }
   },
   "values": {},
@@ -284,7 +284,7 @@
     "version 1.5.2 (written on the branch as 1.5.0; 2026-11-17, owner decision C130 (5); Smart joint pass SM-SP-3; numbered above 1.4.2 of group build 9): a minor. dots, filled and direction leave the settings: they set the dots look, which is gone (one look, the arc), and drew nothing while the passport and the reference listed them as working. They are retired attributes with breathing, comet and dots' date: an sf-spinner that writes one draws the arc as before and is noted in SF.deprecations until 2027-01-01 (journal attribute-spinner-dots-settings-retired). The element no longer writes data-dots, data-filled and data-direction into its drawing. The p4 probe that read them as numbers is gone. Size, label, delay, label-hidden, kind, infinite and announce unchanged.",
     "version 1.5.3 (2026-11-18, group build 13; above every origin branch): a patch, words only. The C278 language packs (feat/lang-packs-c278 in fix/lang-follow, and the group build's words for the merged branches) gave this component its language files in de, es, fr, it, pt-br, ja, ko, zh-hans and ar; the pair before carried them under the same number. No behaviour, setting, key or Russian and English word changes.",
     "version 1.5.4 (2026-11-19, group build 14; above every origin branch): a patch, probe only. fix/manifest-probes-round (ui-control control/evidence/2026-11-19-manifest-probes-round) made the manifest probe (examples.json and the probe.json generated from it) follow the decided behaviour (p5-aliases); the pair before carried the old checks under the same number. No code, setting, word or drawing changes.",
-    "version 1.5.5 (2026-12-13, fix/manifest-descriptions; ui-control expert queue triage items 10, 11, 12, 15 and 17): a patch, words only. The reference words for infinite and announce (SP-04), which the docs showed as a dash. Settings, values, events, keys and the drawing unchanged."
+    "version 1.5.5 (2026-12-13, fix/manifest-descriptions; ui-control expert queue triage items 10, 11, 12, 15 and 17): a patch, words only. The reference words for infinite and announce (SP-04), which the docs showed as a dash. Desk round 1 (2026-12-13) corrected the words of announce. Settings, values, events, keys and the drawing unchanged."
   ],
   "x-registry": {
     "capabilities": [
