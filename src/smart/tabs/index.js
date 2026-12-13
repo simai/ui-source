@@ -508,8 +508,7 @@ class SfTabs extends TabsElement {
     }
     this._resizeObserver?.disconnect();
     this.watchRowScroll(null);
-    this.unwatchRowEnd();
-    this._rowGoal = null;
+    this.stopRow();
     this._observed = null;
     this._observedTrigger = null;
     this._observedTabs = null;
@@ -1596,8 +1595,7 @@ class SfTabs extends TabsElement {
   // (1.7.3 round 2, desk return R1).
   keepTabInView(list, target, { instant = false } = {}) {
     if (list.scrollWidth <= list.clientWidth + 1) {
-      this._rowGoal = null;
-      this.watchRowWheel(null);
+      this.stopRow();
       return;
     }
     const style = getComputedStyle(list);
@@ -1606,8 +1604,8 @@ class SfTabs extends TabsElement {
     const padEnd = parseFloat(style.scrollPaddingInlineEnd) || 0;
     const row = list.getBoundingClientRect();
     const now = target.getBoundingClientRect();
-    // Where the row is going: the place the running smooth movement was
-    // sent to; the tab stands that much further along there.
+    // Where the row is going: the place its running movement was sent to;
+    // the tab stands that much further along there.
     const goal = this.rowGoal(list);
     const from = goal ?? list.scrollLeft;
     const shift = from - list.scrollLeft;
@@ -1623,152 +1621,161 @@ class SfTabs extends TabsElement {
     const room = list.scrollWidth - list.clientWidth;
     // ltr scrolls 0..room, rtl -room..0.
     const place = Math.min(rtl ? 0 : room, Math.max(rtl ? -room : 0, from + delta));
-    // Sent back to where it stands before the previous movement got going:
-    // a scroll to the place a row already holds cancels nothing in Firefox,
-    // so the row is stopped there with a one-pixel step and back; the goal
-    // stays, for a frame Chrome's compositor had already moved.
-    const back = goal !== null && Math.abs(place - list.scrollLeft) <= 1;
-    const still = instant || back || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    const next = still && !back ? null : {list, left: place, at: performance.now()};
-    this._rowGoal = next;
-    if (back) this.stepRowInwards(list);
-    if (next) {
-      this.watchRowEnd(list);
-      this.watchRowWheel(list);
-      // No scrollend (an engine without it): the row is checked a second on.
-      setTimeout(() => { if (this._rowGoal === next) this.finishRow(); }, 1000);
-    }
-    else this.watchRowWheel(null);
-    // instant, not auto: auto follows the row's scroll-behavior.
-    list.scrollTo({left: place, behavior: still ? 'instant' : 'smooth'});
+    const still = instant || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    this.slideRow(list, place, still ? 0 : this.rowDuration(list, '--sf-duration-slow', 500));
   }
 
-  // The end of a movement: the row stands on its goal. A smooth movement sent
-  // back before its first frame reached the page can stop short of where it
-  // was sent (Chrome: 2 px, the selected tab cut under the fade; Firefox: a
-  // place equal to where the row stands cancels nothing and the row runs on
-  // to the first goal), so the rest is placed at once.
-  finishRow() {
+  // The row's own movement (1.7.4 round 2): sf-tabs moves the row itself, a
+  // frame at a time, with the motion system's clock (--sf-duration-slow, a
+  // wheel step --sf-duration-fast) and curve (--sf-ease-move, ease-in-out
+  // cubic). The browser's smooth scroll is not used: an engine runs it where
+  // the page cannot stop it cleanly (Chrome's compositor drew the stopped
+  // slide on for a frame or more after a press -- at 390 the row jumped
+  // +1415 px and back under the pressed tab, desk return of 1.7.4; Firefox
+  // ran on when sent to the place the row held), and each engine wanted its
+  // own repair.
+  // A movement of sf-tabs stops with the next frame it does not write: the
+  // row stands where the person saw it. A new movement starts from where the
+  // row stands; a zero duration places the row at once.
+  slideRow(list, place, duration) {
+    this.stopRow();
+    const from = list.scrollLeft;
+    if (!(duration > 0) || Math.abs(place - from) <= 1) {
+      if (place !== from) list.scrollTo({left: place, behavior: 'instant'});
+      return;
+    }
+    const goal = {list, left: place, frame: 0};
+    this._rowGoal = goal;
+    this.watchRowTake(list);
+    let start = null;
+    const step = (time) => {
+      if (this._rowGoal !== goal) return;
+      if (!list.isConnected) {
+        this.stopRow();
+        return;
+      }
+      start ??= time;
+      const t = Math.min(1, (time - start) / duration);
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - ((2 - 2 * t) ** 3) / 2;
+      // instant, not auto: auto follows the row's scroll-behavior.
+      list.scrollTo({left: t < 1 ? from + (place - from) * eased : place, behavior: 'instant'});
+      if (t < 1) goal.frame = requestAnimationFrame(step);
+      else this.stopRow();
+    };
+    goal.frame = requestAnimationFrame(step);
+  }
+
+  // The running movement stops where the row stands: no frame of it is
+  // written after this.
+  stopRow() {
     const goal = this._rowGoal;
     this._rowGoal = null;
-    this.watchRowWheel(null);
-    if (!goal || !goal.list.isConnected) return;
-    if (Math.abs(goal.list.scrollLeft - goal.left) > 1) goal.list.scrollTo({left: goal.left, behavior: 'instant'});
+    if (goal?.frame) cancelAnimationFrame(goal.frame);
+    this.watchRowTake(null);
   }
 
-  // A one-pixel step from where the row stands: it stops a smooth movement in
-  // flight in every engine (a scroll to the place a row already holds cancels
-  // nothing in Firefox). The step goes inwards: at an end a step outwards is
-  // clamped back to the same place and cancels nothing. The caller puts the
-  // row where it wants it right after.
-  stepRowInwards(list) {
-    const room = list.scrollWidth - list.clientWidth;
-    const middle = getComputedStyle(list).direction === 'rtl' ? -room / 2 : room / 2;
-    list.scrollTo({left: list.scrollLeft > middle ? list.scrollLeft - 1 : list.scrollLeft + 1, behavior: 'instant'});
+  // A motion clock in milliseconds from the theme (0.5S, 300ms).
+  rowDuration(list, name, fallback) {
+    const value = getComputedStyle(list).getPropertyValue(name).trim();
+    const number = parseFloat(value);
+    if (!Number.isFinite(number)) return fallback;
+    return /ms$/iu.test(value) ? number : number * 1000;
   }
 
   // A person takes the row while its own movement runs -- a press on a tab, a
-  // touch, a sideways wheel: the movement stops where the row stands now and
-  // its goal is dropped, so the pressed tab stays under the pointer and the
-  // touch or the wheel moves the row from there (1.7.4, desk remark M1 on
-  // 1.7.3: in Chrome the slide after End ran on for about a second and
-  // carried a pressed tab out of view, and a wheel or a swipe given during it
-  // was lost). The wheel is moved by sf-tabs itself: WebKit drops a wheel
-  // whose row was stopped in its own handler. A wheel with no sideways part
-  // scrolls the page and leaves the row's movement alone.
-  takeRow(event) {
-    const goal = this._rowGoal;
-    if (!goal) return;
-    const wheel = event?.type === 'wheel';
-    const amount = wheel ? this.wheelAmount(event, goal.list) : 0;
-    if (wheel && !amount) return;
-    this._rowGoal = null;
-    this.watchRowWheel(null);
-    const list = goal.list;
-    if (!list.isConnected) return;
-    const room = list.scrollWidth - list.clientWidth;
-    const rtl = getComputedStyle(list).direction === 'rtl';
-    const left = Math.min(rtl ? 0 : room, Math.max(rtl ? -room : 0, list.scrollLeft + amount));
-    this.stepRowInwards(list);
-    list.scrollTo({left, behavior: 'instant'});
-    if (wheel) event.preventDefault();
-    // Chrome's compositor can draw one more frame of the stopped movement
-    // after the press was read here (390: the pressed tab carried 230 px on,
-    // half out of view): the row is put back where the press found it once
-    // that frame is in, unless it has since moved away from the old goal (a
-    // second wheel). A touch is put back only when it ends without moving (a
-    // tap), a frame after it ends: a finger that moves scrolls the row from
-    // where it is.
-    const ahead = Math.sign(goal.left - left);
-    const place = () => {
-      if (this._rowGoal || !list.isConnected) return;
-      if (Math.sign(list.scrollLeft - left) === ahead && Math.abs(list.scrollLeft - left) > 1) list.scrollTo({left, behavior: 'instant'});
-    };
-    if (event?.type !== 'touchstart' && event?.pointerType !== 'touch') {
-      requestAnimationFrame(place);
-      return;
-    }
-    const moved = () => list.removeEventListener('touchend', ended);
-    const ended = () => {
-      list.removeEventListener('touchmove', moved);
-      requestAnimationFrame(place);
-    };
-    list.addEventListener('touchmove', moved, {once: true, passive: true});
-    list.addEventListener('touchend', ended, {once: true, passive: true});
+  // touch: the movement stops where the row stands, so the pressed tab stays
+  // under the pointer and a finger moves the row from there (1.7.4, desk
+  // remark M1 on 1.7.3). A sideways wheel stops it in the row's wheel
+  // handler (rowWheel), which moves the row by it.
+  takeRow() {
+    if (this._rowGoal) this.stopRow();
   }
 
-  // The sideways part of a wheel in pixels: deltaX, or a vertical wheel with
-  // Shift (the browsers' sideways wheel); lines and pages as the row measures
-  // them.
-  wheelAmount(event, list) {
-    const delta = event.deltaX || (event.shiftKey ? event.deltaY : 0);
-    if (!delta) return 0;
-    if (event.deltaMode === 1) return delta * (parseFloat(getComputedStyle(list).lineHeight) || 16);
-    if (event.deltaMode === 2) return delta * list.clientWidth;
-    return delta;
-  }
-
-  // The wheel is watched only while the row's own movement runs: the
-  // listener cannot be passive (it takes the wheel's place), and a row at
-  // rest scrolls with the wheel as the browser moves it.
-  watchRowWheel(list) {
-    if (this._wheelWatched === list) return;
-    this._wheelWatched?.removeEventListener('wheel', this._onRowWheel);
-    this._wheelWatched = list;
+  watchRowTake(list) {
+    if (this._takeWatched === list) return;
+    for (const type of ['touchstart', 'pointerdown']) this._takeWatched?.removeEventListener(type, this._onRowTaken);
+    this._takeWatched = list;
     if (!list) return;
-    this._onRowWheel ??= (event) => this.takeRow(event);
-    list.addEventListener('wheel', this._onRowWheel, {passive: false});
-  }
-
-  // The place a smooth movement of the row is heading for, or null when none
-  // runs: it ends at scrollend, and a second at the latest (an engine without
-  // scrollend, or a person who took the row with the wheel on the way).
-  rowGoal(list) {
-    const goal = this._rowGoal;
-    return goal && goal.list === list ? goal.left : null;
-  }
-
-  // The row's own movement ends at scrollend. A person who takes the row
-  // (a press on it, a touch, a sideways wheel) stops it where it stands
-  // (takeRow): the row is theirs, and is not put back where sf-tabs was
-  // sending it.
-  watchRowEnd(list) {
-    if (this._endWatched === list) return;
-    this.unwatchRowEnd();
-    this._endWatched = list;
-    this._onRowEnd ??= () => this.finishRow();
-    this._onRowTaken ??= (event) => this.takeRow(event);
-    list.addEventListener('scrollend', this._onRowEnd, {passive: true});
+    this._onRowTaken ??= () => this.takeRow();
     for (const type of ['touchstart', 'pointerdown']) list.addEventListener(type, this._onRowTaken, {passive: true});
   }
 
-  unwatchRowEnd() {
-    this.watchRowWheel(null);
-    const list = this._endWatched;
-    if (!list) return;
-    list.removeEventListener('scrollend', this._onRowEnd);
-    for (const type of ['touchstart', 'pointerdown']) list.removeEventListener(type, this._onRowTaken);
-    this._endWatched = null;
+  // The wheel over a scrolling row (1.7.4 round 2). A wheel with a sideways
+  // part (deltaX, or Shift with a vertical wheel, as the browsers read it)
+  // over a row at rest is the browser's. During the row's own movement it
+  // stops the movement and sf-tabs moves the row by it from where it stands
+  // (WebKit let a wheel given while the row was being written drop: the row
+  // stayed where it stopped, 5 of 12 views). A wheel that only turns up and down (a
+  // mouse with one wheel) moves the row along, down to the row's end and up
+  // to its start, only when the page would not scroll anyway: no box around
+  // the row, the page included, can scroll that way (the page is at its end,
+  // or does not scroll), and the row can still move that way. Otherwise the
+  // page scrolls as always and the row stays (GB29 desk follow-up: a
+  // vertical-wheel-only mouse could not move the row). Ctrl with the wheel
+  // is the browser's zoom and is left alone. A step of a fine wheel (a
+  // touchpad, under 40 px) moves the row at once, a notch slides over
+  // --sf-duration-fast.
+  rowWheel(event) {
+    const list = event.currentTarget;
+    if (!list || event.ctrlKey || event.defaultPrevented) return;
+    if (event.deltaX || event.shiftKey) {
+      if (!this._rowGoal) return;
+      this.stopRow();
+      const room = list.scrollWidth - list.clientWidth;
+      const rtl = getComputedStyle(list).direction === 'rtl';
+      const amount = this.wheelPixels(event.deltaX || event.deltaY, event.deltaMode, list);
+      list.scrollTo({left: Math.min(rtl ? 0 : room, Math.max(rtl ? -room : 0, list.scrollLeft + amount)), behavior: 'instant'});
+      event.preventDefault();
+      return;
+    }
+    if (!event.deltaY || list.scrollWidth <= list.clientWidth + 1) return;
+    const sign = Math.sign(event.deltaY);
+    if (this.pageScrolls(list, sign)) return;
+    const rtl = getComputedStyle(list).direction === 'rtl';
+    const room = list.scrollWidth - list.clientWidth;
+    const amount = this.wheelPixels(event.deltaY, event.deltaMode, list);
+    const from = this.rowGoal(list) ?? list.scrollLeft;
+    const place = Math.min(rtl ? 0 : room, Math.max(rtl ? -room : 0, from + (rtl ? -amount : amount)));
+    // At its end that way the row has nothing to give: the wheel is left to
+    // the browser (nothing moves).
+    if (Math.abs(place - list.scrollLeft) < 0.5) return;
+    event.preventDefault();
+    const fine = event.deltaMode === 0 && Math.abs(event.deltaY) < 40;
+    const still = fine || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    this.slideRow(list, place, still ? 0 : this.rowDuration(list, '--sf-duration-fast', 100));
+  }
+
+  // A wheel's delta in pixels: lines and pages as the row measures them.
+  wheelPixels(delta, mode, list) {
+    if (mode === 1) return delta * (parseFloat(getComputedStyle(list).lineHeight) || 16);
+    if (mode === 2) return delta * list.clientWidth;
+    return delta;
+  }
+
+  // Would a vertical wheel over the row scroll something around it? The
+  // boxes around the row are asked outwards, through shadow roots, as the
+  // browser chains a wheel: one that scrolls up and down and has room that
+  // way takes it; one that stops the chain (overscroll-behavior) ends the
+  // walk; the page is asked last.
+  pageScrolls(list, sign) {
+    const room = (box) => (sign > 0 ? box.scrollHeight - box.clientHeight - box.scrollTop > 1 : box.scrollTop > 1);
+    const page = document.scrollingElement ?? document.documentElement;
+    for (let box = list.assignedSlot ?? list.parentElement ?? list.getRootNode()?.host; box; box = box.assignedSlot ?? box.parentElement ?? box.getRootNode()?.host) {
+      if (box === page || box === document.body || box === document.documentElement) break;
+      const style = getComputedStyle(box);
+      if (/^(auto|scroll|overlay)$/u.test(style.overflowY) && box.scrollHeight > box.clientHeight + 1 && room(box)) return true;
+      if (style.overscrollBehaviorY && style.overscrollBehaviorY !== 'auto') return false;
+    }
+    const top = getComputedStyle(document.documentElement).overflowY;
+    const body = document.body ? getComputedStyle(document.body).overflowY : 'visible';
+    if (/^(hidden|clip)$/u.test(top) || (/^(hidden|clip)$/u.test(body) && top === 'visible')) return false;
+    return room(page);
+  }
+
+  // The place the row's own movement is heading for, or null when none runs.
+  rowGoal(list) {
+    const goal = this._rowGoal;
+    return goal && goal.list === list ? goal.left : null;
   }
 
   // A selection the page wrote (active-index, selected, new items with their
@@ -1816,11 +1823,17 @@ class SfTabs extends TabsElement {
     } else if (list.hasAttribute('data-sf-tabs-edge')) list.removeAttribute('data-sf-tabs-edge');
   }
 
+  // The scroll (edge marks) and the wheel (rowWheel) of a scrolling row. The
+  // wheel listener cannot be passive: a vertical wheel the row takes is not
+  // the page's.
   watchRowScroll(list) {
     if (this._scrollWatched === list) return;
     this._scrollWatched?.removeEventListener('scroll', this._onRowScroll);
+    this._scrollWatched?.removeEventListener('wheel', this._onRowWheel);
     this._scrollWatched = list || null;
     if (!list) return;
+    this._onRowWheel ??= (event) => this.rowWheel(event);
+    list.addEventListener('wheel', this._onRowWheel, {passive: false});
     this._onRowScroll ??= () => {
       if (this._edgeFrame) return;
       this._edgeFrame = requestAnimationFrame(() => {
