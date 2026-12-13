@@ -1738,7 +1738,7 @@ class SfTabs extends TabsElement {
     const place = Math.min(rtl ? 0 : room, Math.max(rtl ? -room : 0, from + (rtl ? -amount : amount)));
     // At its end that way the row has nothing to give: the wheel is left to
     // the browser (nothing moves).
-    if (Math.abs(place - list.scrollLeft) < 0.5) return;
+    if (Math.abs(place - list.scrollLeft) <= 1) return;
     event.preventDefault();
     const fine = event.deltaMode === 0 && Math.abs(event.deltaY) < 40;
     const still = fine || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -1755,21 +1755,32 @@ class SfTabs extends TabsElement {
   // Would a vertical wheel over the row scroll something around it? The
   // boxes around the row are asked outwards, through shadow roots, as the
   // browser chains a wheel: one that scrolls up and down and has room that
-  // way takes it; one that stops the chain (overscroll-behavior) ends the
-  // walk; the page is asked last.
+  // way takes it; a scroll container that stops the chain
+  // (overscroll-behavior) ends the walk -- on a box that does not scroll the
+  // browsers ignore it; the page is asked last. Round 3 (desk B1 on round 2):
+  // the body is a box of its own when the root's overflow is not visible (an
+  // app shell whose body scrolls: the body's overflow is then not the
+  // viewport's), and a row in a frame leaves the wheel to the page: the
+  // browser chains it to the parent document, which sf-tabs may not read.
   pageScrolls(list, sign) {
     const room = (box) => (sign > 0 ? box.scrollHeight - box.clientHeight - box.scrollTop > 1 : box.scrollTop > 1);
-    const page = document.scrollingElement ?? document.documentElement;
+    const fixed = (overflow) => /^(visible|clip)$/u.test(overflow);
+    const root = document.documentElement;
+    const page = document.scrollingElement ?? root;
+    const rootOverflow = getComputedStyle(root).overflowY;
+    const bodyOwn = !fixed(rootOverflow);
     for (let box = list.assignedSlot ?? list.parentElement ?? list.getRootNode()?.host; box; box = box.assignedSlot ?? box.parentElement ?? box.getRootNode()?.host) {
-      if (box === page || box === document.body || box === document.documentElement) break;
+      if (box === root || (box === document.body && !bodyOwn) || (box === page && box !== document.body)) break;
       const style = getComputedStyle(box);
       if (/^(auto|scroll|overlay)$/u.test(style.overflowY) && box.scrollHeight > box.clientHeight + 1 && room(box)) return true;
-      if (style.overscrollBehaviorY && style.overscrollBehaviorY !== 'auto') return false;
+      if (!fixed(style.overflowY) && style.overscrollBehaviorY && style.overscrollBehaviorY !== 'auto') return false;
     }
-    const top = getComputedStyle(document.documentElement).overflowY;
-    const body = document.body ? getComputedStyle(document.body).overflowY : 'visible';
-    if (/^(hidden|clip)$/u.test(top) || (/^(hidden|clip)$/u.test(body) && top === 'visible')) return false;
-    return room(page);
+    // The viewport takes the root's overflow, or the body's when the root's
+    // is visible.
+    const viewport = bodyOwn ? rootOverflow : (document.body ? getComputedStyle(document.body).overflowY : 'visible');
+    if (!/^(hidden|clip)$/u.test(viewport) && room(page)) return true;
+    const view = list.ownerDocument?.defaultView;
+    return Boolean(view && (view.frameElement || (view.parent && view.parent !== view)));
   }
 
   // The place the row's own movement is heading for, or null when none runs.

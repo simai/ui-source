@@ -61,6 +61,22 @@ const page = ({theme, dir}) => `<!doctype html><html lang="ru" class="theme-${th
 <div style="inline-size:min(100%, 560px)"><sf-tabs id="fade" class="sf-tabs--edge-fade" overflow="scroll" active-index="0" aria-label="Разделы" items='${items(MIXED)}'></sf-tabs></div>
 </div><p>Текст страницы.</p></main></body></html>`;
 
+// Round 3 (desk B1 on round 2): hosts in which the browser scrolls something
+// sf-tabs once failed to see; a vertical wheel over the row must scroll it.
+const HEAD = (theme) => `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};</script>
+<link rel="stylesheet" href="/distr/core/css/core.css"><script src="/distr/core/lang/ru.js"></script><script src="/distr/core/js/core.js"></script>`;
+const ROW = `<sf-tabs id="many" overflow="scroll" active-index="0" aria-label="Разделы" items='${items(MANY)}'></sf-tabs>`;
+const LONG = '<div style="block-size:2400px">Текст страницы.</div>';
+const HOSTS = {
+  // (a) a row in a frame that does not scroll, on a long page (a docs example frame).
+  frame: ({theme, dir}) => `<!doctype html><html lang="ru" dir="${dir}" class="theme-${theme}"><head>${HEAD(theme)}<style>html,body{margin:0;overflow:hidden}</style></head><body><div style="padding:8px">${ROW}</div></body></html>`,
+  // (b) an app shell: html overflow hidden, the body scrolls.
+  shell: ({theme, dir}) => `<!doctype html><html lang="ru" dir="${dir}" class="theme-${theme}"><head>${HEAD(theme)}<style>html{overflow:hidden;block-size:100%}body{margin:0;block-size:100%;overflow:auto}</style></head><body><div style="padding:8px">${ROW}</div>${LONG}</body></html>`,
+  // (c) overscroll-behavior on a wrapper that does not scroll.
+  contain: ({theme, dir}) => `<!doctype html><html lang="ru" dir="${dir}" class="theme-${theme}"><head>${HEAD(theme)}<style>body{margin:0}</style></head><body><div style="overscroll-behavior:contain;padding:8px">${ROW}</div>${LONG}</body></html>`,
+};
+
 const pages = new Map();
 const server = createServer((request, response) => {
   const path = decodeURIComponent(new URL(request.url, 'http://x').pathname);
@@ -349,6 +365,45 @@ async function view(browser, engine, {width, dir, theme, load}) {
     const up = await wheel(-200);
     ok(`${at} vertical: a wheel up with the page at its top moves the row towards its start, the page stays`, up.along <= -50 && up.after.pageY === 0, up);
     record.vertical = {page: [scrolls.before.pageY, scrolls.after.pageY, Math.round(scrolls.along)], down: [Math.round(down.along), down.after.pageY], up: [Math.round(up.along), up.after.pageY]};
+  }
+
+  // ── round 3: the page's wheel in three hosts (desk B1) ──
+  if (want('hosts')) {
+    record.hosts = {};
+    for (const host of ['frame', 'shell', 'contain']) {
+      const one = await context.newPage();
+      one.on('pageerror', (error) => errors.push(`${host}: ${error.message}`));
+      const inner = url(HOSTS[host]({theme, dir}));
+      const outer = host === 'frame'
+        ? url(`<!doctype html><html lang="ru" dir="${dir}"><head><meta charset="utf-8"></head><body style="margin:0"><iframe id="f" src="${inner}" style="inline-size:100%;block-size:220px;border:0"></iframe>${LONG}</body></html>`)
+        : inner;
+      await one.goto(outer);
+      const frame = host === 'frame' ? await (await one.$('#f')).contentFrame() : one.mainFrame();
+      await frame.waitForFunction(() => customElements.get('sf-tabs') && document.querySelector('#many [role="tab"][aria-selected="true"]'), null, {timeout: 20_000});
+      await frame.evaluate(() => document.fonts.ready);
+      await one.waitForTimeout(300);
+      const offset = host === 'frame' ? await one.evaluate(() => { const b = document.getElementById('f').getBoundingClientRect(); return {x: b.left, y: b.top}; }) : {x: 0, y: 0};
+      const at2 = await frame.evaluate(() => {
+        const row = document.querySelector('#many .sf-tabs-top');
+        const b = row.getBoundingClientRect();
+        return {x: b.left + b.width / 2, y: b.top + b.height / 2, overflow: row.scrollWidth > row.clientWidth + 1};
+      });
+      const read = async () => ({
+        row: await frame.evaluate(() => document.querySelector('#many .sf-tabs-top').scrollLeft),
+        page: await one.evaluate(() => Math.round(document.scrollingElement.scrollTop)),
+        body: await one.evaluate(() => Math.round(document.body.scrollTop)),
+      });
+      const before = await read();
+      await one.mouse.move(offset.x + at2.x, offset.y + at2.y);
+      await one.mouse.wheel(0, 100);
+      await one.waitForTimeout(500);
+      const after = await read();
+      const scrolled = host === 'shell' ? after.body - before.body : after.page - before.page;
+      const moved = Math.abs(after.row - before.row);
+      record.hosts[host] = {scrolled, moved};
+      ok(`${at} hosts: ${host} - a vertical wheel over the row scrolls the ${host === 'shell' ? 'body' : 'page'}, the row stays`, at2.overflow && scrolled > 0 && moved <= 1, {overflow: at2.overflow, before, after});
+      await one.close();
+    }
   }
 
   ok(`${at}: console clean`, errors.length === 0, errors.join(' | '));

@@ -55,7 +55,8 @@ answer. In a scrolling row (`overflow="scroll"`) a mouse wheel that turns
 only up and down scrolls the page as always; when the page would not scroll
 that way (it is at its end or start, or does not scroll, and no box around the
 row scrolls), the wheel moves the row instead: down towards the row's end, up
-towards its start (sf-tabs 1.7.4). The row's own movement to a selected tab
+towards its start (sf-tabs 1.7.4). Inside a frame (a docs example) the wheel always
+scrolls the page. The row's own movement to a selected tab
 takes `--sf-duration-slow`; a press, a touch or a sideways wheel stops it
 where it stands. Rendering style changes preserves tab identity, IDs and selection. If an author selects a disabled item, its panel
 selection is preserved, but the first enabled tab is the tablist entry point;
@@ -277,6 +278,7 @@ C289 (5)). Если панели внутри `sf-tabs`, это сам блок 
 страница в эту сторону уже не прокрутится (она в конце, в начале или не
 прокручивается вовсе, и ни один блок вокруг ряда не прокручивается), то же
 колесо двигает ряд: вниз — к концу ряда, вверх — к началу (sf-tabs 1.7.4).
+Внутри фрейма (пример в документации) колесо всегда прокручивает страницу.
 Колесо с Ctrl остаётся масштабом браузера.
 Фокус выбор из кода не переносит, кроме одного случая (sf-tabs 1.7.3): если
 стрелка, Home или End выбрали вкладку, а страница в обработчике

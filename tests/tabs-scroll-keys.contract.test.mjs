@@ -300,11 +300,14 @@ test('a vertical-only wheel moves the row only when the page would not scroll th
 test('would the page scroll: the boxes around the row are asked outwards, the page last', () => {
   const pageScrolls = new Function('getComputedStyle', 'document', `return function (list, sign) {${body('\n  pageScrolls(list, sign) {')}}`);
   const box = (style, size = {}) => ({style: {overflowY: 'visible', overscrollBehaviorY: 'auto', ...style}, scrollTop: 0, scrollHeight: 100, clientHeight: 100, ...size});
-  const run = ({chain, page, sign = 1, top = 'visible'}) => {
+  const run = ({chain, page, sign = 1, top = 'visible', bodyBox = box({}), view = null}) => {
     const documentElement = box({overflowY: top}, page);
-    const doc = {scrollingElement: documentElement, documentElement, body: box({})};
-    const list = {parentElement: chain[0] ?? null, getRootNode: () => null};
-    chain.forEach((one, at) => { one.parentElement = chain[at + 1] ?? null; one.getRootNode = () => null; });
+    const doc = {scrollingElement: documentElement, documentElement, body: bodyBox};
+    const top_ = view ?? {};
+    if (!view) top_.parent = top_;
+    const list = {parentElement: chain[0] ?? null, getRootNode: () => null, ownerDocument: {defaultView: top_}};
+    const all = [...chain, bodyBox, documentElement];
+    all.forEach((one, at) => { one.parentElement = all[at + 1] ?? null; one.getRootNode = () => null; });
     return pageScrolls((one) => one.style, doc)(list, sign);
   };
   const shortPage = {scrollHeight: 900, clientHeight: 900};
@@ -316,7 +319,19 @@ test('would the page scroll: the boxes around the row are asked outwards, the pa
   assert.equal(run({chain: [box({})], page: longPage, top: 'hidden'}), false, 'a page with overflow hidden');
   const panel = box({overflowY: 'auto'}, {scrollHeight: 600, clientHeight: 300});
   assert.equal(run({chain: [panel], page: shortPage}), true, 'a scrolling panel around the row takes it');
-  assert.equal(run({chain: [box({overflowY: 'auto'}, {scrollHeight: 600, clientHeight: 300, scrollTop: 300}), box({overscrollBehaviorY: 'contain'})], page: longPage}), false, 'a panel at its end that stops the chain: nothing scrolls');
+  assert.equal(run({chain: [box({overflowY: 'auto'}, {scrollHeight: 600, clientHeight: 300, scrollTop: 300}), box({overflowY: 'auto', overscrollBehaviorY: 'contain'})], page: longPage}), false, 'a scroll container that stops the chain: nothing scrolls');
+  // Round 3 (desk B1): (c) overscroll-behavior on a box that does not scroll is ignored.
+  assert.equal(run({chain: [box({overscrollBehaviorY: 'contain'})], page: longPage}), true, 'contain on a wrapper that does not scroll: the page scrolls');
+  // (b) an app shell: html overflow hidden, the body scrolls.
+  const shellBody = box({overflowY: 'auto'}, {scrollHeight: 2400, clientHeight: 900});
+  assert.equal(run({chain: [box({})], page: shortPage, top: 'hidden', bodyBox: shellBody}), true, 'the body of an app shell scrolls');
+  assert.equal(run({chain: [box({})], page: shortPage, top: 'hidden', bodyBox: {...shellBody, scrollTop: 1500}}), false, 'at its end it does not');
+  // With html visible the body's overflow is the viewport's: body hidden stops the page.
+  assert.equal(run({chain: [box({})], page: longPage, bodyBox: box({overflowY: 'hidden'})}), false, 'body hidden on a visible root');
+  // (a) a frame: the wheel is the page's, the parent document may scroll.
+  const parent = {};
+  assert.equal(run({chain: [box({})], page: shortPage, view: {parent, frameElement: null}}), true, 'a row in a frame that does not scroll leaves the wheel to the page');
+  assert.equal(run({chain: [box({})], page: shortPage, view: {parent: null, frameElement: {}}}), true);
 });
 
 test('the wheel is watched on every scrolling row, not passively; a press and a touch only while the row moves', () => {
