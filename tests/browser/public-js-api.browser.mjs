@@ -44,7 +44,13 @@ try {
   page.on('pageerror', (error) => note({page: label, said: `page error: ${error.message}`}));
   await page.route('http://probe.test/**', (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname === '/') return route.fulfill({status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><html><body></body></html>'});
+    // The blank page names its encoding in markup: Playwright's WebKit drops the
+    // charset of a fulfilled Content-Type, so without the meta the document is
+    // windows-1252, page.setContent keeps that encoding, and every script the
+    // route serves decodes as windows-1252 too (three Framework files with
+    // non-ASCII identifiers or ranges then fail to parse; Chromium and Firefox
+    // keep UTF-8). Evidence: ui-control 2026-12-13-webkit-script-parse.
+    if (url.pathname === '/') return route.fulfill({status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>'});
     const [product, ...rest] = url.pathname.replace(/^\/distr\//u, '').split('/');
     const file = join(out, product, product, ...rest);
     return existsSync(file)
