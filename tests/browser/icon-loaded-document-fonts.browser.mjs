@@ -235,7 +235,13 @@ const stubService = async (context, log, failing) => {
 // From the first script on: every change of sf-icon-loaded on an icon, with
 // its time (ms since navigation start), and every frame in which an icon
 // marked loaded spells its name (laid out wider than one glyph, ink not
-// transparent).
+// transparent). Each such frame carries whether the page's face was in when
+// it was drawn (window.__faceLoadedAt set by then) and the face statuses it
+// saw. The probe once told the two apart by comparing rounded times: a frame
+// drawn 0.2 ms before the face finished (status "loading", the names still in
+// the fallback metrics under font-display: block) rounded to the same
+// millisecond as the load and counted as after it -- variant E red in about 2
+// runs of 10 on gb32-h2 and jsapi-c2 (2026-12-14).
 const RECORDER = `(() => {
   const changes = [];
   const spelled = [];
@@ -259,8 +265,9 @@ const RECORDER = `(() => {
       range.selectNodeContents(el);
       const width = range.getBoundingClientRect().width;
       if (el.classList.contains('sf-icon-loaded') && !transparent && width - fontSize > 1.5) {
-        spelled.push({icon: name(el), at: Math.round(performance.now()), width: Math.round(width), fontSize,
-          family: style.fontFamily});
+        spelled.push({icon: name(el), at: Math.round(performance.now() * 10) / 10, width: Math.round(width), fontSize,
+          family: style.fontFamily, faceIn: Boolean(window.__faceLoadedAt),
+          faces: [...document.fonts].map((face) => face.family.replace(/["']/gu, '') + ':' + face.status).join(', ')});
       }
     });
     requestAnimationFrame(step);
@@ -312,8 +319,11 @@ try {
       const flips = after.filter((change) => !change.loaded).length;
       // Before the face is in, a frame whose fonts all failed shows the names
       // as it would with no Framework (the Loader settles on the failure).
-      const spelled = result.spelled.filter((frame) => frame.at >= faceLoadedAt).length;
+      // Which side of the load a frame is on is read in the frame itself.
+      const spelledFrames = result.spelled.filter((frame) => frame.faceIn);
+      const spelled = spelledFrames.length;
       const entry = {variant, run, faceLoadedAt, perIcon, changesAfterFace: after.length, flips, spelled,
+        spelledFrames: spelledFrames.slice(0, 6),
         final: result.final, refused: log.length, errors};
       evidence.runs.push(entry);
       const tag = `${variant}${run}`;
@@ -321,7 +331,8 @@ try {
       check(`${tag}: every icon is set once`, perIcon.every((icon) => icon.adds === 1), {perIcon});
       check(`${tag}: no icon loses the class`, perIcon.every((icon) => icon.removes === 0), {perIcon});
       check(`${tag}: 0 flips over ${WATCH_MS} ms after the face loaded`, flips === 0, {flips, after: after.slice(0, 12)});
-      check(`${tag}: no icon marked loaded spells its name once the face is in`, spelled === 0, {spelled});
+      check(`${tag}: no icon marked loaded spells its name once the face is in`, spelled === 0,
+        {spelled, frames: spelledFrames.slice(0, 6)});
       if (variant === 'F') {
         // The face was in before the rule: nothing but the rule changed.
         check(`${tag}: the Loader marks the icons within 300 ms of the rule`, perIcon.every((icon) => icon.firstAddAt !== null
