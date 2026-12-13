@@ -208,6 +208,15 @@ The cases pin each of these; the summaries here say where to look.
   `executable_or_secret_field_forbidden`, beside any other diagnostic of the
   same place. The comparison rule still reads a `style` attribute (rule 5),
   so a renderer that writes one is caught, not excused.
+- **A blank paragraph** (5.0.0): a `content.paragraph` with no inline node,
+  or whose inline nodes are only text runs of white space and soft breaks,
+  prints nothing: no empty `p`, no node in its place. White space here is
+  ASCII white space (tab, line feed, form feed, carriage return, space) and
+  the no-break space U+00A0, whatever the run's marks; any other character,
+  a link, an atom or a form field is something to draw
+  (`paragraph-empty`, `paragraph-blank`, `paragraph-blank-between`,
+  `paragraph-blank-link`). A renderer drawing for an editor keeps the
+  paragraph, so it can be typed in; the kit draws for a page.
 - **Profiles** (2.0.0): an unknown `profile` is one `profile_unknown` at
   `$.profile`; no node then reports `type_profile_unsupported`.
 
@@ -222,6 +231,7 @@ The cases pin each of these; the summaries here say where to look.
 | 3.1.0 | 2026-12-04: composition contract edition 1.1, additive: the form field (inline model 1.4.0: `inline-field-filled`, `inline-field-missing-label`, `inline-field-missing-blank`, `inline-field-marked`), `content.page-break`, `content.signatures` (`signatures`, `signatures-minimal`, `signatures-media-reference`), `content.table` widths (`table-widths`), `content.document` page settings (`document-page`, `document-page-landscape`), eleven refusals (among them `invalid-table-widths-count` and `invalid-signatures-party-empty`), and the Markdown export `export-document-1-1`. Type versions: content.heading 1.5.0, content.paragraph 1.6.0, content.figure 1.4.0, content.document 1.1.0, content.card 1.2.0, content.table, content.list-item, content.alert, content.details and content.step 1.3.0, content.page-break and content.signatures 1.0.0. No expectation of an earlier case changed |
 | 3.2.0 | 2026-12-07: composition contract edition 1.2, additive: every expected diagnostic and every loss carries `pointer` (RFC 6901, into the Document reported on) and `node` (the nearest node's id, when there is one) beside the unchanged `path`, and `in: "content"` for an outlet's page content (`outlet-content-invalid`); new case `extension-superseded` (a superseded extension stays valid); new Markdown exports `export-pointers-1-2` (pointer by stored entry and by a signature party's field name, where `path` keeps its 1.1 index) and `export-losses-truncated` (input `options.maxLosses`, one `losses_truncated` entry). `content.foreign` 1.1.0 with the optional plain `text`: `foreign-text` (the text drawn as escaped paragraphs, never raw), the refusal `invalid-foreign-text-empty` and the export `export-text-of-foreign` (an Editor.js block written as its text, `form_normalized`). F06 and F08 of the document export fixtures use the inline field. No earlier `code`, `path`, HTML or Markdown changed |
 | 4.0.0 | 2026-12-10: the reference renderer writes current class names (C212): `weight-medium` where it wrote `weight-5` (the signatures role and title, the code block title, the details summary) and `bg-surface-page` where it wrote `bg-surface-0` (the surface frame of details). Eleven expectations changed (`code-all`, `code-title`, `details-default`, `details-layout-lines`, `details-layout-surface`, `details-open`, `details-open-false`, `inline-everywhere`, `signatures`, `signatures-minimal`, `signatures-media-reference`), hence a major. Both names draw what the old ones drew. No case added or removed, no `code`, `path`, `pointer` or Markdown changed; no type version moves (no data or props schema changed). Pinned by `simai.composition` 1.3.0 |
+| 5.0.0 | 2026-12-10: a blank paragraph prints nothing (group build 31, Larena msg-7ea1bb19): no inline node, or white space and soft breaks only, draws no `p`. The expectation of `paragraph-empty` changed (it drew an empty `p`), hence a major; new `paragraph-blank`, `paragraph-blank-between` and `paragraph-blank-link`. No `code`, `path`, `pointer` or Markdown changed; no type version moves (no data or props schema changed). Pinned by `simai.composition` 1.4.0 |
 | 2.0.0 | 2026-11-10: table alignment by class (`content.table` 1.0.1), `style` a forbidden key, one diagnostic for an unknown profile. Existing expectations changed (`table-align`, `table-align-short`, `invalid-profile`, `invalid-node-field`), hence a major |
 
 ## Keeping the kit current

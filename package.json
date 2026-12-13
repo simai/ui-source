@@ -74,7 +74,10 @@
     "test:component-files": "node --test tests/component-files-generated.contract.test.mjs",
     "tag-aliases:write": "node scripts/tag-alias-table.mjs --write",
     "tag-aliases:check": "node scripts/tag-alias-table.mjs --check",
-    "test:tag-aliases": "node --test tests/tag-aliases.contract.test.mjs"
+    "test:tag-aliases": "node --test tests/tag-aliases.contract.test.mjs",
+    "component-tags:write": "node scripts/generate-component-tags.mjs --write",
+    "component-tags:check": "node scripts/generate-component-tags.mjs --check",
+    "test:component-tags": "node --test tests/component-tags.contract.test.mjs"
   },
   "author": "Rim Zabarov",
   "license": "Apache-2.0",

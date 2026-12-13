@@ -146,7 +146,7 @@ test('C436 section 7: one rest delay and the close grace per layer', () => {
 
 test('C436: sf-menu declares the vocabulary, the layout event, toggle-collapsed and stays at ten public variables', () => {
   const manifest = json('src/smart/menu/component.json');
-  assert.equal(manifest.version, '1.17.2'); // GB23 C452: on float-anchor
+  assert.equal(manifest.version, '1.17.3'); // GB23 C452: on float-anchor // GB31 R1, R2: later glyphs of closed layers, a press cancels the rest
   assert.deepEqual(manifest.settings['first-level'].values, ['expanded', 'overlay', 'rail']);
   assert.deepEqual(manifest.settings.panels.values, ['one', 'two']);
   assert.deepEqual(manifest.settings.branches.values, ['inline', 'flyout', 'drill']);

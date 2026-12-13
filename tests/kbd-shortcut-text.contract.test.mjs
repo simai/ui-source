@@ -60,7 +60,9 @@ test('The kbd script fills data-sf-shortcut through the shared helper, hides the
   assert.match(index, /import '\.\/js\/index\.js'/u);
   // The script comes where a kbd[data-sf-shortcut] is (Loader jsWhen, queue #164).
   assert.match(rule, /jsWhen: 'kbd\[data-sf-shortcut\]'/u);
-  assert.match(script, /import \{isApplePlatform, shortcutView\} from '\.\/shortcut\.js'/u);
+  assert.match(script, /import \{isApplePlatform, resolveKeys, shortcutView\} from '\.\/shortcut\.js'/u);
+  // An action's id reads its keys from SF.shortcuts and is drawn again when it changes (component.kbd 1.8.0).
+  assert.match(script, /SF\?\.shortcuts\?\.onChange/u);
   assert.match(script, /kbd\[data-sf-shortcut\]/u);
   assert.match(script, /setAttribute\('aria-hidden', 'true'\)/u);
   assert.match(script, /sf-kbd-spoken/u);

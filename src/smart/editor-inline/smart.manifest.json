@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.editor-inline",
-  "version": "1.13.4",
+  "version": "1.13.5",
   "title": "Inline editor",
   "summary": "Edits a content.heading or content.paragraph in place on the canvas -- strong, em, code, links and the inline component atoms -- and gives the host the normalised content model, never HTML.",
   "kind": "smart",
@@ -418,7 +418,11 @@
       },
       {
         "path": "src/core/js/composition/inline-editor.mjs",
-        "sha256": "d9595842edafb4bdb887aae88763131dd822e0c888b0c3647f82e700b69a154a"
+        "sha256": "9cf1f47aa19b3381ec51e3d05cac40f66459016eefc3cf1b81ef028413c56a6c"
+      },
+      {
+        "path": "src/core/js/composition/inline-dom.mjs",
+        "sha256": "ad5324e5429b3a0b3cc14bbdc582c695822655d76247cc372c8bf4e3581ad62e"
       },
       {
         "path": "src/core/js/composition/inline-model.mjs",

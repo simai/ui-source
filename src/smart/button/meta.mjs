@@ -258,7 +258,7 @@ const sfButtonMeta = {
       "kind": "custom",
       "valueType": "string",
       "default": "",
-      "description": "A key combination drawn at the end of the button as the kbd component's soft caps in the label's ink: words joined by +, e.g. mod+k (⌘K on a Mac, Ctrl K elsewhere), shift+mod+p (⇧⌘P, Ctrl Shift P), shift+/, / or escape. mod is Cmd on Apple platforms and Ctrl elsewhere. The only input: a page never styles the keys. Also written as aria-keyshortcuts on the inner button. Empty: no keys"
+      "description": "A key combination drawn at the end of the button as the kbd component's soft caps in the label's ink: words joined by +, e.g. mod+k (⌘K on a Mac, Ctrl K elsewhere), shift+mod+p (⇧⌘P, Ctrl Shift P), shift+/, / or escape. mod is Cmd on Apple platforms and Ctrl elsewhere. The only input: a page never styles the keys. Also written as aria-keyshortcuts on the inner button. The id of an action registered with SF.shortcuts (block.duplicate) draws that action's keys. Empty: no keys"
     },
     "shortcut-listen": {
       "kind": "boolean",
@@ -267,7 +267,7 @@ const sfButtonMeta = {
         "false"
       ],
       "default": "false",
-      "description": "The button listens to its shortcut on the page and is pressed by it, as by a click. A combination without mod, ctrl, alt or meta is not heard while focus is in an editable field"
+      "description": "The button listens to its shortcut on the page and is pressed by it, as by a click, through the page's one registry (SF.shortcuts): of two buttons listening for one combination only the later one that can be pressed is. A combination that types a character is not heard while focus is in an editable field; an action's id is drawn, not listened for"
     },
     "shrink": {
       "kind": "enum",

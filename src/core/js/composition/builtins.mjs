@@ -1091,8 +1091,30 @@ const contentEditor = (type, fields) => ({
   fields,
 });
 const advanced = { group: 'advanced', visibility: 'collapsed' };
+// A field edited in place (the block standard, core.runtime 1.81.0): text@1,
+// list@1 or table@1 of the node's data, with the limits its schema already
+// keeps, so no stored Document is refused that was not refused before. Its
+// renderer marks it when drawn for editing (options.editing).
+const IN_PLACE_PROPERTY = { text: { type: 'text', version: 1 }, list: { type: 'list', version: 1 }, table: { type: 'table', version: 1 } };
+const inPlaceField = (type, key, kind, constraints) => ({
+  key,
+  plane: 'data',
+  target: key,
+  property: IN_PLACE_PROPERTY[kind],
+  constraints,
+  group: 'basic',
+  visibility: 'visible',
+  label_key: `sf.composition.${type.replace('.', '_').replaceAll('-', '_')}.${key}`,
+  capability_hints: [`composition.data.${key}`],
+  permission_hints: ['composition.node.update'],
+  owner: 'simai/framework',
+});
+// Code, a formula and a diagram keep their source as typed: Enter types a new
+// line. A formula and a diagram are drawn from it, so they are edited beside
+// the drawing.
+const SOURCE_TEXT = { inline: 'plain', enter: 'newline', max_length: 200000 };
 
-export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
+const DECLARED_EDITOR_MANIFESTS = [
   {
     ...schemaFields('simai.composition.editor-manifest', 1),
     type: 'layout.section',
@@ -1177,6 +1199,9 @@ export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
         owner: 'simai/framework',
       },
       ...parameterSetFields({ parameter_sets: TEXT_SETS }),
+      // The block standard F5 (E6): the heading's text, typed in place;
+      // Enter splits it. Last, so the panel fields keep their places.
+      inPlaceField('content.heading', 'content', 'text', { inline: 'rich', enter: 'split' }),
     ],
   },  {
     ...schemaFields('simai.composition.editor-manifest', 1),
@@ -1250,7 +1275,12 @@ export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
     contentField('layout.area', 'hidden', 'props', 'toggle', { default: false }),
   ]),
   // The layout and element types of the one block editor (2026-11-04).
-  { ...contentEditor('content.paragraph', parameterSetFields({ parameter_sets: TEXT_SETS })), type_version: '1.6.0' },
+  // The block standard F5 (E6): the paragraph's text, typed in place; Enter
+  // splits it.
+  { ...contentEditor('content.paragraph', [
+    ...parameterSetFields({ parameter_sets: TEXT_SETS }),
+    inPlaceField('content.paragraph', 'content', 'text', { inline: 'rich', enter: 'split' }),
+  ]), type_version: '1.6.0' },
   { ...contentEditor('layout.container', parameterSetFields({ parameter_sets: ['width', 'spacing', 'background', 'visibility'], parameter_defaults: CONTAINER_DEFAULTS })), type_version: '1.1.0' },
   { ...contentEditor('layout.grid', parameterSetFields({ parameter_sets: ['grid', 'visibility'], parameter_defaults: GRID_DEFAULTS })), type_version: '1.1.0' },
   contentEditor('layout.spacer', [
@@ -1339,12 +1369,24 @@ export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
     contentField('content.list', 'ordered', 'props', 'toggle', { default: false }),
     contentField('content.list', 'start', 'props', 'integer', { ...advanced, constraints: { min: 1, max: 1000000 }, default: 1 }),
   ]),
+  // A quote has no field of its own: its blocks stand in its place. Its
+  // editor manifest declares what it converts into (the block standard F5).
+  contentEditor('content.quote', []),
+  // The block standard: an item's text, typed in place; Enter splits the item.
+  { ...contentEditor('content.list-item', [
+    inPlaceField('content.list-item', 'content', 'text', { inline: 'rich', enter: 'split' }),
+  ]), type_version: '1.3.0' },
   contentEditor('content.code', [
+    inPlaceField('content.code', 'code', 'text', SOURCE_TEXT),
     contentField('content.code', 'lang', 'props', 'text', { constraints: { min_length: 1, max_length: 32 }, default: 'text' }),
     contentField('content.code', 'title', 'props', 'text', { constraints: { min_length: 1, max_length: 200 } }),
     contentField('content.code', 'numbers', 'props', 'toggle', { ...advanced, default: false }),
   ]),
+  // The block standard: the cells and the caption are typed in place; the
+  // header row or column is the header parameter (header_prop).
   { ...contentEditor('content.table', [
+    inPlaceField('content.table', 'rows', 'table', { min_rows: 1, max_rows: 1000, min_columns: 1, max_columns: 50, header_prop: 'header', cell: { inline: 'rich' } }),
+    inPlaceField('content.table', 'caption', 'text', { inline: 'rich' }),
     contentField('content.table', 'header', 'props', 'choice', { choices: ['row', 'column', 'both', 'none'], default: 'row' }),
   ]), type_version: '1.3.0' },
   // src is the one field the type requires besides alt: a host draws a
@@ -1395,12 +1437,96 @@ export const BUILTIN_EDITOR_MANIFESTS = Object.freeze([
     contentField('content.file', 'href', 'data', 'text', { constraints: { min_length: 1, max_length: 2048 } }),
   ]),
   contentEditor('content.diagram', [
+    inPlaceField('content.diagram', 'source', 'text', { ...SOURCE_TEXT, view: 'drawn' }),
     contentField('content.diagram', 'title', 'props', 'text', { constraints: { min_length: 1, max_length: 200 } }),
     contentField('content.diagram', 'engine', 'props', 'choice', { ...advanced, choices: ['mermaid'], default: 'mermaid' }),
   ]),
   contentEditor('content.math', [
+    inPlaceField('content.math', 'source', 'text', { ...SOURCE_TEXT, view: 'drawn' }),
     contentField('content.math', 'label', 'props', 'text', { constraints: { min_length: 1, max_length: 200 } }),
   ]),
-]);
+];
+
+// The block standard F5 (core.runtime 1.84.0, owner decisions of 2026-12-11).
+// The gear of a block's frame opens its main fields: 3 to 5 quick fields per
+// block, or every field when it has fewer than 3 (a block with none for the
+// gear marks none).
+const QUICK_FIELDS = {
+  'layout.section': ['background', 'width', 'padding_y'],
+  'layout.columns': ['columns', 'gap'],
+  'content.heading': ['level', 'align', 'hidden'],
+  'layout.region': ['placement', 'label', 'sticky'],
+  'layout.area': ['padding', 'hidden'],
+  'content.paragraph': ['align', 'hidden'],
+  'layout.container': ['width', 'padding_y', 'background'],
+  'layout.grid': ['columns', 'gap', 'hidden'],
+  'layout.spacer': ['size', 'hidden'],
+  'element.button': ['text', 'href', 'appearance', 'size'],
+  'element.button-icon': ['icon', 'label', 'appearance'],
+  'element.badge': ['text', 'appearance', 'scheme'],
+  'element.icon': ['icon', 'size', 'label'],
+  'form.form': ['action', 'method'],
+  'form.input': ['label', 'placeholder', 'input_type', 'required'],
+  'form.textarea': ['label', 'placeholder', 'rows', 'required'],
+  'form.checkbox': ['label', 'hint', 'checked'],
+  'form.switch': ['label', 'hint', 'checked'],
+  'form.select': ['label', 'options', 'placeholder', 'required'],
+  'form.button-submit': ['text', 'appearance', 'size'],
+  'content.list': ['ordered', 'start'],
+  'content.code': ['lang', 'title', 'numbers'],
+  'content.table': ['header'],
+  'content.figure': ['src', 'alt', 'ratio'],
+  'content.alert': ['status', 'appearance'],
+  'content.details': ['open', 'layout'],
+  'content.tabs': ['label'],
+  'content.tab': ['label'],
+  'content.steps': ['current', 'layout'],
+  'content.grid': ['columns', 'gap'],
+  'content.card': ['variant', 'action_icon', 'action_label', 'action_href'],
+  'content.media': ['src', 'alt', 'side'],
+  'content.file': ['label', 'href'],
+  'content.diagram': ['title', 'engine'],
+  'content.math': ['label'],
+};
+
+// The blocks a text block converts into, both ways among the paragraph, the
+// heading, the quote, the list, the alert (a callout) and code. map: source
+// address -> target address (a field, or a place as slot:<name>); losses:
+// what the source keeps that the target does not; content_lost: the editor
+// asks the user first. A list does not turn into a quote or an alert (its
+// blocks are items), nor those into a list.
+const TEXT_SETTINGS = ['align', 'hidden'];
+const CODE_SETTINGS = ['lang', 'title', 'numbers'];
+const ALERT_SETTINGS = ['title', 'status', 'appearance'];
+const conversion = (type, map, losses, content_lost) => ({ type, map, losses, content_lost });
+const fromText = (field, settings, rich) => [
+  ...['content.quote', 'content.alert'].map((type) => conversion(type, { [field]: 'slot:default' }, settings, false)),
+  conversion('content.list', { [field]: 'slot:items' }, settings, false),
+  rich ? conversion('content.code', { [field]: 'code' }, ['formatting', ...settings], true) : null,
+].filter(Boolean);
+const fromPlace = (place, settings) => [
+  ...['content.paragraph', 'content.heading'].map((type) => conversion(type, { [place]: 'content' }, ['children', ...settings], true)),
+  conversion('content.code', { [place]: 'code' }, ['children', 'formatting', ...settings], true),
+];
+const CONVERSIONS = {
+  'content.paragraph': [conversion('content.heading', { content: 'content', align: 'align', hidden: 'hidden' }, [], false), ...fromText('content', TEXT_SETTINGS, true)],
+  'content.heading': [conversion('content.paragraph', { content: 'content', align: 'align', hidden: 'hidden' }, ['level'], false), ...fromText('content', ['level', ...TEXT_SETTINGS], true)],
+  'content.code': [
+    ...['content.paragraph', 'content.heading'].map((type) => conversion(type, { code: 'content' }, CODE_SETTINGS, false)),
+    ...fromText('code', CODE_SETTINGS, false),
+  ],
+  'content.quote': [...fromPlace('slot:default', []), conversion('content.alert', { 'slot:default': 'slot:default' }, [], false)],
+  'content.list': fromPlace('slot:items', ['ordered', 'start']),
+  'content.alert': [...fromPlace('slot:default', ALERT_SETTINGS), conversion('content.quote', { 'slot:default': 'slot:default' }, ALERT_SETTINGS, true)],
+};
+
+export const BUILTIN_EDITOR_MANIFESTS = Object.freeze(DECLARED_EDITOR_MANIFESTS.map((manifest) => {
+  const quick = QUICK_FIELDS[manifest.type] || [];
+  return {
+    ...manifest,
+    fields: manifest.fields.map((field) => (quick.includes(field.key) ? { ...field, quick: true } : field)),
+    ...(CONVERSIONS[manifest.type] ? { converts_to: CONVERSIONS[manifest.type] } : {}),
+  };
+}));
 
 export default BUILTIN_TYPE_MANIFESTS;

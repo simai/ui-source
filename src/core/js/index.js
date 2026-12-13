@@ -69,6 +69,9 @@ import './code-copy.js';
 import './new-tab-link.js';
 // The page's one menu of actions (owner decision C184 (4)): SF.menu.open.
 import {publishMenu} from './menu-open.js';
+// The page's one registry of keyboard shortcuts, its parser and formatter
+// (owner decision 2026-12-10, shortcuts study): SF.shortcuts.
+import {publishShortcuts} from './shortcuts/registry.mjs';
 // The reading position of a scrolling column (duplication audit 2026-11-03,
 // A-6): SF.readingPosition, which sf-list-feed and sf-list keep a place by.
 import './reading-position.js';
@@ -103,6 +106,7 @@ import {
 // SF.format, before anything below can be asked to format.
 publishFormat();
 publishMenu();
+publishShortcuts();
 
 // The shared Smart runtime: core/js/smart-base.js, a script of its own beside
 // core.js, holding the modules the Smart bundles are built against (they carry

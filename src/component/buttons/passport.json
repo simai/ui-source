@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.buttons",
   "kind": "component",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "owner": "simai/ui-source",
   "files": [
     "src/component/buttons/docs/docs.md",
@@ -11,6 +11,7 @@
     "src/component/buttons/js/_buttons.js",
     "src/component/buttons/js/button-checks.js",
     "src/component/buttons/js/index.js",
+    "src/component/buttons/js/label-hyphens.js",
     "src/component/buttons/js/link-alias.js",
     "src/component/buttons/json/button.utility.json",
     "src/component/buttons/rule.js",
@@ -20,7 +21,7 @@
     "src/component/buttons/scss/_css__utility_hint_layout.scss",
     "src/component/buttons/scss/index.scss"
   ],
-  "content_sha256": "67af7d1798b8a595b1ecb82b8584283bba221e7b9b7345fa6f2bb8f2c5079bea",
+  "content_sha256": "b6fad307d7c3313387c7a161866ea61ca4e35c0b2a2b5c7b1f4656bbbfafc151",
   "dependencies": [
     {
       "id": "component.spinner",

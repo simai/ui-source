@@ -7,6 +7,7 @@ import { breakpointMedia } from '../breakpoints.js';
 import { holdOpenSurfaceMark, isTopOpenSurface } from '../open-surface-mark.js';
 import { roving } from '../roving.js';
 import { RELATIVE } from '../density.js';
+import { isApplePlatform, matchesShortcut, parseShortcut } from '../shortcuts/keys.mjs';
 
 // Editor canvas overlay. It draws hover and selection frames, an action toolbar
 // above the selected block and one insertion point at the seam under the pointer
@@ -133,24 +134,28 @@ export function checkOverlayActions(actions) {
   });
 }
 
-const SHORTCUT_MODIFIERS = { '⌥': 'alt', '⇧': 'shift', '⌘': 'mod', '⌃': 'mod' };
-const SHORTCUT_KEYS = { '↑': 'ArrowUp', '↓': 'ArrowDown', '←': 'ArrowLeft', '→': 'ArrowRight', '⏎': 'Enter', '↵': 'Enter', '⎋': 'Escape', '⌦': 'Delete' };
-
 /**
  * Whether a keydown is an action's shortcut: the symbols the tooltip shows, as in
- * "⌥↑", "⌘D", "⌫" or "Enter". ⌘ is Command or Control, and ⌫ is Backspace or Delete.
+ * "⌥↑", "⌘D", "⌫" or "Enter", or the notation (alt+up, mod+d). ⌘ is Command or
+ * Control, and ⌫ is Backspace or Delete. Read by the Framework's one parser
+ * (core/js/shortcuts/keys.mjs, core.runtime 1.82.0), which also hears the
+ * physical key, so ⌘D works on a Russian layout.
  */
 export function shortcutMatches(shortcut, event) {
-  let rest = String(shortcut).trim();
-  const held = { alt: false, shift: false, mod: false };
-  while (rest.length > 1 && SHORTCUT_MODIFIERS[rest[0]]) {
-    held[SHORTCUT_MODIFIERS[rest[0]]] = true;
-    rest = rest.slice(1);
-  }
-  if (Boolean(event.altKey) !== held.alt || Boolean(event.shiftKey) !== held.shift || Boolean(event.metaKey || event.ctrlKey) !== held.mod) return false;
-  if (rest === '⌫') return event.key === 'Backspace' || event.key === 'Delete';
-  const key = SHORTCUT_KEYS[rest] ?? rest;
-  return key.length === 1 ? String(event.key).toLowerCase() === key.toLowerCase() : event.key === key;
+  const parsed = parseShortcut(shortcut);
+  if (!parsed || !event) return false;
+  if (matchesShortcut(event, parsed, isApplePlatform(), { modEither: true })) return true;
+  return parsed.key === 'backspace'
+    && matchesShortcut(event, { modifiers: parsed.modifiers, key: 'delete' }, isApplePlatform(), { modEither: true });
+}
+
+// An action's shortcut as the notation a tooltip and a menu entry draw in the
+// platform's words ("⌘D" is mod+d: ⌘ D on a Mac, Ctrl+D elsewhere; before
+// 1.82.0 ⌘ stood on every platform). Text that is not a combination stays.
+function shortcutNotation(shortcut) {
+  const parsed = parseShortcut(shortcut);
+  if (!parsed || /\s/u.test(parsed.key)) return shortcut;
+  return [...['ctrl', 'alt', 'shift', 'mod', 'meta'].filter((name) => parsed.modifiers.has(name)), parsed.key === '+' ? 'plus' : parsed.key].join('+');
 }
 
 const NODE_KEYS = new Set(['id', 'kind', 'rect', 'element', 'label', 'parent', 'editable']);
@@ -1461,7 +1466,7 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
         last = key;
         const entry = { id: action.id, text: action.label };
         if (action.icon) entry.icon = action.icon;
-        if (action.shortcut) entry.shortcut = action.shortcut;
+        if (action.shortcut) entry.shortcut = shortcutNotation(action.shortcut);
         if (action.disabled) entry.disabled = true;
         if (action.tone === 'danger') entry.danger = true;
         entries.push(entry);
@@ -1637,7 +1642,7 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       button.setAttribute('icon', action.icon);
       button.setAttribute('aria-label', action.label);
       tooltip.setAttribute('text', action.label);
-      if (action.shortcut) tooltip.setAttribute('shortcut', action.shortcut);
+      if (action.shortcut) tooltip.setAttribute('shortcut', shortcutNotation(action.shortcut));
       else tooltip.removeAttribute('shortcut');
     }
 

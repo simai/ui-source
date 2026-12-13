@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ui.simai.io/schemas/sf.data/1.0/response.schema.json",
+  "title": "SIMAI Framework Data Format (sf.data) 1.0.0 response",
+  "description": "Open: readers ignore unknown members (SPEC §11).",
+  "type": "object",
+  "required": [
+    "format",
+    "answer"
+  ],
+  "properties": {
+    "format": {
+      "$ref": "defs.schema.json#/$defs/format"
+    },
+    "answer": {
+      "enum": [
+        "applied",
+        "conflict",
+        "refused",
+        "unavailable"
+      ],
+      "description": "Closed for major 1 (F1)."
+    },
+    "reason": {
+      "$ref": "defs.schema.json#/$defs/code"
+    },
+    "sequence": {
+      "$ref": "defs.schema.json#/$defs/sequence"
+    },
+    "locale": {
+      "$ref": "defs.schema.json#/$defs/locale"
+    },
+    "message": {
+      "type": "string"
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.schema.json#/$defs/record"
+      }
+    },
+    "schema": {
+      "$ref": "defs.schema.json#/$defs/schema"
+    },
+    "page": {
+      "$ref": "defs.schema.json#/$defs/page"
+    },
+    "echo": {
+      "$ref": "defs.schema.json#/$defs/echo"
+    },
+    "view": {
+      "type": "object"
+    },
+    "settings": {
+      "type": "object"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.schema.json#/$defs/action"
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.schema.json#/$defs/problem"
+      }
+    },
+    "cache": {
+      "$ref": "defs.schema.json#/$defs/cache"
+    },
+    "current_revision": {
+      "$ref": "defs.schema.json#/$defs/revision"
+    },
+    "own_key": {
+      "type": "string"
+    },
+    "changes_since": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "properties": {
+          "revision": {
+            "$ref": "defs.schema.json#/$defs/revision"
+          },
+          "at": {
+            "$ref": "defs.schema.json#/$defs/datetime"
+          },
+          "by": {
+            "$ref": "defs.schema.json#/$defs/ref"
+          },
+          "patch": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.schema.json#/$defs/patch_op"
+            }
+          }
+        }
+      }
+    },
+    "confirmation": {
+      "type": "object",
+      "required": [
+        "digest"
+      ],
+      "properties": {
+        "digest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expires_at": {
+          "$ref": "defs.schema.json#/$defs/datetime"
+        }
+      }
+    },
+    "retry_after": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "formats": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9]+\\.[0-9]+$"
+      }
+    },
+    "extensions": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.schema.json#/$defs/code"
+      }
+    },
+    "sources": {
+      "type": "object"
+    },
+    "deprecated": {
+      "type": "object"
+    },
+    "upload": {
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "url": {
+          "$ref": "defs.schema.json#/$defs/url"
+        },
+        "method": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "object"
+        },
+        "expires_at": {
+          "$ref": "defs.schema.json#/$defs/datetime"
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "$ref": "defs.schema.json#/$defs/page"
+          }
+        }
+      }
+    },
+    "notice": {
+      "anyOf": [
+        {
+          "enum": [
+            "changed"
+          ]
+        },
+        {
+          "$ref": "defs.schema.json#/$defs/code"
+        }
+      ]
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "since": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.schema.json#/$defs/tag"
+      }
+    },
+    "overflow": {
+      "type": "boolean"
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.schema.json#/$defs/notice"
+      }
+    },
+    "answers": {
+      "type": "array",
+      "items": {
+        "$ref": "#"
+      }
+    },
+    "diff": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.schema.json#/$defs/patch_op"
+      }
+    },
+    "file": {
+      "$ref": "defs.schema.json#/$defs/file"
+    },
+    "island": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "batch": {
+      "type": "object",
+      "properties": {
+        "max_items": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "job": {
+      "$ref": "defs.schema.json#/$defs/job"
+    },
+    "trace": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+      "description": "Opaque id a person can quote to support; never personal data (V13)."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "answer": {
+            "enum": [
+              "conflict",
+              "refused",
+              "unavailable"
+            ]
+          }
+        },
+        "required": [
+          "answer"
+        ]
+      },
+      "then": {
+        "required": [
+          "reason"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "answer": {
+            "const": "conflict"
+          }
+        },
+        "required": [
+          "answer"
+        ]
+      },
+      "then": {
+        "required": [
+          "current_revision"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "reason": {
+            "const": "confirm-required"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "then": {
+        "required": [
+          "confirmation"
+        ]
+      }
+    }
+  ]
+}

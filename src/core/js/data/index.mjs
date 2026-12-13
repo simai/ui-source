@@ -19,7 +19,12 @@
 //   connect.mjs    connect-data, the component's helper
 //   blocks.mjs     the format path for composition data blocks
 //
-// Bridges (SPEC §15) come with their family steps (bridges/<port>.mjs). Each
+// Bridges (SPEC §15) come with their family steps (bridges/<port>.mjs) and
+// are reached after load() as SF.Data.bridges.<name>:
+//   bridges/dataview-port.mjs  SF.Data.bridges.dataview({client, source, host}):
+//                  a simai.dataview-port 1.17.0 host port served by a
+//                  binding; read slice (query.change, query.count), plan D1.
+// Each
 // is written and tested against the RELEASED port contract the pair carries
 // (ui distr/core/contracts/ports/<port>/<edition>/, read through UI_CORE_ROOT
 // in the gates), never against a ui-source branch alone: the migration plan
@@ -36,11 +41,12 @@ import {applyPatch, fallback, KNOWN, offerable, patchedFields, plainText} from '
 import {tagMatches} from './tags.mjs';
 import {connectData, dataOf, installDataAction} from './connect.mjs';
 import {createBlockResolver, mapRecord, shapeData} from './blocks.mjs';
+import {createDataViewPort} from './bridges/dataview-port.mjs';
 
 export {
   CLIENT_VERSION, FORMAT, KNOWN, TransportError,
   applyPatch, base64url, canonicalDatetime, canonicalDecimal, canonicalEcho, canonicalRequest, canonicalValue,
-  changesUrl, clientFor, connectData, createBinding, createBlockResolver, createChangeFeed, createDataClient,
+  changesUrl, clientFor, connectData, createBinding, createBlockResolver, createChangeFeed, createDataClient, createDataViewPort,
   dataOf, dataState, fallback, functionTransport, httpTransport, installDataAction, islandDescribe, jcs,
   mapRecord, newKey, offerable, parseEventStream, patchedFields, plainText, readIsland, readKey, requestKey,
   scanEarly, scopeId, sha256, shapeData, startEarly, tag, tagMatches, tagPart, takeEarly, takeIsland,
@@ -62,6 +68,7 @@ export const DATA_MEMBERS = Object.freeze({
   fallback,
   applyPatch,
   newKey,
+  bridges: Object.freeze({dataview: createDataViewPort}),
 });
 
 /** Adds the loaded members to SF.Data on `root`; returns SF.Data. */

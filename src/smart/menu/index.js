@@ -188,6 +188,7 @@ class SfSmartMenu extends MenuElement {
     this._overlayOpen = false;
     this._overlayHold = false;
     this._flyoutId = '';
+    this._flyRestHold = '';
     this._drillId = '';
     this._view = null;
     this._layoutSource = '';
@@ -334,6 +335,11 @@ class SfSmartMenu extends MenuElement {
     this._stopPointerKind?.();
     for (const owner of [...this._layers.keys()]) this.leaveLayer(owner);
     this._overlayOpen = false;
+    clearTimeout(this._flyRestTimer);
+    clearTimeout(this._flyCloseTimer);
+    this._flyRestTimer = 0;
+    this._flyCloseTimer = 0;
+    this._flyRestHold = '';
     this._flyoutId = '';
     this._panelOpen = false;
   }
@@ -534,11 +540,27 @@ class SfSmartMenu extends MenuElement {
     return steps;
   }
 
-  // The glyphs this menu may draw later than its first drawing.
+  // The glyphs this menu may draw later than its first drawing: the drill's
+  // «Назад», the pin button's other form, and the rows a closed layer draws
+  // only when it opens -- the phone's drawer, an overlay, a flyout, a panel:
+  // every item's icon, the branch and the external-link glyphs. The phone's
+  // drawer drew its root icons as their names for 350-450 ms after its first
+  // opening when they were asked only then (GB31 return R1).
   laterGlyphs() {
-    const glyphs = ['arrow_back'];
-    if (this.pinShown) glyphs.push('left_panel_close', 'left_panel_open');
-    return glyphs.map((icon) => ({icon}));
+    const glyphs = new Set(['arrow_back']);
+    if (this.pinShown) glyphs.add('left_panel_close').add('left_panel_open');
+    const walk = (items) => {
+      for (const item of items) {
+        if (item.icon) glyphs.add(item.icon);
+        if (item.external) glyphs.add('arrow_outward');
+        if (item.children?.length) {
+          glyphs.add('chevron_right').add('keyboard_arrow_down').add('keyboard_arrow_up');
+          walk(item.children);
+        }
+      }
+    };
+    walk(this.menuItems);
+    return [...glyphs].map((icon) => ({icon}));
   }
 
   // What the element draws at the tablet step (R10) in place of its column:
@@ -639,6 +661,14 @@ class SfSmartMenu extends MenuElement {
   setFlyout(id, source = 'method') {
     const next = id && this.railFlyouts ? String(id) : '';
     if (next === this._flyoutId) return false;
+    // Any decision on the flyout (a press, a key, a method, a rest or a grace
+    // that ran) drops the rest and the grace still pending: a flyout a press
+    // closed under a resting mouse stays closed (GB31 return R2), as a branch
+    // does (setOpen).
+    clearTimeout(this._flyRestTimer);
+    clearTimeout(this._flyCloseTimer);
+    this._flyRestTimer = 0;
+    this._flyCloseTimer = 0;
     const before = this._flyoutId ? this.item(this._flyoutId) : null;
     this._flyoutId = next;
     this.requestComponentUpdate('flyout');
@@ -806,6 +836,7 @@ class SfSmartMenu extends MenuElement {
     if (!this._flyoutId) return false;
     const id = this._flyoutId;
     this.setFlyout('', 'user');
+    this.holdRailRest(id);
     this.whenRendered(() => this.focusRailItem(id), {next: true});
     return true;
   }
@@ -1061,7 +1092,9 @@ class SfSmartMenu extends MenuElement {
     if (railRoot) {
       const id = railRoot.dataset.sfMenuRailRoot;
       if (this.railFlyouts) {
-        this.setFlyout(this._flyoutId === id ? '' : id, 'user');
+        const closing = this._flyoutId === id;
+        this.setFlyout(closing ? '' : id, 'user');
+        this.holdRailRest(closing ? id : '');
       } else if (this.drawnView.firstLevel === 'overlay') {
         this._overlayHold = false;
         this.setOverlayOpen(true, 'user');
@@ -1128,6 +1161,15 @@ class SfSmartMenu extends MenuElement {
     this._hoverTimers.delete(key);
   }
 
+  // A root whose flyout a press or Escape closed while the mouse is on it
+  // rests closed until the pointer has left it (GB31 return R2): the mouse
+  // that stays, or moves inside the root, does not reopen what was closed.
+  // A root the mouse is not on is not held.
+  holdRailRest(id) {
+    const root = id ? this.railList()?.querySelector(`[data-sf-menu-rail-root="${CSS.escape(id)}"]`) : null;
+    this._flyRestHold = root?.matches(':hover') ? id : '';
+  }
+
   // A rail root's flyout by a resting mouse (C436 sections 5, 7): 300 ms on
   // the root opens it, a neighbour root switches at once while one is open,
   // 300 ms outside the root and its flyout closes it. Touch and a pen never.
@@ -1147,6 +1189,9 @@ class SfSmartMenu extends MenuElement {
       const root = event.target?.closest?.('[data-sf-menu-rail-root]');
       if (!root || !this.railList()?.contains(root) || root.disabled) return true;
       const id = root.dataset.sfMenuRailRoot;
+      // A root whose flyout a press or Escape closed under the mouse rests
+      // closed until the pointer has left it (GB31 return R2).
+      if (!open && id === this._flyRestHold) return true;
       if (open) {
         clearTimeout(this._flyCloseTimer);
         this._flyCloseTimer = 0;
@@ -1158,6 +1203,10 @@ class SfSmartMenu extends MenuElement {
         if (this.isConnected && this.railFlyouts) this.setFlyout(id, 'user');
       }, MENU_REST_DELAY);
       return true;
+    }
+    if (this._flyRestHold) {
+      const held = this.railList()?.querySelector(`[data-sf-menu-rail-root="${CSS.escape(this._flyRestHold)}"]`);
+      if (!(event.relatedTarget instanceof Node && held?.contains(event.relatedTarget))) this._flyRestHold = '';
     }
     if (open && !inOpen(event.relatedTarget) && !this._flyCloseTimer) {
       this._flyCloseTimer = setTimeout(() => {

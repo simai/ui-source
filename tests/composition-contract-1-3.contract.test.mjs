@@ -13,21 +13,22 @@ import { BUILTIN_TYPE_MANIFESTS } from '../src/core/js/composition/builtins.mjs'
 
 const read = (relative) => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
 const json = (relative) => JSON.parse(read(relative));
-const STANDARD = json('contracts/standards/simai.composition/1.3.0/standard.json');
+// Superseded by 1.4.0 (kit 5.0.0): 1.3.0 keeps its published bytes in history.
+const STANDARD = json('contracts/standards/history/simai.composition/1.3.0/standard.json');
 const PREVIOUS = json('contracts/standards/history/simai.composition/1.2.0/standard.json');
-const manifest = json('contracts/conformance/structured-content/manifest.json');
+// The kit 1.3.0 pins, as pinned (the live kit is 5.0.0 since edition 1.4.0).
+const manifest = json('contracts/standards/pinned/structured-content-conformance-4.0.0.manifest.json');
 const uses = (standard, id) => standard.uses.find((entry) => entry.id === id);
 const KIT = 'simai.composition.structured-content-conformance';
 const CHANGED = ['code-all', 'code-title', 'details-default', 'details-layout-lines', 'details-layout-surface', 'details-open', 'details-open-false', 'inline-everywhere', 'signatures', 'signatures-minimal', 'signatures-media-reference'];
 
-test('edition 1.3.0 pins kit 4.0.0, the live kit, by version and digest', () => {
+test('edition 1.3.0 pins kit 4.0.0 by version and digest', () => {
   assert.equal(STANDARD.version, '1.3.0');
   assert.equal(manifest.version, '4.0.0');
   const pin = uses(STANDARD, KIT);
   assert.equal(pin.version, '4.0.0');
   assert.equal(pin.path, '../../pinned/structured-content-conformance-4.0.0.manifest.json');
   assert.equal(createHash('sha256').update(read('contracts/standards/pinned/structured-content-conformance-4.0.0.manifest.json')).digest('hex'), pin.sha256);
-  assert.deepEqual(json('contracts/standards/pinned/structured-content-conformance-4.0.0.manifest.json'), manifest);
 });
 
 test('edition 1.2.0 stays as released and still pins kit 3.2.0', () => {

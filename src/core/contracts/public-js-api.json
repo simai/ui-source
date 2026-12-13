@@ -299,7 +299,7 @@
       ],
       "kind": "object",
       "loaded_by": "core",
-      "summary": "The composition helpers: fragment descriptors, the page host's outputs, registries of component types and ports, field kinds and the words of the built-in editor manifests (editorFieldMessages; owner sf-composition in SF.language); the one block editor's contracts: the catalogue and variants, layout parameters as utilities, own modifiers, site blocks, named places and the data source port (docs/developer/block-author-guide.md); the catalogue's groups with their icons and words (CATALOGUE_GROUP_TABLE), each built-in type's icon, and parameter defaults a type prints unset (effectiveProps); a type in more than one section (catalogue.also_in, BUILTIN_CATALOGUE_ALSO_IN, entryGroups; catalogue() gives sections), the built-in form types and the accent background. A page and the documentation also call validate(document, registry) (the problems of a document against its types), normalize(document, registry) (the document with its defaults written out), render(document, context) (the document drawn as elements), resolveRecipe(recipe, context) and parseRecipeJson(text) with Recipe (a composition recipe read and resolved into a document), startInlineEdit(element, options) (inline text editing, once sf-editor-inline is loaded), compositionTypeFromSmartManifest(manifest) (a composition type from a Smart manifest), and the tables FRAGMENT_DESCRIPTOR_SCHEMA (the fragment descriptor's schema id), BUILTIN_TYPE_MANIFESTS (the built-in types) and VALUE_TYPES (the port value types).",
+      "summary": "The composition helpers: fragment descriptors, the page host's outputs, registries of component types and ports, field kinds and the words of the built-in editor manifests (editorFieldMessages; owner sf-composition in SF.language); the one block editor's contracts: the catalogue and variants, layout parameters as utilities, own modifiers, site blocks, named places and the data source port (docs/developer/block-author-guide.md); the catalogue's groups with their icons and words (CATALOGUE_GROUP_TABLE), each built-in type's icon, and parameter defaults a type prints unset (effectiveProps); a type in more than one section (catalogue.also_in, BUILTIN_CATALOGUE_ALSO_IN, entryGroups; catalogue() gives sections), the built-in form types and the accent background; since core.runtime 1.81.0 (block standard F5) the helpers a block editor reads and edits with, so sf-editor takes them from the runtime instead of carrying its own copy: isComposed(manifest) and textFields(manifest) (a composed type and its text fields), isBreakpointValue(value) and isResponsive(schema) (a value or a parameter by screen), inlineLength(content) and sliceInline(content, start, end) (inline content measured and cut), readInlineDom(root, options), renderInlineDom(document, content) and textOffset(root, container, offset) (inline content read from and drawn into the DOM, and a DOM position as an offset); since core.runtime 1.81.0 the block standard (F1-F4): the field kinds edited in place (IN_PLACE_FIELD_KINDS: text@1, list@1, table@1; inPlaceKind(field), emptyFieldValue(field) and emptyItem(field) for a new block or item, checkFieldValue(field, value, path) for the named reasons validate gives), the places' role, accepts, exclude and depth (validatePlaces(manifest)), the marks a renderer writes when render is called with options.editing (MARK_ATTRIBUTES) and checkMarks(html, document, registry, options) (a drawing made for editing read against the declared fields and places); since core.runtime 1.84.0 the block standard F5: an editor manifest marks the main fields its frame's gear opens (quick; QUICK_MAX 5, QUICK_MIN 3) and lists the blocks it converts into (converts_to: target, field map, losses with the words of CONVERSION_LOSSES, content_lost), both checked by validateEditorManifest(manifest, type, {types}), which also answers warnings; content.paragraph and content.heading declare their text in place, Enter splits. A page and the documentation also call validate(document, registry) (the problems of a document against its types), normalize(document, registry) (the document with its defaults written out), render(document, context) (the document drawn as elements), resolveRecipe(recipe, context) and parseRecipeJson(text) with Recipe (a composition recipe read and resolved into a document), startInlineEdit(element, options) (inline text editing, once sf-editor-inline is loaded), compositionTypeFromSmartManifest(manifest) (a composition type from a Smart manifest), and the tables FRAGMENT_DESCRIPTOR_SCHEMA (the fragment descriptor's schema id), BUILTIN_TYPE_MANIFESTS (the built-in types) and VALUE_TYPES (the port value types).",
       "members": [
         "checkFragmentDescriptor",
         "publishEffects",
@@ -357,7 +357,27 @@
         "FRAGMENT_DESCRIPTOR_SCHEMA",
         "BUILTIN_TYPE_MANIFESTS",
         "VALUE_TYPES",
-        "loadEditorWords"
+        "loadEditorWords",
+        "isComposed",
+        "textFields",
+        "isBreakpointValue",
+        "isResponsive",
+        "inlineLength",
+        "sliceInline",
+        "readInlineDom",
+        "renderInlineDom",
+        "textOffset",
+        "IN_PLACE_FIELD_KINDS",
+        "MARK_ATTRIBUTES",
+        "checkFieldValue",
+        "checkMarks",
+        "emptyFieldValue",
+        "emptyItem",
+        "inPlaceKind",
+        "validatePlaces",
+        "CONVERSION_LOSSES",
+        "QUICK_MAX",
+        "QUICK_MIN"
       ]
     },
     {
@@ -641,6 +661,35 @@
       ]
     },
     {
+      "name": "SF.shortcuts",
+      "status": "public",
+      "layer": "core",
+      "audience": "public",
+      "author": "Registers keyboard shortcuts, finds their conflicts and draws their keys.",
+      "kind": "object",
+      "loaded_by": "core",
+      "summary": "The page's one registry of keyboard shortcuts (core.runtime 1.82.0; owner decision 2026-12-10 on the shortcuts study; docs/foundation-keyboard-shortcuts.md): register(id, keys, handler, {scope, element, label, group, when, overrides, repeat}) answers a function that takes the entry back; keys are the notation (mod+k, shift+/, escape; several separated by spaces, the first drawn), mod is Cmd on a Mac and Ctrl elsewhere, and the physical key is heard, so a Russian layout works. One document listener for every entry; scopes field, component (an element), region (an element) and global, the innermost holding scope wins, then the later registration; when(event) false or a handler answering false passes the key on. A focused field never gets a key that types a character, a named key alone only from an entry of scope field. unregister(id, element), get(id), list({within}), conflicts() ([{kind: duplicate | reserved | browser | typing, keys, ids, text}], each said once on the console), handle(event), run(id, event), onChange(callback). The one parser and formatter every host draws with: parse(value), view(value) ({keys: [{text, square}], join}), format(value) (⇧⌘Z or Ctrl+Shift+Z), aria(value) (aria-keyshortcuts), matches(event, value), isApple(); a registered id is a value too, so sf-menu-context, sf-tooltip, sf-button and <kbd data-sf-shortcut> name an action and draw its keys. enableHelp({keys, label, group}) opts a page in to the help sheet («?» outside a field, mod+/ anywhere); openHelp() and closeHelp() open and close it: an sf-modal listing every entry by group and scope, a chunk of its own fetched on first use. docs/developer/keyboard-shortcuts.md.",
+      "members": [
+        "register",
+        "unregister",
+        "get",
+        "list",
+        "conflicts",
+        "handle",
+        "run",
+        "onChange",
+        "enableHelp",
+        "openHelp",
+        "closeHelp",
+        "parse",
+        "view",
+        "format",
+        "aria",
+        "matches",
+        "isApple"
+      ]
+    },
+    {
       "name": "SF.scrollbars",
       "status": "internal",
       "layer": "core",
@@ -787,7 +836,7 @@
       "author": "Reads the data of components in the SIMAI Framework Data Format through one shared client per endpoint.",
       "kind": "object",
       "loaded_by": "core",
-      "summary": "The shared data client of the SIMAI Framework Data Format sf.data 1.0 (src/core/js/data/). Core installs the island reader at first paint: format, readIsland(host) (the <script type=\"application/json\" data-sf-data> island the host references, by request key sq1:, taken once), scanEarly() (a placeholder island's read leaves before any component's code; never for a host that holds a data-sf-port island, which SF.EarlyPort reads) and stats. load() fetches the chunk core-data and adds createClient({endpoint | transport, csrf: 'auto' | 'off'}: X-CSRF-TOKEN from the csrf-token meta tag beside the same-origin rule, never cross-origin: the endpoint resolved as fetch resolves it, no redirect followed while the token rides; the early read of scanEarly() keeps the same rule), client(endpoint), connectData(element, {source, client | endpoint}), installDataAction, createBlockResolver, httpTransport, functionTransport, requestKey, canonicalRequest, jcs, fallback, applyPatch and newKey. Internal until the first component family reads it and the documentation describes it (migration plan steps D and F2).",
+      "summary": "The shared data client of the SIMAI Framework Data Format sf.data 1.0 (src/core/js/data/). Core installs the island reader at first paint: format, readIsland(host) (the <script type=\"application/json\" data-sf-data> island the host references, by request key sq1:, taken once), scanEarly() (a placeholder island's read leaves before any component's code; never for a host that holds a data-sf-port island, which SF.EarlyPort reads) and stats. load() fetches the chunk core-data and adds createClient({endpoint | transport, csrf: 'auto' | 'off'}: X-CSRF-TOKEN from the csrf-token meta tag beside the same-origin rule, never cross-origin: the endpoint resolved as fetch resolves it, no redirect followed while the token rides; the early read of scanEarly() keeps the same rule), client(endpoint), connectData(element, {source, client | endpoint}), installDataAction, createBlockResolver, httpTransport, functionTransport, requestKey, canonicalRequest, jcs, fallback, applyPatch, newKey and bridges: bridges.dataview({client | binding, source, host}) gives an unchanged consumer of simai.dataview-port 1.17.0 a host port whose query.change and query.count are served by a binding (SPEC §15; read slice, migration plan step D1: every other intent answers unavailable capability-not-provided). Elements on the Smart base take a binding by connectData({source, client | endpoint}) beside connectPort, with the hook onDataConnected(binding, {signal}) and sfData; the chunk loads on the first call. Internal until the first component family reads it and the documentation describes it (migration plan steps D and F2).",
       "members": [
         "format",
         "readIsland",

@@ -38,6 +38,7 @@ import SfBaseElement from '../../core/js/smart-base';
 import BundledPreferences from '../../core/js/preferences.js';
 import {applied, refused, elementFromManifest} from '../../core/js/element-manifest';
 import {breakpointMedia} from '../../core/js/breakpoints.js';
+import {isApplePlatform, matchesShortcut as matchesCombination, parseShortcuts as parseCombinations} from '../../core/js/shortcuts/keys.mjs';
 import {carryLayerOrigin, closeLayer, focusablesIn, isTopLayer, landmarksAround, openLayer, returnLayerFocus} from '../../core/js/layer-stack';
 import {ALL_SCOPE_KEY, renderSearchTemplate, renderSearchWindow} from './js/templates/default';
 import {PORT_ID, RECENT_LIMIT, RECENT_PAGES_LIMIT, RESULT_LIMIT, SUPPORTED_PORT_VERSIONS, builtinSearchHost, indexHost, providerHost, recentStore} from './js/host';
@@ -85,31 +86,33 @@ let sequence = 0;
 // bundle has its own copy).
 const preferences = () => globalThis.SF?.Preferences || BundledPreferences;
 
-// `shortcut`: keys separated by spaces, each `mod+k`, `shift+/`, `/`.
+// `shortcut`: keys separated by spaces, each `mod+k`, `shift+/`, `/`. Read
+// by the Framework's one parser (core/js/shortcuts/keys.mjs, core.runtime
+// 1.82.0; sf-search 1.x carried a copy of its own until then). Each
+// combination keeps the flags this component read before (key, mod, ctrl,
+// meta, alt, shift) beside the parser's modifiers.
 export function parseShortcuts(text) {
-  return String(text ?? '').trim().split(/\s+/u).filter(Boolean).map((one) => {
-    const parts = one.toLowerCase().split('+');
-    const key = parts.pop() || '+';
-    return {key, mod: parts.includes('mod'), ctrl: parts.includes('ctrl'), meta: parts.includes('meta'), alt: parts.includes('alt'), shift: parts.includes('shift')};
-  }).filter((one) => one.key);
+  return parseCombinations(text).map((parsed) => Object.assign(parsed, {
+    mod: parsed.modifiers.has('mod'),
+    ctrl: parsed.modifiers.has('ctrl'),
+    meta: parsed.modifiers.has('meta'),
+    alt: parsed.modifiers.has('alt'),
+    shift: parsed.modifiers.has('shift'),
+  }));
 }
 
 const plainKey = (shortcut) => !shortcut.mod && !shortcut.ctrl && !shortcut.meta && !shortcut.alt;
 
 // mod is Command or Control, whichever the person presses: Command on a Mac,
 // Control elsewhere, and either works on both (the answer, and the page's
-// printed first paint, are the same on every platform).
+// printed first paint, are the same on every platform). The physical key
+// counts too, so Ctrl+K opens the window on a Russian layout, where the key
+// types «л» (the shortcuts study 2026-12-10 found it did not).
 export function matchesShortcut(event, shortcut) {
-  if (String(event.key ?? '').toLowerCase() !== shortcut.key) return false;
-  const ctrl = Boolean(event.ctrlKey);
-  const meta = Boolean(event.metaKey);
-  if (shortcut.mod) {
-    if (ctrl === meta && !(shortcut.ctrl && shortcut.meta)) return false;
-    if ((shortcut.ctrl && !ctrl) || (shortcut.meta && !meta)) return false;
-  } else if (ctrl !== shortcut.ctrl || meta !== shortcut.meta) return false;
-  if (Boolean(event.altKey) !== shortcut.alt) return false;
-  // A single printable key is typed with whatever Shift its layout needs.
-  return plainKey(shortcut) ? true : Boolean(event.shiftKey) === shortcut.shift;
+  const parsed = shortcut?.modifiers instanceof Set ? shortcut : parseShortcuts(
+    [shortcut?.mod && 'mod', shortcut?.ctrl && 'ctrl', shortcut?.meta && 'meta', shortcut?.alt && 'alt', shortcut?.shift && 'shift', shortcut?.key]
+      .filter(Boolean).join('+'))[0];
+  return matchesCombination(event, parsed, isApplePlatform(), {modEither: true});
 }
 
 // aria-keyshortcuts names every way to press them: mod as Control and as Meta.

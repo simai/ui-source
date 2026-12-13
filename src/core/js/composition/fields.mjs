@@ -1,5 +1,6 @@
 import { canonical, isPlainObject, stableStringify } from './canonical.mjs';
 import { schemaFields } from './schema-name.mjs';
+import { IN_PLACE_FIELD_KINDS, checkFieldValue, inPlaceKind, validateInPlaceField } from './block-standard.mjs';
 
 // Editor field kinds. A kind is derived from the exact host Property identity
 // and the presence of choices in a simai.composition.editor-manifest.v1 field;
@@ -105,8 +106,12 @@ function hasControl(value) {
   return false;
 }
 
+// The panel kinds and the kinds edited in place (block-standard.mjs): a field
+// maps to exactly one of them.
+const ALL_FIELD_KINDS = Object.freeze([...BUILTIN_FIELD_KINDS, ...IN_PLACE_FIELD_KINDS]);
+
 /** Returns the kind manifest that governs an editor field, or null. */
-export function resolveFieldKind(field, kinds = BUILTIN_FIELD_KINDS) {
+export function resolveFieldKind(field, kinds = ALL_FIELD_KINDS) {
   if (!isPlainObject(field?.property)) return null;
   const hasChoices = Array.isArray(field.choices);
   const matches = kinds.filter((kind) => kind.match.property.some((property) => property.type === field.property.type && property.version === field.property.version)
@@ -118,6 +123,8 @@ export function resolveFieldKind(field, kinds = BUILTIN_FIELD_KINDS) {
 export function validateFieldValue(field, value, path = '$') {
   const kind = resolveFieldKind(field);
   if (!kind) return [diagnostic('field_kind_unknown', path, 'The field does not map to exactly one published kind')];
+  // A field edited in place: its value as the block standard reads it.
+  if (inPlaceKind(field)) return checkFieldValue(field, value, path, { present: true });
   const constraints = isPlainObject(field.constraints) ? field.constraints : {};
   const problems = [];
   if (kind.kind === 'choice') {
@@ -149,6 +156,10 @@ export function validateFieldKinds(editorManifest) {
     const kind = resolveFieldKind(field);
     if (!kind) {
       problems.push(diagnostic('field_kind_unknown', path, 'The field does not map to exactly one published kind'));
+      return;
+    }
+    if (inPlaceKind(field)) {
+      problems.push(...validateInPlaceField(field, path));
       return;
     }
     const constraints = isPlainObject(field.constraints) ? field.constraints : {};
@@ -190,6 +201,16 @@ export function parseFieldSubmission(field, raw) {
   if (kind.kind === 'toggle') {
     if (raw !== null && raw !== 'true') return { error: diagnostic('field_submission_invalid', '$', 'A toggle submits only true') };
     return raw === 'true' ? { value: true } : { unset: true };
+  }
+  // In place, only plain text has a form value: a list, a table and inline
+  // content are edited on the block.
+  if (inPlaceKind(field)) {
+    if (kind.kind !== 'text-run' || field.constraints?.inline !== 'plain') return { error: diagnostic('field_submission_unsupported', '$', 'This field is edited in place, not submitted') };
+    if (raw === null || raw === '') return { unset: true };
+    // A form sends CRLF; the stored text keeps LF.
+    const text = raw.replace(/\r\n?/gu, '\n');
+    const problems = checkFieldValue(field, text, '$', { present: true });
+    return problems.length ? { error: problems[0] } : { value: text };
   }
   if (raw === null || raw === '') return { unset: true };
   if (kind.kind === 'integer') {
@@ -245,6 +266,18 @@ export function renderFieldFallback(field, { instance, messages = {} } = {}) {
   const value = field.value ?? field.default ?? null;
   const constraints = field.constraints || {};
   let control;
+  if (inPlaceKind(field)) {
+    // A field edited in place has a form control only as plain text: a text
+    // area where Enter types a new line, else a text input. A list, a table
+    // and inline content draw none (the block is their control).
+    if (kind.kind !== 'text-run' || constraints.inline !== 'plain') return '';
+    const max = Number.isInteger(constraints.max_length) ? ` maxlength="${constraints.max_length}"` : '';
+    const text = typeof value === 'string' ? escapeHtml(value) : '';
+    control = constraints.enter === 'newline'
+      ? `<label for="${id}">${label}</label><textarea class="sf-editor-field-control" dir="auto" spellcheck="false"${max} id="${id}" name="${name}"${described}>${text}</textarea>`
+      : `<label for="${id}">${label}</label><input class="sf-editor-field-control" type="text" dir="auto"${max} id="${id}" name="${name}" value="${text}"${described}>`;
+    return `<div class="sf-editor-field" data-sf-field-kind="${kind.kind}" data-sf-field-group="${escapeHtml(field.group)}">${control}${help}</div>`;
+  }
   if (kind.kind === 'toggle') {
     control = `<input class="sf-editor-field-control" type="checkbox" role="switch" id="${id}" name="${name}" value="true"${value === true ? ' checked' : ''}${described}><label for="${id}">${label}</label>`;
   } else if (kind.kind === 'choice') {

@@ -127,6 +127,15 @@ Main attributes:
   keyboard focus show the whole label in the Framework's tooltip (the host's
   `title` when the page wrote one, which the browser then does not draw over
   it); a label that fits draws none. The accessible name is the whole label.
+  With `wrap` (1.20.0, owner decision of 2026-12-10, option B) a button the
+  page makes narrower than a word of its label breaks that word with a
+  hyphen: the element measures its drawn label and turns hyphenation on for
+  it alone (`sf-button--hyphens`, component.buttons 1.25.0), in the language
+  of the button or the page (`lang`). Where the browser has no dictionary for
+  that language, or no `calc-size()` (WebKit, Firefox today), the word breaks
+  without the sign. A label that fits, a label
+  beside an icon or keys and a row of buttons that does not fit are never
+  hyphenated.
   A saved filter's name on «Фильтр» is the case it was made for:
 
   ```html
@@ -252,10 +261,15 @@ stand apart, so no `+` is drawn between them.
 `shortcut-listen` makes the button listen: the combination pressed anywhere on
 the page presses the button, exactly as a click does (so `sf-button-press`
 follows). It is not heard when another listener already took the key, while the
-button is disabled, loading or not shown, and — for a combination without
-`mod`, `ctrl`, `alt` or `meta`, like `/` — while focus is in an editable field.
-The combination is matched by the physical key too, so `mod+k` works on a
-Russian layout.
+button is disabled, loading or not shown, and — for a combination that types a
+character, like `/` — while focus is in an editable field. The combination is
+matched by the physical key too, so `mod+k` works on a Russian layout. Since
+1.19.0 the button listens through the page's one registry of keyboard shortcuts
+(`SF.shortcuts`, docs/developer/keyboard-shortcuts.md): one listener for every
+button, and of two buttons listening for one combination only the later one
+that can be pressed is pressed; the console names the conflict once.
+`shortcut` also takes the id of a registered action (`block.duplicate`): the
+button draws that action's keys and leaves the listening to the action.
 
 A search trigger that reads like a field:
 

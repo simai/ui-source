@@ -111,6 +111,9 @@ export function renderButtonTemplate(context) {
         // overflow="truncate" (1.17.0, FW-LH-1, owner decision C301 (2)): one
         // line, cut with an ellipsis at max-width or the container's width.
         context.overflow === 'truncate' ? 'sf-button--truncate' : '',
+        // A word wider than the button breaks with a hyphen (1.20.0, owner
+        // option B): sf-button measured its label (component.buttons 1.25.0).
+        context.hyphens && context.overflow !== 'truncate' ? 'sf-button--hyphens' : '',
         rootClass,
         loading ? 'loading sf-button-state-loading' : '',
         // A loading button keeps its scheme colour (owner decision C36); one

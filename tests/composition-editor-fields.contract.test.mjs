@@ -17,7 +17,8 @@ import { BUILTIN_TYPE_MANIFESTS } from '../src/core/js/composition/builtins.mjs'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // boolean@1 (toggle) since layout.section 1.1.0 takes the breakout and visibility
 // parameter sets; the editor-fields capability registers it since its 1.0.0.
-const propertyTypes = [{ type: 'string', version: 2 }, { type: 'integer', version: 1 }, { type: 'boolean', version: 1 }];
+// text@1 since editor fields 1.5.0 (the block standard F5): the heading's text.
+const propertyTypes = [{ type: 'string', version: 2 }, { type: 'integer', version: 1 }, { type: 'boolean', version: 1 }, { type: 'text', version: 1 }];
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const fixture = async () => JSON.parse(await readFile(path.resolve(root, 'tests/fixtures/composition/editor-fields.json'), 'utf8'));
 const cases = async () => JSON.parse(await readFile(path.resolve(root, 'tests/fixtures/composition/editor-manifest-cases.json'), 'utf8'));
@@ -53,6 +54,8 @@ test('declares preset, basic and real advanced fields through exact Property ide
     capability_hints: ['composition.data.level'],
     permission_hints: ['composition.node.update'],
     owner: 'simai/framework',
+    // The block standard F5: one of the main fields the frame's gear opens.
+    quick: true,
   });
   assert.equal('value' in editor('layout.section').fields[0], false);
   assert.equal('value' in editor('content.heading').fields[0], false);

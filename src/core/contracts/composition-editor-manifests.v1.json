@@ -60,6 +60,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "background",
           "visibility": "visible"
         },
@@ -85,6 +86,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "padding_y",
           "visibility": "visible"
         },
@@ -140,6 +142,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "width",
           "visibility": "visible"
         },
@@ -296,6 +299,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "columns",
           "visibility": "visible"
         },
@@ -321,6 +325,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "gap",
           "visibility": "visible"
         }
@@ -331,6 +336,69 @@
       "type_version": "1.1.0"
     },
     {
+      "converts_to": [
+        {
+          "content_lost": false,
+          "losses": [
+            "level"
+          ],
+          "map": {
+            "align": "align",
+            "content": "content",
+            "hidden": "hidden"
+          },
+          "type": "content.paragraph"
+        },
+        {
+          "content_lost": false,
+          "losses": [
+            "level",
+            "align",
+            "hidden"
+          ],
+          "map": {
+            "content": "slot:default"
+          },
+          "type": "content.quote"
+        },
+        {
+          "content_lost": false,
+          "losses": [
+            "level",
+            "align",
+            "hidden"
+          ],
+          "map": {
+            "content": "slot:default"
+          },
+          "type": "content.alert"
+        },
+        {
+          "content_lost": false,
+          "losses": [
+            "level",
+            "align",
+            "hidden"
+          ],
+          "map": {
+            "content": "slot:items"
+          },
+          "type": "content.list"
+        },
+        {
+          "content_lost": true,
+          "losses": [
+            "formatting",
+            "level",
+            "align",
+            "hidden"
+          ],
+          "map": {
+            "content": "code"
+          },
+          "type": "content.code"
+        }
+      ],
       "fields": [
         {
           "capability_hints": [
@@ -354,6 +422,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "level",
           "visibility": "collapsed"
         },
@@ -383,6 +452,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "align",
           "visibility": "visible"
         },
@@ -405,7 +475,31 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "hidden",
+          "visibility": "visible"
+        },
+        {
+          "capability_hints": [
+            "composition.data.content"
+          ],
+          "constraints": {
+            "enter": "split",
+            "inline": "rich"
+          },
+          "group": "basic",
+          "key": "content",
+          "label_key": "sf.composition.content_heading.content",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "data",
+          "property": {
+            "type": "text",
+            "version": 1
+          },
+          "target": "content",
           "visibility": "visible"
         }
       ],
@@ -444,6 +538,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "placement",
           "visibility": "visible"
         },
@@ -468,6 +563,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "label",
           "visibility": "visible"
         },
@@ -523,6 +619,7 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "sticky",
           "visibility": "collapsed"
         }
@@ -555,6 +652,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "padding",
           "visibility": "visible"
         },
@@ -577,6 +675,7 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "hidden",
           "visibility": "visible"
         }
@@ -587,6 +686,63 @@
       "type_version": "1.0.0"
     },
     {
+      "converts_to": [
+        {
+          "content_lost": false,
+          "losses": [],
+          "map": {
+            "align": "align",
+            "content": "content",
+            "hidden": "hidden"
+          },
+          "type": "content.heading"
+        },
+        {
+          "content_lost": false,
+          "losses": [
+            "align",
+            "hidden"
+          ],
+          "map": {
+            "content": "slot:default"
+          },
+          "type": "content.quote"
+        },
+        {
+          "content_lost": false,
+          "losses": [
+            "align",
+            "hidden"
+          ],
+          "map": {
+            "content": "slot:default"
+          },
+          "type": "content.alert"
+        },
+        {
+          "content_lost": false,
+          "losses": [
+            "align",
+            "hidden"
+          ],
+          "map": {
+            "content": "slot:items"
+          },
+          "type": "content.list"
+        },
+        {
+          "content_lost": true,
+          "losses": [
+            "formatting",
+            "align",
+            "hidden"
+          ],
+          "map": {
+            "content": "code"
+          },
+          "type": "content.code"
+        }
+      ],
       "fields": [
         {
           "capability_hints": [
@@ -614,6 +770,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "align",
           "visibility": "visible"
         },
@@ -636,7 +793,31 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "hidden",
+          "visibility": "visible"
+        },
+        {
+          "capability_hints": [
+            "composition.data.content"
+          ],
+          "constraints": {
+            "enter": "split",
+            "inline": "rich"
+          },
+          "group": "basic",
+          "key": "content",
+          "label_key": "sf.composition.content_paragraph.content",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "data",
+          "property": {
+            "type": "text",
+            "version": 1
+          },
+          "target": "content",
           "visibility": "visible"
         }
       ],
@@ -675,6 +856,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "width",
           "visibility": "visible"
         },
@@ -699,6 +881,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "padding_y",
           "visibility": "visible"
         },
@@ -755,6 +938,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "background",
           "visibility": "visible"
         },
@@ -810,6 +994,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "columns",
           "visibility": "visible"
         },
@@ -835,6 +1020,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "gap",
           "visibility": "visible"
         },
@@ -857,6 +1043,7 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "hidden",
           "visibility": "visible"
         }
@@ -890,6 +1077,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "size",
           "visibility": "visible"
         },
@@ -912,6 +1100,7 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "hidden",
           "visibility": "visible"
         }
@@ -944,6 +1133,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "text",
           "visibility": "visible"
         },
@@ -968,6 +1158,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "href",
           "visibility": "visible"
         },
@@ -1000,6 +1191,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "appearance",
           "visibility": "visible"
         },
@@ -1030,6 +1222,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "size",
           "visibility": "visible"
         },
@@ -1145,6 +1338,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "icon",
           "visibility": "visible"
         },
@@ -1169,6 +1363,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "label",
           "visibility": "visible"
         },
@@ -1201,6 +1396,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "appearance",
           "visibility": "visible"
         },
@@ -1292,6 +1488,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "text",
           "visibility": "visible"
         },
@@ -1322,6 +1519,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "appearance",
           "visibility": "visible"
         },
@@ -1353,6 +1551,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "scheme",
           "visibility": "visible"
         },
@@ -1440,6 +1639,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "icon",
           "visibility": "visible"
         },
@@ -1472,6 +1672,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "size",
           "visibility": "visible"
         },
@@ -1496,6 +1697,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "label",
           "visibility": "collapsed"
         }
@@ -1528,6 +1730,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "action",
           "visibility": "visible"
         },
@@ -1557,6 +1760,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "method",
           "visibility": "collapsed"
         }
@@ -1589,6 +1793,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "label",
           "visibility": "visible"
         },
@@ -1613,6 +1818,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "placeholder",
           "visibility": "visible"
         },
@@ -1644,6 +1850,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "input_type",
           "visibility": "visible"
         },
@@ -1666,6 +1873,7 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "required",
           "visibility": "visible"
         },
@@ -1776,6 +1984,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "label",
           "visibility": "visible"
         },
@@ -1800,6 +2009,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "placeholder",
           "visibility": "visible"
         },
@@ -1825,6 +2035,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "rows",
           "visibility": "visible"
         },
@@ -1847,6 +2058,7 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "required",
           "visibility": "visible"
         },
@@ -1957,6 +2169,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "label",
           "visibility": "visible"
         },
@@ -1981,6 +2194,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "hint",
           "visibility": "visible"
         },
@@ -2003,6 +2217,7 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "checked",
           "visibility": "visible"
         },
@@ -2089,6 +2304,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "label",
           "visibility": "visible"
         },
@@ -2113,6 +2329,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "hint",
           "visibility": "visible"
         },
@@ -2135,6 +2352,7 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "checked",
           "visibility": "visible"
         },
@@ -2221,6 +2439,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "label",
           "visibility": "visible"
         },
@@ -2245,6 +2464,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "options",
           "visibility": "visible"
         },
@@ -2269,6 +2489,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "placeholder",
           "visibility": "visible"
         },
@@ -2291,6 +2512,7 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "required",
           "visibility": "visible"
         },
@@ -2377,6 +2599,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "text",
           "visibility": "visible"
         },
@@ -2407,6 +2630,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "appearance",
           "visibility": "visible"
         },
@@ -2437,6 +2661,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "size",
           "visibility": "visible"
         }
@@ -2447,6 +2672,45 @@
       "type_version": "1.0.0"
     },
     {
+      "converts_to": [
+        {
+          "content_lost": true,
+          "losses": [
+            "children",
+            "ordered",
+            "start"
+          ],
+          "map": {
+            "slot:items": "content"
+          },
+          "type": "content.paragraph"
+        },
+        {
+          "content_lost": true,
+          "losses": [
+            "children",
+            "ordered",
+            "start"
+          ],
+          "map": {
+            "slot:items": "content"
+          },
+          "type": "content.heading"
+        },
+        {
+          "content_lost": true,
+          "losses": [
+            "children",
+            "formatting",
+            "ordered",
+            "start"
+          ],
+          "map": {
+            "slot:items": "code"
+          },
+          "type": "content.code"
+        }
+      ],
       "fields": [
         {
           "capability_hints": [
@@ -2467,6 +2731,7 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "ordered",
           "visibility": "visible"
         },
@@ -2492,6 +2757,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "start",
           "visibility": "collapsed"
         }
@@ -2502,7 +2768,172 @@
       "type_version": "1.0.0"
     },
     {
+      "converts_to": [
+        {
+          "content_lost": true,
+          "losses": [
+            "children"
+          ],
+          "map": {
+            "slot:default": "content"
+          },
+          "type": "content.paragraph"
+        },
+        {
+          "content_lost": true,
+          "losses": [
+            "children"
+          ],
+          "map": {
+            "slot:default": "content"
+          },
+          "type": "content.heading"
+        },
+        {
+          "content_lost": true,
+          "losses": [
+            "children",
+            "formatting"
+          ],
+          "map": {
+            "slot:default": "code"
+          },
+          "type": "content.code"
+        },
+        {
+          "content_lost": false,
+          "losses": [],
+          "map": {
+            "slot:default": "slot:default"
+          },
+          "type": "content.alert"
+        }
+      ],
+      "fields": [],
+      "schema": "simai.composition.editor-manifest",
+      "schema_version": 1,
+      "type": "content.quote",
+      "type_version": "1.0.0"
+    },
+    {
       "fields": [
+        {
+          "capability_hints": [
+            "composition.data.content"
+          ],
+          "constraints": {
+            "enter": "split",
+            "inline": "rich"
+          },
+          "group": "basic",
+          "key": "content",
+          "label_key": "sf.composition.content_list_item.content",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "data",
+          "property": {
+            "type": "text",
+            "version": 1
+          },
+          "target": "content",
+          "visibility": "visible"
+        }
+      ],
+      "schema": "simai.composition.editor-manifest",
+      "schema_version": 1,
+      "type": "content.list-item",
+      "type_version": "1.3.0"
+    },
+    {
+      "converts_to": [
+        {
+          "content_lost": false,
+          "losses": [
+            "lang",
+            "title",
+            "numbers"
+          ],
+          "map": {
+            "code": "content"
+          },
+          "type": "content.paragraph"
+        },
+        {
+          "content_lost": false,
+          "losses": [
+            "lang",
+            "title",
+            "numbers"
+          ],
+          "map": {
+            "code": "content"
+          },
+          "type": "content.heading"
+        },
+        {
+          "content_lost": false,
+          "losses": [
+            "lang",
+            "title",
+            "numbers"
+          ],
+          "map": {
+            "code": "slot:default"
+          },
+          "type": "content.quote"
+        },
+        {
+          "content_lost": false,
+          "losses": [
+            "lang",
+            "title",
+            "numbers"
+          ],
+          "map": {
+            "code": "slot:default"
+          },
+          "type": "content.alert"
+        },
+        {
+          "content_lost": false,
+          "losses": [
+            "lang",
+            "title",
+            "numbers"
+          ],
+          "map": {
+            "code": "slot:items"
+          },
+          "type": "content.list"
+        }
+      ],
+      "fields": [
+        {
+          "capability_hints": [
+            "composition.data.code"
+          ],
+          "constraints": {
+            "enter": "newline",
+            "inline": "plain",
+            "max_length": 200000
+          },
+          "group": "basic",
+          "key": "code",
+          "label_key": "sf.composition.content_code.code",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "data",
+          "property": {
+            "type": "text",
+            "version": 1
+          },
+          "target": "code",
+          "visibility": "visible"
+        },
         {
           "capability_hints": [
             "composition.props.lang"
@@ -2525,6 +2956,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "lang",
           "visibility": "visible"
         },
@@ -2549,6 +2981,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "title",
           "visibility": "visible"
         },
@@ -2571,6 +3004,7 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "numbers",
           "visibility": "collapsed"
         }
@@ -2582,6 +3016,57 @@
     },
     {
       "fields": [
+        {
+          "capability_hints": [
+            "composition.data.rows"
+          ],
+          "constraints": {
+            "cell": {
+              "inline": "rich"
+            },
+            "header_prop": "header",
+            "max_columns": 50,
+            "max_rows": 1000,
+            "min_columns": 1,
+            "min_rows": 1
+          },
+          "group": "basic",
+          "key": "rows",
+          "label_key": "sf.composition.content_table.rows",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "data",
+          "property": {
+            "type": "table",
+            "version": 1
+          },
+          "target": "rows",
+          "visibility": "visible"
+        },
+        {
+          "capability_hints": [
+            "composition.data.caption"
+          ],
+          "constraints": {
+            "inline": "rich"
+          },
+          "group": "basic",
+          "key": "caption",
+          "label_key": "sf.composition.content_table.caption",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "data",
+          "property": {
+            "type": "text",
+            "version": 1
+          },
+          "target": "caption",
+          "visibility": "visible"
+        },
         {
           "capability_hints": [
             "composition.props.header"
@@ -2610,6 +3095,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "header",
           "visibility": "visible"
         }
@@ -2642,6 +3128,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "src",
           "visibility": "visible"
         },
@@ -2666,6 +3153,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "alt",
           "visibility": "visible"
         },
@@ -2700,6 +3188,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "ratio",
           "visibility": "visible"
         },
@@ -2739,6 +3228,60 @@
       "type_version": "1.4.0"
     },
     {
+      "converts_to": [
+        {
+          "content_lost": true,
+          "losses": [
+            "children",
+            "title",
+            "status",
+            "appearance"
+          ],
+          "map": {
+            "slot:default": "content"
+          },
+          "type": "content.paragraph"
+        },
+        {
+          "content_lost": true,
+          "losses": [
+            "children",
+            "title",
+            "status",
+            "appearance"
+          ],
+          "map": {
+            "slot:default": "content"
+          },
+          "type": "content.heading"
+        },
+        {
+          "content_lost": true,
+          "losses": [
+            "children",
+            "formatting",
+            "title",
+            "status",
+            "appearance"
+          ],
+          "map": {
+            "slot:default": "code"
+          },
+          "type": "content.code"
+        },
+        {
+          "content_lost": true,
+          "losses": [
+            "title",
+            "status",
+            "appearance"
+          ],
+          "map": {
+            "slot:default": "slot:default"
+          },
+          "type": "content.quote"
+        }
+      ],
       "fields": [
         {
           "capability_hints": [
@@ -2769,6 +3312,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "status",
           "visibility": "visible"
         },
@@ -2799,6 +3343,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "appearance",
           "visibility": "visible"
         }
@@ -2829,6 +3374,7 @@
             "type": "boolean",
             "version": 1
           },
+          "quick": true,
           "target": "open",
           "visibility": "visible"
         },
@@ -2858,6 +3404,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "layout",
           "visibility": "visible"
         }
@@ -2890,6 +3437,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "label",
           "visibility": "collapsed"
         }
@@ -2922,6 +3470,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "label",
           "visibility": "visible"
         }
@@ -2954,6 +3503,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "current",
           "visibility": "visible"
         },
@@ -2983,6 +3533,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "layout",
           "visibility": "visible"
         }
@@ -3016,6 +3567,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "columns",
           "visibility": "visible"
         },
@@ -3041,6 +3593,7 @@
             "type": "integer",
             "version": 1
           },
+          "quick": true,
           "target": "gap",
           "visibility": "collapsed"
         }
@@ -3078,6 +3631,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "variant",
           "visibility": "visible"
         },
@@ -3102,6 +3656,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "action_icon",
           "visibility": "collapsed"
         },
@@ -3126,6 +3681,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "action_label",
           "visibility": "collapsed"
         },
@@ -3150,6 +3706,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "action_href",
           "visibility": "collapsed"
         }
@@ -3182,6 +3739,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "src",
           "visibility": "visible"
         },
@@ -3206,6 +3764,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "alt",
           "visibility": "visible"
         },
@@ -3235,6 +3794,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "side",
           "visibility": "visible"
         },
@@ -3300,6 +3860,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "label",
           "visibility": "visible"
         },
@@ -3324,6 +3885,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "href",
           "visibility": "visible"
         }
@@ -3335,6 +3897,31 @@
     },
     {
       "fields": [
+        {
+          "capability_hints": [
+            "composition.data.source"
+          ],
+          "constraints": {
+            "enter": "newline",
+            "inline": "plain",
+            "max_length": 200000,
+            "view": "drawn"
+          },
+          "group": "basic",
+          "key": "source",
+          "label_key": "sf.composition.content_diagram.source",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "data",
+          "property": {
+            "type": "text",
+            "version": 1
+          },
+          "target": "source",
+          "visibility": "visible"
+        },
         {
           "capability_hints": [
             "composition.props.title"
@@ -3356,6 +3943,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "title",
           "visibility": "visible"
         },
@@ -3384,6 +3972,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "engine",
           "visibility": "collapsed"
         }
@@ -3395,6 +3984,31 @@
     },
     {
       "fields": [
+        {
+          "capability_hints": [
+            "composition.data.source"
+          ],
+          "constraints": {
+            "enter": "newline",
+            "inline": "plain",
+            "max_length": 200000,
+            "view": "drawn"
+          },
+          "group": "basic",
+          "key": "source",
+          "label_key": "sf.composition.content_math.source",
+          "owner": "simai/framework",
+          "permission_hints": [
+            "composition.node.update"
+          ],
+          "plane": "data",
+          "property": {
+            "type": "text",
+            "version": 1
+          },
+          "target": "source",
+          "visibility": "visible"
+        },
         {
           "capability_hints": [
             "composition.props.label"
@@ -3416,6 +4030,7 @@
             "type": "string",
             "version": 2
           },
+          "quick": true,
           "target": "label",
           "visibility": "visible"
         }

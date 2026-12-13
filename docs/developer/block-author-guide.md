@@ -161,8 +161,8 @@ takes the list as the whole registry. The same call works on a server: the
 renderer is a plain module and the Composition runtime runs in Node
 (`core/js/composition/index.mjs` of a released distribution).
 
-The renderer gets `{node, slots, locale, context, manifest, resolvedBindings}`
-and returns a string (or a promise of one):
+The renderer gets `{node, slots, locale, context, manifest, marks,
+resolvedBindings}` and returns a string (or a promise of one):
 
 - `node` is the node as the Document holds it, validated. It is read, never
   changed: the check watches every call (`renderer_mutates_node`).
@@ -170,6 +170,8 @@ and returns a string (or a promise of one):
   renderers; `slots.<name>List` is the same, one string per child. A slot the
   type declares is placed (`renderer_slot_dropped`).
 - `locale` is the Document's language (`en` when it has none).
+- `marks` writes the marks an editor reads (see [The block
+  standard](#the-block-standard)); each answers `''` on a published page.
 - The outer element carries `data-sf-composition-id="<node id>"`, once
   (`renderer_node_id_missing`): the layout editors, the inline editor and the
   sortable find a node in the drawn page by it.
@@ -549,6 +551,20 @@ manifests do not take, an inline style and a refused value; the check runs it
 over every case (output group). `class`, `id`, `slot` and `data-*` stay host
 attributes.
 
+Every `sf-*` tag a distribution ships is listed in
+`core/contracts/component-tags.v1.json` (schema beside it), for a host that
+checks an element's name without JavaScript: one entry per tag with
+`package` (`core` or `smart`; `pro` in the pro package's own file), the
+defining component's `version`, `loaded_by` (`loader`: the Loader's `rule`
+fetches it when the tag appears; `core`: core defines it at start; `page`: the
+page loads its script itself) and `id`. A former tag kept for a renamed
+element has its own entry with `alias_of`, `since` and `remove_after`.
+`elsewhere` names the component packages whose tags ship in their own file.
+The file is generated (`node scripts/generate-component-tags.mjs --write`);
+`--check` and `tests/component-tags.contract.test.mjs` fail when it is stale,
+when the Smart source defines a tag no entry lists, and when a Loader rule
+lists a tag no `component.json` defines.
+
 ## Own modifiers
 
 Every block has one more field the author may fill: classes of their own,
@@ -587,6 +603,242 @@ slot. Each slot says what it accepts and how the editor names it:
   those, and a tab with nothing that fits is left out.
 - `label_key` names the place; `empty_key` is what an empty place offers
   (“A picture or a video”). `slotPlaces(type)` lists them.
+
+## The block standard
+
+Since core.runtime 1.81.0 a block says what in it is edited in place, and
+the editor (sf-editor) edits it there without knowing the block: it types
+text, adds, moves and removes list items, edits table cells, rows and
+columns, and drops blocks into the block's places. The block writes no
+editing code. It declares three things: its fields by kind, its places, and
+the marks its renderer writes. Since core.runtime 1.84.0 it also names the
+main fields its frame's gear opens and the blocks it converts into. The
+stored Document does not change: a field kind describes data the node
+already holds.
+
+### Fields edited in place
+
+Three property types of an editor manifest field, beside `string`,
+`integer` and `boolean` (which stay in the panel). The field is the node's
+data (`plane: "data"`), and its `target` is the key it is kept under.
+
+| Property | Kind | Holds | Constraints |
+|:---|:---|:---|:---|
+| `text` 1 | `text-run` | one run of text: a string (`inline: "plain"`) or inline content (`inline: "rich"`, the model `content.paragraph` keeps) | `inline` (required), `min_length`, `max_length` (plain only), `required`, `enter`, `view` |
+| `list` 1 | `list` | an array of items, each an object of fields | `min`, `max` (required); the field's `item` |
+| `table` 1 | `table` | an array of rows, each an array of cells | `max_rows`, `max_columns`, `cell: {inline}` (required), `min_rows`, `min_columns`, `header` or `header_prop` |
+
+```json
+{"key": "items", "plane": "data", "target": "items",
+ "property": {"type": "list", "version": 1},
+ "constraints": {"min": 1, "max": 12},
+ "item": {
+   "fields": [
+     {"key": "title", "property": {"type": "text", "version": 1}, "constraints": {"inline": "plain", "required": true, "max_length": 120}},
+     {"key": "text", "property": {"type": "text", "version": 1}, "constraints": {"inline": "plain", "max_length": 400}}
+   ],
+   "blank": {"title": "", "text": ""},
+   "label_key": "acme.steps.item"
+ },
+ "group": "basic", "visibility": "visible", "label_key": "acme.steps.items", "owner": "acme/blocks"}
+```
+
+- `enter` says what Enter does in a text: `next` (the default) moves to the
+  next field, or adds an item at the end of an item's last field; `newline`
+  types a new line (code, a formula); `split` splits the block (a
+  paragraph, a heading, a list item). A text whose Enter is not `newline`
+  holds no line break.
+- Enter in a `split` text divides the block at the caret: the block keeps
+  the text before it and its settings; the text after it starts a new block
+  right after it, of the same type, whose other fields start by kind (a
+  field edited in place its empty value, a panel field its default or
+  nothing). A heading's new block may be a paragraph: the editor turns it
+  into one by the heading's conversion to `content.paragraph`, which loses no
+  text. Enter on an empty last list item leaves the list.
+- `view: "drawn"` says the block draws a picture of the text (a formula, a
+  diagram), not the text: the editor edits the source beside the drawing.
+- `placeholder_key` is the word an empty text shows.
+- A list item may carry an `id` (a stable id, unique in the list); the
+  editor gives one to an item without it. Item fields are any kind, a table
+  included, but not a list: one level of nesting.
+- `blank` is the item Enter or the add control makes; without it each item
+  field starts empty. `SF.Composition.emptyFieldValue(field)` gives a
+  field's empty value (`''`, `[]`, `min` blank items, `min_rows` rows of
+  `min_columns` empty cells), `emptyItem(field)` a new item.
+- The limits are no wider than the type's `data_schema`
+  (`field_kind_schema_mismatch` otherwise), and a field edited in place has
+  no `default`.
+- `header_prop` names the parameter that says which cells are headers
+  (`content.table` reads `header`: `row`, `column`, `both`, `none`).
+- Plain text has a form control (a text area when Enter types a new line); a
+  list, a table and inline content have none: the block is their control.
+
+The SIMAI Framework's own fields: `content.table` `rows` (a table of rich
+cells, up to 1000 rows and 50 columns) and `caption`, `content.code`
+`code` (Enter types a new line), `content.math` and `content.diagram`
+`source` (drawn), `content.list-item` `content` (Enter splits the item),
+and since 1.84.0 `content.paragraph` and `content.heading` `content`
+(inline content, Enter splits the block; drawn for editing, the `p` or
+`h1`-`h6` element is the field's mark).
+
+### The gear: quick fields
+
+The frame of a chosen block carries a gear. It opens the block's main
+fields, the ones the editor manifest marks `quick: true`; the rest stay in
+the panel.
+
+1. A block marks at most 5 quick fields (`field_quick_too_many`).
+2. A block with 3 or more fields for the gear (fields not edited in place
+   and not hidden) marks at least 3; fewer is a warning, `field_quick_few`.
+   A block with fewer than 3 marks the ones it has.
+3. `quick` is a boolean (`field_quick_invalid`); a field edited in place is
+   typed on the canvas and is never quick (`field_quick_in_place`). A hidden
+   field is skipped by the gear and does not count.
+4. A site block's gear opens its first exposed parameters, at most 5: list
+   the main ones first.
+
+```json
+{"key": "appearance", "plane": "props", "target": "appearance", "quick": true, ...}
+```
+
+`SF.Composition.QUICK_MAX` (5) and `QUICK_MIN` (3) hold the numbers.
+`validateEditorManifest` answers `{valid, diagnostics, warnings}`; the
+block check prints the warning.
+
+### Conversions
+
+A block may say which blocks it turns into: `converts_to` on its editor
+manifest, one entry per target.
+
+```json
+"converts_to": [
+  {"type": "content.heading", "map": {"content": "content", "align": "align", "hidden": "hidden"}, "losses": [], "content_lost": false},
+  {"type": "content.code", "map": {"content": "code"}, "losses": ["formatting", "align", "hidden"], "content_lost": true},
+  {"type": "content.list", "map": {"content": "slot:items"}, "losses": ["align", "hidden"], "content_lost": false}
+]
+```
+
+- `map` takes each source address to a target address. An address is a
+  field of the block (a property of its data or its props, parameter sets
+  included) or one of its places, `slot:<name>`.
+- Field to field: the value is copied. Two texts (a string or inline
+  content) map onto each other: plain text becomes one run of inline
+  content, a new line a line break; inline content written as plain text
+  keeps its text, a line break a new line where Enter types one and a space
+  elsewhere, and loses its marks, links and inline atoms: the loss
+  `formatting`. Other fields map only onto a field of the same schema.
+- Text to a place: the text starts the place's first block, of the place's
+  one declared type (a list's item) or else `content.paragraph`, in that
+  block's text field. A place to text: the place's first block gives its
+  text (its first text field; none gives an empty text); the other blocks
+  go: the loss `children`. A place to a place: the blocks move; where the
+  target place does not take every block the source place holds (the same
+  types, categories, groups, accepts and exclude, and room for as many),
+  the loss is `children`.
+- `losses` lists every field and place of the source that is not mapped,
+  and the words `formatting` and `children` where the map drops them.
+- `content_lost` is true when content may go: a data field of text, a
+  place, `formatting` or `children`. A setting (a level, an alignment, a
+  status) goes without it. When it is true the editor asks the user to
+  confirm before converting.
+
+Rules for an editor that converts:
+
+1. It offers only the targets a block declares, and asks the user first
+   when the entry's `content_lost` is true.
+2. One conversion is one undo step: the new block replaces the old one, in
+   its place, with the same id, in one change of the history.
+3. Every target field nothing maps to starts by kind, as a new block does
+   (a required one is always mapped: `conversion_target_required`).
+4. The result is validated as any edit; a value the target refuses is not
+   written.
+
+`validateEditorManifest(manifest, type, {types})` checks the entries
+against the registered types (`types`: a registry's `types` map; without
+it the targets are not looked up): `conversion_invalid` (the shape),
+`conversion_target_unknown`, `conversion_target_duplicate`,
+`conversion_field_unknown` (an address missing on either side),
+`conversion_field_duplicate`, `conversion_field_mismatch` (a text onto a
+setting, or settings of different shapes), `conversion_loss_unlisted`,
+`conversion_loss_unknown`, `conversion_content_lost_missing`,
+`conversion_content_lost_unneeded` and `conversion_target_required`.
+
+The SIMAI Framework's own: `content.paragraph`, `content.heading`,
+`content.quote`, `content.list`, `content.alert` (a callout) and
+`content.code` convert into each other both ways, 26 entries; a list does
+not turn into a quote or an alert, nor those into a list, since a list's
+blocks are its items. `content.quote` has an editor manifest without fields
+for its conversions.
+
+### Places
+
+A slot may say more about what it holds (type manifest schema 1.7.0):
+
+| Key | Says |
+|:---|:---|
+| `role: "body"` | the place is the whole block: a drop anywhere on its empty area goes into it; one place at most |
+| `accepts: "none"` | the place holds no blocks (its `min` and `max` are 0) |
+| `accepts: "any"` | every type; it names no `types`, `categories` or `groups` |
+| `exclude` | types the place refuses, e.g. `layout.columns` in a column |
+| `depth` | how many levels of the block's own type may stand inside each other through this place: `1` lets no card stand in a card; unset, no limit |
+
+```json
+"slots": {
+  "body":   {"min": 0, "max": 10, "categories": ["content"], "role": "body", "depth": 1},
+  "footer": {"min": 0, "max": 3, "categories": ["content"], "exclude": ["content.quote"]}
+}
+```
+
+The catalogue offers a place only what it accepts (`slotAccepts`,
+`slotPlaces` list the keys).
+
+### Marks
+
+Drawn for an editor, `render(document, {registry, options: {editing:
+true}})`, the renderers write data attributes that tie the drawing to the
+Document; a published page (`editing` false, the default) carries none.
+The renderer writes them with `marks`:
+
+| Call | Writes | On |
+|:---|:---|:---|
+| `marks.field('heading')`, `marks.field('items.2.title')` | `data-sf-composition-field` | the element whose text is the value, nothing else in it |
+| `marks.item('items.2')` | `data-sf-composition-item` | the element of one list item, around its fields' marks |
+| `marks.table('rows')` | `data-sf-composition-table` | the `table` element; cells are found by `tr`, `th`, `td` |
+| `marks.slot('body')` | `data-sf-composition-slot` | the element that holds the place's children |
+
+```js
+export default function render({ node, marks }) {
+  const items = node.data.items.map((item, index) => `<li${marks.item(`items.${index}`)}><b${marks.field(`items.${index}.title`)}>${escapeHtml(item.title)}</b></li>`).join('');
+  return `<section data-sf-composition-id="${escapeHtml(node.id)}"><h3${marks.field('heading')}>${escapeHtml(node.data.heading)}</h3><ol>${items}</ol></section>`;
+}
+```
+
+A drawn text (`view: "drawn"`) the renderer does not mark is marked on the
+block's own element. A host's editor manifests reach the render and the
+check as `options.editorManifests`.
+
+### The check
+
+`validate(document, registry, {editorManifests})` refuses a Document that
+breaks a declared field or place, with a named reason, and never throws
+whatever a field holds: `field_value_type`, `field_required`,
+`field_text_length`, `field_text_line_break`, `field_list_count`,
+`field_list_item_invalid`, `field_list_item_id_invalid`,
+`field_list_item_id_duplicate`, `field_table_rows`, `field_table_columns`,
+`field_table_cell_type`, `slot_child_type_excluded`, `slot_accepts_none`,
+`slot_depth_exceeded`. Where the type's schema already refused a value, its
+reason stands alone.
+
+`SF.Composition.checkMarks(html, document, registry, {editorManifests})`
+reads a drawing made for editing: `mark_undeclared` (a mark names no
+declared field, item or place), `mark_duplicate`, `mark_outside_item`,
+`field_transformed` (the drawn text is not the stored value, or a table
+draws other rows or cells), `slot_unmarked` (a block that writes marks
+leaves a place unmarked); a list or table drawn without its mark is a
+warning, `field_unmarked`: it is edited in the panel. `validatePlaces` and
+`validateTypeManifest` check the places, `validateFieldKinds` and
+`validateEditorManifest` the fields. The block check runs `checkMarks` on
+every valid case (output group).
 
 ## Data from a host
 
@@ -697,7 +949,9 @@ const form = SF.Composition.composedEditorFields(manifest, instance, {registry, 
 Framework's own are always read). A target whose type declares no field for
 it has no form field: `composed_editor_field_missing`, a warning in the
 check. Texts are not in the form; the editor edits them in place by their
-path.
+path (a field edited in place is never exposed as a parameter, and the tree
+of a site block drawn for editing carries no marks). The gear opens the
+first five exposed parameters (`quick`).
 
 ### Where site blocks live
 
@@ -732,6 +986,35 @@ blocks with an **export file**:
   silently.
 - The file holds no Documents, no data and no secrets: pages move with their
   own export.
+
+## Helpers for a block editor
+
+Since core.runtime 1.81.0 `SF.Composition` also gives the helpers an editor of
+blocks (sf-editor) reads and edits a Document with, so the editor takes them
+from the runtime the page already loaded instead of carrying its own copy:
+
+- `isComposed(manifest)`: true when a type manifest is a site block (it has
+  `composed.root`).
+- `textFields(manifest)`: the names of a type's text fields (inline content
+  an author writes), for any type manifest.
+- `isBreakpointValue(value)`: true when a value is given per screen: an object
+  whose keys are all breakpoint names (`UTILITY_BREAKPOINTS`).
+- `isResponsive(schema)`: true when a parameter's schema takes a value per
+  screen.
+- `inlineLength(content)`: the length of inline content in offsets (each
+  character one, each atom and break one).
+- `sliceInline(content, start, end)`: the inline content between two offsets,
+  marks and links kept.
+- `readInlineDom(root, {marks, links, collapse})`: inline content read from a
+  DOM subtree; foreign markup and styles are dropped.
+- `renderInlineDom(document, content)`: inline content drawn as a
+  DocumentFragment, with the element nesting the renderer uses.
+- `textOffset(root, container, offset)`: the offset of a DOM position inside
+  `root`.
+
+They are the same functions the composition modules and sf-editor-inline use
+(`SF.InlineEditor` keeps `readInlineDom`, `renderInlineDom` and `textOffset`).
+An editor that may meet an older core checks for the name before it calls it.
 
 ## Versioning
 

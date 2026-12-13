@@ -18,7 +18,9 @@ test('D + B: the long-label rule of a label that stands alone', () => {
   // inset is the least inset; never anywhere or hyphens (both lower the least
   // content size and would narrow a row that does not fit).
   assert.match(sheet, /@supports \(min-inline-size: calc-size\(min-content, size\)\) \{\s*:where\(\.sf-button[^{]+\) > \.sf-button-text-container \{\s*min-inline-size: calc-size\(min-content, min\(size, 100% \+ var\(--sf-button--padding-inline-start\) \+ var\(--sf-button--padding-inline-end\)\)\);\s*\}\s*\}/u);
-  const block = sheet.slice(sheet.indexOf('/* A label wider than its button'), sheet.indexOf('/* The split button'));
+  // 1.25.0 (option B) adds hyphens for a measured label only (sf-button--hyphens), in its own block after this one.
+  const block = sheet.slice(sheet.indexOf('/* A label wider than its button'), sheet.indexOf('/* A word wider than its button breaks'));
+  assert.ok(block.length > 200, 'the D + B block is found');
   assert.doesNotMatch(block, /overflow-wrap:\s*anywhere|hyphens:\s*auto|word-break:\s*break-all/u);
-  assert.equal(JSON.parse(read('src/component/buttons/passport.json')).version, '1.24.0');
+  assert.equal(JSON.parse(read('src/component/buttons/passport.json')).version, '1.25.0'); // 1.25.0: option B hyphens on top
 });

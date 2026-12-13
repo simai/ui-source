@@ -1,0 +1,27 @@
+{
+  "schema": "simai.sf-data.standard-contract-lock",
+  "schema_version": 1,
+  "standard": "ui-control control/standards/backend-data",
+  "format": "sf.data/1.0",
+  "version": "1.0.2",
+  "line": "1.0",
+  "normativeFiles": {
+    "SPEC.md": "sha256:591d974b0713c97463414f04ebfc8cb7f23ee1ec65e6784fd915a722edda97ac",
+    "CHANGELOG.md": "sha256:e9efe3efb2337da573aecf778af6910b36fa75a9f96254c941d65dd5c70e9b6b",
+    "registry.json": "sha256:26baa2baf2ae21f8b28fdd0341807f1483f3b56f78c4b4aaee992ecdc5db80fd",
+    "descriptor.json": "sha256:4b43dc2241f9c1e7487fa8fd6d848ccb24c56faf6b38e4764cdb2b2d38845d29",
+    "schemas/defs.schema.json": "sha256:b83ac8f67203ead55c33cb98f3ab0e4396cba214af8e525e46de3e94b0ea4ed1",
+    "schemas/request.schema.json": "sha256:4ee9b3738ad82f945aabe8baf29482d7349c20c76b6ce8f3f6d0d5db39514bd6",
+    "schemas/response.schema.json": "sha256:a18dd805134d4e44f7c914b56e9ce97f4597da2b2dcdeca1098a4c1bccc51d3a",
+    "schemas/descriptor.schema.json": "sha256:cbb4f6a15f7e6fa816c7f91f682c2b0c755e398dfcb4a834aa1b313e3f56b88e",
+    "vectors/keys.json": "sha256:faa14a142f26117d0243771e698e638f33be635791bea95dd16a6d779c173fc6",
+    "kit/README.md": "sha256:057b2ad0f1e2c48f982ec90770fe1e30de4f282d0a9700d8674eff59f3a5b61b",
+    "kit/cases.json": "sha256:ce3bcda08a63c376e10480e452aa102890e738302f23832ca457defb5174076d",
+    "kit/fixtures.json": "sha256:027931bd52fbeff55e26669afb5a95bdd4be88fd595c8a8c47e3b4059af57cf5",
+    "kit/run.py": "sha256:63a8acf714a47538193552b16422b81303ddfe56dfeaf93cf6c3d284fabd6a08",
+    "tools/minischema.py": "sha256:b493d8f05f82501525e4027e6859db71c33166747ac29612c3e7af711a00edfc",
+    "tools/readkey.py": "sha256:03faff6fb07c9f74c6f1193d5d417402557e2f65979c4bf2f80eac8459336958",
+    "mock/server.py": "sha256:e67475b478da349daf49ccc16930af9c78ea7d18aa916b9d9395e7a34c926035",
+    "mock/engine.py": "sha256:2bc536ed2474d3229f538ab1edf1928869bcc6362a6a58875a0478a0dbc29d12"
+  }
+}

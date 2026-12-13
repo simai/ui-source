@@ -19,6 +19,7 @@ import {
 } from "../../component/kbd/js/shortcut";
 import { cycleState, hasCycle, parseCycle, preloadSwitchIcons, pressCycle, themeCycleFollow, warnCycleToggle } from "../helpers/cycle";
 import { unlinkNameTip } from "../../component/icon-buttons/js/_name-tooltip.js";
+import { forcesWord } from "../../component/buttons/js/label-hyphens.js";
 import manifest from "./component.json";
 import aliases from "./aliases.json";
 import {files as languageFiles} from "./lang/index.mjs";
@@ -26,6 +27,11 @@ import {files as languageFiles} from "./lang/index.mjs";
 // C282): Russian and every other language come from a language file. The
 // title, settings and events stay in the language files for the Studio and the
 // docs (localization study LC-2).
+
+// The id each listening button registers under in SF.shortcuts, and the
+// page's counter of them, shared by every bundle's copy of this file.
+const SHORTCUT_IDS = new WeakMap();
+const SHORTCUT_SEQUENCE = Symbol.for("simai.sf.button.shortcutSequence");
 
 const COMPONENT_ATTRIBUTES = new Set([
   "template",
@@ -533,6 +539,9 @@ class SfButton extends ButtonElement {
       rootStyle: [this.getRootStyle(), this.truncates() ? maxWidthStyle(this.getAttribute("max-width")) : ""].filter(Boolean).join("; "),
       cutTooltipId: this._sfCut ? partId(instancePath(this, {kind: "sf-button"}), "tooltip") : "",
       cutText: this._sfCut ? this.cutText() : "",
+      // A word wider than the button breaks with a hyphen (1.20.0, owner
+      // option B; component.buttons 1.25.0): measured, see measureHyphens.
+      hyphens: Boolean(this._sfHyphens),
       component: this,
     });
   }
@@ -595,6 +604,71 @@ class SfButton extends ButtonElement {
     if (!label || typeof ResizeObserver === "undefined") return;
     this._sfCutObserver = new ResizeObserver(() => this.measureCut());
     this._sfCutObserver.observe(label);
+  }
+
+  // ─── a word wider than the button (1.20.0, owner decision 2026-12-10, option B) ───
+  // The label that stands alone in the inner button (the D + B rule's label of
+  // component.buttons 1.24.0), or null: a cut label is never hyphenated.
+  hyphenLabel() {
+    if (this.truncates()) return null;
+    return this.querySelector(":scope > .sf-button > .sf-button-text-container, :scope > .sf-button-split > .sf-button > .sf-button-text-container");
+  }
+
+  // Hyphens only while the label's longest word is wider than the room the
+  // button gives it, read from the drawn label: the width the page or the row
+  // gives decides it, not the text. The browser's dictionary for the lang of
+  // the button or the page sets the hyphens; without one the word breaks as
+  // before. A label that fits, on one or more lines, is left as it is.
+  // At most one change a frame: a second one asked in the same frame (the
+  // label's box moved again after the first) waits for the next frame, so the
+  // observer is never fed a write in the frame it delivers.
+  measureHyphens() {
+    const on = forcesWord(this.hyphenLabel());
+    if (on === Boolean(this._sfHyphens)) return;
+    if (this._sfHyphenChanged) {
+      if (!this._sfHyphenFrame) {
+        this._sfHyphenFrame = requestAnimationFrame(() => {
+          this._sfHyphenFrame = 0;
+          this.measureHyphens();
+        });
+      }
+      return;
+    }
+    this._sfHyphenChanged = true;
+    requestAnimationFrame(() => { this._sfHyphenChanged = false; });
+    this._sfHyphens = on;
+    this.requestComponentUpdate("hyphens");
+  }
+
+  watchHyphens() {
+    const label = this.hyphenLabel();
+    if (this._sfHyphenLabel === label) {
+      // The same label with other words may keep its box: read it again in
+      // the next frame, as the observer would.
+      const words = label?.textContent ?? "";
+      if (label && words !== this._sfHyphenWords && !this._sfHyphenFrame) {
+        this._sfHyphenFrame = requestAnimationFrame(() => {
+          this._sfHyphenFrame = 0;
+          this.measureHyphens();
+        });
+      }
+      this._sfHyphenWords = words;
+      return;
+    }
+    this._sfHyphenWords = label?.textContent ?? "";
+    if (!label && this._sfHyphens) {
+      // No label to hyphenate any more (cut, or an icon came beside it).
+      this._sfHyphens = false;
+      this.requestComponentUpdate("hyphens");
+    }
+    this._sfHyphenObserver?.disconnect();
+    this._sfHyphenObserver = null;
+    this._sfHyphenLabel = label;
+    if (!label || typeof ResizeObserver === "undefined") return;
+    // The label's box follows the width given, the font arriving and the
+    // words: each may make a word fit or not.
+    this._sfHyphenObserver = new ResizeObserver(() => this.measureHyphens());
+    this._sfHyphenObserver.observe(label);
   }
 
   template() {
@@ -687,32 +761,68 @@ class SfButton extends ButtonElement {
     }
   }
 
-  // shortcut-listen: one keydown listener on the document while the button is
-  // connected and listens. The combination presses the native button -- a
-  // click, so the press event follows as for a person's click -- unless a
-  // listener before it took the key, the button is disabled or loading, or
-  // the combination has no modifier and focus is in a field.
+  // shortcut-listen: the combination presses the native button -- a click,
+  // so the press event follows as for a person's click -- unless a listener
+  // before it took the key, the button is disabled, loading or not drawn, or
+  // the combination types a character and focus is in a field. Since 1.20.0
+  // through the page's one registry (SF.shortcuts, core.runtime 1.82.0): one
+  // document listener for every button, and of two buttons listening for the
+  // same keys only one is pressed -- the later one that can be -- while the
+  // console says the conflict once. A shortcut that names a registered
+  // action ("block.duplicate") is only drawn: the action's own entry hears
+  // the keys. Under a core without the registry the button keeps a listener
+  // of its own, as before.
   syncShortcutListener() {
-    const wanted = Boolean(this.shortcutListen) && Boolean(parseShortcut(this.shortcut));
-    if (wanted && !this._shortcutListener) {
-      this._shortcutListener = (event) => this.handleShortcut(event);
-      globalThis.document?.addEventListener("keydown", this._shortcutListener);
-    } else if (!wanted && this._shortcutListener) {
-      globalThis.document?.removeEventListener("keydown", this._shortcutListener);
-      this._shortcutListener = null;
+    const registry = globalThis.SF?.shortcuts;
+    const named = Boolean(registry?.get?.(String(this.shortcut ?? '').trim()));
+    const wanted = Boolean(this.shortcutListen) && Boolean(parseShortcut(this.shortcut)) && !named;
+    const keys = wanted ? String(this.shortcut).trim() : "";
+    if (this._shortcutListener && this._shortcutListener.keys === keys) return;
+    this.dropShortcutListener();
+    if (!wanted) return;
+    if (typeof registry?.register === "function") {
+      SHORTCUT_IDS.set(this, SHORTCUT_IDS.get(this) ?? `sf-button:${(globalThis[SHORTCUT_SEQUENCE] = (globalThis[SHORTCUT_SEQUENCE] ?? 0) + 1)}`);
+      const stop = registry.register(SHORTCUT_IDS.get(this), keys, () => this.pressFromShortcut(), {
+        label: this.getAttribute("aria-label") || String(this.text || "").trim(),
+        when: () => this.canPressFromShortcut(),
+        // The page chose the keys in its markup: a browser action they take
+        // over is meant.
+        overrides: "browser",
+      });
+      this._shortcutListener = {keys, stop};
+      return;
     }
+    const listener = (event) => this.handleShortcut(event);
+    globalThis.document?.addEventListener("keydown", listener);
+    this._shortcutListener = {keys, stop: () => globalThis.document?.removeEventListener("keydown", listener)};
   }
 
+  dropShortcutListener() {
+    this._shortcutListener?.stop?.();
+    this._shortcutListener = null;
+  }
+
+  canPressFromShortcut() {
+    const button = this.querySelector(".sf-button");
+    return Boolean(button) && !button.disabled && button.getAttribute("aria-disabled") !== "true" && button.getClientRects().length > 0;
+  }
+
+  pressFromShortcut() {
+    if (!this.canPressFromShortcut()) return false;
+    this.querySelector(".sf-button").click();
+    return true;
+  }
+
+  // The button's own listener, under a core without SF.shortcuts.
   handleShortcut(event) {
     if (event.defaultPrevented || event.repeat || event.isComposing) return;
     const parsed = parseShortcut(this.shortcut);
     if (!matchesShortcut(event, parsed)) return;
     const target = event.composedPath?.()[0] ?? event.target;
     if (!isCommandShortcut(parsed) && isEditableTarget(target)) return;
-    const button = this.querySelector(".sf-button");
-    if (!button || button.disabled || button.getAttribute("aria-disabled") === "true" || !button.getClientRects().length) return;
+    if (!this.canPressFromShortcut()) return;
     event.preventDefault();
-    button.click();
+    this.pressFromShortcut();
   }
 
   // §8: a person's press of the native button, sent once as sf-button-press.
@@ -742,6 +852,10 @@ class SfButton extends ButtonElement {
     // A cut label (overflow="truncate"): its tooltip says the whole label.
     this.watchCut();
     this.measureCut();
+    // A word wider than the button breaks with a hyphen (option B): read
+    // after layout, by the observer, so a page of buttons is not laid out once
+    // for each.
+    this.watchHyphens();
 
     if (!this._attributeObserver) {
       this._attributeObserver = this.observeForwardedHostAttributes(
@@ -869,10 +983,7 @@ class SfButton extends ButtonElement {
       this.removeEventListener("click", this._pressListener);
       this._pressListener = null;
     }
-    if (this._shortcutListener) {
-      globalThis.document?.removeEventListener("keydown", this._shortcutListener);
-      this._shortcutListener = null;
-    }
+    this.dropShortcutListener();
     if (this._cycleTheme) {
       globalThis.removeEventListener?.("sf-theme-change", this._cycleTheme);
       this._cycleTheme = null;
@@ -880,6 +991,11 @@ class SfButton extends ButtonElement {
     this._sfCutObserver?.disconnect();
     this._sfCutObserver = null;
     this._sfCutLabel = null;
+    this._sfHyphenObserver?.disconnect();
+    this._sfHyphenObserver = null;
+    this._sfHyphenLabel = null;
+    if (this._sfHyphenFrame) cancelAnimationFrame(this._sfHyphenFrame);
+    this._sfHyphenFrame = 0;
     this.disconnectForwardedHostAttributes();
     this._attributeObserver = null;
     super.onDisconnected?.();

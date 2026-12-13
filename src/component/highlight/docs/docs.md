@@ -34,6 +34,14 @@ its own header needs no margin reset. The label's weight is written as `weight-m
 every highlighted block). The scroll area is written with no scrollbar mode
 (1.11.3; `data-sf-scrollbar="overlay"` before, a retired attribute and a retired word
 for the default mode, two notes on a strict page; `data-sf-scrollbar-axis` stays).
+A block the user is typing in is not drawn again under the caret (1.11.4): when
+the `code` can be edited (`contenteditable` on it or an ancestor, such as an
+editor canvas) and focus or the selection is in it, a change of its text leaves
+the block as typed, so the caret, the selection and an IME composition stay
+where they are. The block is coloured again once, with the typed text, when
+focus or the caret leaves it. Before 1.11.4 every key redrew the block and sent
+the caret to its start (sf-editor 1.10.0). A block that cannot be edited, or
+one whose text a script changes while it has no focus, is drawn as before.
 `data-chrome="none"` omits the header. `data-chrome="static"` lets the host own
 the existing header without duplication. The historical
 `data-sf-highlight-chrome="static"` input remains compatible. Generated copy

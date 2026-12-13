@@ -21,6 +21,8 @@
 // that tail reached into the drill-in's window. That is the drawer's first
 // opening, not the drill-in, so it has its own check now, and the drill-in
 // watch starts once the drawer's glyphs are in.
+// sf-menu 1.17.3 asks those glyphs with the first drawing (GB31 return R1),
+// so the drawer check is green from then on.
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';

@@ -212,6 +212,10 @@ export function createBinding(client, {
    * 'prepend'). Returns {answer, late, from}.
    */
   async function exchange(kind, request, how) {
+    // A closed binding sends nothing: its answer would be dropped as late
+    // anyway (desk remark, D1 round 1). The local answer says so without a
+    // reason the server would give.
+    if (state.closed) return {answer: local('unavailable', 'transport-failed', {closed: true}), late: true, from: 'none'};
     const sequence = nextSequence(kind);
     const sentAt = state.epoch;
     const message = {...request, sequence};
@@ -322,6 +326,18 @@ export function createBinding(client, {
     if (first.page && !Object.keys(first.page).length) delete first.page;
     state.query = first;
     return exchange('read', buildRead(first), 'replace');
+  }
+
+  /**
+   * Reads `query` exactly as given, its `page.after` / `page.before` kept: a
+   * page reached by a cursor the caller holds (the dataview bridge's numbered
+   * pages over a cursor source, bridges/dataview-port.mjs). The answer
+   * replaces what is shown; `more()` continues from it.
+   */
+  async function readAt(query) {
+    await loadDescribe();
+    state.query = copy(query) ?? {};
+    return exchange('read', buildRead(state.query), 'replace');
   }
 
   /** Show more: the next page of the same query, appended. */
@@ -648,7 +664,7 @@ export function createBinding(client, {
   const binding = {
     source,
     client,
-    read, more, older, retry, refresh: retry, count, aggregate,
+    read, readAt, more, older, retry, refresh: retry, count, aggregate,
     write, save, patch, create, remove, action, confirm, withReason, takeCurrent,
     edit, release, writeSettings, follow, unfollow, close,
     offers, columns, describe: loadDescribe,

@@ -123,7 +123,9 @@ async function build() {
     effects,
   });
   const types = createRegistry().types;
-  const hostPropertyTypes = [{ type: 'string', version: 1 }, { type: 'string', version: 2 }, { type: 'integer', version: 1 }, { type: 'boolean', version: 1 }];
+  // Since editor fields 1.5.0 (the block standard F5) the host also knows text@1:
+  // the heading's text is typed in place.
+  const hostPropertyTypes = [{ type: 'string', version: 1 }, { type: 'string', version: 2 }, { type: 'integer', version: 1 }, { type: 'boolean', version: 1 }, { type: 'text', version: 1 }];
   const submissions = FIELD_SUBMISSION_CASES.map((entry) => {
     const parsed = parseFieldSubmission(entry.field, entry.raw);
     const accepted = !parsed.error;

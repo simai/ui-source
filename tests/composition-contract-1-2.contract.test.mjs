@@ -17,7 +17,7 @@ import { nodeAt, pointerOf } from '../src/core/js/composition/tree.mjs';
 // 5 content.foreign's data schema named. No Document change.
 
 const json = (relative) => JSON.parse(readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8'));
-// Edition 1.2.0 is superseded by 1.3.0 (kit 4.0.0) and keeps its published bytes in history.
+// Edition 1.2.0 is superseded by 1.3.0 (kit 4.0.0), then 1.4.0 (kit 5.0.0), and keeps its published bytes in history.
 const STANDARD = json('contracts/standards/history/simai.composition/1.2.0/standard.json');
 const LOSS_SCHEMA = json('src/core/contracts/composition-loss.v1.schema.json');
 const HANDOFF_SCHEMA = json('src/core/contracts/composition-media-handoff.v1.schema.json');
@@ -292,10 +292,12 @@ test('item 5 and the edition: content.foreign\'s data schema is its registry ent
   const uses = (standard, id) => standard.uses.find((entry) => entry.id === id);
   for (const id of ['simai.framework.composition-recipe', 'simai.framework.composition-type-manifest']) assert.deepEqual(uses(STANDARD, id), uses(previous, id), `${id} unchanged`);
   assert.equal(uses(STANDARD, 'simai.composition.structured-content-conformance').version, '3.2.0');
-  // The kit moved on to 4.0.0 (edition 1.3.0); the copy 1.2.0 pins is still readable and names the same cases.
+  // The kit moved on to 4.0.0 (edition 1.3.0) and 5.0.0 (edition 1.4.0, three
+  // cases added); the copy 1.2.0 pins is still readable, and every case it
+  // names is still in the live kit, at the same type versions.
   const pinned = json('contracts/standards/pinned/structured-content-conformance-3.2.0.manifest.json');
   assert.equal(pinned.version, '3.2.0');
-  assert.deepEqual(pinned.cases, manifest.cases);
+  for (const id of pinned.cases) assert.ok(manifest.cases.includes(id), id);
   assert.deepEqual(pinned.types, manifest.types);
   const report = STANDARD.extensions['simai.composition'].report;
   assert.deepEqual(report.path, { status: 'deprecated', since: '1.2.0', removal: '2.0.0', not_before: '2027-06-30', by: 'pointer and node' });

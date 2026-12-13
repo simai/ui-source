@@ -24,6 +24,12 @@
       "type": "array",
       "maxItems": 200,
       "items": {"$ref": "#/$defs/field"}
+    },
+    "converts_to": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {"$ref": "#/$defs/conversion"},
+      "description": "The blocks this block turns into (the block standard F5, core.runtime 1.84.0): each with its field map, its losses and content_lost; the editor asks the user first when content_lost is true, and one conversion is one undo step."
     }
   },
   "$defs": {
@@ -63,7 +69,47 @@
         "help_key": {"$ref": "#/$defs/stableKey"},
         "capability_hints": {"$ref": "#/$defs/stableKeyList"},
         "permission_hints": {"$ref": "#/$defs/stableKeyList"},
-        "owner": {"type": "string", "pattern": "^[a-z][a-z0-9.-]*/[a-z][a-z0-9.-]*$"}
+        "owner": {"type": "string", "pattern": "^[a-z][a-z0-9.-]*/[a-z][a-z0-9.-]*$"},
+        "placeholder_key": {"$ref": "#/$defs/stableKey", "description": "A text field edited in place (property text@1): the word shown while it is empty (the block standard, core.runtime 1.81.0)."},
+        "item": {"$ref": "#/$defs/item", "description": "A list field (property list@1): the fields of one item, the item a new one starts as, and its word (the block standard)."},
+        "quick": {"type": "boolean", "description": "One of the main fields the frame's gear opens: at most 5 per block, at least 3 when the block has 3 or more fields for the gear (a warning below); never a field edited in place (the block standard F5)."}
+      }
+    },
+    "address": {"type": "string", "pattern": "^(?:[a-z][a-z0-9_]*|slot:[a-z][a-z0-9-]*)$", "description": "A field of the block (a property of its data or its props) or one of its places, slot:<name>."},
+    "conversion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "map", "losses", "content_lost"],
+      "properties": {
+        "type": {"type": "string", "pattern": "^[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)+$"},
+        "map": {"type": "object", "maxProperties": 100, "propertyNames": {"$ref": "#/$defs/address"}, "additionalProperties": {"$ref": "#/$defs/address"}},
+        "losses": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"anyOf": [{"$ref": "#/$defs/address"}, {"enum": ["formatting", "children"]}]}},
+        "content_lost": {"type": "boolean"}
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "properties": {
+        "fields": {"type": "array", "minItems": 1, "maxItems": 50, "items": {"$ref": "#/$defs/itemField"}},
+        "blank": {"type": "object"},
+        "label_key": {"$ref": "#/$defs/stableKey"}
+      }
+    },
+    "itemField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "property", "constraints"],
+      "properties": {
+        "key": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "not": {"const": "id"}},
+        "property": {"$ref": "#/$defs/property"},
+        "constraints": {"type": "object"},
+        "choices": {"type": "array", "minItems": 1, "maxItems": 200, "uniqueItems": true, "items": {"$ref": "#/$defs/scalar"}},
+        "default": {"$ref": "#/$defs/scalar"},
+        "label_key": {"$ref": "#/$defs/stableKey"},
+        "placeholder_key": {"$ref": "#/$defs/stableKey"},
+        "item": {"$ref": "#/$defs/item"}
       }
     },
     "stableKeyList": {
