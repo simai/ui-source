@@ -98,7 +98,7 @@ try {
           && ready('.sf-card', (node) => getComputedStyle(node).borderTopWidth !== '0px')
           && ready('.sf-procedure-step:not(.sf-procedure-step--complete)', (node) => getComputedStyle(node, '::before').content.includes('counter'))
           && ready('.sf-alert', (node) => getComputedStyle(node).backgroundColor !== 'rgba(0, 0, 0, 0)' || getComputedStyle(node).borderTopWidth !== '0px')
-          && ready('.table-frame', (node) => getComputedStyle(node).borderTopWidth !== '0px')
+          && ready('.table-frame > .table', (node) => getComputedStyle(node).borderTopWidth !== '0px')
           && ready('.sf-download-file', (node) => getComputedStyle(node).borderTopWidth !== '0px')
           && [...document.querySelectorAll('img')].every((image) => image.complete && image.naturalWidth > 0);
       }, null, {timeout: 15000}).catch(() => fail(where, 'the page did not finish drawing'));
@@ -125,7 +125,8 @@ try {
           viewport,
           wide,
           alert: {background: style('.sf-alert').backgroundColor, border: style('.sf-alert').borderTopWidth},
-          table: {border: style('.table-frame').borderTopWidth, radius: style('.table-frame').borderTopLeftRadius, head: style('.table-frame th').backgroundColor},
+          // C467: the table draws the frame once; the scroll wrapper draws none.
+          table: {border: style('.table-frame > .table').borderTopWidth, radius: style('.table-frame > .table').borderTopLeftRadius, wrapper: style('.table-frame').borderTopWidth, head: style('.table-frame th').backgroundColor},
           divider: {height: box('.sf-divider').height, background: style('.sf-divider').backgroundColor},
           cards: [...document.querySelectorAll('.sf-card')].map((card) => ({border: getComputedStyle(card).borderTopWidth, padding: getComputedStyle(card).paddingTop, plain: card.classList.contains('sf-card--plain'), color: getComputedStyle(card).borderTopColor})),
           gridColumns: style('[data-sf-composition-id="grid"]').gridTemplateColumns.split(' ').length,
@@ -162,6 +163,7 @@ try {
       if (state.wide.length) fail(where, 'blocks wider than the window', state.wide);
       if (state.alert.background === 'rgba(0, 0, 0, 0)' && state.alert.border === '0px') fail(where, 'the alert is not drawn', state.alert);
       if (state.table.border !== '1px' || state.table.radius === '0px') fail(where, 'the table has no frame', state.table);
+      if (state.table.wrapper !== '0px') fail(where, 'the scroll wrapper draws a second frame (C467: the table draws it once)', state.table);
       if (Math.round(state.divider.height) !== 1 || state.divider.background === 'rgba(0, 0, 0, 0)') fail(where, 'the divider is not one line', state.divider);
       for (const card of state.cards) {
         const drawn = card.plain ? card.padding === '0px' : card.border === '1px' && card.padding !== '0px';
