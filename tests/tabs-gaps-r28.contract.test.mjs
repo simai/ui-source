@@ -27,7 +27,9 @@ test('a selection the page wrote is brought into view after the row is laid out'
   assert.match(follow, /keepSelectedInView\(\{ instant: !this\._keptRow \}\)/u);
   const keep = source.slice(source.indexOf('  keepSelectedInView('), source.indexOf('  followSelection() {'));
   assert.match(keep, /this\._keptKey = this\.selected;/u);
-  assert.match(keep, /behavior: still \? 'instant' : 'smooth'/u);
+  // An instant selection is placed at once (1.7.4 round 2: the row is moved
+  // by sf-tabs, duration 0 for an instant one).
+  assert.match(keep, /this\.slideRow\(list, place, still \? 0 : this\.rowDuration\(list, '--sf-duration-slow', 500\)\);/u);
 });
 
 test('versions: sf-tabs 1.7.1 with its note, component.tabs 1.6.1', () => {
