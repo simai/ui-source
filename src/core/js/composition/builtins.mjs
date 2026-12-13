@@ -1091,7 +1091,7 @@ const contentEditor = (type, fields) => ({
   fields,
 });
 const advanced = { group: 'advanced', visibility: 'collapsed' };
-// An address the host may fill from its own media (core.runtime 1.86.0, the
+// An address the host may fill from its own media (core.runtime 1.88.0, the
 // ui-editor 1.12.0 usability pass): a picture's src and a file's href. The
 // editor offers an upload there (a media:<id> reference); a plain address
 // stays valid, the type's data schema is unchanged.
@@ -1393,7 +1393,7 @@ const DECLARED_EDITOR_MANIFESTS = [
     inPlaceField('content.table', 'rows', 'table', { min_rows: 1, max_rows: 1000, min_columns: 1, max_columns: 50, header_prop: 'header', cell: { inline: 'rich' } }),
     inPlaceField('content.table', 'caption', 'text', { inline: 'rich' }),
     contentField('content.table', 'header', 'props', 'choice', { choices: ['row', 'column', 'both', 'none'], default: 'row' }),
-    // core.runtime 1.86.0 (ui-editor 1.12.0 order, owner remark 10): the
+    // core.runtime 1.88.0 (ui-editor 1.12.0 order, owner remark 10): the
     // alignment and width of each column, props the type already held; the
     // editor offers alignment in the table bar and widths in the settings.
     contentField('content.table', 'align', 'props', 'choice', { choices: ['start', 'center', 'end'], each: 'column', quick: false }),

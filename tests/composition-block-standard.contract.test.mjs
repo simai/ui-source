@@ -355,7 +355,7 @@ test('F4: checkMarks names what a renderer got wrong', async () => {
 const registryTypes = () => createRegistry().types;
 const editorOf = (type) => JSON.parse(JSON.stringify(BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === type)));
 const checkEditor = (manifest) => validateEditorManifest(manifest, registryTypes().get(manifest.type), { types: registryTypes() });
-// A value per column (each, core.runtime 1.86.0) is edited with the table, not in the gear.
+// A value per column (each, core.runtime 1.88.0) is edited with the table, not in the gear.
 const gear = (manifest) => manifest.fields.filter((field) => !inPlaceKind(field) && field.visibility !== 'hidden' && field.each === undefined);
 
 test('F5: every shipped block marks its quick fields, 3 to 5, or all when it has fewer than 3', () => {
