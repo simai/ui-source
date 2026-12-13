@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  iconFaceState,
   initIconSubsetState,
   installIconSubsetRuntime,
   normalizeIconFontLoadWeight,
@@ -219,7 +220,7 @@ test('v1 generator manifests keep their exact content-addressed font family', ()
 test('simultaneous discoveries coalesce and reload one cumulative packet', async () => {
   const loader = new TestLoader();
   // Past the first request's hold (holdFirstIconRequest has its own tests).
-  loader.iconFirstRequestReleased = true;
+  iconFaceState(loader).iconFirstRequestReleased = true;
   let releaseFirst;
   const calls = [];
   const first = new Promise((resolve) => { releaseFirst = resolve; });
@@ -250,7 +251,7 @@ test('simultaneous discoveries coalesce and reload one cumulative packet', async
 test('dynamic ready event is emitted only after descriptor state becomes loaded', async () => {
   const loader = new TestLoader();
   // Past the first request's hold (holdFirstIconRequest has its own tests).
-  loader.iconFirstRequestReleased = true;
+  iconFaceState(loader).iconFirstRequestReleased = true;
   const originalCustomEvent = globalThis.CustomEvent;
   const originalDispatchEvent = globalThis.window.dispatchEvent;
   const observations = [];
@@ -555,7 +556,7 @@ test('a page slow to become ready with nothing on the way sends the first reques
 test('icons the page declares in icons.preload go in the first request, tracked as scanned ones', async () => {
   const loader = new TestLoader();
   // Past the first request's hold (holdFirstIconRequest has its own tests).
-  loader.iconFirstRequestReleased = true;
+  iconFaceState(loader).iconFirstRequestReleased = true;
   const calls = [];
   globalThis.window.SF_BOOT_CONFIG = {icons: {preload: ['article', {icon: 'library_books'}]}};
   loader.syncStaticIconLoadedState = () => {};
@@ -1117,5 +1118,21 @@ test('subset mode: an icon drawn in a loaded face the page brought is loaded', a
   } finally {
     globalThis.document = saved.document;
     globalThis.getComputedStyle = saved.getComputedStyle;
+  }
+});
+
+test('the private icon-face state lives in one non-enumerable holder, off the Loader keys', () => {
+  // Desk return B1 (2026-12-13): fields a page or font timing created later
+  // made SF.Loader's keys differ between loads.
+  const loader = initIconSubsetState({});
+  const before = Object.keys(loader).sort();
+  const state = iconFaceState(loader);
+  assert.equal(iconFaceState(loader), state, 'one holder');
+  state.localIconFontWaits = new Map();
+  state.pageIconFaceWatch = true;
+  assert.deepEqual(Object.keys(loader).sort(), before);
+  assert.equal(Object.getOwnPropertyDescriptor(loader, '__sfIconFaceState').enumerable, false);
+  for (const name of ['localIconFontsReady', 'localIconFontWaits', 'localIconFontDemand', 'localIconFontIdle', 'pageIconFaceFamilies', 'pageIconFaceWatch']) {
+    assert.ok(!(name in loader), `${name} is not on the Loader`);
   }
 });

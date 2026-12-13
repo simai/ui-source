@@ -19,13 +19,21 @@
 // the markup its rule names, and holds the same four rules for the component
 // layer there (the Loader's lazy internals, such as styleGates, come with the
 // Smart base, which that page does not load).
+//
+// The surface of an object a Framework constructor made (SF.Loader) is its own
+// enumerable keys and the names its prototypes give, as in
+// public-js-api.browser.mjs (desk N2, 2026-12-13). ENGINE=chromium (default),
+// firefox or webkit picks the browser; PUBLIC_JS_API_CONTRACT names another
+// contract file (mutant runs).
 import {readFileSync, existsSync, readdirSync} from 'node:fs';
 import {resolve, join} from 'node:path';
-import {chromium} from 'playwright';
+import playwright from 'playwright';
 
 if (!process.argv[2]) throw new Error('Build output root is required');
 const out = resolve(process.argv[2]);
-const contract = JSON.parse(readFileSync(new URL('../../src/core/contracts/public-js-api.json', import.meta.url), 'utf8'));
+const contract = JSON.parse(readFileSync(process.env.PUBLIC_JS_API_CONTRACT || new URL('../../src/core/contracts/public-js-api.json', import.meta.url), 'utf8'));
+const engine = process.env.ENGINE || 'chromium';
+if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error(`ENGINE ${engine}`);
 const smartDir = join(out, 'smart', 'smart');
 const tags = readdirSync(smartDir, {withFileTypes: true})
   .filter((entry) => entry.isDirectory() && /^[a-z][a-z0-9-]*$/u.test(entry.name))
@@ -50,7 +58,7 @@ const PLAIN = [
 
 const failures = [];
 const note = (detail) => failures.push(detail);
-const browser = await chromium.launch();
+const browser = await playwright[engine].launch(engine === 'chromium' ? {ignoreDefaultArgs: ['--hide-scrollbars']} : {});
 async function check(label, markup, wanted) {
   const page = await browser.newPage({viewport: {width: 1440, height: 4000}});
   page.on('pageerror', (error) => note({page: label, said: `page error: ${error.message}`}));
@@ -92,6 +100,17 @@ async function check(label, markup, wanted) {
     const stale = [];
     const bare = [];
     const present = [];
+    const surface = (value, entry) => {
+      const names = new Set(Object.keys(value));
+      if (entry.kind === 'object') {
+        for (let proto = Object.getPrototypeOf(value); proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+          const maker = Object.getOwnPropertyDescriptor(proto, 'constructor')?.value;
+          if (typeof maker !== 'function' || /\[native code\]/u.test(Function.prototype.toString.call(maker))) break;
+          for (const key of Object.getOwnPropertyNames(proto)) if (key !== 'constructor') names.add(key);
+        }
+      }
+      return [...names];
+    };
     for (const entry of globals) {
       const name = entry.name.slice(3);
       if (!(name in window.SF)) continue;
@@ -102,7 +121,7 @@ async function check(label, markup, wanted) {
       if (value === null || value === undefined || (typeof value !== 'object' && typeof value !== 'function')) continue;
       for (const member of entry.members ?? []) if (!(member in Object(value))) missing.push(`${entry.name}.${member}`);
       const declared = new Set([...(entry.members ?? []), ...(entry.internal_members ?? [])]);
-      if (!entry.open_members) for (const key of Object.keys(value)) if (!declared.has(key)) undeclared.push(`${entry.name}.${key}`);
+      if (!entry.open_members) for (const key of surface(value, entry)) if (!declared.has(key)) undeclared.push(`${entry.name}.${key}`);
       for (const key of entry.internal_members ?? []) if (!(key in value)) stale.push(`${entry.name}.${key}`);
       if (entry.layer === 'component' && entry.audience === 'public' && Object.keys(value).length && !declared.size && !entry.open_members) bare.push(entry.name);
     }
@@ -120,11 +139,11 @@ try {
     const runtime = await check(label, markup, expected);
     for (const name of expected) if (!runtime.present.includes(name)) note({page: label, case: 'the page loads the component that gives this name', absent: name});
     if (runtime.missing.length) note({page: label, case: 'every member the contract lists is on window.SF', missing: runtime.missing});
-    if (runtime.undeclared.length) note({page: label, case: 'every enumerable member at runtime is declared, as a member or an internal member', undeclared: runtime.undeclared});
+    if (runtime.undeclared.length) note({page: label, case: 'every member at runtime (own enumerable keys and the names of a Framework prototype) is declared, as a member or an internal member', undeclared: runtime.undeclared});
     if (runtime.stale.length) note({page: label, case: 'every internal member the contract lists is still there', stale: runtime.stale});
     if (runtime.bare.length) note({page: label, case: 'a public component-layer name declares its members', bare: runtime.bare});
     const components = contract.globals.filter((entry) => entry.layer === 'component' && runtime.present.includes(entry.name)).length;
-    console.log(JSON.stringify({page: label, tags: label === 'smart' ? tags.length : undefined, names: runtime.names, present: runtime.present.length, components}));
+    console.log(JSON.stringify({engine, page: label, tags: label === 'smart' ? tags.length : undefined, names: runtime.names, present: runtime.present.length, components}));
   }
 } finally {
   await browser.close();
