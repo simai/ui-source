@@ -9,7 +9,7 @@ import { parseFieldSubmission, renderFieldFallback, resolveFieldKind, validateFi
 
 // The ui-editor 1.12.0 usability pass ordered three Framework fixes
 // (ui-editor docs/studies/scenarios-1.12/README.ru.md, findings 2, 6 and 7;
-// core.runtime 1.86.0): distinct catalogue names, the file's address declared
+// core.runtime 1.88.0): distinct catalogue names, the file's address declared
 // as media, and no reference text from an empty file on a page.
 
 const SOURCE = new URL('../src/core/js/lang/editor/', import.meta.url);

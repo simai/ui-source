@@ -18,13 +18,13 @@ const FIELD_FIELDS = new Set([
   'item', 'placeholder_key',
   // F5: a main field the frame's gear opens.
   'quick',
-  // core.runtime 1.86.0 (ui-editor 1.12.0 order): each: 'column', a value per
+  // core.runtime 1.88.0 (ui-editor 1.12.0 order): each: 'column', a value per
   // column of the block's table field (an array, one entry per column, each
   // entry of the field's kind); edited with the table, no server fallback.
   'each',
 ]);
 const EACH = new Set(['column']);
-// format (core.runtime 1.86.0, ui-editor 1.12.0 usability pass): what the
+// format (core.runtime 1.88.0, ui-editor 1.12.0 usability pass): what the
 // value means beyond its property type. 'media' marks an address the host may
 // fill from its own media (an upload giving media:<id>); a plain address
 // stays valid. Additive and optional: a field without it is read as before.

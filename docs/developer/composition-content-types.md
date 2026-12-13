@@ -519,7 +519,7 @@ const {html, diagnostics} = await SF.Composition.render(document, {
     (`role="img"`), else hidden; the caption as usual;
   - a file: the download row with the icon of its `mime` and its `label`,
     as a `<span aria-disabled="true">` with no link. The reference is never
-    shown as the name (core.runtime 1.86.0; before, a file without a label
+    shown as the name (core.runtime 1.88.0; before, a file without a label
     printed its reference, such as `media:unfilled`). A file without a
     label has nothing to show: on a page it prints nothing, as a blank
     paragraph does, so it is no flow child, no grid cell and moves no
@@ -539,7 +539,7 @@ const {html, diagnostics} = await SF.Composition.render(document, {
   both are given; `resolveSource` alone resolves pictures, not files.
 - The editor manifests say which fields take a reference: the
   `content.figure` and `content.media` `src` and the `content.file` `href`
-  have `property.format: "media"` (core.runtime 1.86.0), so an editor may
+  have `property.format: "media"` (core.runtime 1.88.0), so an editor may
   offer an upload there. A plain address stays valid in each of them; the
   types' data schemas are unchanged.
 

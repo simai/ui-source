@@ -405,7 +405,7 @@ export function placeProblems(slot, ownerType, child, lineage, path) {
 
 // ------------------------------------------- a value per column (each: 'column')
 
-// A table's value per column stored as one value (core.runtime 1.86.0,
+// A table's value per column stored as one value (core.runtime 1.88.0,
 // editor fields 1.6.0 compatibility rule): an editor that does not know
 // each: 'column' (ui-editor 792e764) writes align 'center' or widths 40. It is
 // accepted and means that value for every column: read, it is the array of
@@ -438,7 +438,7 @@ export const QUICK_MAX = 5;
 export const QUICK_MIN = 3;
 
 // The fields the gear can show: not edited in place, not hidden, not a value
-// per column (each: 'column', core.runtime 1.86.0: edited with the table).
+// per column (each: 'column', core.runtime 1.88.0: edited with the table).
 const gearFields = (fields) => fields.filter((field) => isPlainObject(field) && !isInPlaceField(field) && field.visibility !== 'hidden' && field.each === undefined);
 
 /** The quick rules of an editor manifest: {diagnostics, warnings}. */

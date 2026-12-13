@@ -53,7 +53,7 @@ already held) and its conversions into the paragraph, quote, list, alert and
 code. No other field changes; a manifest without the new keys is read as
 before. The field kinds are unchanged.
 
-1.6.0 (2026-12-11, the ui-editor 1.12.0 usability pass, core.runtime 1.86.0):
+1.6.0 (2026-12-11, the ui-editor 1.12.0 usability pass, core.runtime 1.88.0):
 a field's `property` takes one optional, additive key, `format`, with one
 value, `media`: the field holds an address the host may fill from its own
 media (an upload giving a `media:<id>` reference). The Framework's
