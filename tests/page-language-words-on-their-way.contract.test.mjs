@@ -161,3 +161,20 @@ test('a fetch the Loader already waited for to the limit is not waited for again
   assert.equal(pageWord(EN, 'retry', node('ru'), {component: 'sf-empty-state', wait: true}), '');
   assert.equal(globalThis.__sfPageLanguage.waitSince.get(fetch), first, 'core\'s fetch keeps the start of the wait before core, for the Loader too');
 }));
+
+// The wait before core seeds core's first fetch only: once a pack of the
+// language is registered with core running, a part asked later waits from
+// its own fetch, though no word was asked while the first was on its way
+// (WebKit, Core-last frame: «Try again» for a frame at a failure 3 s in).
+test('the wait before core does not outlive core\'s first packs', () => state(async () => {
+  globalThis.SF_BOOT_CONFIG = {languageWait: 40};
+  assert.equal(pageWord(EN, 'loading-text', node('ru'), {component: 'sf-list', wait: true}), '');
+  PACKS.request = () => {};
+  PACKS.pending.set('ru', new Promise(() => {}));
+  PACKS.pending.delete('ru');
+  language.registerPack(pack('ru', {'sf-list': {'loading-text': 'Загружаю список'}}));
+  assert.equal(globalThis.__sfPageLanguage.waiting.size, 0, 'the wait from before core is gone');
+  await new Promise((resolve) => { setTimeout(resolve, 80); });
+  PACKS.pending.set('ru', new Promise(() => {}));
+  assert.equal(pageWord(EN, 'retry', node('ru'), {component: 'sf-empty-state', wait: true}), '');
+}));
