@@ -8,6 +8,7 @@
 // - choose a block by a click in the frame, and show the hover frame;
 // - send each action's shortcut for the chosen block (⌥↑, ⌘D, ⌫);
 // - never go back in history on Backspace, chosen block or not;
+// - leave its clicks to what the page lays over the frame (a cover over block c);
 // - in a frame that runs script, keep listening in the frame (no shield).
 import {createServer} from 'node:http';
 import {existsSync, readFileSync, statSync} from 'node:fs';
@@ -30,7 +31,7 @@ const page = (sandbox) => `<!doctype html><html lang="en" class="theme-light"><h
 </head><body><section id="well">
 <sf-editor-overlay id="ov" frame="letter" label="Letter"></sf-editor-overlay>
 <iframe id="letter" ${sandbox ? `sandbox="${sandbox}"` : ''} tabindex="-1" title="Letter"></iframe>
-</section><script>
+</section><button id="cover" type="button" style="position:fixed;z-index:200;left:0;top:0;width:10px;height:10px" onclick="window.coverClicks=(window.coverClicks||0)+1">cover</button><script>
 window.applied = [];
 window.selected = [];
 customElements.whenDefined('sf-editor-overlay').then(() => {
@@ -121,6 +122,21 @@ for (const engine of (process.env.ENGINES || 'chromium,firefox,webkit').split(',
         check(got.url.endsWith('/editor?sandbox=' + encodeURIComponent(sandbox)) && Array.isArray(got.applied) && got.applied.length === 1 && got.applied[0][0] === action && got.applied[0][1] === 'b', `${view}: ${key} sends ${action} for the chosen block`, got);
         if (!Array.isArray(got.applied)) break;
       }
+      // The rest needs the editor: a key that went back in history has failed above.
+      const onEditor = tab.url().includes('/editor') && await tab.evaluate(() => window.ready === true).catch(() => false);
+      check(onEditor, `${view}: still on the editor after the keys`, tab.url());
+      if (!onEditor) {
+        await tab.close();
+        continue;
+      }
+      // A part of the page over the frame keeps its own click (here over block c).
+      const atC = await point('c');
+      await tab.evaluate(({x, y}) => Object.assign(document.getElementById('cover').style, {left: `${x - 40}px`, top: `${y - 15}px`, width: '80px', height: '30px'}), atC);
+      await tab.mouse.click(atC.x, atC.y);
+      await settle(tab);
+      r.cover = await tab.evaluate(() => [window.coverClicks || 0, document.getElementById('ov').selectedId]);
+      check(r.cover[0] === 1 && r.cover[1] === 'b', `${view}: a cover over the frame keeps its click; the choice stays`, r.cover);
+      await tab.evaluate(() => Object.assign(document.getElementById('cover').style, {left: '0px', top: '0px', width: '10px', height: '10px'}));
       // A click on no block goes back to no selection; Backspace still stays on the page.
       if (Array.isArray(r.keys.Delete?.applied)) {
         const empty = await tab.evaluate(() => { const frame = document.getElementById('letter').getBoundingClientRect(); return {x: frame.left + 300, y: frame.bottom - 20}; });
