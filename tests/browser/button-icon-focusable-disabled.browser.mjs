@@ -85,7 +85,9 @@ const active = (pw) => pw.evaluate(() => {
   return a?.closest?.('sf-button-icon')?.id || a?.id || a?.localName || '';
 });
 const hits = (pw) => pw.evaluate(() => ({...window.__hits}));
-const look = (s) => `${s.bg}|${s.border}|${s.ink}|${s.cursor}|${s.opacity}`;
+// Firefox computes a natively disabled button's cursor as auto, which draws
+// the arrow over a button as default does: the two are one look.
+const look = (s) => `${s.bg}|${s.border}|${s.ink}|${s.cursor === 'auto' ? 'default' : s.cursor}|${s.opacity}`;
 
 for (const name of engines) {
   const browser = await playwright[name].launch(name === 'chromium' ? {ignoreDefaultArgs: ['--hide-scrollbars']} : {});
