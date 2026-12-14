@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Usage: node this-file /absolute/path/to/output   (ENGINES=chromium,firefox,webkit by default)
-// sf-editor-overlay 1.12.14 over a framed canvas whose frame runs no script
+// sf-editor-overlay 1.12.15 over a framed canvas whose frame runs no script
 // (sandbox="allow-same-origin", as sf-mail-canvas writes it), with the real mouse
 // and keys in each engine. WebKit runs no listener in such a document, the host
 // page's included (found by ui-mail, ui-control evidence
@@ -11,6 +11,10 @@
 // - leave its clicks to what the page lays over the frame (a cover over block c);
 // - a frame that scrolls inside itself scrolls under the wheel, the page around it does not, and a click
 //   then chooses the block under the pointer (desk B1 on 0695f2de7: the page moved instead);
+// - a right-to-left letter wider than the frame scrolls sideways under the wheel (desk R1 on e17933f2f);
+// - with scrollbars on both axes a small wheel step near the end still scrolls the frame (desk R2);
+// - after the page moves the frame, the pointer finds it where it is now (desk N1);
+// - the page's blocking wheel listener exists only while a frame runs no script (desk N2);
 // - in a frame that runs script, keep listening in the frame (no shield).
 import {createServer} from 'node:http';
 import {existsSync, readFileSync, statSync} from 'node:fs';
@@ -23,9 +27,14 @@ const types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'tex
 const parts = {core: join(out, 'core', 'core'), smart: join(out, 'smart', 'smart'), component: join(out, 'component', 'component'), utility: join(out, 'utility', 'utility')};
 for (const [name, path] of Object.entries(parts)) if (!existsSync(path)) throw new Error(`the output has no ${name}: ${path}`);
 
-const letter = '<!doctype html><html><head><meta charset=utf-8><style>body{margin:0;font:16px/24px sans-serif}div{padding:16px;min-height:48px;border-bottom:1px solid #ccc}</style></head><body>'
-  + ['a', 'b', 'c'].map((id) => `<div data-block=${id}>Block ${id}</div>`).join('') + '</body></html>';
-const page = (sandbox, scrolls = false) => `<!doctype html><html lang="en" class="theme-light"><head><meta charset="utf-8">
+// Variants: '' (fits), 'scrolls' (taller than its 140 px frame), 'rtl' (right to left, wider than the
+// frame), 'both' (wider and taller, with 14 px scrollbars that take room).
+const letterFor = (variant) => `<!doctype html><html${variant === 'rtl' ? ' dir=rtl' : ''}><head><meta charset=utf-8><style>body{margin:0;font:16px/24px sans-serif}div{padding:16px;min-height:48px;border-bottom:1px solid #ccc}`
+  + (variant === 'rtl' || variant === 'both' ? 'div{width:1400px}' : '')
+  + (variant === 'both' ? '::-webkit-scrollbar{width:14px;height:14px;background:#ddd}::-webkit-scrollbar-thumb{background:#888}' : '')
+  + '</style></head><body>' + ['a', 'b', 'c'].map((id) => `<div data-block=${id}>Block ${id}</div>`).join('') + '</body></html>';
+const letter = letterFor('');
+const page = (sandbox, variant = '') => { const scrolls = variant === 'scrolls' || variant === 'both'; return `<!doctype html><html lang="en" class="theme-light"><head><meta charset="utf-8">
 <link rel="stylesheet" href="/distr/core/css/core.css">
 <script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};</script>
 <script src="/distr/core/js/core.js"></script>
@@ -47,9 +56,9 @@ customElements.whenDefined('sf-editor-overlay').then(() => {
     ov.setNodes(['a', 'b', 'c'].map((id) => ({id, kind: 'block', label: 'Block ' + id, element: doc.querySelector('[data-block="' + id + '"]')})));
     window.ready = true;
   });
-  frame.srcdoc = ${JSON.stringify(letter)};
+  frame.srcdoc = ${JSON.stringify(letterFor(variant))};
 });
-</script></body></html>`;
+</script></body></html>`; };
 
 const server = createServer((request, response) => {
   const url = new URL(request.url, 'http://probe');
@@ -60,7 +69,7 @@ const server = createServer((request, response) => {
   }
   if (path === '/editor') {
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
-    return response.end(page(url.searchParams.get('sandbox') ?? 'allow-same-origin', url.searchParams.get('scrolls') === '1'));
+    return response.end(page(url.searchParams.get('sandbox') ?? 'allow-same-origin', url.searchParams.get('scrolls') === '1' ? 'scrolls' : url.searchParams.get('variant') ?? ''));
   }
   const match = path.match(/^\/distr\/([^/]+)\/(.+)$/u);
   const file = match && parts[match[1]] ? join(parts[match[1]], match[2]) : '';
@@ -177,6 +186,105 @@ for (const engine of (process.env.ENGINES || 'chromium,firefox,webkit').split(',
       check(under !== null && r.chosen === under, `${view}: a click after the wheel chooses the block under the pointer`, {under, chosen: r.chosen});
       check(errors.length === 0, `${view}: no page errors`, errors);
       await tab.close();
+    }
+    const open = async (variant, sandbox, init = null) => {
+      const tab = await browser.newPage({viewport: {width: 1000, height: 700}});
+      if (init) await tab.addInitScript(init);
+      const errors = [];
+      tab.on('pageerror', (error) => errors.push(String(error)));
+      await tab.goto(`${base}/editor?variant=${variant}&sandbox=${encodeURIComponent(sandbox)}`);
+      await tab.waitForFunction(() => window.ready === true, null, {timeout: 20000});
+      await settle(tab);
+      return {tab, errors};
+    };
+    const frameState = (tab) => tab.evaluate(() => {
+      const win = document.getElementById('letter').contentWindow;
+      const box = win.document.scrollingElement;
+      const well = document.getElementById('well');
+      return {x: win.scrollX, y: win.scrollY, maxX: box.scrollWidth - box.clientWidth, maxY: box.scrollHeight - box.clientHeight, pageX: well.scrollLeft, pageY: well.scrollTop, windowY: window.scrollY};
+    });
+    const centre = (tab) => tab.evaluate(() => { const box = document.getElementById('letter').getBoundingClientRect(); return {x: box.left + box.width / 2, y: box.top + box.height / 2, top: box.top}; });
+    for (const sandbox of ['allow-same-origin', 'allow-same-origin allow-scripts']) {
+      // R1: a right-to-left letter wider than the frame scrolls sideways (scrollLeft runs negative there).
+      {
+        const view = `${engine} [${sandbox}] rtl sideways`;
+        const {tab, errors} = await open('rtl', sandbox);
+        const r = report[view] = {};
+        const at = await centre(tab);
+        r.before = await frameState(tab);
+        await tab.mouse.move(at.x, at.y);
+        await tab.mouse.wheel(-120, 0);
+        await tab.waitForTimeout(400);
+        r.after = await frameState(tab);
+        check(r.before.maxX > 100 && r.after.x !== r.before.x, `${view}: the wheel scrolls the letter sideways`, r);
+        check(errors.length === 0, `${view}: no page errors`, errors);
+        await tab.close();
+      }
+      // R2: scrollbars on both axes; 10 px short of the end, a 6 px step still scrolls the frame and not the page.
+      {
+        const view = `${engine} [${sandbox}] both axes near the end`;
+        const {tab, errors} = await open('both', sandbox);
+        const r = report[view] = {};
+        await tab.evaluate(() => { const win = document.getElementById('letter').contentWindow; const box = win.document.scrollingElement; win.scrollTo(0, box.scrollHeight - box.clientHeight - 10); });
+        await settle(tab);
+        const at = await centre(tab);
+        r.before = await frameState(tab);
+        await tab.mouse.move(at.x, at.y);
+        await tab.mouse.wheel(0, 6);
+        await tab.waitForTimeout(400);
+        r.after = await frameState(tab);
+        check(r.after.y > r.before.y, `${view}: a small step scrolls the frame`, r);
+        check(r.after.pageY === 0 && r.after.windowY === 0, `${view}: the page around the frame stays`, r);
+        check(errors.length === 0, `${view}: no page errors`, errors);
+        await tab.close();
+      }
+      // N1: choose a block, let the page move the frame 30 px up, then click where only the moved frame is.
+      {
+        const view = `${engine} [${sandbox}] frame moved by the page`;
+        const {tab, errors} = await open('scrolls', sandbox);
+        const r = report[view] = {};
+        const first = await centre(tab);
+        await tab.mouse.click(first.x, first.y + 40);
+        await settle(tab);
+        r.first = await tab.evaluate(() => document.getElementById('ov').selectedId ?? null);
+        await tab.evaluate(() => { document.getElementById('well').scrollTop = 30; });
+        await settle(tab);
+        const moved = await centre(tab);
+        const y = moved.top + 15;
+        const under = await tab.evaluate(([x, py]) => { const frame = document.getElementById('letter'); const box = frame.getBoundingClientRect(); return frame.contentDocument.elementFromPoint(x - box.left, py - box.top)?.closest('[data-block]')?.dataset.block ?? null; }, [moved.x, y]);
+        await tab.mouse.move(moved.x, y);
+        await settle(tab);
+        r.hover = await tab.evaluate(() => !document.querySelector('#ov .sf-composition-overlay-frame--hover').hidden);
+        await tab.mouse.click(moved.x, y);
+        await settle(tab);
+        r.chosen = await tab.evaluate(() => document.getElementById('ov').selectedId ?? null);
+        r.under = under;
+        check(r.first !== null && under !== null && under !== r.first, `${view}: the probe points at another block than the first`, r);
+        check(r.hover, `${view}: hover finds the moved frame`, r);
+        check(r.chosen === under, `${view}: a click finds the moved frame`, r);
+        check(errors.length === 0, `${view}: no page errors`, errors);
+        await tab.close();
+      }
+      // N2: a blocking (passive:false) wheel listener on the page only while the frame runs no script.
+      {
+        const view = `${engine} [${sandbox}] blocking wheel listener`;
+        const record = () => {
+          if (window.top !== window) return;
+          window.blockingWheel = [];
+          const add = EventTarget.prototype.addEventListener;
+          EventTarget.prototype.addEventListener = function (type, listener, options) {
+            if (this === document && type === 'wheel' && options && typeof options === 'object' && options.passive === false) window.blockingWheel.push(options.signal ?? null);
+            return add.call(this, type, listener, options);
+          };
+        };
+        const {tab, errors} = await open('', sandbox, record);
+        const r = report[view] = {};
+        r.live = await tab.evaluate(() => window.blockingWheel.filter((signal) => !signal?.aborted).length);
+        const scriptless = engine === 'webkit' && !sandbox.includes('allow-scripts');
+        check(r.live === (scriptless ? 1 : 0), `${view}: ${scriptless ? 'one' : 'no'} blocking wheel listener`, r);
+        check(errors.length === 0, `${view}: no page errors`, errors);
+        await tab.close();
+      }
     }
   } finally {
     await browser.close();

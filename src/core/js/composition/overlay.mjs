@@ -372,6 +372,7 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       // The frame's document runs none of the listeners put on it (WebKit, sandbox
       // without allow-scripts): the host page takes its pointer and its keys.
       this.frameScriptless = false;
+      this.throughWheel = null;
       // The iframe's own inline pointer-events before the overlay let the pointer through it.
       this.framePointerEvents = null;
       // Whether the pointer was last over the frame (host page events, scriptless frame).
@@ -616,9 +617,6 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
         }
         host?.addEventListener('click', (event) => this.onThroughClick(event), { ...options, capture: true });
         host?.addEventListener('dblclick', (event) => this.onThroughDoubleClick(event), { ...options, capture: true });
-        // Not passive: a wheel that scrolls the frame must not scroll the page too (a
-        // document's wheel listener is passive by default, and could not cancel it).
-        host?.addEventListener('wheel', (event) => this.onThroughWheel(event), { ...options, capture: true, passive: false });
         // Keys of a frame the pointer chose in, where the frame cannot read them
         // itself, and Backspace, which must never leave the page (onFrameKey).
         globalThis.document?.addEventListener('keydown', (event) => this.onHostKeyForFrame(event), options);
@@ -2216,9 +2214,18 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       if (iframe && on && !this.frameScriptless) {
         this.framePointerEvents = iframe.style.pointerEvents;
         iframe.style.pointerEvents = 'none';
+        // Not passive: a wheel that scrolls the frame must not scroll the page too (a
+        // document's wheel listener is passive by default, and could not cancel it).
+        // Only here, so no other frame makes the page's wheel wait on a listener.
+        this.throughWheel = new AbortController();
+        globalThis.document?.addEventListener('wheel', (event) => this.onThroughWheel(event), { signal: this.throughWheel.signal, capture: true, passive: false });
       } else if (iframe && !on && this.frameScriptless) {
         iframe.style.pointerEvents = this.framePointerEvents ?? '';
         this.framePointerEvents = null;
+      }
+      if (!on) {
+        this.throughWheel?.abort();
+        this.throughWheel = null;
       }
       this.frameScriptless = on;
       this.pointerOverFrame = false;
@@ -2234,7 +2241,9 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       if (!this.frameScriptless || this.isPassive() || !this.iframe || !this.frameDoc) return null;
       const target = event.target;
       if (!isElement(target) || this.contains(target) || !target.contains(this.iframe)) return null;
-      const view = this.view || this.frameMetrics();
+      // Measured on each event: the page may have moved the frame since the last one.
+      const view = this.frameMetrics();
+      if (view) this.view = view;
       if (!view || !finite(event.clientX) || !finite(event.clientY)) return null;
       const clip = view.clip ?? { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
       const left = Math.max(view.left, clip.left);
@@ -2282,19 +2291,17 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
     }
 
     // A frame that scrolls inside itself scrolls under the pointer, and the page
-    // around it stays (desk B1). At the frame's end, or over a frame that does not
+    // around it stays (desk B1). The frame is scrolled first and the wheel is
+    // cancelled only if it moved, so its scrollbars and a right-to-left letter
+    // need no arithmetic; at the frame's end, or over a frame that does not
     // scroll, the wheel scrolls what holds the frame, as it does natively.
     onThroughWheel(event) {
       const win = this.frameDoc?.defaultView;
-      const box = this.frameDoc?.scrollingElement || this.frameDoc?.documentElement;
-      if (!win || !box || !this.pointerThroughFrame(event)) return;
+      if (!win || !this.pointerThroughFrame(event)) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? win.innerHeight : 1;
-      const dx = event.deltaX * unit;
-      const dy = event.deltaY * unit;
-      const room = (delta, at, size, whole) => (delta > 0 ? at + size < whole - 1 : delta < 0 && at > 0);
-      if (!room(dx, box.scrollLeft, win.innerWidth, box.scrollWidth) && !room(dy, box.scrollTop, win.innerHeight, box.scrollHeight)) return;
-      event.preventDefault();
-      win.scrollBy(dx, dy);
+      const before = [win.scrollX, win.scrollY];
+      win.scrollBy({ left: event.deltaX * unit, top: event.deltaY * unit, behavior: 'instant' });
+      if (win.scrollX !== before[0] || win.scrollY !== before[1]) event.preventDefault();
     }
 
     /**

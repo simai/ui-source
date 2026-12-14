@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.editor-overlay",
-  "version": "1.12.14",
+  "version": "1.12.15",
   "title": "Composition overlay",
   "summary": "The editor's layer over a rendered Composition Document: hover and selection frames, a toolbar of the node's actions, insertion places, moves by pointer and keyboard and a structure tree; the canvas is never changed and the host performs every change.",
   "kind": "smart",
@@ -955,11 +955,11 @@
       },
       {
         "path": "src/smart/editor-overlay/docs.md",
-        "sha256": "c9d37067cbb2ef8ec75af7f8694b873b0d49d794d797d35103eec6187f12f4ac"
+        "sha256": "0fe2304fc658a6a797bb980c50a748651de1720f52cdec068849ee36c92c2b79"
       },
       {
         "path": "src/core/js/composition/overlay.mjs",
-        "sha256": "18e4dd24676a02577d9d33c86c45c7275a7c21297ec52834f160bbd3fcea0b52"
+        "sha256": "25392be3ceb5727b6955d69dbf38e394a1e927ae4df6319e9d44761995a10d6b"
       },
       {
         "path": "src/core/js/composition/sortable.mjs",

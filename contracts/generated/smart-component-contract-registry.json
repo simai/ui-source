@@ -931,7 +931,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/editor-overlay/smart.manifest.json",
-      "manifest_sha256": "c4a682ec43402734a6ed2689ffb18c7898fad003a99774ee9a7e328b819c25a3",
+      "manifest_sha256": "19afc23c4396caa8748d1f0392d99311b83a3b209a921e6ac61cb26532dc81d0",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
