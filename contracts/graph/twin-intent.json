@@ -917,10 +917,10 @@
     },
     {
       "unit": "smart.tabs",
-      "version": "1.7.3",
+      "version": "1.7.4",
       "twin": "component.tabs",
-      "reason": "behaviour of the scrolling row only (focus without the browser's scroll, an absolute clamped place, one pixel of rounding in the edge mark); the class markup and the sheet of component.tabs are untouched",
-      "decision": "coordinator brief fix/sf-tabs-scroll 2026-12-11 (train letter msg-0606e1b8, GB28 acceptance N1.1 / N1.3)",
+      "reason": "behaviour of the scrolling row only (focus without the browser's scroll, an absolute clamped place, one pixel of rounding in the edge mark; 1.7.4: a press, touch or sideways wheel stops the row's own movement where it stands, the row moved by sf-tabs frame by frame, a vertical-only wheel moves the row when the page would not scroll that way); the class markup and the sheet of component.tabs are untouched",
+      "decision": "coordinator brief fix/sf-tabs-scroll 2026-12-11 (train letter msg-0606e1b8, GB28 acceptance N1.1 / N1.3); 1.7.4 coordinator brief fix/sf-tabs-scroll-stop 2026-12-11 (desk remarks M1 / M2 on 1.7.3); 1.7.4 round 2 coordinator brief 2026-12-13 (desk return 6e758e137, train letter msg-0606e1b8)",
       "date": "2026-12-11"
     },
     {
