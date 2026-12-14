@@ -234,8 +234,9 @@ Pointer activation does not show a focus ring. Keyboard navigation uses
 `:focus-visible`, including forced-colours fallback. In forced colours a
 button marked `aria-disabled="true"` (sf-button-icon's `focusable-disabled`)
 draws its frame and glyph in `GrayText`, as the browser draws a natively
-disabled one, so it never wears the ink of a live button beside it (1.22.2);
-its focus ring stays the system's focus colour (`Highlight`, as a live button's). Constructor-created
+disabled one, so it never wears the ink of a live button beside it (1.22.2).
+Its focus ring stays the system's focus colour (`Highlight`) in Chromium, as
+on a live button; Firefox draws it in `GrayText`. Constructor-created
 buttons default to `type="button"` so they do not submit a surrounding form by
 accident.
 

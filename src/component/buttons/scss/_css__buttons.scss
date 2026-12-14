@@ -868,6 +868,34 @@
     .sf-button:is(.sf-button--default, :is(.sf-button--tonal, .sf-button--surface:where(:not(.sf-button--danger, .sf-button--error)))):is(:disabled:not(.sf-button-state-loading:not(.disabled)), [aria-disabled="true"]:not(.sf-button-state-loading:not(.disabled)), .disabled) {
       border-color: GrayText;
     }
+
+    /* The browser draws a natively disabled button in GrayText by itself; an
+       aria-disabled one stays in the tab order and would keep ButtonText, the
+       ink of a live button beside it. Name the system colour on the frame,
+       the label, the glyph and the shortcut caps' text, as icon-buttons does
+       (1.22.2). The focus ring does not turn grey everywhere: Chromium forces
+       the outline colour itself, so the ring stays the system's focus colour
+       (Highlight), as on a live button; Firefox draws it in currentColor,
+       GrayText. Seven stacked classes stand over the looks that paint the
+       frame or the ink in this layer, the plain look's (six classes and a
+       state) among them. A loading button keeps its look (C36), as in every
+       disabled-look rule here: an sf-button href says aria-disabled while it
+       loads. Disabled as well (.disabled), its frame and ink go GrayText, but
+       the label of a loading button is never repainted: the loading look
+       keeps it transparent under the spinner, which Firefox would otherwise
+       hide behind GrayText text. */
+    .sf-button.sf-button.sf-button.sf-button.sf-button.sf-button.sf-button[aria-disabled="true"]:not(.sf-button-state-loading:not(.disabled)) {
+      color: GrayText;
+      border-color: GrayText;
+    }
+
+    .sf-button.sf-button.sf-button.sf-button.sf-button.sf-button.sf-button[aria-disabled="true"]:not(.sf-button-state-loading:not(.disabled)) :is(.sf-icon, .sf-button-shortcut) {
+      color: GrayText;
+    }
+
+    .sf-button.sf-button.sf-button.sf-button.sf-button.sf-button.sf-button[aria-disabled="true"]:not(.sf-button-state-loading) .sf-button-text-container {
+      color: GrayText;
+    }
   }
 
   .sf-button.sf-button.sf-button:is(:disabled, [aria-disabled="true"]):not(.sf-button-state-loading:not(.disabled)) .sf-icon {

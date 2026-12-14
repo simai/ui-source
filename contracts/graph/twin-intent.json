@@ -1034,6 +1034,14 @@
       "reason": "fix/manifest-descriptions: words only -- the Smart manifest says what each attribute and event does, for the generated docs reference; nothing is drawn or behaves differently, and the plain twin has no manifest, so it stays as it was",
       "decision": "coordinator brief fix/manifest-descriptions 2026-12-13 (ui-control expert queue triage items 10, 11, 12, 15 and 17)",
       "date": "2026-12-13"
+    },
+    {
+      "unit": "component.buttons",
+      "version": "1.25.1",
+      "twin": "smart.button",
+      "reason": "fix/buttons-forced-colours: in forced colours the class sheet names GrayText on the frame, label, glyph and shortcut caps' text of a .sf-button that says aria-disabled=\"true\", as icon-buttons 1.22.2 does; sf-button already hands aria-disabled written on its host to its native button (aria-* pass through, measured at runtime), so the element gets the rule from the sheet and its own files stay as they were",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; desk acceptance of fix/button-focusable-disabled round 2 (ui-control 0fdc7da52), known open: sf-button has the same gap",
+      "date": "2026-12-14"
     }
   ]
 }

@@ -22,5 +22,5 @@ test('D + B: the long-label rule of a label that stands alone', () => {
   const block = sheet.slice(sheet.indexOf('/* A label wider than its button'), sheet.indexOf('/* A word wider than its button breaks'));
   assert.ok(block.length > 200, 'the D + B block is found');
   assert.doesNotMatch(block, /overflow-wrap:\s*anywhere|hyphens:\s*auto|word-break:\s*break-all/u);
-  assert.equal(JSON.parse(read('src/component/buttons/passport.json')).version, '1.25.0'); // 1.25.0: option B hyphens on top
+  assert.equal(JSON.parse(read('src/component/buttons/passport.json')).version, '1.25.1'); // 1.25.0: option B hyphens on top; 1.25.1: aria-disabled forced colours
 });
