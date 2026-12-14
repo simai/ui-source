@@ -56,6 +56,6 @@ test('the docs describe it', () => {
 
 test('the class name tooltip leaves the text of sf-button-icon\'s own tooltip alone (the reason on keyboard focus)', () => {
   const tip = read('src/component/icon-buttons/js/_name-tooltip.js');
-  assert.match(tip, /function syncMadeTip\(button\) \{\n\s+const id = button\?\.getAttribute\?\.\('data-tooltip'\);\n\s+if \(!id\) return;\n(?:\s+\/\/.*\n)+\s+if \(button\.parentElement\?\.closest\('sf-button-icon, sf-icon-button'\)\) return;/u);
+  assert.match(tip, /function syncMadeTip\(button\) \{\n\s+const id = button\?\.getAttribute\?\.\('data-tooltip'\);\n\s+if \(!id\) return;\n(?:\s+\/\/.*\n)+\s+if \(button\.parentElement\?\.closest\(SKIP_HOSTS\)\) return;/u);
   assert.equal(json('src/component/icon-buttons/passport.json').version, '1.22.2');
 });

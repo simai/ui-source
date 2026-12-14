@@ -20,9 +20,10 @@ test('Smart Icon Button mirrors blocked loading and declared composition', async
   const rule = await read('src/smart/button-icon/rule.js');
   const manifest = JSON.parse(await read('src/smart/button-icon/smart.manifest.json'));
 
-  assert.match(template, /\?disabled=\$\{disabled \|\| loading\}/);
+  // focusable-disabled (1.15.0) says aria-disabled in place of disabled.
+  assert.match(template, /\?disabled=\$\{\(disabled && !softDisabled\) \|\| loading\}/);
   assert.match(template, /aria-hidden="true"/);
-  assert.match(runtime, /button\.disabled = this\.disabled \|\| this\.loading/);
+  assert.match(runtime, /button\.disabled = Boolean\(\(this\.disabled && !soft\) \|\| this\.loading\)/);
   // segment and filled are made from component.json (core/js/element-manifest.js).
   const component = JSON.parse(await read('src/smart/button-icon/component.json'));
   assert.match(runtime, /elementFromManifest\(manifest/);
