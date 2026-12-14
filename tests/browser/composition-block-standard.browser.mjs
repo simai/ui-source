@@ -224,6 +224,7 @@ try {
       };
       const placed = (node) => doc({id: 'root', type: 'layout.page', slots: {default: [
         node.type === 'content.tab' ? {id: 'tabs', type: 'content.tabs', slots: {tabs: [node]}}
+          : node.type === 'content.step' ? {id: 'steps', type: 'content.steps', slots: {steps: [node]}}
           : node.type === 'layout.region' ? {id: 'regions', type: 'layout.regions', slots: {regions: [node]}} : node,
       ]}}, 'ui-layout');
       const drawPublished = async (node) => {
@@ -301,7 +302,7 @@ try {
     if (!seen.validGood) fail('the good Documents do not validate');
     if (seen.renderDiagnostics.length) fail(`render diagnostics ${seen.renderDiagnostics}`);
     if (seen.publishedMarks !== 0) fail(`the published drawing carries ${seen.publishedMarks} marks`);
-    const expected = ['c1:field=content', 'c2:field=content', 'cd:field=code', 'cols:slot=columns', 'hd:field=content', 'li1:field=content', 'li1:slot=default', 'li2:field=content', 'li2:slot=default', 'ls:slot=items', 'mt:field=source', 'pa:field=content', 'pp:field=content', 's1:field=heading', 's1:field=items.0.title', 's1:field=items.1.title', 's1:item=items.0', 's1:item=items.1', 'tab1:slot=default', 'tabs:slot=tabs', 'tb:field=caption', 'tb:table=rows'];
+    const expected = ['c1:field=content', 'c2:field=content', 'cd:field=code', 'cols:slot=columns', 'hd:field=content', 'li1:field=content', 'li1:slot=default', 'li2:field=content', 'li2:slot=default', 'ls:slot=items', 'mt:field=source', 'pa:field=content', 'pp:field=content', 's1:field=heading', 's1:field=items.0.title', 's1:field=items.1.title', 's1:item=items.0', 's1:item=items.1', 'tab1:slot=default', 'tabs:field=label', 'tabs:slot=tabs', 'tb:field=caption', 'tb:table=rows'];
     if (JSON.stringify(seen.marks) !== JSON.stringify(expected)) fail(`marks ${JSON.stringify(seen.marks)}`);
     if (JSON.stringify(seen.cells) !== JSON.stringify(['Price', 'Pro', '10 & more', 'Team'])) fail(`cells ${JSON.stringify(seen.cells)}`);
     if (seen.code !== 'if (a < b) {\n  return "x";\n}') fail(`code ${JSON.stringify(seen.code)}`);
@@ -319,7 +320,7 @@ try {
     if (seen.pairs !== 26 || seen.oneWay.length) fail(`conversions ${seen.pairs} one way ${seen.oneWay}`);
     // The only quick field that cannot change is a choice of one (the diagram's engine).
     for (const row of seen.quickDrawing) if (row.single ? row.field !== 'content.diagram props.engine' : !(row.valid && row.changed)) fail(`quick field draws nothing: ${JSON.stringify(row)}`);
-    const refusals = ['field_quick_too_many', 'conversion_content_lost_missing', 'conversion_target_unknown', 'conversion_loss_unlisted'];
+    const refusals = ['field_quick_in_place+field_quick_too_many', 'conversion_content_lost_missing', 'conversion_target_unknown', 'conversion_loss_unlisted'];
     if (JSON.stringify(seen.refusedDeclarations) !== JSON.stringify(refusals)) fail(`declarations ${JSON.stringify(seen.refusedDeclarations)}`);
     if (!split.caret) fail('no caret after the click in the paragraph');
     else {
