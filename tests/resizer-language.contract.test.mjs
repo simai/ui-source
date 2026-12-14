@@ -90,6 +90,11 @@ test('sf-resizer: the page language names the handle, and a live switch renames 
 
 test('sf-resizer: a language the Framework never shipped can be registered for it', (t) => {
   t.after(() => { language.forget(); loadRussian(); });
+  // The fallback chain itself: no wait for the page language's pack, which
+  // before core would say nothing for a while (page-language.js wordsOnTheirWay).
+  const config = globalThis.SF_BOOT_CONFIG;
+  globalThis.SF_BOOT_CONFIG = {...(config ?? {}), languageWait: 0};
+  t.after(() => { globalThis.SF_BOOT_CONFIG = config; });
   const handle = connected();
   language.register('sf-resizer', 'tr', {label: 'Boyutlandır', hint: 'Sürükleyin veya ok tuşlarını kullanın.'});
   assert.equal(handle.getAttribute('aria-label'), 'Изменить ширину', 'Turkish is registered, not yet chosen');
