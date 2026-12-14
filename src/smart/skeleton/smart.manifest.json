@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.skeleton",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "title": "Skeleton",
   "summary": "Decorative loading placeholder that reserves source-backed content geometry with semantic tokens and reduced-motion support.",
   "kind": "smart",
@@ -50,6 +50,7 @@
       "size": {
         "type": "string",
         "default": "1",
+        "description": "The step of the size ladder the placeholder stands for: a line of text takes the step's line height, its bar as tall as the text's capitals (12 px in a 24 px line at 1); circle, square and rounded without a width or height of their own are the square box of that step (an sf-avatar or an sf-button of the same size; below 1/3 the text size).",
         "enum": [
           "1/7",
           "1/6",
@@ -79,12 +80,14 @@
       "count": {
         "type": "integer",
         "default": 1,
+        "description": "How many shapes to draw, 1 to 20, one under another. Several lines of text with one width end in a short line, 60 %, as a paragraph does.",
         "minimum": 1,
         "maximum": 20
       },
       "animation": {
         "type": "string",
         "default": "pulse",
+        "description": "The motion while it waits: pulse (the default, the whole placeholder breathes), wave (a highlight runs across) or none. Under reduced motion nothing moves.",
         "enum": [
           "pulse",
           "wave",
@@ -113,7 +116,8 @@
       },
       "items": {
         "type": "string",
-        "default": ""
+        "default": "",
+        "description": "Attributes for each shape in turn, one group per shape separated by |, pairs by commas: «data-row=1,aria-label=x|data-row=2». Only aria-* and data-* attributes are set; the list repeats when there are more shapes."
       },
       "variant": {
         "type": "string",

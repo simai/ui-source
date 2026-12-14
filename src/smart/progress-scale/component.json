@@ -2,7 +2,7 @@
   "$comment": "The source of sf-progress-scale's element plumbing (core/js/element-manifest.js). Taken from simai/ui-control control/smart-architecture/migration/out/progress-scale (migration/convert-1.3.8.mjs over simai/ui-source@5100227); standard simai.smart-component 1.3.8, vocabulary 1.1.5. Every x-todo of the conversion is decided: x-decisions says how.",
   "id": "smart.progress-scale",
   "tag": "sf-progress-scale",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "kind": "leaf",
   "family": "progress",
   "settings": {
@@ -15,7 +15,8 @@
         "2",
         "3"
       ],
-      "default": "1"
+      "default": "1",
+      "summary": "The step of the size ladder: the segments' height and the size of the value text grow with it (4 px segments at 1/3 and 1/2, 8 at 1 and 2, 12 at 3). 1 is the default."
     },
     "line": {
       "type": "enum",
@@ -32,7 +33,8 @@
       "type": "number",
       "default": 0,
       "min": 0,
-      "max": 100
+      "max": 100,
+      "summary": "How much is done, in per cent from 0 to 100; clamped. Lights the segments the value reaches; with steps, the steps."
     },
     "steps": {
       "type": "number",
@@ -43,7 +45,8 @@
     },
     "show-text": {
       "type": "boolean",
-      "default": true
+      "default": true,
+      "summary": "Shows the value after the segments: the percentage, or with steps the level («4 из 5»). On by default; false leaves the value to the screen reader alone."
     },
     "status": {
       "type": "enum",
@@ -79,11 +82,13 @@
     },
     "label": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "summary": "The accessible name of the scale: what it measures. Without it the host's aria-label names the scale."
     },
     "value-text": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "summary": "The value as people say it («3 из 5 файлов»), read by a screen reader instead of the percentage or the level, and shown in the level's place with steps."
     }
   },
   "values": {},
@@ -240,7 +245,8 @@
     "version 1.4.2 (2026-11-18, group build 13; above every origin branch): a patch, words only. The C278 language packs (feat/lang-packs-c278 in fix/lang-follow, and the group build's words for the merged branches) gave this component its language files in de, es, fr, it, pt-br, ja, ko, zh-hans and ar; the pair before carried them under the same number. No behaviour, setting, key or Russian and English word changes.",
     "version 1.4.3 (2026-11-22, DEV msg-4f3adb0f PS-1; numbered above every origin branch, 1.4.2 the highest): a patch. Once its value was changed from a script, any later drawing (a window or frame resize) threw TypeError «Cannot set properties of null (setting 'data')»: the class renderer (component.progress-scale 1.7.3) wrote the value's text with textContent and replaced the text node and the marker the template keeps; it now writes into that node. show-text is drawn again by the template rather than patched, so a text made by the patch never stands beside the one the template draws. Settings, values, events and the drawing unchanged.",
     "version 1.5.0 (2026-11-27, group build 20 D, View register VL-90 «Оценка клиента»: the scale's text 14 in a 16 line; above 1.4.3, the highest on every origin branch; component.progress-scale 1.8.0): a minor, two public CSS variables. --sf-progress-scale-font-size and --sf-progress-scale-line-height set the scale's text size and line where a host draws the scale in a row of another text size (a record view's value: View sets them to the value's text, --sf-text-size-1 and --sf-text-height-1); without them the text follows size as before. Settings, values, events and keys unchanged.",
-    "version 1.5.1 (2026-12-02, group build 25): a patch, the Studio fixture only: value is the number the manifest declares (UI Studio msg-88d1d650)."
+    "version 1.5.1 (2026-12-02, group build 25): a patch, the Studio fixture only: value is the number the manifest declares (UI Studio msg-88d1d650).",
+    "version 1.5.2 (2026-12-13, fix/manifest-descriptions; ui-control expert queue triage items 10, 11, 12, 15 and 17): a patch, words only. The reference words for size, value, show-text, label, value-text and aria-label (PG-18), which the docs showed as a dash. Desk round 1 (2026-12-13) corrected the words of size. Settings, values, events, keys and the drawing unchanged."
   ],
   "x-registry": {
     "capabilities": [
@@ -353,6 +359,9 @@
     "inputs": {
       "value": {
         "pattern": "^(?:100|[1-9]?[0-9])(?:\\.[0-9]+)?$"
+      },
+      "aria-label": {
+        "description": "The accessible name when there is no label; label wins when both are set."
       }
     }
   },

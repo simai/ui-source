@@ -2,7 +2,7 @@
   "$comment": "The source of sf-progress-ring's element plumbing (core/js/element-manifest.js), written in the standard 1.4 form of five authored files; standard simai.smart-component 1.3.11, vocabulary 1.1.5. Owner request 2026-10-28 (UI Chat thread): «if a component is missing, create it -- e.g. a circular variant of progress, with and without data».",
   "id": "smart.progress-ring",
   "tag": "sf-progress-ring",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "kind": "leaf",
   "family": "progress",
   "settings": {
@@ -226,7 +226,8 @@
     "version 1.7.1 (2026-11-21, group build 15, DEV GB15-2; one patch above 1.7.0 on every origin branch): a value of four characters («100%») takes the next smaller text step at sizes 2 and 3 (12 / 14 px; at 14 px it ran 41 px in the 40 px middle of size 2); size 2 in a compact region on a wide screen (a 32 px middle, 12 px the floor of the text ladder) does not draw it inside, the value stays the ring's name and aria-valuetext. The content is marked sf-progress-ring-content--long; figures stay tabular. component.progress-ring 1.7.1.",
     "version 1.7.2 (2026-11-21, group build 15, DEV look answer msg-8e6b1330; one patch above 1.7.1 on every origin branch): a patch. A ring that draws no inner text because its value fits no text step (1.7.1: «100%» at size 2 of a compact region on a wide screen) carries the same tooltip as a ring of size 1 (A1, 1.7.0): a dark tooltip of size 1/3 with the spoken value, the root its trigger. The sheet decides what is drawn, so the ring reads it after each draw and when the screen crosses 60rem. The value stays the accessible name and aria-valuetext; a ring that draws its text has no tooltip.",
     "version 1.8.0 (2026-11-22, docs gap pages DEV msg-ee572eff: PR-1; numbered above every origin branch, 1.7.2 the highest): a minor. The value the ring draws is the public variable --sf-progress-ring-value (css-variables, the docs' variables tables); the element writes it on its root. --sf-progress-ring--value, the former name with the internal double dash, is the registered number the sheet draws and moves with; written on the root it still wins until 2027-01-01 (journal token-progress-ring-value-public, component.progress-ring 1.8.0). Nothing drawn differently.",
-    "version 1.8.1 (2026-12-02, group build 25): a patch, the Studio fixture only: value is the number the manifest declares (UI Studio msg-88d1d650)."
+    "version 1.8.1 (2026-12-02, group build 25): a patch, the Studio fixture only: value is the number the manifest declares (UI Studio msg-88d1d650).",
+    "version 1.8.2 (2026-12-13, fix/manifest-descriptions; ui-control expert queue triage items 10, 11, 12, 15 and 17): a patch, words only. The reference words for aria-label (PG-18), which the docs showed as a dash. Settings, values, events, keys and the drawing unchanged."
   ],
   "x-registry": {
     "capabilities": [
@@ -317,6 +318,9 @@
     "inputs": {
       "value": {
         "pattern": "^(?:100|[1-9]?[0-9])(?:\\.[0-9]+)?$"
+      },
+      "aria-label": {
+        "description": "The accessible name when there is no label; label wins when both are set."
       }
     }
   },

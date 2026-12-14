@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.profile-picker",
-  "version": "1.9.3",
+  "version": "1.9.4",
   "title": "Settings profiles",
   "summary": "Settings profiles: one way to choose, make, rename, remove and reset a named set of settings -- an admin menu's rows, a record's view, a table's columns -- never an account or an organisation. The standard button names the profile in use, and a panel (a bottom sheet on a phone) is where every act happens. The profiles and the rights are the host's; the component says what was asked.",
   "kind": "smart",
@@ -76,7 +76,8 @@
       },
       "disabled": {
         "type": "boolean",
-        "default": false
+        "default": false,
+        "description": "The button cannot be pressed and the panel does not open; open() is refused (reason disabled)."
       },
       "current": {
         "type": "string",
@@ -130,7 +131,7 @@
   },
   "events": {
     "sf-profile-picker-select": {
-      "summary": "select (vocabulary).",
+      "summary": "The person chose another profile in the panel; choosing the profile in use sends nothing. The host makes it current by setting current.",
       "payload": {
         "type": "object",
         "required": [
@@ -150,7 +151,7 @@
       "canonical": true
     },
     "sf-profile-picker-create": {
-      "summary": "create (vocabulary).",
+      "summary": "The person named a new profile and confirmed it, a copy of the current one (from), personal or shared as the rights allow. The host makes it and answers through profiles, or through message to say why not.",
       "payload": {
         "type": "object",
         "required": [
@@ -181,7 +182,7 @@
       "canonical": true
     },
     "sf-profile-picker-rename": {
-      "summary": "rename (vocabulary).",
+      "summary": "The person gave a profile a new name and confirmed it. The host renames it and answers through profiles, or through message.",
       "payload": {
         "type": "object",
         "required": [
@@ -205,7 +206,7 @@
       "canonical": true
     },
     "sf-profile-picker-delete": {
-      "summary": "delete (vocabulary).",
+      "summary": "The person confirmed removing a profile. The host removes it and answers through profiles and current, or through message.",
       "payload": {
         "type": "object",
         "required": [
@@ -225,7 +226,7 @@
       "canonical": true
     },
     "sf-profile-picker-reset": {
-      "summary": "reset (vocabulary).",
+      "summary": "The person asked for the profile in use back as the standard one (the panel's foot). The host restores it; the panel closes.",
       "payload": {
         "type": "object",
         "required": [

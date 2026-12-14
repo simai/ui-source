@@ -2,7 +2,7 @@
   "$comment": "The source of sf-profile-picker's element plumbing (core/js/element-manifest.js). Taken from simai/ui-control control/smart-architecture/migration/out/profile-picker (migration/convert-1.3.8.mjs over simai/ui-source@5100227); standard simai.smart-component 1.3.8, vocabulary 1.1.5. Every x-todo of the conversion is decided: x-decisions says how.",
   "id": "smart.profile-picker",
   "tag": "sf-profile-picker",
-  "version": "1.9.3",
+  "version": "1.9.4",
   "kind": "leaf",
   "family": "profile",
   "settings": {
@@ -32,7 +32,8 @@
     },
     "disabled": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "summary": "The button cannot be pressed and the panel does not open; open() is refused (reason disabled)."
     },
     "profiles": {
       "type": "list",
@@ -62,7 +63,8 @@
       "carries": {
         "id": "string",
         "ids": "list"
-      }
+      },
+      "summary": "The person chose another profile in the panel; choosing the profile in use sends nothing. The host makes it current by setting current."
     },
     "create": {
       "carries": {
@@ -76,25 +78,29 @@
             "shared"
           ]
         }
-      }
+      },
+      "summary": "The person named a new profile and confirmed it, a copy of the current one (from), personal or shared as the rights allow. The host makes it and answers through profiles, or through message to say why not."
     },
     "rename": {
       "carries": {
         "id": "string",
         "label": "string",
         "title": "string"
-      }
+      },
+      "summary": "The person gave a profile a new name and confirmed it. The host renames it and answers through profiles, or through message."
     },
     "delete": {
       "carries": {
         "id": "string",
         "ids": "list"
-      }
+      },
+      "summary": "The person confirmed removing a profile. The host removes it and answers through profiles and current, or through message."
     },
     "reset": {
       "carries": {
         "id": "string"
-      }
+      },
+      "summary": "The person asked for the profile in use back as the standard one (the panel's foot). The host restores it; the panel closes."
     }
   },
   "actions": {
@@ -346,7 +352,8 @@
     "version 1.9.0 (2026-11-19, owner decision C396; research ui-control control/research/2026-11-19-text-measure section 8.3; written above every origin branch, 1.8.5 the highest): a minor. The phone sheet stops at --sf-measure-96 (44rem before); the panel is core --sf-popup-panel-width, now 44 characters (352px at text 16, 320 before). Settings, values, events and keys unchanged.",
     "version 1.9.1 (2026-11-25, group build 19 area C, DEV answer 5 on GB18 msg-cda157ebd00d44df8792; numbered above every origin branch): a patch, behaviour on a fast network unchanged. A wait a person's press started does not give up at 3 s while the code is on its way: the sheet and the change menu a press opens (ensureElement) ask SF.Loader.ensure([tag], {press: true}) (SF.Loader.ensure press, GB18 L2: 30 s, and on while a Loader load is in flight). Settings, values, events, markup and words unchanged.",
     "version 1.9.2 (2026-11-29, group build 23, owner decision C452 and remark R42, DEV msg-8c84c766feaf4d60947e; above 1.9.1, the highest on every origin branch): a patch. Popup anchoring (C452): its panel is anchored by core float-anchor instead of SF.Position directly. Where the browser has CSS anchor positioning the browser keeps the surface at its anchor on every frame of a scroll, under load too; SF.Position, which moved it a frame late, is only the fallback for browsers without it. Geometry at rest unchanged. Settings, values, events and keys unchanged.",
-    "version 1.9.3 (2026-12-02, group build 25): a patch, the English words only: a quoted name or control takes plain English quotes, not the Russian guillemets (coordinator GB25 item 9)."
+    "version 1.9.3 (2026-12-02, group build 25): a patch, the English words only: a quoted name or control takes plain English quotes, not the Russian guillemets (coordinator GB25 item 9).",
+    "version 1.9.4 (2026-12-13, fix/manifest-descriptions; ui-control expert queue triage items 10, 11, 12, 15 and 17): a patch, words only. The reference words for disabled and for the five events select, create, rename, delete and reset (PP-7), which said only «(vocabulary)» and showed a dash under «Когда приходит». Settings, values, events, keys and the drawing unchanged."
   ],
   "x-registry": {
     "capabilities": [

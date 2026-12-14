@@ -42,7 +42,8 @@ const sfToastMeta = {
     "heading": {
       "kind": "custom",
       "valueType": "string",
-      "default": ""
+      "default": "",
+      "description": "The message itself, the toast's first line; supporting-text adds a line under it. show({text}) writes it."
     },
     "supporting-text": {
       "kind": "custom",

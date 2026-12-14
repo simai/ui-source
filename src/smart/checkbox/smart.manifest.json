@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.checkbox",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "title": "Checkbox",
   "summary": "A native checkbox with a label, Framework presentation and checked, indeterminate and disabled states kept in step between the host attributes and the inner input.",
   "kind": "smart",
@@ -58,11 +58,13 @@
       },
       "label": {
         "type": "string",
-        "default": ""
+        "default": "",
+        "description": "The visible text beside the box, which names it; a press on it toggles the box. The label slot takes markup in its place."
       },
       "description": {
         "type": "string",
-        "default": ""
+        "default": "",
+        "description": "A second, quieter line under the label that explains the choice; the box is described by it. The description slot takes markup in its place."
       },
       "help": {
         "type": "string",
@@ -85,11 +87,13 @@
       },
       "disabled": {
         "type": "boolean",
-        "default": false
+        "default": false,
+        "description": "The box cannot be changed or reached by Tab and is drawn muted; a disabled box submits nothing with its form."
       },
       "name": {
         "type": "string",
-        "default": ""
+        "default": "",
+        "description": "The field name the box submits its value under in a form; without it the box submits nothing."
       },
       "value": {
         "type": "string",
@@ -108,7 +112,8 @@
       },
       "checked": {
         "type": "boolean",
-        "default": false
+        "default": false,
+        "description": "The box is checked: a form submits its value under its name. Changes with every press and fires change; a page can set it."
       },
       "indeterminate": {
         "type": "boolean",

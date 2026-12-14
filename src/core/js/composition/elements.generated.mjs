@@ -141,7 +141,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.badge",
-    "version": "1.9.1"
+    "version": "1.9.2"
   },
   "sf-button": {
     "inputs": {
@@ -619,7 +619,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.checkbox",
-    "version": "1.6.2"
+    "version": "1.6.3"
   },
   "sf-divider": {
     "component": "component.content-divider",

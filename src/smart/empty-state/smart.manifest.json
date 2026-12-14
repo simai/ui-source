@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.empty-state",
-  "version": "1.6.10",
+  "version": "1.6.11",
   "title": "Empty state",
   "summary": "What a list, a panel or a page says when it has nothing to show: no data, the first time, nothing found, no access, an error, no connection or work being prepared, with an icon, a real heading, a sentence and actions.",
   "kind": "smart",
@@ -83,7 +83,8 @@
       },
       "heading": {
         "type": "string",
-        "default": ""
+        "default": "",
+        "description": "The title, a real heading at heading-level. Empty: the reason's own title in the page's language (kind). In the inline layout it is the line only when there is no text."
       },
       "value": {
         "type": "number",
@@ -93,7 +94,8 @@
       },
       "text": {
         "type": "string",
-        "default": ""
+        "default": "",
+        "description": "The sentence under the title: what happened and what to do next. Empty: the reason's own sentence in the page's language (kind). In the inline layout it is the one line."
       },
       "heading-level": {
         "type": "integer",
@@ -132,7 +134,8 @@
         "description": "Dated alias of heading until 2026-12-01."
       },
       "actions": {
-        "type": "array"
+        "type": "array",
+        "description": "The buttons to draw, a list of {id, text, appearance}, set through the property or as JSON in the attribute; each press sends action with its id, and the inline layout shows the first as a link. Unset: error and offline offer «Повторить» (id retry), first-use «Создать» (id create); an empty list draws none."
       }
     },
     "additionalProperties": false
