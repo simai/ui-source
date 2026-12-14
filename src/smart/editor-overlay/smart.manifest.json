@@ -955,11 +955,11 @@
       },
       {
         "path": "src/smart/editor-overlay/docs.md",
-        "sha256": "a664892c15115f9e980df59f9c0ce33897c704a00ce2447f3e513b89a0f8b827"
+        "sha256": "380391c507ad88874fb78eb4f03dbf4178500f716fc3eae5d546c45e621c7f4f"
       },
       {
         "path": "src/core/js/composition/overlay.mjs",
-        "sha256": "1725947cfd3903e081d13ee322e735ab3e607c53cde67e6d342ab4657b920ab4"
+        "sha256": "8b4b862e5cbe4886bc6ddf13ec0341b30360df75f1a0929d2abd8ea481cf3c81"
       },
       {
         "path": "src/core/js/composition/sortable.mjs",
