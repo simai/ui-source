@@ -142,7 +142,10 @@ or a host's around it (the browser's tooltip the page chose, or a hint a
 component wrote there, as the plain theme button does, C244 -- drop the title
 to get the Framework's), is left alone, as is a close
 button (`sf-button-close`, C14), a disabled or hidden button, and the button
-inside `<sf-button-icon>`, which shows its own.
+inside `<sf-button-icon>`, which shows its own. Its text is left alone too
+(1.22.2): before, a keyboard focus rewrote `<sf-button-icon>`'s tooltip with
+its name, so a host `title` -- the reason a `focusable-disabled` button is
+off -- showed under the pointer but not on focus.
 
 A control a component draws with no words of its own marks itself
 `data-sf-name-tip` and shows its name the same way: its `aria-label`, or, with

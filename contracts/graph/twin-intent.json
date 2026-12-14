@@ -938,14 +938,6 @@
       "reason": "sf.data migration step D3 (feat/sf-data-search): the Smart element reads an sf.data source given by data-sf-source (roots, lazy branches by query.parent; smart/tree/data.mjs) and draws it through its own items; the plain class tree reads no data source and its sheet is untouched, so it stays as it was",
       "decision": "C251 (owner 2026-11-16): a change meant for one side; SIMAI Framework Data Format migration plan steps D3+D4 (coordinator brief 2026-12-11)",
       "date": "2026-12-11"
-    },
-    {
-      "unit": "smart.button-icon",
-      "version": "1.15.0",
-      "twin": "component.icon-buttons",
-      "reason": "focusable-disabled (fix/button-focusable-disabled): the Smart element writes aria-disabled=\"true\" in place of the native disabled and stops the click on its host; the class sheet already draws [aria-disabled=\"true\"] with the disabled look (component.icon-buttons, owner remark 2026-11-15), and a plain .sf-icon-button page writes aria-disabled itself, so the plain twin stays as it was",
-      "decision": "C251 (owner 2026-11-16): a change meant for one side; desk N2 on sf-editor 1.13 (ui-control c239fd41c), WAI-ARIA APG Focusability of disabled controls",
-      "date": "2026-12-14"
     }
   ]
 }

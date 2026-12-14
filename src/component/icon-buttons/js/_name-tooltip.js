@@ -145,6 +145,11 @@ function nameTarget(node) {
 function syncMadeTip(button) {
   const id = button?.getAttribute?.('data-tooltip');
   if (!id) return;
+  // <sf-button-icon> makes and keeps its own tooltip, under the same class:
+  // its text may be the host's title (the reason a button is off,
+  // focusable-disabled), which the name written here replaced on every
+  // keyboard focus.
+  if (button.parentElement?.closest('sf-button-icon, sf-icon-button')) return;
   const tip = button.ownerDocument.getElementById(id);
   if (!tip?.classList.contains(NAME_TIP)) return;
   const text = tip.querySelector('.sf-tooltip-text');
