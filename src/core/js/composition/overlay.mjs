@@ -25,9 +25,11 @@ import { isApplePlatform, matchesShortcut, parseShortcut } from '../shortcuts/ke
 // through the iframe's position, borders, padding, scale and the frame's own
 // scroll, and a plain-string inline edit happens on the element inside the frame.
 // A frame that runs no script (sandbox without allow-scripts) runs no listener
-// either in WebKit, the parent page's included: there a transparent shield in
-// the layer takes the pointer over the frame, maps it into the frame and keeps
-// focus on the host page, where the keys are read (simai/ui-mail WebKit finding).
+// either in WebKit, the parent page's included. There the frame lets the
+// pointer through (pointer-events: none on the iframe element, never on the
+// frame's content): the host page gets the events behind the frame, where it
+// stands among the page's own layers, maps them into the frame and keeps focus
+// on the host page, where the keys are read (ui-mail WebKit finding, 2026-12-14).
 
 // The names sf-editor-overlay's component.json declares (standard 1.3.8
 // §8, vocabulary 1.1.5): select {ids, id}, apply {action, scope: entry, ids}
@@ -368,8 +370,12 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       this.frameDoc = null;
       this.frameConnection = null;
       // The frame's document runs none of the listeners put on it (WebKit, sandbox
-      // without allow-scripts): the shield takes its pointer, the host page its keys.
+      // without allow-scripts): the host page takes its pointer and its keys.
       this.frameScriptless = false;
+      // The iframe's own inline pointer-events before the overlay let the pointer through it.
+      this.framePointerEvents = null;
+      // Whether the pointer was last over the frame (host page events, scriptless frame).
+      this.pointerOverFrame = false;
       this.view = null;
       this.elementIds = new Map();
       this.rectNodes = [];
@@ -520,13 +526,7 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       this.live = doc.createElement('div');
       this.live.className = 'sf-composition-overlay-live';
       this.live.setAttribute('aria-live', 'polite');
-      // Over a frame that runs no listener: takes the pointer for it
-      // (bindFrameDocument). Before the insertion points, which stay above it.
-      this.shield = doc.createElement('div');
-      this.shield.className = 'sf-composition-overlay-shield';
-      this.shield.setAttribute('aria-hidden', 'true');
-      this.shield.hidden = true;
-      this.append(this.tree, this.rail, this.shield, this.insertionLayer, this.layer, this.live);
+      this.append(this.tree, this.rail, this.insertionLayer, this.layer, this.live);
       this.layer.append(this.hoverFrame, this.selectedFrame);
     }
 
@@ -606,15 +606,17 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
         // A new letter (srcdoc, navigation) is a new document: listen to it again.
         this.iframe.addEventListener('load', () => this.bindFrameDocument(), options);
         this.iframe.addEventListener('pointerleave', () => this.onPointerGone(), passive);
-        this.shield.addEventListener('pointermove', (event) => this.onShieldMove(event), passive);
-        this.shield.addEventListener('pointerleave', () => this.onPointerGone(), passive);
-        // A press on the shield is a press in the frame: the host page sees none
-        // of it, as it sees none of a press inside a frame.
-        this.shield.addEventListener('pointerdown', (event) => event.stopPropagation(), options);
-        this.shield.addEventListener('mousedown', (event) => event.stopPropagation(), options);
-        this.shield.addEventListener('click', (event) => this.onShieldClick(event), options);
-        this.shield.addEventListener('dblclick', (event) => this.onShieldDoubleClick(event), options);
-        this.shield.addEventListener('wheel', (event) => this.onShieldWheel(event), options);
+        // A frame that runs no listener lets the pointer through: what lands
+        // behind it is the frame's (pointerThroughFrame).
+        const host = globalThis.document;
+        host?.addEventListener('pointermove', (event) => this.onThroughMove(event), { ...passive, capture: true });
+        for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+          // A press in the frame: the host page sees none of it, as it sees none of a press inside a frame.
+          host?.addEventListener(type, (event) => { if (this.pointerThroughFrame(event)) event.stopPropagation(); }, { ...options, capture: true });
+        }
+        host?.addEventListener('click', (event) => this.onThroughClick(event), { ...options, capture: true });
+        host?.addEventListener('dblclick', (event) => this.onThroughDoubleClick(event), { ...options, capture: true });
+        host?.addEventListener('wheel', (event) => this.onThroughWheel(event), { ...options, capture: true });
         // Keys of a frame the pointer chose in, where the frame cannot read them
         // itself, and Backspace, which must never leave the page (onFrameKey).
         globalThis.document?.addEventListener('keydown', (event) => this.onHostKeyForFrame(event), options);
@@ -1852,7 +1854,6 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       if (this.iframe) {
         this.view = this.frameMetrics();
         this.applyClip(this.view);
-        this.placeShield(this.view);
       }
       this.place(this.hoverFrame, this.hoverId && this.hoverId !== this.selectedId && !this.isPassive() ? this.hoverId : null);
       const box = this.place(this.selectedFrame, this.selectedId);
@@ -2203,37 +2204,46 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       return Boolean(node?.flat?.editable) && !this.frameScriptless;
     }
 
+    // A frame that runs no listener lets the pointer through to the host page
+    // (an inline style on the iframe element; the frame's content is not
+    // touched). Its former value comes back when the frame runs script again or
+    // the overlay lets it go.
     setScriptless(on) {
-      this.frameScriptless = Boolean(on);
-      if (this.shield) this.shield.hidden = !this.frameScriptless || this.isPassive();
-    }
-
-    // The shield lies over the frame's viewport as it shows on the host page.
-    placeShield(view) {
-      const shield = this.shield;
-      if (!shield) return;
-      const clip = view?.clip;
-      const box = view && clip ? intersect({ left: view.left, top: view.top, right: view.left + view.width, bottom: view.top + view.height }, clip) : null;
-      if (!this.frameScriptless || this.isPassive() || !box || box.right <= box.left || box.bottom <= box.top) {
-        shield.hidden = true;
-        return;
+      on = Boolean(on);
+      const iframe = this.iframe;
+      if (iframe && on && !this.frameScriptless) {
+        this.framePointerEvents = iframe.style.pointerEvents;
+        iframe.style.pointerEvents = 'none';
+      } else if (iframe && !on && this.frameScriptless) {
+        iframe.style.pointerEvents = this.framePointerEvents ?? '';
+        this.framePointerEvents = null;
       }
-      shield.hidden = false;
-      Object.assign(shield.style, this.onLayer({ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }));
+      this.frameScriptless = on;
+      this.pointerOverFrame = false;
     }
 
     /**
-     * A pointer event on the shield as the frame would have had it: the element
-     * under the point inside the frame, and the point in the frame's viewport.
+     * A host page pointer event as the frame would have had it, or null: only
+     * where the frame lets the pointer through, the overlay takes input, the
+     * event landed on what holds the frame (so nothing of the page lies over
+     * it there) and its point is in the frame's shown viewport.
      */
-    shieldEvent(event) {
+    pointerThroughFrame(event) {
+      if (!this.frameScriptless || this.isPassive() || !this.iframe || !this.frameDoc) return null;
+      const target = event.target;
+      if (!isElement(target) || this.contains(target) || !target.contains(this.iframe)) return null;
       const view = this.view || this.frameMetrics();
-      const doc = this.frameDoc;
-      if (!view || !doc) return null;
+      if (!view || !finite(event.clientX) || !finite(event.clientY)) return null;
+      const clip = view.clip ?? { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
+      const left = Math.max(view.left, clip.left);
+      const top = Math.max(view.top, clip.top);
+      const right = Math.min(view.left + view.width, clip.right);
+      const bottom = Math.min(view.top + view.height, clip.bottom);
+      if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) return null;
       const clientX = (event.clientX - view.left) / view.scaleX;
       const clientY = (event.clientY - view.top) / view.scaleY;
       return {
-        target: doc.elementFromPoint(clientX, clientY),
+        target: this.frameDoc.elementFromPoint(clientX, clientY),
         clientX,
         clientY,
         detail: event.detail,
@@ -2242,30 +2252,38 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       };
     }
 
-    onShieldMove(event) {
-      if (this.isPassive()) return;
-      const inner = this.shieldEvent(event);
-      if (!inner) return;
+    onThroughMove(event) {
+      if (!this.frameScriptless) return;
+      const inner = this.pointerThroughFrame(event);
+      if (!inner) {
+        if (this.pointerOverFrame) this.onPointerGone();
+        this.pointerOverFrame = false;
+        return;
+      }
+      this.pointerOverFrame = true;
       this.setHover(this.frameNodeAt(inner));
       this.trackPointer(inner.clientX, inner.clientY, true);
     }
 
-    onShieldClick(event) {
+    onThroughClick(event) {
+      const inner = this.pointerThroughFrame(event);
+      if (!inner) return;
       event.stopPropagation();
-      const inner = this.shieldEvent(event);
-      if (inner) this.onFrameClick(inner);
+      this.onFrameClick(inner);
     }
 
-    onShieldDoubleClick(event) {
+    onThroughDoubleClick(event) {
+      const inner = this.pointerThroughFrame(event);
+      if (!inner) return;
       event.stopPropagation();
-      const inner = this.shieldEvent(event);
-      if (inner) this.onFrameDoubleClick(inner);
+      this.onFrameDoubleClick(inner);
     }
 
-    // A frame that scrolls inside itself scrolls under the shield as under the pointer.
-    onShieldWheel(event) {
+    // A frame that scrolls inside itself scrolls under the pointer; otherwise
+    // the wheel scrolls what holds the frame, as it does.
+    onThroughWheel(event) {
       const win = this.frameDoc?.defaultView;
-      if (!win || !this.view?.scrolls) return;
+      if (!win || !this.view?.scrolls || !this.pointerThroughFrame(event)) return;
       const before = [win.scrollX, win.scrollY];
       win.scrollBy(event.deltaX, event.deltaY);
       if (win.scrollX !== before[0] || win.scrollY !== before[1]) event.preventDefault();
@@ -2273,8 +2291,8 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
 
     /**
      * A key on the host page for a framed canvas. Where the frame runs no
-     * listener, the pointer's choice leaves focus on the host page (the shield
-     * takes no focus): the keys of the frame are read there, as onFrameKey reads
+     * listener, the pointer's choice leaves focus on the host page (the pointer
+     * went through the frame): the keys of the frame are read there, as onFrameKey reads
      * them, while that focus holds the frame (the body, its scroller). A frame
      * that reads its own keys gets them in onFrameKey, not here.
      */
