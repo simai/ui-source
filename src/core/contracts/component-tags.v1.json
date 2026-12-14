@@ -127,7 +127,7 @@
     {
       "tag": "sf-button-icon",
       "package": "smart",
-      "version": "1.14.3",
+      "version": "1.15.0",
       "loaded_by": "loader",
       "rule": "cl-button-icon",
       "id": "smart.button-icon"
@@ -206,7 +206,7 @@
     {
       "tag": "sf-composition-scope",
       "package": "core",
-      "version": "1.97.0",
+      "version": "1.98.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -373,7 +373,7 @@
     {
       "tag": "sf-fragment",
       "package": "core",
-      "version": "1.97.0",
+      "version": "1.98.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -421,7 +421,7 @@
     {
       "tag": "sf-icon-button",
       "package": "smart",
-      "version": "1.14.3",
+      "version": "1.15.0",
       "loaded_by": "loader",
       "rule": "cl-button-icon",
       "id": "smart.button-icon",
@@ -652,7 +652,7 @@
     {
       "tag": "sf-page-host",
       "package": "core",
-      "version": "1.97.0",
+      "version": "1.98.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"

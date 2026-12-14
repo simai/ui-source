@@ -56,7 +56,7 @@ export const FIELD_SUBMISSION_CASES = [
   { id: 'integer.leading-zero', field: field('layout.columns', 'columns'), raw: '02', expect: 'rejected' },
   { id: 'integer.signed-space', field: field('content.heading', 'level'), raw: ' 3', expect: 'rejected' },
   { id: 'integer.empty-unsets', field: field('content.heading', 'level'), raw: '', expect: 'accepted' },
-  // Since editor fields 1.7.0 (core.runtime 1.97.0): the multiline panel kind.
+  // Since editor fields 1.7.0 (core.runtime 1.98.0): the multiline panel kind.
   { id: 'multiline.keeps-line-feed', field: field('form.textarea', 'placeholder'), raw: 'Строка один\nСтрока два', expect: 'accepted' },
   { id: 'multiline.crlf-to-lf', field: field('form.textarea', 'placeholder'), raw: 'a\r\nb\rc', expect: 'accepted' },
   { id: 'multiline.keeps-tab', field: field('form.textarea', 'placeholder'), raw: 'a\tb', expect: 'accepted' },

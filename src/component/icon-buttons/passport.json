@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.icon-buttons",
   "kind": "component",
-  "version": "1.22.1",
+  "version": "1.22.2",
   "owner": "simai/ui-source",
   "files": [
     "src/component/icon-buttons/docs/docs.md",
@@ -18,7 +18,7 @@
     "src/component/icon-buttons/scss/_css_icon_buttons_custom.scss",
     "src/component/icon-buttons/scss/index.scss"
   ],
-  "content_sha256": "9af1105fbdac0ce592d21407b843e702f8b8f3079d9c0c4de0900961ef7813d9",
+  "content_sha256": "8af5a03fa2eddf7445f7dabfc7e1b67cca1aaf0ae04f03d497dc070a4479a89b",
   "dependencies": [
     {
       "id": "component.buttons",

@@ -413,6 +413,10 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
           "default": false,
           "type": "boolean"
         },
+        "focusable-disabled": {
+          "default": false,
+          "type": "boolean"
+        },
         "height": {
           "default": "default",
           "enum": [
@@ -543,7 +547,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.button-icon",
-    "version": "1.14.3"
+    "version": "1.15.0"
   },
   "sf-checkbox": {
     "inputs": {

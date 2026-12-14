@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.button-icon",
-  "version": "1.14.3",
+  "version": "1.15.0",
   "title": "Icon Buttons",
   "summary": "Native icon-only action with token geometry, accessible naming and shared loading semantics. Attributes it does not own go to the inner control; a `data-*` is moved there, not copied (the host is display: contents and has no box): select the inner button by it (`[data-action]`, `closest('sf-button-icon')` for the host), and read what was written on the host with `element.dataAttributes`.",
   "kind": "smart",
@@ -166,6 +166,11 @@
         "type": "boolean",
         "default": false,
         "description": "Disabled state flag."
+      },
+      "focusable-disabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "With disabled: the button stays in the tab order and says aria-disabled=\"true\" in place of the native disabled (1.15.0; WAI-ARIA APG, «Focusability of disabled controls»). Tab and the arrows of a toolbar reach it, it wears the disabled look and its focus ring, its tooltip shows on keyboard focus and on hover and says why it is off, and a press -- a click, Enter or Space -- does nothing: the host stops the click in the capture phase, so no listener of the button, the host or the page's bubbling listeners hears it, no cycle moves and no form is sent; capture listeners on document and window still hear it, and pointerdown and keydown still reach the page, as for any aria-disabled control. In forced colours its frame and glyph are GrayText. For an action whose reason must be found: «+» at a collection's maximum, a toolbar's Copy with nothing selected. Without disabled it does nothing; loading stays the native disabled. Off by default: a disabled button leaves the tab order, as before."
       },
       "native-type": {
         "type": "string",
@@ -646,7 +651,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/button-icon/index.js",
-        "sha256": "64f1953857e0d5c186417e9f26c9b2a867ee990e3a7bed29ae6e214ebfce2fa9"
+        "sha256": "b61a5ebf696a42ec8628b0f24198cc53779f2efecb63696dd856eb80468123eb"
       }
     ],
     "generated_runtime": [

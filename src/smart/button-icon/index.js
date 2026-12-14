@@ -35,6 +35,7 @@ const COMPONENT_ATTRIBUTES = new Set([
   'root-class',
   'loading',
   'disabled',
+  'focusable-disabled',
   'native-type',
   'href',
   'target',
@@ -300,6 +301,7 @@ class SfIconButton extends IconButtonElement {
       linkTarget: this.getAttribute('target') || '',
       linkRel: linkRelation(this.getAttribute('target'), this.getAttribute('rel')),
       linkDownload: this.hasAttribute('download') ? this.getAttribute('download') : null,
+      focusableDisabled: Boolean(this.focusableDisabled),
       component: this,
     });
   }
@@ -316,7 +318,7 @@ class SfIconButton extends IconButtonElement {
   resolveUpdateMode(changedAttributes = []) {
     // loading is drawn by the template, not patched: it puts the spinner in
     // place of the icon (simai/ui-source#10).
-    const directPatchAttributes = ['disabled', 'aria-label', 'icon', 'title', 'tooltip'];
+    const directPatchAttributes = ['disabled', 'focusable-disabled', 'aria-label', 'icon', 'title', 'tooltip'];
     // A cycle's name and icon come from its item: drawn, not patched; a link
     // is drawn too (disabled takes its href away).
     if (this.cycleState() || this.hasAttribute('href')) return 'lit';
@@ -335,8 +337,13 @@ class SfIconButton extends IconButtonElement {
     const button = this.querySelector('.sf-icon-button');
     if (!button) return false;
 
-    if (changedAttributes.includes('disabled')) {
-      button.disabled = this.disabled || this.loading;
+    if (changedAttributes.includes('disabled') || changedAttributes.includes('focusable-disabled')) {
+      // focusable-disabled (1.15.0): off, the button keeps its focus and says
+      // aria-disabled; the template writes the same.
+      const soft = this.softDisabled();
+      button.disabled = Boolean((this.disabled && !soft) || this.loading);
+      if (soft) button.setAttribute('aria-disabled', 'true');
+      else if (button.getAttribute('aria-disabled') === 'true' && this.getAttribute('aria-disabled') !== 'true') button.removeAttribute('aria-disabled');
       // A loading one that is disabled as well wears the disabled look (C36
       // follow-up); the template writes the same class.
       if (this.loading) button.classList.toggle('disabled', Boolean(this.disabled));
@@ -500,6 +507,14 @@ class SfIconButton extends IconButtonElement {
     }
   }
 
+  // focusable-disabled (1.15.0, APG «Focusability of disabled controls»): a
+  // disabled button that stays in the tab order, so its reason -- the
+  // tooltip, its name -- is reached by the keyboard and read by a screen
+  // reader. Loading keeps the native disabled.
+  softDisabled() {
+    return Boolean(this.disabled && this.focusableDisabled && !this.loading);
+  }
+
   // The native button is what takes focus: the host lays out as
   // display:contents and takes none, so focus() on the host did nothing and
   // left document.activeElement where it was. A product that holds the host --
@@ -528,6 +543,7 @@ class SfIconButton extends IconButtonElement {
       rootClass: this.rootClass,
       loading: this.loading,
       disabled: this.disabled,
+      focusableDisabled: Boolean(this.focusableDisabled),
       nativeType: this.nativeType,
       ariaLabel: this.getAttribute('aria-label') || '',
       badgeCount: this.getProp('badgeCount'),
@@ -595,6 +611,23 @@ class SfIconButton extends IconButtonElement {
   }
 
   onConnected() {
+    if (!this._softDisabledGuard) {
+      // A press of a button that is off but keeps its focus
+      // (focusable-disabled) does nothing, as a natively disabled one: the
+      // click -- a pointer's, or Enter's and Space's on the native button --
+      // is stopped on the host before the page's listeners, the button's own
+      // and the cycle hear it, and a submit button sends no form. Capture on
+      // the host runs before the native button and the host's bubbling
+      // listeners. The tooltip stays (a press does not hide the reason).
+      this._softDisabledGuard = (event) => {
+        if (!this.softDisabled()) return;
+        const button = this.querySelector('.sf-icon-button');
+        if (!button || !(event.target instanceof Node) || !button.contains(event.target)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      };
+      this.addEventListener('click', this._softDisabledGuard, true);
+    }
     if (!this._nameTipWake) {
       // Pointer enter does not bubble, but the host is the button's ancestor
       // and hears it; a finger counts only once it is a long press (the
@@ -631,6 +664,10 @@ class SfIconButton extends IconButtonElement {
   }
 
   onDisconnected() {
+    if (this._softDisabledGuard) {
+      this.removeEventListener('click', this._softDisabledGuard, true);
+      this._softDisabledGuard = null;
+    }
     if (this._nameTipWake) {
       this.removeEventListener('pointerenter', this._nameTipWake);
       this.removeEventListener('focusin', this._nameTipWake);

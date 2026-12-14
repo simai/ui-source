@@ -630,6 +630,22 @@
       outline: var(--sf-focus--width) solid currentColor;
       outline-offset: var(--sf-focus--inset);
     }
+
+    /* The browser draws a natively disabled button in GrayText by itself; an
+       aria-disabled one (sf-button-icon focusable-disabled) stays in the tab
+       order and would keep ButtonText, the ink of a live button beside it.
+       Name the system colour on the frame and the glyph. Its focus ring stays
+       the system's focus colour (Highlight, as a live button's): the browser
+       forces the outline colour itself. Stacked classes stand over the looks
+       that paint the frame or the glyph in this layer. */
+    .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button[aria-disabled="true"] {
+      color: GrayText;
+      border-color: GrayText;
+    }
+
+    .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button[aria-disabled="true"] .sf-icon {
+      color: GrayText;
+    }
   }
 }
 

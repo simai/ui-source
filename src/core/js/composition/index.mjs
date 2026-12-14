@@ -1046,7 +1046,7 @@ function renderTabs(node, slots, marks = NO_MARKS) {
   const panels = slots.tabsList || [];
   const label = node.data?.label ? ` aria-label="${escapeHtml(node.data.label)}"` : '';
   // The first tab is selected; the tabs runtime adds roles, ids and keys.
-  // Drawn for editing (core.runtime 1.97.0), a tab's button is its handle
+  // Drawn for editing (core.runtime 1.98.0), a tab's button is its handle
   // (the tab's own element is its panel) and its label the tab's name field.
   const buttons = tabs.map((tab, index) => `<button type="button" class="sf-button sf-button--default sf-button--primary sf-button--size-1${index === 0 ? ' selected' : ''}"${marks.handle(tab.id)}><span class="sf-button-text-container"${marks.field('label')}>${escapeHtml(tab.data.label)}</span></button>`).join('');
   // A tab's panel is the tab's element and holds its place (default).
@@ -1177,7 +1177,7 @@ const BUILTIN_RENDERERS = {
   // A child that prints nothing (a blank paragraph, an empty file) takes no cell.
   'layout.grid': ({ node, slots }) => `<div${id(node)}><div class="grid" data-sf-composition-part="content">${(slots.defaultList || []).filter(Boolean).map((child) => `<div class="min-w-0">${child}</div>`).join('')}</div></div>`,
   'layout.spacer': ({ node }) => `<div aria-hidden="true"${id(node)}></div>`,
-  // Drawn for editing (core.runtime 1.97.0), the label is the button's text
+  // Drawn for editing (core.runtime 1.98.0), the label is the button's text
   // field: sf-button's text slot, a span it places in the button as it is,
   // so the label is typed in place. Empty, it shows the page's word marked as
   // a placeholder (data-sf-composition-placeholder); the published page
@@ -1315,7 +1315,7 @@ const BUILTIN_RENDERERS = {
     const caption = Array.isArray(node.data.caption) ? `<figcaption class="sf-figure-caption">${renderInline(node.data.caption)}</figcaption>` : '';
     return `<figure class="sf-figure${ratioClass(node.props?.ratio)}${fit}"${id(node)}><div class="sf-figure-media">${renderImage(node.data)}</div>${caption}</figure>`;
   },
-  // Drawn for editing (core.runtime 1.97.0), the title is the note's name
+  // Drawn for editing (core.runtime 1.98.0), the title is the note's name
   // field, drawn empty too so it can be typed in place, and the text part
   // holds its place.
   'content.alert': ({ node, slots, marks = NO_MARKS }) => {
@@ -1326,7 +1326,7 @@ const BUILTIN_RENDERERS = {
     return `<div class="sf-alert sf-alert--${status} sf-alert--${appearance} flex items-start"${id(node)}><i class="sf-icon" aria-hidden="true">${ALERT_ICONS[status]}</i><div class="sf-alert-wrap flex flex-col flex-1"><div class="sf-alert-content flex flex-col flex-1">${title}${body}</div></div></div>`;
   },
   // Native details: it opens and closes with no script.
-  // Drawn for editing (core.runtime 1.97.0), the summary is the name field
+  // Drawn for editing (core.runtime 1.98.0), the summary is the name field
   // and the answer part holds its place.
   'content.details': ({ node, slots, marks = NO_MARKS }) => {
     const lines = node.props?.layout === 'lines';
@@ -1338,7 +1338,7 @@ const BUILTIN_RENDERERS = {
   'content.tab': ({ slots }) => slots.default || '',
   'content.steps': ({ node, slots, marks = NO_MARKS }) => renderSteps(node, slots, marks),
   // A step is drawn by its steps: the item is theirs, title and content its own.
-  // Drawn for editing (core.runtime 1.97.0), the title is the step's name
+  // Drawn for editing (core.runtime 1.98.0), the title is the step's name
   // field, drawn empty too so it can be typed in place.
   'content.step': ({ node, slots, marks = NO_MARKS }) => {
     const title = Array.isArray(node.data?.title) || marks.editing ? `<div class="sf-procedure-title"${marks.field('title')}>${renderInline(node.data?.title)}</div>` : '';
@@ -1350,7 +1350,7 @@ const BUILTIN_RENDERERS = {
     // A child that prints nothing (a blank paragraph, an empty file) takes no cell.
     return `<div class="grid ${columns} gap-${gap}"${id(node)}>${(slots.defaultList || []).filter(Boolean).map((child) => `<div class="min-w-0">${child}</div>`).join('')}</div>`;
   },
-  // Drawn for editing (core.runtime 1.97.0), the card's head title is its
+  // Drawn for editing (core.runtime 1.98.0), the card's head title is its
   // name field, drawn empty too, and the card's element is its place.
   'content.card': ({ node, slots, marks = NO_MARKS }) => `<div class="sf-card${node.props?.variant === 'plain' ? ' sf-card--plain' : ''}"${id(node)}${marks.slot('default')}>${renderCardHeader(node, marks)}${slots.default || ''}</div>`,
   'content.media': ({ node, slots }) => renderMedia(node, slots),
@@ -1972,7 +1972,7 @@ export const Composition = Object.freeze({
   CONVERSION_LOSSES,
   QUICK_MAX,
   QUICK_MIN,
-  // In-place actions (core.runtime 1.97.0, type manifest schema 1.8.0): a
+  // In-place actions (core.runtime 1.98.0, type manifest schema 1.8.0): a
   // place's repeated parts and a block's run, what an editor offers on one
   // part; validateTypeManifest checks both.
   ITEM_ACTIONS,
