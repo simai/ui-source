@@ -127,7 +127,7 @@
     {
       "tag": "sf-button-icon",
       "package": "smart",
-      "version": "1.14.3",
+      "version": "1.15.0",
       "loaded_by": "loader",
       "rule": "cl-button-icon",
       "id": "smart.button-icon"
@@ -421,7 +421,7 @@
     {
       "tag": "sf-icon-button",
       "package": "smart",
-      "version": "1.14.3",
+      "version": "1.15.0",
       "loaded_by": "loader",
       "rule": "cl-button-icon",
       "id": "smart.button-icon",

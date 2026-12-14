@@ -151,6 +151,15 @@ const sfButtonIconMeta = {
       "default": "false",
       "description": "Disabled state flag."
     },
+    "focusable-disabled": {
+      "kind": "boolean",
+      "values": [
+        "true",
+        "false"
+      ],
+      "default": "false",
+      "description": "With disabled: the button stays in the tab order and says aria-disabled=\"true\" in place of the native disabled (1.15.0; WAI-ARIA APG, «Focusability of disabled controls»). Tab and the arrows of a toolbar reach it, it wears the disabled look and its focus ring, its tooltip shows on keyboard focus and on hover and says why it is off, and a press -- a click, Enter or Space -- does nothing: no click reaches the page, no cycle moves, no form is sent. For an action whose reason must be found: «+» at a collection's maximum, a toolbar's Copy with nothing selected. Without disabled it does nothing; loading stays the native disabled. Off by default: a disabled button leaves the tab order, as before."
+    },
     "native-type": {
       "kind": "enum",
       "values": [

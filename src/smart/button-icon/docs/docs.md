@@ -132,7 +132,30 @@ Main attributes:
   colour, its background ring that colour at 16 % (1.8.1, the C36 follow-up;
   before, it wore the grey disabled look). `disabled` and `loading` at once
   wear the disabled look
-- `disabled`
+- `disabled` — the native `disabled`: the button leaves the tab order, takes
+  no press and shows no tooltip to the keyboard
+- `focusable-disabled` (1.15.0) — with `disabled`, the button that is off stays
+  in the tab order: it says `aria-disabled="true"` in place of the native
+  `disabled` (WAI-ARIA APG, «Focusability of disabled controls»), so a
+  keyboard or screen-reader user reaches it and learns why it is off. It wears
+  the disabled look (the class sheet draws `[aria-disabled="true"]` as
+  `:disabled`: no hover or press fill, the arrow cursor) and keeps its focus
+  ring; its tooltip -- the host's `title`, else the name -- shows on keyboard
+  focus and under the pointer, and a reason that differs from the name is its
+  description. A press does nothing: a click, Enter and Space are stopped on
+  the host before the page's listeners, a cycle does not move and a submit
+  button sends no form. Write it for an action whose reason must be found --
+  «+» at a collection's maximum, a toolbar's Copy with nothing selected; leave
+  it off where the neighbours say it (APG: «Previous» on the first page).
+  Without `disabled` it does nothing, and `loading` stays the native
+  `disabled`. Off by default: a disabled icon button leaves the tab order, as
+  before.
+
+  ```html
+  <sf-button-icon icon="add" appearance="outline" scheme="on-surface-variant"
+    disabled focusable-disabled
+    aria-label="Добавить вкладку" title="Добавить вкладку: не больше 8 вкладок"></sf-button-icon>
+  ```
 - `native-type`
 - `pressed` — a toggle button: present, it writes `aria-pressed` on the native
   button and, while on, the pressed look (`pressed="false"` says off);

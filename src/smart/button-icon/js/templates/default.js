@@ -82,6 +82,14 @@ export function renderIconButtonTemplate(context) {
         context.pressed || context.cycleView?.pressedLook ? 'sf-icon-button--pressed' : '',
     ].filter(Boolean);
 
+    // focusable-disabled (1.15.0): a disabled button that stays in the tab
+    // order and says aria-disabled in place of the native disabled, so a
+    // keyboard or screen-reader user reaches it and hears or sees why it is off
+    // (its tooltip). The host ignores its activation (index.js); the class
+    // sheet draws [aria-disabled="true"] with the disabled look. A loading
+    // button stays natively disabled.
+    const softDisabled = Boolean(disabled && context.focusableDisabled && !loading);
+
     // A toggle whose name changes (label-pressed, 1.5.0): «Добавить в избранное»
     // at rest, «Убрать из избранного» while on. The name then says the state,
     // so aria-pressed is not written as well (docs review R028, rule C12).
@@ -121,6 +129,7 @@ export function renderIconButtonTemplate(context) {
                 download=${context.linkDownload === null || inactive ? nothing : context.linkDownload}
                 class=${(inactive && !rootClasses.includes('disabled') ? [...rootClasses, 'disabled'] : rootClasses).join(' ')}
                 style=${context.rootStyle || nothing}
+                tabindex=${softDisabled ? '0' : nothing}
                 role=${inactive ? 'link' : nothing}
                 aria-disabled=${inactive ? 'true' : nothing}
                 aria-label=${name ? nameWithBadge(name, badge?.phrase) : nothing}
@@ -136,7 +145,8 @@ export function renderIconButtonTemplate(context) {
                 type=${nativeType}
                 class=${rootClasses.join(' ')}
                 style=${context.rootStyle || nothing}
-                ?disabled=${disabled || loading}
+                ?disabled=${(disabled && !softDisabled) || loading}
+                aria-disabled=${softDisabled ? 'true' : nothing}
                 aria-label=${name ? nameWithBadge(name, badge?.phrase) : nothing}
                 aria-busy=${loading ? 'true' : nothing}
                 aria-pressed=${announcesPressed ? String(Boolean(context.pressed)) : nothing}
