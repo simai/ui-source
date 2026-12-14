@@ -20,6 +20,10 @@
 //     error with «Повторить» when the source is unavailable, no access when it
 //     is forbidden, the host's sentence for any other refusal; a ready answer
 //     with no records is the component's empty state, never a failure;
+//   - a connect that made no binding (SF.Data never came, the chunk
+//     core-data did not load, no endpoint): the same failure state, an error
+//     with «Повторить», never the empty state; Retry connects again
+//     (failedBinding);
 //   - a request the component makes (Show more, an earlier page, a page
 //     change, a branch opened) drives the binding, unless a listener on the
 //     page cancelled the event; a continuation that is not applied tells the
@@ -36,7 +40,14 @@
 // of its own), and its first read is the pager's page (the pager adapter's
 // lead(): its page-size, its current page by number over an offset source).
 
-/** Connects the element to its data-sf-source once; null when it names none. */
+/**
+ * Connects the element to its data-sf-source once; null when it names none.
+ * A connect that makes no binding (no SF.Data on the page in time, the chunk
+ * core-data not loaded, no endpoint, the hook threw) is not silent: the
+ * element follows a binding that holds only that failure (failedBinding), so
+ * it draws its failure state, an error with «Повторить», and Retry connects
+ * again.
+ */
 export function connectDeclared(element) {
   if (!element?.hasAttribute?.('data-sf-source') || typeof element.connectData !== 'function') return null;
   if (element.__sfDataEntry) return null;
@@ -44,11 +55,57 @@ export function connectDeclared(element) {
   const pending = Promise.resolve()
     .then(() => element.connectData())
     .catch(() => ({outcome: 'refused', reason: 'data-unavailable'}))
-    .finally(() => {
+    .then((outcome) => {
       if (element.__sfDataPending === pending) element.__sfDataPending = null;
+      if (outcome?.outcome !== 'applied' && !element.__sfDataEntry && element.isConnected !== false) connectFailed(element, outcome);
+      return outcome;
     });
   element.__sfDataPending = pending;
   return pending;
+}
+
+// The connect did not make a binding: the element follows one that holds the
+// failure alone, through its own hook (onDataConnected -> followData), so
+// each reader draws it with its own failure state.
+function connectFailed(element, outcome) {
+  if (typeof element.onDataConnected !== 'function') return;
+  const signal = element.sfScope ?? null;
+  if (signal?.aborted) return;
+  try {
+    element.onDataConnected(failedBinding(element, outcome), {signal, items: globalThis.SF?.Data?.items ?? null});
+  } catch { /* the element keeps what it shows */ }
+}
+
+/**
+ * A binding that holds only a failed connect: status unavailable, its
+ * reason the connect's (data-unavailable, no-endpoint, data-unsupported);
+ * nothing to read. Any request of the element (Retry, a page, more)
+ * connects again; the connect that follows replaces this binding, so the
+ * element follows the real one, or a new failed one.
+ */
+export function failedBinding(element, outcome = null) {
+  const again = () => connectDeclared(element) ?? Promise.resolve(null);
+  return Object.freeze({
+    failedConnect: true,
+    status: 'unavailable',
+    reason: outcome?.reason ?? 'data-unavailable',
+    message: null,
+    records: Object.freeze([]),
+    schema: null,
+    view: null,
+    page: null,
+    olderPage: null,
+    query: Object.freeze({}),
+    describeEntry: null,
+    onChange: () => () => {},
+    describe: () => Promise.resolve(null),
+    read: again,
+    readAt: again,
+    more: again,
+    older: again,
+    retry: again,
+    close() {},
+  });
 }
 
 const applied = (result) => Boolean(result?.answer && result.answer.answer === 'applied');
@@ -60,7 +117,9 @@ const applied = (result) => Boolean(result?.answer && result.answer.answer === '
  */
 export function followData(element, binding, {signal = null, items = null} = {}, adapter = {}) {
   const kit = items ?? globalThis.SF?.Data?.items ?? null;
-  if (!kit || typeof kit.itemOf !== 'function') throw new Error('data-unsupported');
+  // A failed connect has nothing to map: it needs no helper set (the chunk
+  // that carries it may be what did not load).
+  if (!binding?.failedConnect && (!kit || typeof kit.itemOf !== 'function')) throw new Error('data-unsupported');
   let shown = false;
   let stopped = false;
   // What a failed read with nothing shown is (SPEC §3.4): an unavailable
@@ -177,6 +236,11 @@ export function followData(element, binding, {signal = null, items = null} = {},
       return adapter.first ? adapter.first(ctx) : ctx.read();
     });
   };
+  // A failed connect reads nothing: its failure is drawn at once.
+  if (binding.failedConnect) {
+    draw();
+    return controller;
+  }
   const waiting = binding.status === 'ready' ? null : pagerComing(element);
   if (binding.status === 'ready') draw();
   else if (waiting) waiting.then(firstRead).catch(() => {});

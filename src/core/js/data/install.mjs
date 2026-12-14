@@ -19,6 +19,10 @@
 
 import {dataState, readIsland, scanEarly} from './island.mjs';
 
+// The connects waiting for SF.Data (action.mjs DATA_WAITING): the same
+// shared-global key, written here too so Core imports nothing of the action.
+const DATA_WAITING = Symbol.for('simai.sf.data.waiting');
+
 export const FORMAT = 'sf.data/1.0';
 
 /** Installs SF.Data on `win` and returns it; a second call returns the one in place. */
@@ -50,6 +54,13 @@ export function installData(win = globalThis, {load = null} = {}) {
   };
   state.api = api;
   SF.Data = api;
+  // Connects that ran before Core (action.mjs whenData) go on now.
+  const waiting = win[DATA_WAITING];
+  if (Array.isArray(waiting)) {
+    for (const go of waiting.splice(0)) {
+      try { go(); } catch { /* each connect answers for itself */ }
+    }
+  }
   const doc = win.document;
   if (doc) {
     scanEarly(doc, win);
