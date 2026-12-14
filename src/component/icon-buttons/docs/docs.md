@@ -231,7 +231,11 @@ drawer's close: 6-8 px) keeps its look with a plate. Tab items are not
 buttons for this rule: they have their own underline look.
 
 Pointer activation does not show a focus ring. Keyboard navigation uses
-`:focus-visible`, including forced-colours fallback. Constructor-created
+`:focus-visible`, including forced-colours fallback. In forced colours a
+button marked `aria-disabled="true"` (sf-button-icon's `focusable-disabled`)
+draws its frame and glyph in `GrayText`, as the browser draws a natively
+disabled one, so it never wears the ink of a live button beside it (1.22.2);
+its focus ring reads `currentColor` and follows. Constructor-created
 buttons default to `type="button"` so they do not submit a surrounding form by
 accident.
 

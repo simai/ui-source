@@ -35,6 +35,7 @@ document.addEventListener('click',(e)=>{if(e.target.closest&&e.target.closest('#
       <sf-button-icon id="sub" icon="send" native-type="submit" disabled focusable-disabled aria-label="Отправить" title="Отправить: заполните тему"></sf-button-icon>
     </form>
     <button id="after" type="button">after</button>
+    <sf-button-icon id="pen" icon="edit" appearance="outline" scheme="on-surface-variant" aria-label="Изменить"></sf-button-icon>
   </div>
   <script>for (const id of ['off','sub']) document.getElementById(id).addEventListener('click',()=>window.__hits.host++);</script>
 </body></html>`;
@@ -77,13 +78,17 @@ const state = (pw, id) => pw.evaluate((host) => {
   return {
     disabled: b.disabled, ariaDisabled: b.getAttribute('aria-disabled'), tabIndex: b.tabIndex,
     bg: cs.backgroundColor, border: cs.borderTopColor, cursor: cs.cursor, opacity: cs.opacity,
-    ink: icon ? getComputedStyle(icon).color : '', outline: cs.outlineStyle, outlineWidth: cs.outlineWidth,
+    ink: icon ? getComputedStyle(icon).color : '', color: cs.color, outline: cs.outlineStyle, outlineWidth: cs.outlineWidth,
   };
 }, id);
 const active = (pw) => pw.evaluate(() => {
   const a = document.activeElement;
   return a?.closest?.('sf-button-icon')?.id || a?.id || a?.localName || '';
 });
+// The theme the page really drew: the class the boot left and the body's fill.
+const themeOf = (pw) => pw.evaluate(() => ({cls: document.documentElement.className, body: getComputedStyle(document.body).backgroundColor}));
+const luma = (rgb) => { const [r, g, b] = (rgb.match(/\d+(\.\d+)?/gu) || []).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+const schemeHolds = (scheme, theme) => scheme.cls.split(/\s+/u).includes(`theme-${theme}`) && (theme === 'dark' ? luma(scheme.body) < 0.3 : luma(scheme.body) > 0.7);
 const hits = (pw) => pw.evaluate(() => ({...window.__hits}));
 // Firefox computes a natively disabled button's cursor as auto, which draws
 // the arrow over a button as default does: the two are one look.
@@ -96,7 +101,9 @@ for (const name of engines) {
       for (const theme of ['light', 'dark']) {
         for (let load = 1; load <= loads; load += 1) {
           const at = `${name} ${width} ${theme} load ${load}`;
-          const context = await browser.newContext({viewport: {width, height: 700}});
+          // colorScheme: the boot swaps theme-dark for theme-light under a light
+          // scheme, so the class alone drew the dark views light (desk N3).
+          const context = await browser.newContext({viewport: {width, height: 700}, colorScheme: theme});
           const pw = await context.newPage();
           const errors = [];
           pw.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -105,6 +112,8 @@ for (const name of engines) {
           await pw.goto(`http://127.0.0.1:${server.address().port}/page?theme=${theme}`);
           await pw.waitForFunction(() => ['off', 'ref', 'sub'].every((id) => document.querySelector(`#${id} .sf-icon-button sf-icon`)));
           await pw.waitForTimeout(400);
+          const scheme = await themeOf(pw);
+          if (!schemeHolds(scheme, theme)) fail(`the view is really ${theme}`, scheme);
           // WebKit moves Tab to buttons only with Alt (macOS «tab to links»).
           const tab = name === 'webkit' ? 'Alt+Tab' : 'Tab';
 
@@ -180,7 +189,7 @@ for (const name of engines) {
           const onHits = await hits(pw);
           if (on.disabled || on.ariaDisabled === 'true' || onHits.host !== 1) fail('enabled again: no aria-disabled and the click heard', {on, onHits});
           if (errors.length) fail('console clean', errors);
-          rows.push({at, order: order.join(','), focusTip: focusTips.map((t) => t.text).join(' / '), described: focusDesc, axDescription, hoverTip: hoverTips.map((t) => t.text).join(' / '), keys: keyHits, clicks: clickHits, look: look(off), ring: `${ring.outline} ${ring.outlineWidth}`});
+          rows.push({at, theme: `${scheme.cls.match(/theme-\w+/u)?.[0]} ${scheme.body}`, order: order.join(','), focusTip: focusTips.map((t) => t.text).join(' / '), described: focusDesc, axDescription, hoverTip: hoverTips.map((t) => t.text).join(' / '), keys: keyHits, clicks: clickHits, look: look(off), ring: `${ring.outline} ${ring.outlineWidth}`});
           await context.close();
         }
       }
@@ -189,11 +198,60 @@ for (const name of engines) {
     await browser.close();
   }
 }
+// Forced colours (desk B1): the browser draws only :disabled in GrayText;
+// the class sheet names it for aria-disabled, so #off and #sub match #ref on
+// frame and glyph, and differ from the live pencil beside them.
+const forcedRows = [];
+for (const name of engines) {
+  const browser = await playwright[name].launch(name === 'chromium' ? {ignoreDefaultArgs: ['--hide-scrollbars']} : {});
+  try {
+    for (const width of [1440, 390]) {
+      for (const theme of ['light', 'dark']) {
+        const at = `${name} ${width} ${theme} forced`;
+        const context = await browser.newContext({viewport: {width, height: 700}, colorScheme: theme, forcedColors: 'active'});
+        const pw = await context.newPage();
+        const fail = (what, got) => failures.push({at, what, got});
+        await pw.goto(`http://127.0.0.1:${server.address().port}/page?theme=${theme}`);
+        await pw.waitForFunction(() => ['off', 'ref', 'sub', 'pen'].every((id) => document.querySelector(`#${id} .sf-icon-button sf-icon`)));
+        await pw.waitForTimeout(400);
+        const forced = await pw.evaluate(() => matchMedia('(forced-colors: active)').matches);
+        // Which engine really forces the colours under Playwright: Chromium
+        // forces frame and ink; Firefox forces the ink and leaves a disabled
+        // button's frame as a live one's; WebKit answers the media query but
+        // draws the page's own colours (Safari has no forced-colours mode), so
+        // its rows are recorded and assert nothing.
+        const mode = name === 'chromium' ? 'frame and ink' : name === 'firefox' ? 'ink' : 'record';
+        if (!forced && mode !== 'record') fail(`${name} emulates forced colours`, forced);
+        const scheme = await themeOf(pw);
+        if (!scheme.cls.split(/\s+/u).includes(`theme-${theme}`)) fail(`the view is really ${theme}`, scheme);
+        const ink = (s) => `${s.border}|${s.ink}|${s.color}`;
+        const got = {};
+        for (const id of ['off', 'sub', 'ref', 'pen']) got[id] = await state(pw, id);
+        const glyph = (s) => `${s.ink}|${s.color}`;
+        for (const id of mode === 'record' ? [] : ['off', 'sub']) {
+          const same = mode === 'frame and ink' ? ink : glyph;
+          if (same(got[id]) !== same(got.ref)) fail(`forced colours: #${id} draws as the disabled #ref (${mode})`, {[id]: ink(got[id]), ref: ink(got.ref)});
+          if (got[id].ink === got.pen.ink || (mode === 'frame and ink' && got[id].border === got.pen.border)) fail(`forced colours: #${id} differs from the live pencil (${mode})`, {[id]: ink(got[id]), pen: ink(got.pen)});
+        }
+        // The ring on focus, recorded (the desk saw it drawn, solid 2px).
+        await pw.locator('#off .sf-icon-button').focus();
+        await pw.keyboard.press('Shift');
+        await pw.waitForTimeout(150);
+        const ring = await pw.evaluate(() => { const cs = getComputedStyle(document.querySelector('#off .sf-icon-button')); return {style: cs.outlineStyle, color: cs.outlineColor, color2: cs.color}; });
+        forcedRows.push({at, forced, mode, off: ink(got.off), sub: ink(got.sub), ref: ink(got.ref), pen: ink(got.pen), ring: `${ring.style} ${ring.color}`});
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
 server.close();
+for (const row of forcedRows) console.log(JSON.stringify(row));
 for (const row of rows) console.log(JSON.stringify(row));
 if (failures.length) {
   console.error(JSON.stringify({failures: failures.slice(0, 40), count: failures.length}, null, 1));
-  console.log(`button-icon-focusable-disabled: RED, ${failures.length} failure(s) over ${rows.length} view(s)`);
+  console.log(`button-icon-focusable-disabled: RED, ${failures.length} failure(s) over ${rows.length} view(s) and ${forcedRows.length} forced-colour view(s)`);
   process.exit(1);
 }
-console.log(`button-icon-focusable-disabled: ok, ${rows.length} views (${engines.join('/')} x 1440/390 x light/dark x ${loads} loads)`);
+console.log(`button-icon-focusable-disabled: ok, ${rows.length} views (${engines.join('/')} x 1440/390 x light/dark x ${loads} loads), forced colours ${forcedRows.filter((r) => r.mode !== 'record').length} asserted views of ${forcedRows.length} (Chromium frame and ink, Firefox ink, WebKit recorded; 1440/390 x light/dark)`);

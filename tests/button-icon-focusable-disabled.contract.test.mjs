@@ -41,11 +41,17 @@ test('the host stops the click in capture while it is focusable-disabled, and pa
   assert.match(element, /const directPatchAttributes = \['disabled', 'focusable-disabled',/u);
 });
 
-test('the class sheet draws aria-disabled as disabled and keeps the focus ring, so the look needs no new rule', () => {
+test('the class sheet draws aria-disabled as disabled and keeps the focus ring, and names GrayText for it in forced colours', () => {
   const css = read('src/component/icon-buttons/scss/_css_icon_buttons.scss');
   assert.match(css, /\.sf-icon-button:is\(:disabled, \[aria-disabled="true"\]\):not\(\.sf-icon-button-state-loading:not\(\.disabled\)\) \{/u);
   assert.match(css, /\.sf-icon-button:not\(:disabled\):not\(\.disabled\):focus-visible \{/u);
   assert.match(read('src/component/icon-buttons/scss/_css_icon_buttons_custom.scss'), /\.sf-icon-button\[aria-disabled="true"\] \{\n\s+cursor: default;/u);
+  // Forced colours (desk B1, round 2): the browser draws only :disabled in
+  // GrayText, so aria-disabled names it on the frame and the glyph.
+  const sheet = read('src/component/icon-buttons/scss/_css_icon_buttons.scss');
+  const forced = sheet.slice(sheet.lastIndexOf('@media (forced-colors: active) {'));
+  assert.match(forced, /\.sf-icon-button\.sf-icon-button\.sf-icon-button\.sf-icon-button\[aria-disabled="true"\] \{\n\s+color: GrayText;\n\s+border-color: GrayText;/u);
+  assert.match(forced, /\[aria-disabled="true"\] \.sf-icon \{\n\s+color: GrayText;/u);
 });
 
 test('the docs describe it', () => {
