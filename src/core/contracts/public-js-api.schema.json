@@ -43,7 +43,7 @@
           "loaded_by": {"type": "string", "minLength": 1},
           "summary": {"type": "string", "minLength": 11},
           "members": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}, "description": "The members a page may read; the browser probe holds each present."},
-          "internal_members": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}, "description": "The object's other enumerable keys at runtime: there, not listed for authors and no promise. The probe holds members and internal_members together equal to the runtime object's enumerable keys."},
+          "internal_members": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}, "description": "The object's other keys at runtime: there, not listed for authors and no promise. The probe holds members and internal_members together equal to the runtime object's surface: its own enumerable keys and, for an object a Framework constructor made (SF.Loader), the names its prototypes give. State a page or font timing creates later is kept off that surface (a non-enumerable holder, or a field the constructor starts)."},
           "open_members": {"type": "string", "minLength": 11, "description": "Why the object's enumerable keys are data rather than API (rules by name, module ids); the probe then holds only members present."},
           "deprecated": {
             "type": "object",

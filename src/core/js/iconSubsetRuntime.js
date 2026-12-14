@@ -18,6 +18,31 @@ import {
 } from './icon-subset-memory.js';
 import { checkIconGlyph, markCustomGlyph, markMirrorGlyph, registeredIcon } from "./icon-glyphs.js";
 
+// The Loader's private icon-face state -- what it waits for, asks for and
+// holds while icon faces and subsets load (the local face waits, demand and
+// idle families, the page's icon faces and their watch, the first request's
+// hold, subset generations and requests, the fallback face loads, adopted
+// icons waiting). Each part is created when it is first needed, which depends
+// on the page and on font timing, so it lives in one non-enumerable holder on
+// the Loader: SF.Loader's enumerable keys, the public JS API contract's
+// surface, are the same on every load (desk return B1, 2026-12-13). Nothing
+// outside this module reads it. The holder is an own property, not a module
+// WeakMap, because each bundle carries its own copy of this module.
+const ICON_FACE_STATE = "__sfIconFaceState";
+
+export function iconFaceState(loader) {
+  const own = Object.getOwnPropertyDescriptor(loader, ICON_FACE_STATE);
+  if (own) return own.value;
+  const state = {};
+  Object.defineProperty(loader, ICON_FACE_STATE, {
+    value: state,
+    configurable: true,
+    enumerable: false,
+    writable: false,
+  });
+  return state;
+}
+
 export function initIconSubsetState(loader) {
   loader.iconFontReady = false;
   loader.iconSubsetPending = false;
@@ -36,6 +61,7 @@ export function initIconSubsetState(loader) {
   loader.pendingIconFlushQueued = false;
   loader.isSyncingStaticIconState = false;
   loader.staticIconDescriptorKeys = new WeakMap();
+  iconFaceState(loader);
   return loader;
 }
 
@@ -211,21 +237,21 @@ export function installIconSubsetRuntime(
   // a system font until the face arrived.
   SFLoaderPlugin.prototype.isLocalIconFontReady = function (type = "") {
     const normalizedType = this.normalizeIconType(type);
-    if (!this.localIconFontsReady) this.localIconFontsReady = new Set();
-    if (this.localIconFontsReady.has(normalizedType)) return true;
+    if (!iconFaceState(this).localIconFontsReady) iconFaceState(this).localIconFontsReady = new Set();
+    if (iconFaceState(this).localIconFontsReady.has(normalizedType)) return true;
     if (!document.fonts?.forEach) return true;
 
     const settled = this.getLocalIconFontFaces(normalizedType).some(
       (face) => face.status === "loaded" || face.status === "error",
     );
     if (settled) {
-      this.localIconFontsReady.add(normalizedType);
+      iconFaceState(this).localIconFontsReady.add(normalizedType);
       return true;
     }
 
     // Left unasked (below): the wait starts again with the first icon that
     // is set in the family (demandLocalIconFont).
-    if (this.localIconFontIdle?.has(normalizedType)) return false;
+    if (iconFaceState(this).localIconFontIdle?.has(normalizedType)) return false;
 
     this.waitForLocalIconFont(normalizedType);
     return false;
@@ -282,7 +308,7 @@ export function installIconSubsetRuntime(
   // not a family of the icon fonts at all. A family of the icon fonts still
   // loading keeps waiting for its face (watchPageIconFaces).
   SFLoaderPlugin.prototype.isIconOutsideIconFaces = function (type = "", el = null) {
-    if (!this.localIconFontIdle?.has(this.normalizeIconType(type))) return false;
+    if (!iconFaceState(this).localIconFontIdle?.has(this.normalizeIconType(type))) return false;
     if (!el || typeof globalThis.getComputedStyle !== "function") return false;
     const family = iconFamilyName(globalThis.getComputedStyle(el).fontFamily);
     if (!family || iconFacePattern.test(family)) return false;
@@ -298,9 +324,9 @@ export function installIconSubsetRuntime(
     globalThis.document?.fonts?.forEach?.((face) => {
       if (face.status !== "loading" || iconFamilyName(face.family) !== family) return;
       pending = true;
-      if (!this.foreignIconFaceWaits) this.foreignIconFaceWaits = new WeakSet();
-      if (this.foreignIconFaceWaits.has(face)) return;
-      this.foreignIconFaceWaits.add(face);
+      if (!iconFaceState(this).foreignIconFaceWaits) iconFaceState(this).foreignIconFaceWaits = new WeakSet();
+      if (iconFaceState(this).foreignIconFaceWaits.has(face)) return;
+      iconFaceState(this).foreignIconFaceWaits.add(face);
       const again = () => this.markPageFaceIcons();
       face.loaded.then(again, again);
     });
@@ -311,16 +337,16 @@ export function installIconSubsetRuntime(
   // later, or its stylesheet came late): the face is asked for now.
   SFLoaderPlugin.prototype.demandLocalIconFont = function (type = "", el = null) {
     const normalizedType = this.normalizeIconType(type);
-    if (!this.localIconFontIdle?.has(normalizedType)) return false;
+    if (!iconFaceState(this).localIconFontIdle?.has(normalizedType)) return false;
     if (!el || typeof globalThis.getComputedStyle !== "function") return false;
     const family =
       localIconFontFamilies[normalizedType] || localIconFontFamilies.outlined;
     if (iconFamilyName(globalThis.getComputedStyle(el).fontFamily) !== family) {
       return false;
     }
-    this.localIconFontIdle.delete(normalizedType);
-    if (!this.localIconFontDemand) this.localIconFontDemand = new Set();
-    this.localIconFontDemand.add(normalizedType);
+    iconFaceState(this).localIconFontIdle.delete(normalizedType);
+    if (!iconFaceState(this).localIconFontDemand) iconFaceState(this).localIconFontDemand = new Set();
+    iconFaceState(this).localIconFontDemand.add(normalizedType);
     this.waitForLocalIconFont(normalizedType);
     return true;
   };
@@ -371,7 +397,7 @@ export function installIconSubsetRuntime(
   // The families with a loaded face that are not the Loader's subset
   // families; read once per task, every icon of a scan shares it.
   SFLoaderPlugin.prototype.getPageIconFaceFamilies = function () {
-    if (this.pageIconFaceFamilies) return this.pageIconFaceFamilies;
+    if (iconFaceState(this).pageIconFaceFamilies) return iconFaceState(this).pageIconFaceFamilies;
     const fonts = globalThis.document?.fonts;
     const families = new Set();
     if (fonts?.forEach) {
@@ -384,9 +410,9 @@ export function installIconSubsetRuntime(
         }
       });
     }
-    this.pageIconFaceFamilies = families;
+    iconFaceState(this).pageIconFaceFamilies = families;
     const forget = () => {
-      this.pageIconFaceFamilies = null;
+      iconFaceState(this).pageIconFaceFamilies = null;
     };
     if (typeof queueMicrotask === "function") queueMicrotask(forget);
     else Promise.resolve().then(forget);
@@ -414,11 +440,11 @@ export function installIconSubsetRuntime(
   // admin-menu rail on ui-doc.test and ui.simai.io: 6.8 s).
   SFLoaderPlugin.prototype.watchPageIconFaces = function () {
     const fonts = globalThis.document?.fonts;
-    if (!fonts?.forEach || this.pageIconFaceWatch) return;
-    this.pageIconFaceWatch = true;
+    if (!fonts?.forEach || iconFaceState(this).pageIconFaceWatch) return;
+    iconFaceState(this).pageIconFaceWatch = true;
     let seen = this.getPageIconFaceFamilies().size;
     const check = () => {
-      this.pageIconFaceFamilies = null;
+      iconFaceState(this).pageIconFaceFamilies = null;
       const size = this.getPageIconFaceFamilies().size;
       if (size <= seen) {
         if (size) this.markPageFaceIcons();
@@ -457,7 +483,7 @@ export function installIconSubsetRuntime(
     shown.forEach((el) => {
       el.classList.add("sf-icon-loaded");
       checkIconGlyph(el);
-      this.adoptedIconsPending?.delete?.(el);
+      iconFaceState(this).adoptedIconsPending?.delete?.(el);
     });
     // An <sf-icon> answers for its own glyph: it is asked to look again
     // (smart.icon syncLoadedState reads the glyph's font through the Loader).
@@ -473,15 +499,15 @@ export function installIconSubsetRuntime(
 
   SFLoaderPlugin.prototype.waitForLocalIconFont = function (type = "") {
     const normalizedType = this.normalizeIconType(type);
-    if (!this.localIconFontWaits) this.localIconFontWaits = new Map();
-    if (this.localIconFontWaits.has(normalizedType)) {
-      return this.localIconFontWaits.get(normalizedType);
+    if (!iconFaceState(this).localIconFontWaits) iconFaceState(this).localIconFontWaits = new Map();
+    if (iconFaceState(this).localIconFontWaits.has(normalizedType)) {
+      return iconFaceState(this).localIconFontWaits.get(normalizedType);
     }
 
     const fonts = document.fonts;
-    if (!this.localIconFontDemand) this.localIconFontDemand = new Set();
-    if (!this.localIconFontIdle) this.localIconFontIdle = new Set();
-    const demand = this.localIconFontDemand;
+    if (!iconFaceState(this).localIconFontDemand) iconFaceState(this).localIconFontDemand = new Set();
+    if (!iconFaceState(this).localIconFontIdle) iconFaceState(this).localIconFontIdle = new Set();
+    const demand = iconFaceState(this).localIconFontDemand;
     // Set when the wait ends with the face left unasked: no icon is set in the
     // family. The family is then not ready, only idle.
     let unasked = false;
@@ -513,7 +539,7 @@ export function installIconSubsetRuntime(
           } else if (this.hasDeclaredPageIconFace()) {
             // Held only while the page declares icon faces of its own; once
             // one of them is loaded the wait ends with the face unasked.
-            this.pageIconFaceFamilies = null;
+            iconFaceState(this).pageIconFaceFamilies = null;
             if (this.getPageIconFaceFamilies().size) {
               unasked = true;
               finish();
@@ -550,10 +576,10 @@ export function installIconSubsetRuntime(
       check();
     }).then(() => {
       if (unasked) {
-        this.localIconFontWaits.delete(normalizedType);
-        this.localIconFontIdle.add(normalizedType);
+        iconFaceState(this).localIconFontWaits.delete(normalizedType);
+        iconFaceState(this).localIconFontIdle.add(normalizedType);
       } else {
-        this.localIconFontsReady.add(normalizedType);
+        iconFaceState(this).localIconFontsReady.add(normalizedType);
       }
       this.iconFontReady = true;
       document.body?.classList?.add("sf-icons-loaded");
@@ -572,7 +598,7 @@ export function installIconSubsetRuntime(
       return true;
     });
 
-    this.localIconFontWaits.set(normalizedType, wait);
+    iconFaceState(this).localIconFontWaits.set(normalizedType, wait);
     return wait;
   };
 
@@ -1140,8 +1166,8 @@ export function installIconSubsetRuntime(
   };
 
   SFLoaderPlugin.prototype.preloadConfiguredIcons = function () {
-    if (this.iconPreloadApplied) return 0;
-    this.iconPreloadApplied = true;
+    if (iconFaceState(this).iconPreloadApplied) return 0;
+    iconFaceState(this).iconPreloadApplied = true;
 
     return this.trackIconPreload(
       window.SF_BOOT_CONFIG?.icons?.preload ?? window.SF_ICON_PRELOAD,
@@ -1631,18 +1657,18 @@ export function installIconSubsetRuntime(
     root.querySelectorAll(".sf-icon").forEach(take);
     if (!glyphs.length) return 0;
 
-    if (!this.adoptedIconsPending) {
-      this.adoptedIconsPending = new Set();
+    if (!iconFaceState(this).adoptedIconsPending) {
+      iconFaceState(this).adoptedIconsPending = new Set();
       const settle = () => {
         const loaded = [];
-        this.adoptedIconsPending.forEach((el) => {
+        iconFaceState(this).adoptedIconsPending.forEach((el) => {
           if (!el.isConnected) {
-            this.adoptedIconsPending.delete(el);
+            iconFaceState(this).adoptedIconsPending.delete(el);
             return;
           }
           const tracked = this.getTrackedStaticIconAttrs(el);
           if (!tracked) {
-            this.adoptedIconsPending.delete(el);
+            iconFaceState(this).adoptedIconsPending.delete(el);
             return;
           }
           if (this.isTrackedIconLoaded(tracked, el)) loaded.push(el);
@@ -1650,7 +1676,7 @@ export function installIconSubsetRuntime(
         loaded.forEach((el) => {
           el.classList.add("sf-icon-loaded");
           checkIconGlyph(el);
-          this.adoptedIconsPending.delete(el);
+          iconFaceState(this).adoptedIconsPending.delete(el);
         });
       };
       window.addEventListener("sf-icons-subset:ready", settle);
@@ -1670,16 +1696,16 @@ export function installIconSubsetRuntime(
       const loaded = states[index];
       if (loaded === null) {
         el.classList.remove("sf-icon-loaded");
-        this.adoptedIconsPending.delete(el);
+        iconFaceState(this).adoptedIconsPending.delete(el);
       } else if (loaded) {
         el.classList.add("sf-icon-loaded");
         checkIconGlyph(el);
-        this.adoptedIconsPending.delete(el);
+        iconFaceState(this).adoptedIconsPending.delete(el);
       } else {
         // A glyph whose new name the font in place does not draw waits
         // unseen, as holdChangedStaticIcon makes a page icon wait.
         el.classList.remove("sf-icon-loaded");
-        this.adoptedIconsPending.add(el);
+        iconFaceState(this).adoptedIconsPending.add(el);
       }
     });
     if (added > 0) this.mutate(() => this.loadFonts());
@@ -1993,9 +2019,9 @@ export function installIconSubsetRuntime(
     const normalizedType = this.normalizeIconType(
       type || this.getDefaultIconType(),
     );
-    if (!this.iconFallbackFaceLoads) this.iconFallbackFaceLoads = new Map();
-    if (this.iconFallbackFaceLoads.has(normalizedType)) {
-      return this.iconFallbackFaceLoads.get(normalizedType);
+    if (!iconFaceState(this).iconFallbackFaceLoads) iconFaceState(this).iconFallbackFaceLoads = new Map();
+    if (iconFaceState(this).iconFallbackFaceLoads.has(normalizedType)) {
+      return iconFaceState(this).iconFallbackFaceLoads.get(normalizedType);
     }
     if (!this.canPreloadIconFontFaces()) return Promise.resolve(null);
     const cssText = this.buildIconFallbackCss({ type: normalizedType });
@@ -2012,11 +2038,11 @@ export function installIconSubsetRuntime(
         cssText: cssText.replace(/@font-face\s*{[^}]*}\s*/gim, "").trim(),
       }))
       .catch((error) => {
-        this.iconFallbackFaceLoads?.delete(normalizedType);
+        iconFaceState(this).iconFallbackFaceLoads?.delete(normalizedType);
         console.warn("SFLoader icon fallback font failed to load", error);
         return null;
       });
-    this.iconFallbackFaceLoads.set(normalizedType, load);
+    iconFaceState(this).iconFallbackFaceLoads.set(normalizedType, load);
     return load;
   };
 
@@ -2040,7 +2066,7 @@ export function installIconSubsetRuntime(
       if (
         !prev &&
         generation &&
-        (this.iconSubsetAppliedGenerations?.get(type) || 0) >= generation
+        (iconFaceState(this).iconSubsetAppliedGenerations?.get(type) || 0) >= generation
       ) {
         return true;
       }
@@ -2820,10 +2846,10 @@ export function installIconSubsetRuntime(
     const { defaultType: type, icons } = requestConfig;
     if (!icons.length) return false;
 
-    if (!this.iconSubsetGenerations) this.iconSubsetGenerations = new Map();
-    if (!this.iconSubsetRequests) this.iconSubsetRequests = new Map();
-    const generation = (this.iconSubsetGenerations.get(type) || 0) + 1;
-    this.iconSubsetGenerations.set(type, generation);
+    if (!iconFaceState(this).iconSubsetGenerations) iconFaceState(this).iconSubsetGenerations = new Map();
+    if (!iconFaceState(this).iconSubsetRequests) iconFaceState(this).iconSubsetRequests = new Map();
+    const generation = (iconFaceState(this).iconSubsetGenerations.get(type) || 0) + 1;
+    iconFaceState(this).iconSubsetGenerations.set(type, generation);
     const request = {
       type,
       generation,
@@ -2831,13 +2857,13 @@ export function installIconSubsetRuntime(
       controller:
         typeof AbortController === "function" ? new AbortController() : null,
     };
-    if (!this.iconSubsetRequests.has(type)) {
-      this.iconSubsetRequests.set(type, new Set());
+    if (!iconFaceState(this).iconSubsetRequests.has(type)) {
+      iconFaceState(this).iconSubsetRequests.set(type, new Set());
     }
-    this.iconSubsetRequests.get(type).add(request);
+    iconFaceState(this).iconSubsetRequests.get(type).add(request);
 
     const work = this.requestIconSubsetFamily(requestConfig, request).finally(
-      () => this.iconSubsetRequests.get(type)?.delete(request),
+      () => iconFaceState(this).iconSubsetRequests.get(type)?.delete(request),
     );
     // With the full font already drawing this family, a new name draws from
     // it at once; the grown subset follows in the background.
@@ -2956,11 +2982,11 @@ export function installIconSubsetRuntime(
     query.set(ICON_AXIS_PARAMS.opsz, iconAxisRequestRange("opsz", requestConfig.opticalSize));
     if (requestConfig.accumulate) query.set("accumulate", "true");
 
-    if (!this.iconSubsetAppliedGenerations) {
-      this.iconSubsetAppliedGenerations = new Map();
+    if (!iconFaceState(this).iconSubsetAppliedGenerations) {
+      iconFaceState(this).iconSubsetAppliedGenerations = new Map();
     }
     const outrun = () =>
-      (this.iconSubsetAppliedGenerations.get(type) || 0) > request.generation;
+      (iconFaceState(this).iconSubsetAppliedGenerations.get(type) || 0) > request.generation;
 
     let manifest = null;
     let priorManifest = null;
@@ -3024,9 +3050,9 @@ export function installIconSubsetRuntime(
       if (preloaded) style.sfIconFontFaces = preloaded.faces;
       document.head.appendChild(style);
       appliedStyle = style;
-      this.iconSubsetAppliedGenerations.set(type, request.generation);
+      iconFaceState(this).iconSubsetAppliedGenerations.set(type, request.generation);
       // Older requests still on their way are outrun now.
-      this.iconSubsetRequests?.get(type)?.forEach((other) => {
+      iconFaceState(this).iconSubsetRequests?.get(type)?.forEach((other) => {
         if (other.generation < request.generation) other.controller?.abort();
       });
 
@@ -3255,11 +3281,11 @@ export function installIconSubsetRuntime(
     // runs at DOMContentLoaded (R078), and a page whose icons are first
     // flushed on the frame that dispatched ready sent its first request with
     // sf-tag still on the way, the tag's glyph in a second font (F3).
-    if (!this.iconFirstRequestReleased) {
-      if (!this.iconFirstRequestHeld) {
-        this.iconFirstRequestHeld = this.holdFirstIconRequest().then(() => {
-          this.iconFirstRequestReleased = true;
-          this.iconFirstRequestHeld = null;
+    if (!iconFaceState(this).iconFirstRequestReleased) {
+      if (!iconFaceState(this).iconFirstRequestHeld) {
+        iconFaceState(this).iconFirstRequestHeld = this.holdFirstIconRequest().then(() => {
+          iconFaceState(this).iconFirstRequestReleased = true;
+          iconFaceState(this).iconFirstRequestHeld = null;
           // What the elements drew while the hold lasted is on the page, but
           // the Loader's observer may still keep those records (until its
           // search ends, then a debounce): sf-menu's chevrons, drawn before
@@ -3273,7 +3299,7 @@ export function installIconSubsetRuntime(
           return this.loadFonts();
         });
       }
-      return this.iconFirstRequestHeld;
+      return iconFaceState(this).iconFirstRequestHeld;
     }
 
     this.ensureConfiguredIconSubsetState();

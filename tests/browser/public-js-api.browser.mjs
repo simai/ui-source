@@ -10,23 +10,47 @@
 //
 // The page keeps the Loader's theme on (no theme: false), so the members a
 // theme sets -- SF.Loader.themePreference -- are there to hold.
+//
+// Two pages (desk return B1, 2026-12-13): one with icons off, one with icons
+// on and icons on the page, so the Loader's icon paths that start lazily run
+// on every load. The surface of an object a Framework constructor made
+// (SF.Loader) is its own enumerable keys and the names its prototypes give:
+// dropping a public prototype method such as SF.Loader.ready from the contract
+// fails (desk N2), as does any member listed but not there.
+//
+// ENGINE=chromium (default), firefox or webkit picks the browser;
+// PUBLIC_JS_API_CONTRACT names another contract file (mutant runs).
 import {readFileSync, existsSync} from 'node:fs';
 import {resolve, join} from 'node:path';
-import {chromium} from 'playwright';
+import playwright from 'playwright';
 
 if (!process.argv[2]) throw new Error('Build output root is required');
 const out = resolve(process.argv[2]);
-const contract = JSON.parse(readFileSync(new URL('../../src/core/contracts/public-js-api.json', import.meta.url), 'utf8'));
+const contract = JSON.parse(readFileSync(process.env.PUBLIC_JS_API_CONTRACT || new URL('../../src/core/contracts/public-js-api.json', import.meta.url), 'utf8'));
+const engine = process.env.ENGINE || 'chromium';
+if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error(`ENGINE ${engine}`);
+
+const PAGES = [
+  ['icons-off', "icons: {enabled: false}", ''],
+  ['icons-on', "icons: {enabled: true}", '<i class="sf-icon">home</i><sf-button text="Go" icon="search"></sf-button>'],
+];
 
 const failures = [];
 const note = (detail) => failures.push(detail);
-const browser = await chromium.launch();
+const browser = await playwright[engine].launch(engine === 'chromium' ? {ignoreDefaultArgs: ['--hide-scrollbars']} : {});
 try {
+ for (const [label, icons, extra] of PAGES) {
   const page = await browser.newPage();
-  page.on('pageerror', (error) => note({said: `page error: ${error.message}`}));
+  page.on('pageerror', (error) => note({page: label, said: `page error: ${error.message}`}));
   await page.route('http://probe.test/**', (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname === '/') return route.fulfill({status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><html><body></body></html>'});
+    // The blank page names its encoding in markup: Playwright's WebKit drops the
+    // charset of a fulfilled Content-Type, so without the meta the document is
+    // windows-1252, page.setContent keeps that encoding, and every script the
+    // route serves decodes as windows-1252 too (three Framework files with
+    // non-ASCII identifiers or ranges then fail to parse; Chromium and Firefox
+    // keep UTF-8). Evidence: ui-control 2026-12-13-webkit-script-parse.
+    if (url.pathname === '/') return route.fulfill({status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>'});
     const [product, ...rest] = url.pathname.replace(/^\/distr\//u, '').split('/');
     const file = join(out, product, product, ...rest);
     return existsSync(file)
@@ -35,16 +59,30 @@ try {
   });
   await page.goto('http://probe.test/');
   await page.setContent(`<!doctype html><html lang="ru"><head><meta charset="utf-8">
-    <script>window.sfPath = '/distr/'; window.SF_BOOT_CONFIG = {cacheVersion: 'js-api', pluginListVersion: 'js-api', preloader: {enabled: false}, icons: {enabled: false}};
+    <script>window.sfPath = '/distr/'; window.SF_BOOT_CONFIG = {cacheVersion: 'js-api', pluginListVersion: 'js-api', preloader: {enabled: false}, ${icons}};
       window.__sfAt = {}; window.addEventListener('sf-loader-init', () => { window.__sfAt.loader = Object.keys(window.SF || {}); });</script>
-    </head><body><sf-badge text="x"></sf-badge><sf-theme-generator></sf-theme-generator><script src="/distr/core/js/core.js"></script>
+    </head><body><sf-badge text="x"></sf-badge>${extra}<sf-theme-generator></sf-theme-generator><script src="/distr/core/js/core.js"></script>
     <script>window.__sfAt.core = Object.keys(window.SF || {});</script></body></html>`);
   await page.waitForFunction(() => window.SF?.Loader && window.SF?.SfBaseElement, null, {timeout: 10000});
   await page.evaluate(() => window.SF.whenFieldRenderers?.());
   await page.waitForFunction(() => customElements.get('sf-theme-generator'), null, {timeout: 10000}).catch(() => {});
   await page.waitForTimeout(500);
+  if (label === 'icons-on') await page.waitForFunction(() => window.SF.Loader.iconFontReady || window.SF.Loader.iconSubsetReady, null, {timeout: 10000}).catch(() => {});
   const runtime = await page.evaluate((globals) => {
     const keys = Object.keys(window.SF).map((key) => `SF.${key}`);
+    // The member surface: own enumerable keys and, for an object a Framework
+    // constructor made, the names its prototypes give (not a built-in's).
+    const surface = (value, entry) => {
+      const names = new Set(Object.keys(value));
+      if (entry.kind === 'object') {
+        for (let proto = Object.getPrototypeOf(value); proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+          const maker = Object.getOwnPropertyDescriptor(proto, 'constructor')?.value;
+          if (typeof maker !== 'function' || /\[native code\]/u.test(Function.prototype.toString.call(maker))) break;
+          for (const key of Object.getOwnPropertyNames(proto)) if (key !== 'constructor') names.add(key);
+        }
+      }
+      return [...names];
+    };
     // The Framework itself reads its runtime's names from SF.__internal: a
     // page that only loads it notes no old global name (journal
     // global-sf-internal). Read before the member checks below, which read a
@@ -71,7 +109,7 @@ try {
       // internal member is still there.
       if (value !== null && (typeof value === 'object' || typeof value === 'function')) {
         const declared = new Set([...(entry.members ?? []), ...(entry.internal_members ?? [])]);
-        if (!entry.open_members) for (const key of Object.keys(value)) if (!declared.has(key)) undeclared.push(`${entry.name}.${key}`);
+        if (!entry.open_members) for (const key of surface(value, entry)) if (!declared.has(key)) undeclared.push(`${entry.name}.${key}`);
         for (const key of entry.internal_members ?? []) if (!(key in value)) stale.push(`${entry.name}.${key}`);
       }
     }
@@ -87,15 +125,17 @@ try {
     }
     return {keys, missing, undeclared, stale, oldNames, early};
   }, contract.globals);
-  if (runtime.early.length) note({case: 'each name exists when loaded_by says', got: runtime.early});
-  if (runtime.oldNames.length) note({case: 'the Framework reads none of its old global names itself', got: runtime.oldNames});
+  if (runtime.early.length) note({page: label, case: 'each name exists when loaded_by says', got: runtime.early});
+  if (runtime.oldNames.length) note({page: label, case: 'the Framework reads none of its old global names itself', got: runtime.oldNames});
   const listed = new Set(contract.globals.map((entry) => entry.name));
   const unlisted = runtime.keys.filter((key) => !listed.has(key));
-  if (unlisted.length) note({case: 'every name on window.SF is in the contract', unlisted});
-  if (runtime.missing.length) note({case: 'every public name and member the contract lists is on window.SF', missing: runtime.missing});
-  if (runtime.undeclared.length) note({case: 'every enumerable member at runtime is declared, as a member or an internal member', undeclared: runtime.undeclared});
-  if (runtime.stale.length) note({case: 'every internal member the contract lists is still there', stale: runtime.stale});
-  console.log(JSON.stringify({names: runtime.keys.length, listed: listed.size}));
+  if (unlisted.length) note({page: label, case: 'every name on window.SF is in the contract', unlisted});
+  if (runtime.missing.length) note({page: label, case: 'every public name and member the contract lists is on window.SF', missing: runtime.missing});
+  if (runtime.undeclared.length) note({page: label, case: 'every member at runtime (own enumerable keys and the names of a Framework prototype) is declared, as a member or an internal member', undeclared: runtime.undeclared});
+  if (runtime.stale.length) note({page: label, case: 'every internal member the contract lists is still there', stale: runtime.stale});
+  console.log(JSON.stringify({engine, page: label, names: runtime.keys.length, listed: listed.size}));
+  await page.close();
+ }
 } finally {
   await browser.close();
 }

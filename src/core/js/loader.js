@@ -158,6 +158,18 @@ function SFLoaderPlugin(params) {
   this.componentTemplates = {};
   this.prepareInit = false;
   initIconSubsetState(this);
+  // The Loader's other private fields that a page or a call creates later
+  // start here, so SF.Loader's keys -- the public JS API contract's surface --
+  // are the same on every load (desk return B1, 2026-12-13). Their readers and
+  // tests read them on the Loader, so they stay there, listed as internal.
+  this.setIndex = null;
+  this.readyWaitsForRuntime = false;
+  this.parentsAwaited = null;
+  this.closedContainers = null;
+  this.closedContainerObserver = null;
+  this.productionPlanActive = false;
+  this.themeSessionPreference = null;
+  this.ensureWaits = null;
   this.eventSend = false;
   this.uniqueIcons = new Map();
   this.pendingRegex = true;
