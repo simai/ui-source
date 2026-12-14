@@ -82,6 +82,22 @@
         display: none;
     }
 
+    // Over a frame that runs no listener (WebKit, sandbox without allow-scripts):
+    // a clear box that takes the pointer for the frame. It draws nothing, and the
+    // insertion points and the toolbar stay above it.
+    .sf-composition-overlay-shield {
+        position: fixed;
+        pointer-events: auto;
+    }
+
+    .sf-composition-overlay[data-sf-overlay-place="content"] .sf-composition-overlay-shield {
+        position: absolute;
+    }
+
+    .sf-composition-overlay-shield[hidden] {
+        display: none;
+    }
+
     // The rail is the toolbar's range in the scrolled content; the toolbar sticks
     // inside it, so nothing moves it on scroll. Fixed to the viewport there is no rail.
     .sf-composition-overlay-rail {

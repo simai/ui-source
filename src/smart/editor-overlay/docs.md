@@ -260,6 +260,15 @@ overlay.setActions([{id: 'move-up', label: 'Up'}, {id: 'move-down', label: 'Down
 the same by id). A cross-origin frame cannot be read; nothing is drawn over it
 and the overlay carries `data-sf-overlay-frame="unreachable"`.
 
+WebKit (Safari) runs no event listener in a document whose frame may not run
+script, not even one the host page put there. The overlay checks this on every
+frame load. In that case it carries `data-sf-overlay-frame="scriptless"` and
+lays a clear shield over the frame. The shield takes the pointer for the frame:
+hover, click, double click, and the wheel when the frame scrolls inside itself.
+Focus stays on the host page, and the overlay reads the frame's keys there. A
+frame like this has no inline edit, so its `editable` nodes open instead.
+Backspace in the letter never leaves the page, in any engine.
+
 ### Node list
 
 `setNodes(nodes, {describe})` takes the nodes in selection order:
