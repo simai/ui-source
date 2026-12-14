@@ -1,0 +1,64 @@
+{
+  "schema": "simai.smart-component-fixture.v2",
+  "id": "reference",
+  "component": "smart.cards",
+  "title": "cards reference",
+  "summary": "Deterministic reference fixture for sf-cards.",
+  "locale": "ru",
+  "props": {
+    "label": "Новости",
+    "items": [
+      {
+        "id": "n1",
+        "title": "Открылся новый филиал в Казани",
+        "text": "Офис на улице Баумана принимает клиентов с понедельника по субботу.",
+        "url": "#news-1",
+        "image": {
+          "src": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%239db7e0%22/%3E%3C/svg%3E"
+        },
+        "date": "2026-12-12",
+        "badge": {
+          "text": "Новое",
+          "scheme": "primary"
+        }
+      },
+      {
+        "id": "n2",
+        "title": "Как подготовить отчёт за квартал",
+        "text": "Пять шагов, которые экономят день работы бухгалтерии.",
+        "url": "#news-2",
+        "image": {
+          "src": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23a8d5ba%22/%3E%3C/svg%3E"
+        },
+        "date": "2026-12-10",
+        "badge": "Статья"
+      },
+      {
+        "id": "n3",
+        "title": "Вебинар о новой версии сайта",
+        "text": "Покажем редактор страниц и ответим на вопросы.",
+        "url": "#news-3",
+        "image": {
+          "src": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23f2c38b%22/%3E%3C/svg%3E"
+        },
+        "date": "2026-12-08",
+        "badge": {
+          "text": "Событие",
+          "scheme": "tertiary"
+        }
+      },
+      {
+        "id": "n4",
+        "title": "Обновили условия доставки по области",
+        "text": "Бесплатная доставка от двух тысяч рублей, срок — один день.",
+        "url": "#news-4",
+        "image": {
+          "src": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23d7b4e6%22/%3E%3C/svg%3E"
+        },
+        "date": "2026-12-05"
+      }
+    ]
+  },
+  "children": [],
+  "state": "default"
+}

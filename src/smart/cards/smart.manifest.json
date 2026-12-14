@@ -1,0 +1,472 @@
+{
+  "schema_version": 2,
+  "id": "smart.cards",
+  "version": "1.0.0",
+  "title": "Cards",
+  "summary": "A list of record cards for a site -- news, articles, products: a picture at one ratio, the title as the card's one link (the whole card opens the record), the text, and the date beside a badge at the bottom; grid or list, with loading, empty and failure states, from an attribute, an sf.data source or the server's printed markup.",
+  "kind": "smart",
+  "reuse_mode": "whole",
+  "lifecycle": "experimental",
+  "tags": [
+    "cards",
+    "news",
+    "articles",
+    "list",
+    "grid",
+    "site",
+    "records"
+  ],
+  "capabilities": [
+    "render",
+    "interaction",
+    "theme",
+    "i18n",
+    "responsive"
+  ],
+  "custom_element": "sf-cards",
+  "templates": [
+    "default"
+  ],
+  "exported_parts": [],
+  "composition": {
+    "uses": [
+      "component.card",
+      "component.figure",
+      "smart.badge",
+      "smart.button",
+      "smart.empty-state",
+      "smart.skeleton"
+    ],
+    "public_parts": []
+  },
+  "inputs": {
+    "type": "object",
+    "properties": {
+      "template": {
+        "type": "string",
+        "default": "default",
+        "description": "Template variant name for SfBaseElement external templates."
+      },
+      "root-class": {
+        "type": "string",
+        "default": "",
+        "description": "Classes added to the root element the component draws."
+      },
+      "root-style": {
+        "type": "string",
+        "default": "",
+        "description": "Inline style declarations set on the root element the component draws, custom properties included."
+      },
+      "layout": {
+        "type": "string",
+        "default": "grid",
+        "description": "grid: as many columns as fit at the least card width, the picture on top; list: one column, the picture beside the text at the start, a third of the card.",
+        "enum": [
+          "grid",
+          "list"
+        ]
+      },
+      "card-size": {
+        "type": "string",
+        "default": "m",
+        "description": "The least card width of the grid on the width ladder (C396): s, m, l = 224, 288, 352 px at a desktop (--sf-measure-28, --sf-measure-36, --sf-measure-44); the columns follow the room.",
+        "enum": [
+          "s",
+          "m",
+          "l"
+        ]
+      },
+      "ratio": {
+        "type": "string",
+        "default": "16/9",
+        "description": "One picture ratio for the whole list (C188 (6)); the picture covers its frame. auto keeps each picture's own shape.",
+        "enum": [
+          "1/1",
+          "4/3",
+          "3/2",
+          "16/9",
+          "21/9",
+          "auto"
+        ]
+      },
+      "heading-level": {
+        "type": "integer",
+        "default": 3,
+        "description": "The outline level of each card's title (and of the empty state's heading); the look is the card title's at every level.",
+        "minimum": 2,
+        "maximum": 6
+      },
+      "label": {
+        "type": "string",
+        "default": "",
+        "description": "The list's name for a screen reader («Новости»), when no heading above names it."
+      },
+      "loading": {
+        "type": "boolean",
+        "default": false,
+        "description": "The records are on their way: three cards' placeholders in the card's shape (sf-skeleton), aria-busy. Records given, or load-failed, end it."
+      },
+      "empty-heading": {
+        "type": "string",
+        "default": "",
+        "description": "The empty state's heading («Новостей пока нет»); empty: sf-empty-state's own no-data words."
+      },
+      "empty-text": {
+        "type": "string",
+        "default": "",
+        "description": "The empty state's sentence; empty: sf-empty-state's own."
+      },
+      "empty-icon": {
+        "type": "string",
+        "default": "",
+        "description": "The section's icon for the empty state (inbox without one, C120 (3))."
+      },
+      "items": {
+        "type": "array",
+        "default": [],
+        "description": "The records, each {id, title, text, url, image, date, badge, actions} (the cards shape of composition-blocks.v1): a property, the JSON island a server prints, or the items attribute as JSON (read again when it changes). Without them a list the server printed in the element's own markup is read back; data-sf-source names an sf.data source instead."
+      }
+    },
+    "additionalProperties": false
+  },
+  "item_contract": {},
+  "contracts": {},
+  "methods": {
+    "setItems": {
+      "summary": "The whole list of records; ends the loading sign and a failure.",
+      "arguments": [
+        {
+          "name": "args",
+          "type": "object",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "number"
+                      ],
+                      "description": "The record's stable key; repeated ids keep the first card."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "The card's title, the link's text. A record without one is not drawn."
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "A sentence or two under the title, as text."
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "The record's page: a relative address, http(s), mailto or tel. Without one the card is not a link."
+                    },
+                    "image": {
+                      "description": "The picture: an address, or {src, alt, width, height}. alt empty (decorative) unless given."
+                    },
+                    "date": {
+                      "type": "string",
+                      "description": "An ISO date (2026-12-12) or date-time, written in the page's language; any other text is shown as given."
+                    },
+                    "badge": {
+                      "description": "A short mark beside the date: text, or {text, scheme} (sf-badge's scheme or a status word)."
+                    },
+                    "actions": {
+                      "type": "array",
+                      "description": "Up to three controls of the card: {id, text, url?, icon?}; with url a link, without it a button that sends action."
+                    }
+                  },
+                  "required": [
+                    "title"
+                  ],
+                  "description": "The cards shape of composition-blocks.v1 (data.shapes.cards), read leniently; further fields are the host's."
+                }
+              }
+            },
+            "required": [
+              "items"
+            ]
+          }
+        }
+      ],
+      "returns": {
+        "type": "object",
+        "description": "{outcome: applied}"
+      }
+    },
+    "appendItems": {
+      "summary": "Records after the shown ones («Показать ещё» of a page that loads them itself); a repeated id keeps its first card. Answers {outcome: applied, added}.",
+      "arguments": [
+        {
+          "name": "args",
+          "type": "object",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "string",
+                        "number"
+                      ],
+                      "description": "The record's stable key; repeated ids keep the first card."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "The card's title, the link's text. A record without one is not drawn."
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "A sentence or two under the title, as text."
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "The record's page: a relative address, http(s), mailto or tel. Without one the card is not a link."
+                    },
+                    "image": {
+                      "description": "The picture: an address, or {src, alt, width, height}. alt empty (decorative) unless given."
+                    },
+                    "date": {
+                      "type": "string",
+                      "description": "An ISO date (2026-12-12) or date-time, written in the page's language; any other text is shown as given."
+                    },
+                    "badge": {
+                      "description": "A short mark beside the date: text, or {text, scheme} (sf-badge's scheme or a status word)."
+                    },
+                    "actions": {
+                      "type": "array",
+                      "description": "Up to three controls of the card: {id, text, url?, icon?}; with url a link, without it a button that sends action."
+                    }
+                  },
+                  "required": [
+                    "title"
+                  ],
+                  "description": "The cards shape of composition-blocks.v1 (data.shapes.cards), read leniently; further fields are the host's."
+                }
+              }
+            },
+            "required": [
+              "items"
+            ]
+          }
+        }
+      ],
+      "returns": {
+        "type": "object",
+        "description": "{outcome: applied, added}"
+      }
+    },
+    "loadFailed": {
+      "summary": "The first read failed and nothing is shown: in place of the empty state, a failure as sf-list shows it (sf-empty-state). error: «Не удалось загрузить» with «Повторить», which sends retry; no-access: forbidden; refused: the host's sentence (text), nothing to press. Records given take it away. An sf.data source (data-sf-source) calls it itself.",
+      "arguments": [
+        {
+          "name": "args",
+          "type": "object",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "error",
+                  "no-access",
+                  "refused"
+                ]
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ]
+          }
+        }
+      ],
+      "returns": {
+        "type": "object",
+        "description": "{outcome: applied}"
+      }
+    }
+  },
+  "events": {
+    "sf-cards-action": {
+      "summary": "A card's own button was pressed (an action without url): {id, record}. A link action, like the card's own link, is the browser's.",
+      "payload": {
+        "type": "object",
+        "required": [
+          "id",
+          "record"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "record": {}
+        },
+        "additionalProperties": true
+      }
+    },
+    "sf-cards-retry": {
+      "summary": "«Повторить» of the failure state (load-failed error; vocabulary §5 retry): the cards show their loading sign and the host reads the same query again (an sf.data source does so itself). Cancel it to keep the failure.",
+      "payload": {
+        "type": "object",
+        "required": [],
+        "properties": {},
+        "additionalProperties": true
+      }
+    }
+  },
+  "state": {
+    "machines": {},
+    "visual_states": [
+      "default",
+      "loading",
+      "empty",
+      "error"
+    ]
+  },
+  "persistence": {
+    "mode": "none",
+    "source_of_truth": "host",
+    "network_owner": "host",
+    "revision_field": null
+  },
+  "ownership": {
+    "source": "simai/ui-source",
+    "data": "host",
+    "effects": "none",
+    "forbidden_client_responsibilities": [
+      "deciding which records a person may see (the host gives them)"
+    ]
+  },
+  "security": {
+    "permissions_owner": "none",
+    "untrusted_inputs": [
+      "props",
+      "children"
+    ],
+    "network_policy": "deny"
+  },
+  "accessibility": {
+    "role": "list",
+    "accessible_name": "recommended",
+    "keyboard": [
+      "Tab reaches each card's link and each of its own actions; Enter opens the record"
+    ],
+    "focus": "The card's title link takes focus; the card shows its outline."
+  },
+  "presentation": {
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "locales": [
+      "ru",
+      "en"
+    ],
+    "responsive": [
+      "desktop",
+      "mobile"
+    ],
+    "skeleton": {
+      "shape": "block",
+      "while_loading": "template"
+    }
+  },
+  "adapter": {
+    "kind": "generic",
+    "protocol": "simai.smart-studio-adapter.v1",
+    "module": null
+  },
+  "artifacts": {
+    "fixtures": [
+      "studio.fixture.json"
+    ],
+    "scenarios": [
+      "studio.scenario.json"
+    ]
+  },
+  "readiness": {
+    "level": "described",
+    "required_checks": [
+      "manifest",
+      "fixture",
+      "runtime-upgrade",
+      "scenario-smoke"
+    ]
+  },
+  "compatibility": {
+    "contract_schema": {
+      "id": "https://simai.io/contracts/smart-component-manifest.v2.schema.json",
+      "version": 2
+    },
+    "runtime_pair": {
+      "ui_revision": "0000000000000000000000000000000000000000",
+      "ui_smart_revision": "0000000000000000000000000000000000000000"
+    },
+    "aliases": [],
+    "deprecations": [],
+    "replacement": null,
+    "migrations": []
+  },
+  "provenance": {
+    "source_repository": "simai/ui-source",
+    "source_revision": "a8449c5d87a5b0ee6d858ce32c3e1fbe3fa54fa6",
+    "source_artifacts": [
+      {
+        "path": "src/smart/cards/index.js",
+        "sha256": "62e5e7d6555120333a873596e058b9a513ad73a9edbe54c38855a8189e62b364"
+      },
+      {
+        "path": "src/smart/cards/js/templates/default.js",
+        "sha256": "0c3b20e148bcd76ba1da1dfb5c58a5b02d35b7154e61bccdcb05e713af111d54"
+      },
+      {
+        "path": "src/smart/cards/scss/_smart__cards.scss",
+        "sha256": "8eb46a6be73f53064ec3f9602825b395b3176af4a733eba8eac654f0cf645a14"
+      },
+      {
+        "path": "src/smart/cards/rule.js",
+        "sha256": "f824b2c8d1a188fe10c82015d9f6b9034ce6b2fc9d226dae33ca46cd2e76f962"
+      },
+      {
+        "path": "src/smart/cards/docs.md",
+        "sha256": "35441a2b04559ed1eede7dd908a5cde8a3b3342bbf1e93b6ae6a93685c7dad67"
+      }
+    ],
+    "generated_runtime": []
+  },
+  "ai_guidance": {
+    "use_when": "Use sf-cards for a list of records on a site page: news, articles, events, products -- each a card that opens its record's page. For an admin list of records use sf-list or the View set; for pictures alone use sf-gallery.",
+    "do_not": [
+      "Do not wrap a card in <a class=\"sf-card\">: the title link is stretched over the card, so a screen reader reads the title and the card's own actions stay pressable",
+      "Do not draw a «Show more» button of your own: put sf-pagination appearance=\"more\" after the cards (data-sf-for with an sf.data source)",
+      "Do not put markup in title or text; they are text"
+    ],
+    "required_reads": [
+      "inputs",
+      "events",
+      "accessibility"
+    ],
+    "minimal_example": "<sf-cards label=\"Новости\" items='[{\"id\":\"n1\",\"title\":\"Открылся новый филиал\",\"url\":\"/news/1\",\"image\":{\"src\":\"/news/1.jpg\"},\"date\":\"2026-12-12\",\"badge\":\"Новое\"}]'></sf-cards>",
+    "owner_commands": [
+      "npm run contract:verify",
+      "npm test"
+    ]
+  }
+}

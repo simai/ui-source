@@ -1,0 +1,254 @@
+{
+  "component": "sf-cards",
+  "probe": "sf-cards against component.json (standard simai.smart-component 1.3.16 §12, gate 20)",
+  "format": "stands/15-scenarios (A4 modal: a page, probes in steps); the runner is tests/browser/manifest-probes.browser.mjs",
+  "page": {
+    "lang": "ru",
+    "body": [
+      "<main style=\"inline-size: 60rem\">",
+      "  <sf-cards id=\"grid\" label=\"Новости\" items='[{\"id\": \"n1\", \"title\": \"Открылся новый филиал в Казани\", \"text\": \"Офис на улице Баумана принимает клиентов с понедельника по субботу.\", \"url\": \"#news-1\", \"image\": {\"src\": \"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%239db7e0%22/%3E%3C/svg%3E\"}, \"date\": \"2026-12-12\", \"badge\": {\"text\": \"Новое\", \"scheme\": \"primary\"}}, {\"id\": \"n2\", \"title\": \"Как подготовить отчёт за квартал\", \"text\": \"Пять шагов, которые экономят день работы бухгалтерии.\", \"url\": \"#news-2\", \"image\": {\"src\": \"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23a8d5ba%22/%3E%3C/svg%3E\"}, \"date\": \"2026-12-10\", \"badge\": \"Статья\"}, {\"id\": \"n3\", \"title\": \"Вебинар о новой версии сайта\", \"text\": \"Покажем редактор страниц и ответим на вопросы.\", \"url\": \"#news-3\", \"image\": {\"src\": \"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23f2c38b%22/%3E%3C/svg%3E\"}, \"date\": \"2026-12-08\", \"badge\": {\"text\": \"Событие\", \"scheme\": \"tertiary\"}}, {\"id\": \"n4\", \"title\": \"Обновили условия доставки по области\", \"text\": \"Бесплатная доставка от двух тысяч рублей, срок — один день.\", \"url\": \"#news-4\", \"image\": {\"src\": \"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23d7b4e6%22/%3E%3C/svg%3E\"}, \"date\": \"2026-12-05\"}]'></sf-cards>",
+      "  <sf-cards id=\"list\" layout=\"list\" label=\"Новости\" items='[{\"id\": \"n1\", \"title\": \"Открылся новый филиал в Казани\", \"text\": \"Офис на улице Баумана принимает клиентов с понедельника по субботу.\", \"url\": \"#news-1\", \"image\": {\"src\": \"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%239db7e0%22/%3E%3C/svg%3E\"}, \"date\": \"2026-12-12\", \"badge\": {\"text\": \"Новое\", \"scheme\": \"primary\"}}, {\"id\": \"n2\", \"title\": \"Как подготовить отчёт за квартал\", \"text\": \"Пять шагов, которые экономят день работы бухгалтерии.\", \"url\": \"#news-2\", \"image\": {\"src\": \"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23a8d5ba%22/%3E%3C/svg%3E\"}, \"date\": \"2026-12-10\", \"badge\": \"Статья\"}]'></sf-cards>",
+      "  <sf-cards id=\"plain\" label=\"Справка\" items='[{\"id\": \"p1\", \"title\": \"Правила обработки обращений\", \"text\": \"Карточка без картинки и без ссылки: она не нажимается.\", \"date\": \"2026-11-30\"}, {\"id\": \"p2\", \"title\": \"Режим работы службы поддержки\", \"text\": \"Карточка без картинки, но со ссылкой: нажимается вся.\", \"url\": \"#support\", \"badge\": \"Справка\"}]'></sf-cards>",
+      "  <sf-cards id=\"acts\" label=\"События\" items='[{\"id\": \"e1\", \"title\": \"Вебинар о новой версии сайта\", \"text\": \"Покажем редактор страниц и ответим на вопросы.\", \"url\": \"#event-1\", \"image\": {\"src\": \"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23f2c38b%22/%3E%3C/svg%3E\"}, \"date\": \"2026-12-18\", \"badge\": {\"text\": \"Событие\", \"scheme\": \"tertiary\"}, \"actions\": [{\"id\": \"register\", \"text\": \"Записаться\"}, {\"id\": \"program\", \"text\": \"Программа\", \"url\": \"#event-1-program\"}]}, {\"id\": \"e2\", \"title\": \"День открытых дверей\", \"text\": \"Экскурсия по офису и встреча с командой.\", \"url\": \"#event-2\", \"image\": {\"src\": \"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23a8d5ba%22/%3E%3C/svg%3E\"}, \"date\": \"2026-12-20\", \"actions\": [{\"id\": \"register\", \"text\": \"Записаться\"}]}]'></sf-cards>",
+      "  <sf-cards id=\"busy\" label=\"Новости\" loading></sf-cards>",
+      "  <sf-cards id=\"none\" label=\"Новости\" empty-heading=\"Новостей пока нет\" items='[]'></sf-cards>",
+      "</main>"
+    ]
+  },
+  "probes": [
+    {
+      "id": "p1-markup",
+      "title": "grid: a ul role list named by label, one li > article.sf-card per record, the picture first at 16:9 (alt empty), the title an h3 holding the card's one link, the text, and the date (long, in the page's language) beside the badge at the bottom",
+      "covers": "settings.items, settings.layout grid, settings.ratio, settings.heading-level, settings.label, accessibility",
+      "steps": [
+        {
+          "wait": 900,
+          "check": "(() => { const ul = document.querySelector('#grid ul.sf-cards'); const cards = [...ul.querySelectorAll(':scope > li > article.sf-card')]; const first = cards[0]; const media = first.querySelector('.sf-figure-media').getBoundingClientRect(); const img = first.querySelector('img'); const meta = first.querySelector('.sf-cards-meta'); return ul.getAttribute('role') === 'list' && ul.getAttribute('aria-label') === 'Новости' && cards.length === 4 && cards.every((card) => card.querySelectorAll('a[href]').length === 1) && first.firstElementChild.matches('figure.sf-figure--ratio-16x9') && Math.abs(media.width / media.height - 16 / 9) < 0.02 && img.getAttribute('alt') === '' && first.querySelector('h3 > a.sf-cards-link').textContent === 'Открылся новый филиал в Казани' && meta.querySelector('time').getAttribute('datetime') === '2026-12-12' && /12\\s+декабря\\s+2026/u.test(meta.querySelector('time').textContent) && meta.querySelector('sf-badge').getAttribute('text') === 'Новое' && meta === first.lastElementChild; })()"
+        }
+      ]
+    },
+    {
+      "id": "p2-whole-card",
+      "title": "the whole card opens the record: a press on the card's lower part (the text, the date) lands on its title link, which a real click follows",
+      "covers": "owner choice 1 (stretched link)",
+      "steps": [
+        {
+          "check": "(() => { const card = document.querySelector('#grid li:nth-child(2) article'); const meta = card.querySelector('.sf-cards-meta').getBoundingClientRect(); const text = card.querySelector('.sf-cards-text').getBoundingClientRect(); const at = (x, y) => document.elementFromPoint(x, y)?.closest('a'); const link = card.querySelector('.sf-cards-link'); return at(meta.left + 4, meta.top + meta.height / 2) === link && at(text.left + text.width / 2, text.top + 2) === link; })()"
+        },
+        {
+          "user": "click:#grid li:nth-child(2) .sf-cards-text",
+          "wait": 200,
+          "check": "location.hash === '#news-2'"
+        }
+      ]
+    },
+    {
+      "id": "p3-nested",
+      "title": "the card's own controls stand above its link: a press on «Записаться» sends action {id, record} and does not open the record; a link action opens its own address",
+      "covers": "events.action, owner choice 1 (nested controls)",
+      "steps": [
+        {
+          "script": "(history.replaceState(null, '', '#start'), window.__heard = [], document.querySelector('#acts').addEventListener('sf-cards-action', (e) => window.__heard.push(e.detail)), true)",
+          "check": "(() => { const button = document.querySelector('#acts li:first-child .sf-cards-action button'); const r = button.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') === button; })()"
+        },
+        {
+          "user": "click:#acts li:first-child .sf-cards-action button",
+          "wait": 200,
+          "check": "location.hash === '#start' && JSON.stringify(window.__heard) === '[{\"id\":\"register\",\"record\":\"e1\"}]'"
+        },
+        {
+          "user": "click:#acts li:first-child .sf-cards-action a",
+          "wait": 200,
+          "check": "location.hash === '#event-1-program' && window.__heard.length === 1"
+        }
+      ]
+    },
+    {
+      "id": "p4-badge-row",
+      "title": "the badge sits at the bottom beside the date: one row, and a card without a badge keeps its date on the same line as one with it",
+      "covers": "owner choice 2 (badge beside the date)",
+      "steps": [
+        {
+          "check": "(() => { const cards = [...document.querySelectorAll('#grid article')]; const date = (card) => card.querySelector('time').getBoundingClientRect(); const badge = cards[0].querySelector('sf-badge .sf-badge, sf-badge > span').getBoundingClientRect(); const d0 = date(cards[0]); const d3 = date(cards[3]); return !cards[3].querySelector('sf-badge') && Math.abs((d0.top + d0.height / 2) - (badge.top + badge.height / 2)) < 1.5 && Math.abs(d0.top - d3.top) < 1 && badge.left > d0.right; })()"
+        }
+      ]
+    },
+    {
+      "id": "p5-list-plain",
+      "title": "list: one column, the picture at the start beside the text; a card without url has no link and is not pressable as a whole",
+      "covers": "settings.layout list, settings.items url",
+      "steps": [
+        {
+          "check": "(() => { const card = document.querySelector('#list article'); const fig = card.querySelector('.sf-figure').getBoundingClientRect(); const title = card.querySelector('h3').getBoundingClientRect(); const plain = document.querySelector('#plain li:first-child article'); return getComputedStyle(document.querySelector('#list ul')).gridTemplateColumns.split(' ').length === 1 && fig.right <= title.left && fig.width < card.getBoundingClientRect().width / 2 && !plain.querySelector('a') && !plain.classList.contains('sf-cards-card--link') && document.querySelectorAll('#plain li:nth-child(2) a.sf-cards-link').length === 1; })()"
+        }
+      ]
+    },
+    {
+      "id": "p6-states",
+      "title": "loading: aria-busy with three placeholder cards hidden from a screen reader and a polite status; empty: sf-empty-state with the given heading at the cards' level",
+      "covers": "settings.loading, settings.empty-heading, host-states data-empty",
+      "steps": [
+        {
+          "check": "(() => { const ul = document.querySelector('#busy ul'); const items = [...ul.children]; return ul.getAttribute('aria-busy') === 'true' && items.length === 3 && items.every((li) => li.getAttribute('aria-hidden') === 'true') && ul.querySelector('sf-skeleton') && document.querySelector('#busy [role=status]').textContent === 'Загрузка записей'; })()"
+        },
+        {
+          "check": "(() => { const none = document.querySelector('#none'); const h = none.querySelector('sf-empty-state h3'); return none.hasAttribute('data-empty') && h && h.textContent.trim() === 'Новостей пока нет' && !none.querySelector('ul'); })()"
+        }
+      ]
+    },
+    {
+      "id": "p7-set-append",
+      "title": "set-items ends loading; append-items adds the next records after the shown ones, a repeated id once; the items attribute draws again when it changes",
+      "covers": "actions.set-items, actions.append-items, settings.items attribute",
+      "steps": [
+        {
+          "action": {
+            "name": "set-items",
+            "with": {
+              "items": [
+                {
+                  "id": "n1",
+                  "title": "Открылся новый филиал в Казани",
+                  "text": "Офис на улице Баумана принимает клиентов с понедельника по субботу.",
+                  "url": "#news-1",
+                  "image": {
+                    "src": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%239db7e0%22/%3E%3C/svg%3E"
+                  },
+                  "date": "2026-12-12",
+                  "badge": {
+                    "text": "Новое",
+                    "scheme": "primary"
+                  }
+                },
+                {
+                  "id": "n2",
+                  "title": "Как подготовить отчёт за квартал",
+                  "text": "Пять шагов, которые экономят день работы бухгалтерии.",
+                  "url": "#news-2",
+                  "image": {
+                    "src": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23a8d5ba%22/%3E%3C/svg%3E"
+                  },
+                  "date": "2026-12-10",
+                  "badge": "Статья"
+                }
+              ]
+            }
+          },
+          "target": "#busy",
+          "wait": 300,
+          "expect": {
+            "returns": {
+              "outcome": "applied"
+            }
+          },
+          "check": "!document.querySelector('#busy').hasAttribute('loading') && document.querySelectorAll('#busy article').length === 2"
+        },
+        {
+          "action": {
+            "name": "append-items",
+            "with": {
+              "items": [
+                {
+                  "id": "n2",
+                  "title": "Как подготовить отчёт за квартал",
+                  "text": "Пять шагов, которые экономят день работы бухгалтерии.",
+                  "url": "#news-2",
+                  "image": {
+                    "src": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23a8d5ba%22/%3E%3C/svg%3E"
+                  },
+                  "date": "2026-12-10",
+                  "badge": "Статья"
+                },
+                {
+                  "id": "n5",
+                  "title": "Итоги года: что изменилось в сервисе",
+                  "text": "Длинное название переносится, текст не обрезается.",
+                  "url": "#news-5",
+                  "image": {
+                    "src": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23e6a9a9%22/%3E%3C/svg%3E"
+                  },
+                  "date": "2026-12-01",
+                  "badge": {
+                    "text": "Итоги",
+                    "scheme": "primary"
+                  }
+                },
+                {
+                  "id": "n6",
+                  "title": "График работы в праздники",
+                  "text": "С 31 декабря по 8 января офисы работают по сокращённому графику.",
+                  "url": "#news-6",
+                  "image": {
+                    "src": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 9%22%3E%3Crect width=%2216%22 height=%229%22 fill=%22%23b9d7d9%22/%3E%3C/svg%3E"
+                  },
+                  "date": "2026-11-28",
+                  "badge": {
+                    "text": "Важно",
+                    "status": "warning"
+                  }
+                }
+              ]
+            }
+          },
+          "target": "#busy",
+          "wait": 300,
+          "check": "[...document.querySelectorAll('#busy li')].map((li) => li.dataset.sfRecord).join() === 'n1,n2,n5,n6'"
+        },
+        {
+          "script": "(document.querySelector('#none').setAttribute('items', JSON.stringify([{id: 'x', title: 'Первая новость', url: '#x'}])), true)",
+          "wait": 300,
+          "check": "document.querySelectorAll('#none article').length === 1 && !document.querySelector('#none').hasAttribute('data-empty')"
+        }
+      ]
+    },
+    {
+      "id": "p8-failure",
+      "title": "load-failed error shows sf-empty-state's error with «Повторить»; its press sends retry and the loading sign comes back",
+      "covers": "actions.load-failed, events.retry",
+      "steps": [
+        {
+          "action": {
+            "name": "load-failed",
+            "with": {
+              "kind": "error"
+            }
+          },
+          "target": "#plain",
+          "wait": 0,
+          "expect": {
+            "returns": {
+              "outcome": "applied"
+            }
+          }
+        },
+        {
+          "action": {
+            "name": "set-items",
+            "with": {
+              "items": []
+            }
+          },
+          "target": "#plain",
+          "wait": 100
+        },
+        {
+          "action": {
+            "name": "load-failed",
+            "with": {
+              "kind": "error"
+            }
+          },
+          "target": "#plain",
+          "wait": 600,
+          "check": "Boolean(document.querySelector('#plain .sf-cards-failure sf-empty-state[kind=error] sf-button'))"
+        },
+        {
+          "script": "(window.__retry = 0, document.querySelector('#plain').addEventListener('sf-cards-retry', () => window.__retry++), true)",
+          "user": "click:#plain .sf-cards-failure sf-button button",
+          "wait": 300,
+          "check": "window.__retry === 1 && document.querySelector('#plain').hasAttribute('loading') && document.querySelector('#plain ul[aria-busy=true]')"
+        }
+      ]
+    }
+  ]
+}

@@ -108,6 +108,8 @@ const FOLDERS = {
   'display-settings': 'smart/display-settings',
   // The group actions bar (2026-11-17, C295): a sheet of its own.
   'bulk-actions': 'smart/bulk-actions',
+  // Site record cards (2026-12-15): a sheet of its own.
+  cards: 'smart/cards',
   // The group heading of block list (2026-11-10, C40): a class, CSS only.
   'group-heading': 'group-heading',
   // The workspace layout (2026-10-30): a core layout, in the core sheet.

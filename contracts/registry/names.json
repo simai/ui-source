@@ -17,6 +17,7 @@
         "breadcrumbs",
         "bulk",
         "button",
+        "cards",
         "change",
         "checkbox",
         "confirm",
@@ -111,6 +112,10 @@
         },
         {
           "element": "sf-button-icon",
+          "status": "released"
+        },
+        {
+          "element": "sf-cards",
           "status": "released"
         },
         {
