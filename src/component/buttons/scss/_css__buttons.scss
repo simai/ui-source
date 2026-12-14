@@ -880,13 +880,20 @@
        frame or the ink in this layer, the plain look's (six classes and a
        state) among them. A loading button keeps its look (C36), as in every
        disabled-look rule here: an sf-button href says aria-disabled while it
-       loads, and its label, transparent under the spinner, stays so. */
+       loads. Disabled as well (.disabled), its frame and ink go GrayText, but
+       the label of a loading button is never repainted: the loading look
+       keeps it transparent under the spinner, which Firefox would otherwise
+       hide behind GrayText text. */
     .sf-button.sf-button.sf-button.sf-button.sf-button.sf-button.sf-button[aria-disabled="true"]:not(.sf-button-state-loading:not(.disabled)) {
       color: GrayText;
       border-color: GrayText;
     }
 
-    .sf-button.sf-button.sf-button.sf-button.sf-button.sf-button.sf-button[aria-disabled="true"]:not(.sf-button-state-loading:not(.disabled)) :is(.sf-button-text-container, .sf-icon, .sf-button-shortcut) {
+    .sf-button.sf-button.sf-button.sf-button.sf-button.sf-button.sf-button[aria-disabled="true"]:not(.sf-button-state-loading:not(.disabled)) :is(.sf-icon, .sf-button-shortcut) {
+      color: GrayText;
+    }
+
+    .sf-button.sf-button.sf-button.sf-button.sf-button.sf-button.sf-button[aria-disabled="true"]:not(.sf-button-state-loading) .sf-button-text-container {
       color: GrayText;
     }
   }

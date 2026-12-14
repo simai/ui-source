@@ -270,7 +270,8 @@ colours it draws its frame, label, glyph and shortcut caps' text in
 wear the ink of a live button beside it (1.25.1). A loading button keeps its
 loading look (C36), as in every disabled-look rule: a loading `sf-button href`
 says `aria-disabled` and still draws in its own ink, its label transparent
-under the spinner. Its focus ring stays the
+under the spinner. Disabled and loading, it takes the disabled ink, but its
+label stays transparent under the spinner. Its focus ring stays the
 system's focus colour (`Highlight`) in Chromium, as on a live button; Firefox
 draws it in `GrayText`. `<sf-button aria-disabled="true">`
 hands the attribute to its native button, so the element gets the same look.

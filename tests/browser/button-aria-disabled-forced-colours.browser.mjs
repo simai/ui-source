@@ -30,7 +30,11 @@
 // aria-disabled equals the same loading button without it (colour, frame,
 // label, spinner), and a loading link -- sf-button href says aria-disabled
 // while it loads -- does not turn GrayText; in Firefox its label stays
-// transparent under the spinner (default, tonal, plain). Without forced colours nothing is asserted here beyond a
+// transparent under the spinner (default, tonal, plain). Disabled and
+// loading -- a disabled loading link and class markup
+// .disabled.sf-button-state-loading[aria-disabled] -- wear the disabled ink
+// of their natively disabled twins, and Firefox keeps their label
+// transparent under the spinner. Without forced colours nothing is asserted here beyond a
 // clean console: the screenshots (BFC_SHOTS) are compared between builds.
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
@@ -70,6 +74,21 @@ for (const appearance of ['default', 'tonal', 'plain']) {
   LOADING.push(`<sf-button id="ld-${appearance}" ${attrs} loading></sf-button>`);
   LOADING.push(`<sf-button id="lda-${appearance}" ${attrs} loading aria-disabled="true"></sf-button>`);
   LOADING.push(`<sf-button id="ldh-${appearance}" ${attrs} href="/docs" loading></sf-button>`);
+}
+// Disabled and loading (desk round 2): a disabled loading button (native
+// disabled), a disabled loading link (sf-button href: .disabled and
+// aria-disabled on the <a>), and class markup .disabled.sf-button-state-loading
+// with native disabled and with aria-disabled. The loading label stays
+// transparent under the spinner whatever the disabled state.
+const spinnerMarkup = '<span class="sf-loader-container sf-loader--infinite sf-button-spinner sf-button-spinner--overlay" data-infinite="true" aria-hidden="true"></span>';
+for (const appearance of ['default', 'tonal', 'plain']) {
+  const attrs = `appearance="${appearance}" scheme="primary" text="Сохранить"`;
+  const look = appearance === 'plain' ? 'sf-button--ghost sf-button--plain' : `sf-button--${appearance}`;
+  const cls = `sf-button ${look} sf-button--primary sf-button--size-1 loading sf-button-state-loading disabled`;
+  LOADING.push(`<sf-button id="ldd-${appearance}" ${attrs} loading disabled></sf-button>`);
+  LOADING.push(`<sf-button id="lddh-${appearance}" ${attrs} href="/docs" loading disabled></sf-button>`);
+  LOADING.push(`<button type="button" id="ldmn-${appearance}" class="${cls}" disabled aria-busy="true">${spinnerMarkup}<span class="sf-button-text-container">Сохранить</span></button>`);
+  LOADING.push(`<button type="button" id="ldm-${appearance}" class="${cls}" aria-disabled="true" aria-busy="true">${spinnerMarkup}<span class="sf-button-text-container">Сохранить</span></button>`);
 }
 const LOAD_IDS = LOADING.map((tag) => tag.match(/id="([^"]+)"/u)[1]);
 const page = (theme) => `<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8">
@@ -208,6 +227,21 @@ for (const name of engines) {
                 }
                 if (ldh.frame.split(' ').includes(grey)) fail(`forced: loading link ${appearance} frame is not GrayText (${mode})`, {ldh: ldh.frame, grey});
                 if (mode === 'ink' && ldh.label !== ld.label) fail(`forced: Firefox keeps the loading link ${appearance} label transparent under the spinner`, {ldh: ldh.label, ld: ld.label});
+                // Disabled and loading: the link and the aria-disabled markup
+                // wear the disabled ink (colour; Chromium the frame too) of
+                // their natively disabled twins, and in Firefox keep the label
+                // transparent under a drawn spinner, as those twins do.
+                // Chromium shows a loading label anyway (pre-existing), so its
+                // label is recorded, not asserted.
+                for (const [own, ref] of [[`lddh-${appearance}`, `ldd-${appearance}`], [`ldm-${appearance}`, `ldmn-${appearance}`]]) {
+                  const a = got[own];
+                  const b = got[ref];
+                  if (!a?.loading || !b?.loading || a.ariaDisabled !== 'true' || !b.disabled) { fail(`disabled loading ${own}: loading, aria-disabled, against a natively disabled loading twin`, {a, b}); continue; }
+                  if (a.color !== b.color) fail(`forced: disabled loading ${own} colour equals ${ref} (${mode})`, {own: a.color, ref: b.color});
+                  if (mode === 'frame and ink' && a.frame !== b.frame) fail(`forced: disabled loading ${own} frame equals ${ref}`, {own: a.frame, ref: b.frame});
+                  if (mode === 'ink' && (a.label !== b.label || a.label !== 'rgba(0, 0, 0, 0)')) fail(`forced: Firefox keeps the disabled loading ${own} label transparent under the spinner, as ${ref}`, {own: a.label, ref: b.label});
+                  if (!/ visible$/u.test(a.spinner)) fail(`forced: disabled loading ${own} draws its spinner`, a.spinner);
+                }
               }
             }
             let toggle = '';

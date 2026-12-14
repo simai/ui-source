@@ -65,13 +65,20 @@ test('component.buttons names GrayText for aria-disabled in forced colours, as i
   const forced = states.slice(states.indexOf('@media (forced-colors: active) {'));
   const block = forced.slice(0, forced.indexOf('\n  }\n'));
   assert.match(block, /(?:\.sf-button){7}\[aria-disabled="true"\]:not\(\.sf-button-state-loading:not\(\.disabled\)\) \{\n\s+color: GrayText;\n\s+border-color: GrayText;\n\s+\}/u);
-  assert.match(block, /(?:\.sf-button){7}\[aria-disabled="true"\]:not\(\.sf-button-state-loading:not\(\.disabled\)\) :is\(\.sf-button-text-container, \.sf-icon, \.sf-button-shortcut\) \{\n\s+color: GrayText;\n\s+\}/u);
+  assert.match(block, /(?:\.sf-button){7}\[aria-disabled="true"\]:not\(\.sf-button-state-loading:not\(\.disabled\)\) :is\(\.sf-icon, \.sf-button-shortcut\) \{\n\s+color: GrayText;\n\s+\}/u);
+  // The label of a loading button is never repainted, disabled or not (desk
+  // round 2): the loading look keeps it transparent under the spinner.
+  assert.match(block, /(?:\.sf-button){7}\[aria-disabled="true"\]:not\(\.sf-button-state-loading\) \.sf-button-text-container \{\n\s+color: GrayText;\n\s+\}/u);
   // A loading button keeps its look (C36), as in every disabled-look rule of
   // the sheet: no aria-disabled GrayText rule in the forced block skips the
   // loading exception (an sf-button href says aria-disabled while it loads).
   const ariaRules = block.match(/^\s*[^\n{]*\[aria-disabled="true"\][^\n{]*\{/gmu) || [];
-  assert.ok(ariaRules.length >= 3, 'the forced block holds the aria-disabled rules');
-  for (const rule of ariaRules) assert.match(rule, /\[aria-disabled="true"\]:not\(\.sf-button-state-loading:not\(\.disabled\)\)/u, rule.trim());
+  assert.ok(ariaRules.length >= 4, 'the forced block holds the aria-disabled rules');
+  for (const rule of ariaRules) {
+    assert.match(rule, /\[aria-disabled="true"\]:not\(\.sf-button-state-loading(?::not\(\.disabled\))?\)/u, rule.trim());
+    // A rule that paints the label skips every loading button, .disabled too.
+    if (/sf-button-text-container/u.test(rule)) assert.match(rule, /\[aria-disabled="true"\]:not\(\.sf-button-state-loading\) /u, rule.trim());
+  }
   // In Chromium the ring stays the system's focus colour (desk N1, measured:
   // Highlight); Firefox draws it in GrayText. No text says it follows
   // currentColor everywhere.
