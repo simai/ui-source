@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.slider",
   "kind": "component",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "owner": "simai/ui-source",
   "files": [
     "src/component/slider/docs/docs.md",
@@ -30,7 +30,7 @@
     "src/component/slider/scss/_var__slider.scss",
     "src/component/slider/scss/index.scss"
   ],
-  "content_sha256": "38c11399aa347781aebca0a06b91c930aaa8ebc037c8de6b8855c337d4597f39",
+  "content_sha256": "fc952acfceb76bf3977f369ce6f7957d00f7a6d276d049e49fe8695df49f7795",
   "dependencies": [
     {
       "id": "component.swiper",

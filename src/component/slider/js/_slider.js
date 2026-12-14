@@ -306,9 +306,19 @@ function linkThumbnails(root, slider, thumbs) {
     tabindex: slide.getAttribute('tabindex'),
     label: slide.getAttribute('aria-label'),
   }));
-  // The page's own name, as the engine kept it before writing «1 / 6».
-  const names = slides.map((slide, index) => (slide.__sfAuthoredLabel ?? authored[index].label)?.trim?.()
-    || thumbnailName(root, slide, index));
+  // The page's own name, as the engine kept it before writing «1 / 6»; kept
+  // from the first link. A later bind (every redraw binds again: the page
+  // language's words arriving, SF.language.use()) read the «1 / 2» the engine
+  // wrote, or the name written here, as the page's own and the thumbnails
+  // lost their names (ui-control evidence
+  // 2026-12-14-sf-data-loading-words-accept, B2; on 7b77b9bec too).
+  const own = slides.map((slide, index) => {
+    if (slide.__sfThumbOwnLabel === undefined) {
+      slide.__sfThumbOwnLabel = String(slide.__sfAuthoredLabel ?? authored[index].label ?? '').trim();
+    }
+    return slide.__sfThumbOwnLabel;
+  });
+  const names = slides.map((slide, index) => own[index] || thumbnailName(root, slide, index));
   const name = () => slides.forEach((slide, index) => {
     slide.setAttribute('role', 'button');
     slide.setAttribute('aria-label', names[index]);
@@ -384,7 +394,7 @@ function linkThumbnails(root, slider, thumbs) {
     slider.off?.('slideChange', mark);
     slides.forEach((slide, index) => {
       if (!slide.isConnected) return;
-      [['role', authored[index].role], ['tabindex', authored[index].tabindex], ['aria-label', authored[index].label]]
+      [['role', authored[index].role], ['tabindex', authored[index].tabindex], ['aria-label', own[index] || null]]
         .forEach(([attr, value]) => (value === null ? slide.removeAttribute(attr) : slide.setAttribute(attr, value)));
       slide.removeAttribute('aria-current');
     });

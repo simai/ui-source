@@ -22924,7 +22924,7 @@
       "owner": "ui-source",
       "kind": "behaviour",
       "id": "behaviour-smart-words-wait-for-page-language",
-      "summary": "core.runtime 1.93.0 (owner decision C282: the page language's words before the first drawing, no flash of English): a Smart element's word (sfWord) that would be said in a fallback language is said as nothing while the page language's words are on their way, and the element draws again when they come. On their way: core has not run and no script form of the language (core/lang/<code>.js) came before it, or core is fetching a pack of the language now; for at most SF_BOOT_CONFIG.languageWait ms (800 by default, 0 never waits), the Loader's wait for the scripts it adds, after which the fallback is said as before. Before, a bundle that ran before core (a Docara example frame loads core last) drew English words for 1-8 frames on a Russian page: the sf.data readers' loading line (Loading the list, Loading entries, Loading…), and on any page the words of an sf-empty-state drawn later (Try again, They will appear here once added) until its family part came. An English page, and a word given on the element, are unchanged.",
+      "summary": "core.runtime 1.93.0 (owner decision C282: the page language's words before the first drawing, no flash of English): a Smart element's word (sfWord) that would be said in a fallback language is said as nothing while the page language's words are on their way, and the element draws again when they come. On their way: core has not run and no script form of the language (core/lang/<code>.js) came before it, or core is fetching a pack of the language now; for at most SF_BOOT_CONFIG.languageWait ms (800 by default, 0 never waits) from when that fetch was first waited for -- by a word or by the Loader, which holds the scripts it adds for the same fetch, so nothing waits twice -- after which the fallback is said as before. A part fetched later (sf-empty-state asks for its part at its first word) waits from its own fetch. Before, a bundle that ran before core (a Docara example frame loads core last) drew English words for 1-8 frames on a Russian page: the sf.data readers' loading line (Loading the list, Loading entries, Loading…), and on any page the words of an sf-empty-state drawn later (Try again, They will appear here once added) until its family part came. An English page, and a word given on the element, are unchanged.",
       "items": [
         {
           "component": "core.runtime (sfWord, core/js/page-language.js wordsOnTheirWay)",
@@ -22933,7 +22933,7 @@
         }
       ],
       "manual": "Nothing to rewrite. A page that must show the fallback at once sets SF_BOOT_CONFIG.languageWait = 0; a page that includes the script form of its language before core waits for nothing.",
-      "source": "src/core/js/page-language.js; src/core/js/element-manifest.js"
+      "source": "src/core/js/page-language.js; src/core/js/element-manifest.js; src/core/js/loader.js"
     }
   ]
 }

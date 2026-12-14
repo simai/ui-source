@@ -3,7 +3,7 @@
 // shows the count at the 80th character (GB4 acceptance follow-up (1)).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {charCount, COUNT_FROM} from '../src/smart/helpers/char-count.js';
+import {charCount, countAnnouncement, COUNT_FROM} from '../src/smart/helpers/char-count.js';
 
 test('the count shows at exactly 80 % of the limit', () => {
   assert.equal(COUNT_FROM, 0.8);
@@ -30,4 +30,24 @@ test('counter shows the count always; no limit counts nothing', () => {
   assert.equal(charCount(1, 100, {always: true}).shown, true);
   assert.equal(charCount(1, 100, {always: true}).level, '');
   assert.equal(charCount(500, 0).shown, false);
+});
+
+// A Smart word says nothing while the page language's words are on their way
+// (core/js/page-language.js); the polite line kept that nothing until the
+// count crossed a threshold (ui-control evidence
+// 2026-12-14-sf-data-loading-words-accept, B2: sf-input-textarea's «131 / 160»
+// was never said).
+test('countAnnouncement: a level kept with nothing said is said at the next call; a said line is kept', () => {
+  const near = charCount(131, 160);
+  let words = '';
+  const say = () => words;
+  const first = countAnnouncement(near, '', '', say);
+  assert.deepEqual(first, {level: 'near', said: ''});
+  words = '131 / 160';
+  const second = countAnnouncement(charCount(132, 160), first.level, first.said, say);
+  assert.deepEqual(second, {level: 'near', said: '131 / 160'});
+  words = '133 / 160';
+  assert.deepEqual(countAnnouncement(charCount(133, 160), second.level, second.said, say), {level: 'near', said: '131 / 160'},
+    'within a level the line is not said again');
+  assert.deepEqual(countAnnouncement(charCount(10, 160), 'near', '131 / 160', say), {level: '', said: ''});
 });

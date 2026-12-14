@@ -118,3 +118,46 @@ test('sfWord of a Smart element waits: its loading words are nothing on a ru pag
   language.register('sf-list', 'ru', {'loading-text': 'Загружаю список'});
   assert.equal(list('ru').sfWord('loading-text'), 'Загружаю список');
 }));
+
+// A family part asked later -- sf-empty-state asks for its part at its first
+// word, when a failure shows -- waits from its own fetch, not from the first
+// word that waited on the page (ui-control evidence
+// 2026-12-14-sf-data-loading-words-accept, B1: «Try again» for 1-3 frames).
+test('a pack fetched later than the limit after the first wait still waits: the start is per fetch', () => state(async () => {
+  globalThis.SF_BOOT_CONFIG = {languageWait: 40};
+  PACKS.request = () => {};
+  PACKS.pending.set('ru', new Promise(() => {}));
+  assert.equal(pageWord(EN, 'loading-text', node('ru'), {component: 'sf-list', wait: true}), '');
+  PACKS.pending.delete('ru');
+  language.registerPack(pack('ru', {'sf-list': {'loading-text': 'Загружаю список'}}));
+  assert.equal(globalThis.__sfPageLanguage.waiting.size, 0, 'the settled fetch leaves no wait behind');
+  await new Promise((resolve) => { setTimeout(resolve, 80); });
+  PACKS.pending.set('ru', new Promise(() => {}));
+  assert.equal(pageWord(EN, 'retry', node('ru'), {component: 'sf-empty-state', wait: true}), '',
+    'the late part waits, though the first wait began past the limit');
+  await new Promise((resolve) => { setTimeout(resolve, 60); });
+  assert.equal(pageWord(EN, 'retry', node('ru'), {component: 'sf-empty-state', wait: true}), 'Try again',
+    'and for no longer than the limit');
+}));
+
+// A plain page whose pack hangs: the Loader held the scripts for the limit;
+// the words do not wait the limit again (same evidence, N8).
+test('a fetch the Loader already waited for to the limit is not waited for again', () => state(() => {
+  globalThis.SF_BOOT_CONFIG = {languageWait: 40};
+  PACKS.request = () => {};
+  const hung = new Promise(() => {});
+  PACKS.pending.set('ru', hung);
+  globalThis.__sfPageLanguage.waitSince.set(hung, (globalThis.performance?.now?.() ?? Date.now()) - 100);
+  assert.equal(pageWord(EN, 'retry', node('ru'), {component: 'sf-empty-state', wait: true}), 'Try again');
+  // The wait before core goes on into core's first fetch: no fresh limit.
+  PACKS.request = null;
+  PACKS.pending.clear();
+  globalThis.__sfPageLanguage.waiting.clear();
+  assert.equal(pageWord(EN, 'retry', node('ru'), {component: 'sf-empty-state', wait: true}), '');
+  const first = globalThis.__sfPageLanguage.waiting.get('ru').since;
+  PACKS.request = () => {};
+  const fetch = new Promise(() => {});
+  PACKS.pending.set('ru', fetch);
+  assert.equal(pageWord(EN, 'retry', node('ru'), {component: 'sf-empty-state', wait: true}), '');
+  assert.equal(globalThis.__sfPageLanguage.waitSince.get(fetch), first, 'core\'s fetch keeps the start of the wait before core, for the Loader too');
+}));

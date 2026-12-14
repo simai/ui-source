@@ -664,6 +664,16 @@ class SfContents extends ContentsElement {
     for (const item of items) item.classList.remove('sf-contents-overflowed', 'sf-contents-squeezed');
     this._overflowed = [];
     nav.removeAttribute('data-more');
+    // The trigger, hidden while everything fits, says its word of now: a
+    // count written while the page language's words were on their way («(4)»)
+    // or in another language stayed on it (ui-control evidence
+    // 2026-12-14-sf-data-loading-words-accept, B2).
+    const idle = this.trigger();
+    if (idle) {
+      const word = this.sfWord('more');
+      if (idle.getAttribute('text') !== word) idle.setAttribute('text', word);
+      if (idle.hasAttribute('aria-label') && idle.getAttribute('aria-label') !== word) idle.setAttribute('aria-label', word);
+    }
     if (!this.overflowsToMore() || items.length < 2) return;
     const widths = items.map((item) => item.getBoundingClientRect().width);
     const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
