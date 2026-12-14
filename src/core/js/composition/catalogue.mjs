@@ -148,7 +148,7 @@ export const BUILTIN_CATALOGUE_ICONS = Object.freeze({
 });
 
 // The search words of the built-in types whose manifest carries none
-// (core.runtime 1.92.0, owner 2026-12-12: «нумерованный» finds the list and
+// (core.runtime 1.96.0, owner 2026-12-12: «нумерованный» finds the list and
 // the steps, «фото» the picture). English here; Russian is the words the ru
 // language file registered for sf-composition (its editor part,
 // sf.composition.catalogue.keywords.<type>, the words joined by commas), read

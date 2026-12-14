@@ -20,7 +20,7 @@ import { language } from '../src/core/js/page-language.js';
 
 // The words of a type's named places (one block editor, 2026-11-03) are read
 // from the same dictionary: a slot's label_key and empty_key. Since
-// core.runtime 1.92.0 (in-place actions) also the word of one repeated part:
+// core.runtime 1.96.0 (in-place actions) also the word of one repeated part:
 // a slot's items.label_key and a type's run.label_key.
 const slotKeys = () => BUILTIN_TYPE_MANIFESTS.flatMap((manifest) => [
   ...Object.values(manifest.slots || {}).flatMap((slot) => [slot.label_key, slot.empty_key, slot.items?.label_key].filter(Boolean)),

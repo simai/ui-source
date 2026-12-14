@@ -13,7 +13,7 @@ import {
 } from '../src/core/js/composition/index.mjs';
 import { ITEM_ACTIONS, ITEM_AXES, MARK_ATTRIBUTES, slotItems, typeRun } from '../src/core/js/composition/block-standard.mjs';
 
-// In-place actions (core.runtime 1.92.0, type manifest 1.8.0; owner decision
+// In-place actions (core.runtime 1.96.0, type manifest 1.8.0; owner decision
 // of 2026-12-12, option A of the in-place actions study): a place declares its
 // repeated parts (items), a block type that repeats side by side declares its
 // run, each part is addressable on the canvas, and the titles are typed in

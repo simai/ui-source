@@ -11,7 +11,7 @@ server-fallback rules. The normative text, fixtures and lock live in
 | `choice` | string with choices | `layout.region.placement`, `layout.section.surface` |
 | `integer` | integer@1 | `layout.columns.columns`, `layout.columns.gap` (1.1.0), `content.heading.level` |
 | `text` (new) | string@2 without choices | `layout.region.label` |
-| `multiline` (new, core.runtime 1.92.0) | multiline@1 | `form.textarea.placeholder` |
+| `multiline` (new, core.runtime 1.96.0) | multiline@1 | `form.textarea.placeholder` |
 | `toggle` (new) | boolean@1 | `layout.region.sticky` |
 
 A kind is derived from the Property identity and `choices`; the editor manifest

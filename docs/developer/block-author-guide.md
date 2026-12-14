@@ -806,7 +806,7 @@ The catalogue offers a place only what it accepts (`slotAccepts`,
 
 ### Repeated parts: items and run
 
-Since core.runtime 1.92.0 (type manifest schema 1.8.0) a block says which of
+Since core.runtime 1.96.0 (type manifest schema 1.8.0) a block says which of
 its children are repeated parts an editor may add, move, rename or remove in
 place, on the canvas, without the panel. A slot that holds parts of one kind
 (tabs, steps, list items, columns) says `items`; a block type that repeats
@@ -858,8 +858,8 @@ The renderer writes them with `marks`:
 | `marks.item('items.2')` | `data-sf-composition-item` | the element of one list item, around its fields' marks |
 | `marks.table('rows')` | `data-sf-composition-table` | the `table` element; cells are found by `tr`, `th`, `td` |
 | `marks.slot('body')` | `data-sf-composition-slot` | the element that holds the place's children |
-| `marks.placeholder(word)` | `data-sf-composition-placeholder` | beside a field's mark when the field has no value and the element shows the page's word instead (a new button reads «Button»): the text is not the value, an editor clears it on the first key (core.runtime 1.92.0) |
-| `marks.handle(child.id)` | `data-sf-composition-handle` | a control of one part drawn outside the part's own element, such as a tab's button: the marks inside it belong to that part (core.runtime 1.92.0) |
+| `marks.placeholder(word)` | `data-sf-composition-placeholder` | beside a field's mark when the field has no value and the element shows the page's word instead (a new button reads «Button»): the text is not the value, an editor clears it on the first key (core.runtime 1.96.0) |
+| `marks.handle(child.id)` | `data-sf-composition-handle` | a control of one part drawn outside the part's own element, such as a tab's button: the marks inside it belong to that part (core.runtime 1.96.0) |
 
 ```js
 export default function render({ node, marks }) {
@@ -894,7 +894,7 @@ declared field, item or place), `mark_duplicate`, `mark_outside_item`,
 draws other rows or cells), `slot_unmarked` (a block that writes marks
 leaves a place unmarked); a list or table drawn without its mark is a
 warning, `field_unmarked`: it is edited in the panel. Since core.runtime
-1.92.0 a handle that names no part is `mark_undeclared`, two handles of one
+1.96.0 a handle that names no part is `mark_undeclared`, two handles of one
 part `mark_duplicate`, and a part whose name is declared (`title_field`) but
 drawn unmarked is `item_title_unmarked`. A field marked as showing its
 placeholder must hold no value (`field_transformed` otherwise). `validatePlaces` and

@@ -348,7 +348,7 @@ test('editor manifests bind each parameterised type and map every field to one k
     for (const field of manifest.fields) assert.ok(resolveFieldKind(field), `${type}.${field.key}`);
   }
   const alert = BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'content.alert');
-  // Since core.runtime 1.92.0 its title is typed in place, first.
+  // Since core.runtime 1.96.0 its title is typed in place, first.
   assert.deepEqual(alert.fields.map(({ key, choices, default: value }) => [key, choices, value]), [
     ['title', undefined, undefined],
     ['status', ['neutral', 'info', 'success', 'warning', 'error'], 'neutral'],
@@ -375,7 +375,7 @@ test('editor manifests bind each parameterised type and map every field to one k
   // content.list-item has one field since core.runtime 1.81.0: its text, edited in place (the block standard).
   // content.quote has a manifest without fields since 1.84.0: it declares its conversions (F5).
   assert.deepEqual(BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'content.quote').fields, []);
-  // content.step has a manifest since core.runtime 1.92.0: its title in place and its kind.
+  // content.step has a manifest since core.runtime 1.96.0: its title in place and its kind.
   for (const type of ['content.document', 'content.divider', 'content.html', 'content.outlet']) {
     assert.equal(BUILTIN_EDITOR_MANIFESTS.some((entry) => entry.type === type), false, `${type} has no parameters`);
   }

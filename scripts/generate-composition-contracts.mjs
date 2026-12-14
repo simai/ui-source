@@ -106,7 +106,7 @@ const blocksOutput = `${JSON.stringify(JSON.parse(stableStringify({
   // and each offered built-in type's icon (a type's own catalogue.icon wins).
   // Since type manifest 1.6.0 the further groups a built-in type stands in
   // (also_in; a type's own catalogue.also_in wins). Since core.runtime
-  // 1.92.0 the search words of the built-in types that carry none in their
+  // 1.96.0 the search words of the built-in types that carry none in their
   // manifest (keywords: en and ru; a type's own catalogue.keywords wins).
   catalogue: { groups: CATALOGUE_GROUPS, group_table: CATALOGUE_GROUP_TABLE, group_aliases: CATALOGUE_GROUP_ALIASES, tabs: CATALOGUE_TABS, builtin: BUILTIN_CATALOGUE, icons: BUILTIN_CATALOGUE_ICONS, also_in: BUILTIN_CATALOGUE_ALSO_IN, keywords: BUILTIN_CATALOGUE_KEYWORDS, variant_extension: 'simai.composition:variant' },
   utilities: { keyword: 'x-simai-utility', breakpoints: UTILITY_BREAKPOINTS, modifiers_extension: 'simai.composition:modifiers' },
@@ -128,7 +128,7 @@ const blocksOutput = `${JSON.stringify(JSON.parse(stableStringify({
     // conversions between blocks (editor manifest converts_to).
     quick: { field: 'quick', max: QUICK_MAX, min: QUICK_MIN },
     conversions: { field: 'converts_to', keys: CONVERSION_KEYS, losses: CONVERSION_LOSSES, place_address: 'slot:<name>', max: CONVERSION_MAX },
-    // Since core.runtime 1.92.0 (in-place actions, type manifest 1.8.0): a
+    // Since core.runtime 1.96.0 (in-place actions, type manifest 1.8.0): a
     // place's repeated parts (items) and a block's run, what an editor offers
     // on one part; the limits are the place's min and max.
     items: { slot_field: 'items', type_field: 'run', axes: ITEM_AXES, actions: ITEM_ACTIONS, name_field: 'title_field', kind_field: 'kind_field', handle_mark: MARK_ATTRIBUTES.handle },

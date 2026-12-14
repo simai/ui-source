@@ -17,7 +17,7 @@ import { isPlainObject } from './canonical.mjs';
 // - The gear and the conversions (F5, core.runtime 1.84.0): quick fields the
 //   frame's gear opens, and converts_to, the blocks a block turns into, with
 //   its field map and what is lost.
-// - In-place actions (core.runtime 1.92.0, type manifest schema 1.8.0, owner
+// - In-place actions (core.runtime 1.96.0, type manifest schema 1.8.0, owner
 //   decision 2026-12-12, option A of the in-place actions study): a place
 //   that holds repeated parts declares them (items: direction, the actions an
 //   editor offers on one part, its name and kind fields), and a block that
@@ -44,13 +44,13 @@ export const MARK_ATTRIBUTES = Object.freeze({
   slot: 'data-sf-composition-slot',
   // A part drawn apart from its own element names it by its node id: a tab's
   // button stands for the tab whose panel is the tab's element. The marks
-  // inside a handle belong to the node it names (core.runtime 1.92.0).
+  // inside a handle belong to the node it names (core.runtime 1.96.0).
   handle: 'data-sf-composition-handle',
   // A field drawn for editing with no value shows the word a page shows in
   // its place (a new button reads «Button»), so it keeps its size and has
   // something to aim at. The mark says the text is that word, not the
   // value: an editor clears it on the first key and saves nothing until
-  // then. Its value is the word shown (core.runtime 1.92.0, desk return B1).
+  // then. Its value is the word shown (core.runtime 1.96.0, desk return B1).
   placeholder: 'data-sf-composition-placeholder',
 });
 
@@ -444,7 +444,7 @@ export function readTableColumns(node) {
   for (const key of scalar) props[key] = Array.from({ length: columns }, () => node.props[key]);
   return { ...node, props };
 }
-// ------------------------------------------------- in-place actions (1.92.0)
+// ------------------------------------------------- in-place actions (1.96.0)
 
 // The direction the parts run in: a row (tabs, columns), a column (steps, list
 // items, a run of details) or a grid (cards). An editor chooses its arrows,
@@ -885,13 +885,13 @@ const gridOf = (table) => {
  * - mark_outside_item: an item field's mark outside its item's mark;
  * - field_transformed: a drawn text differs from the stored value (inlineText
  *   gives the text of inline content), a table's rows or cells differ; a
- *   field marked as showing its placeholder holds no value (1.92.0), and one
+ *   field marked as showing its placeholder holds no value (1.96.0), and one
  *   that holds a value never shows a placeholder;
  * - slot_unmarked: a block that writes marks leaves a declared place unmarked;
  * - item_title_unmarked: a part whose place declares items with a name field
- *   (or a block whose run does) draws that name unmarked (1.92.0);
+ *   (or a block whose run does) draws that name unmarked (1.96.0);
  * - a handle that names no part of its block is mark_undeclared, one named
- *   twice mark_duplicate (1.92.0);
+ *   twice mark_duplicate (1.96.0);
  * - field_unmarked (warning): a list or table drawn without its mark, edited
  *   in the panel only.
  *
