@@ -22894,6 +22894,26 @@
       ],
       "manual": "Nothing to rewrite. A host that inserts Core after the Smart bundles needs nothing new; a page without Core shows the readers' error after 10 s instead of an empty state.",
       "source": "src/core/js/data/action.mjs; src/core/js/data/install.mjs; src/core/js/data/follow.mjs"
+    },
+    {
+      "recorded_on": "2026-12-14",
+      "stage": "compat",
+      "deprecated_on": "2026-12-14",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "kind": "behaviour",
+      "id": "behaviour-sf-data-first-paint-loading",
+      "summary": "core.runtime 1.93.0 (sf.data 1.0, D3 readers, first paint): a reader with data-sf-source shows its loading state from the moment it connects until its first answer, and never draws its empty state first. connectDeclared, called in onConnected before the element's first render, sets loading on a reader of a first answer (the first-read contract: the setting loading and the action load-failed) before it asks for the connect, so the first render is the loading state, then the records (a printed data-sf-data island too: its read needs the chunk core-data, which comes later), the failure state, or the empty state for a ready answer with no records. Before, the readers drew their empty state («Здесь пока пусто») for a frame on a plain page and for 50-120 ms in a frame that runs Core last. sf-list, sf-list-feed, sf-tree, sf-menu, sf-gallery and sf-pagination take it unchanged; a pager that follows another reader (data-sf-for) waits in its loading state (hidden) until that reader follows its binding. An element that already shows rows or items given by property, or a gallery's slides given by the page, keeps them; sf-search (no load-failed) is left as it is.",
+      "items": [
+        {
+          "component": "core.runtime (data-sf-source readers, core/js/data/follow.mjs)",
+          "from": "before the first answer the reader drew its empty state (its loading started only once the chunk core-data had loaded and the binding was followed)",
+          "to": "the reader is loading from connectDeclared on (before the first render); the empty state only for a ready answer with no records"
+        }
+      ],
+      "manual": "Nothing to rewrite. A reader that declares loading and load-failed gets it through connectDeclared and followFor.",
+      "source": "src/core/js/data/follow.mjs"
     }
   ]
 }

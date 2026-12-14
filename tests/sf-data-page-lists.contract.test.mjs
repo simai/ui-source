@@ -25,10 +25,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const {createDataClient, functionTransport, httpTransport} = await import('../src/core/js/data/client.mjs');
 const {connectData} = await import('../src/core/js/data/connect.mjs');
-const {connectDeclared, followData, nestByParent} = await import('../src/core/js/data/follow.mjs');
+const {connectDeclared, followData, followFor, nestByParent} = await import('../src/core/js/data/follow.mjs');
 const {listData, listItemOf} = await import('../src/smart/list/data.mjs');
 const {feedData, feedItemOf} = await import('../src/smart/list-feed/data.mjs');
-const {paginationData, paginationStateOf} = await import('../src/smart/pagination/data.mjs');
+const {paginationData, paginationFollower, paginationStateOf} = await import('../src/smart/pagination/data.mjs');
 const {treeData, treeItemOf} = await import('../src/smart/tree/data.mjs');
 const {menuData, menuItemOf} = await import('../src/smart/menu/data.mjs');
 const {galleryData, slideOf} = await import('../src/smart/gallery/data.mjs');
@@ -331,6 +331,104 @@ test('first read failure and retry for tree, menu, gallery and pagination', asyn
     await connect(denied, adapter, clientOver(failingServer({how: 'forbidden'})));
     await until(() => denied.failure?.kind === 'no-access', `${tag}: forbidden is a no-access state`);
   }
+});
+
+// ------------------------------------------------------------------ first paint
+
+// A reader with data-sf-source never paints its empty state before its first
+// answer (N4 of the sandbox-frame acceptance, 2026-12-14): connectDeclared
+// runs in onConnected, before the element's first render, and the connect,
+// the chunk core-data and even a printed island's read are asynchronous.
+// What the element shows when connectDeclared returns is its first paint:
+// the loading state. Then the records, the failure, or the empty state for
+// a ready answer with no records.
+test('first paint: a reader with data-sf-source is loading from connectDeclared on, never empty, until its first answer (six readers)', async () => {
+  const readers = [
+    ['sf-list', listData], ['sf-list-feed', feedData], ['sf-tree', treeData],
+    ['sf-menu', menuData], ['sf-gallery', galleryData], ['sf-pagination', paginationData],
+  ];
+  const drawn = (element) => element.count('setItems') + element.count('setSlot') + element.count('loadFailed');
+  for (const [tag, adapter] of readers) {
+    for (const answer of ['records', 'empty', 'failed-connect', 'unavailable']) {
+      const server = answer === 'unavailable' ? failingServer({how: 'unavailable'}) : failingServer({how: null, rows: answer === 'empty' ? 0 : 3});
+      const element = new Stand(tag, {'data-sf-source': 'things'});
+      element.onDataConnected = (binding, context) => followData(element, binding, context, adapter);
+      let release;
+      const gate = new Promise((done) => { release = done; });
+      // The chunk is late: the connect answers only once released.
+      element.connectData = async () => {
+        await gate;
+        if (answer === 'failed-connect') return {outcome: 'refused', reason: 'data-unavailable'};
+        return connectData(element, {client: clientOver(server)});
+      };
+      const before = element.items;
+      const pending = connectDeclared(element);
+      // The element's first render comes now: it draws the loading state.
+      assert.equal(element.loading, true, `${tag} ${answer}: loading at once, before any answer`);
+      assert.equal(drawn(element), 0, `${tag} ${answer}: nothing drawn before the answer`);
+      await tick(20);
+      assert.equal(element.loading, true, `${tag} ${answer}: still loading while the connect waits`);
+      release();
+      await pending;
+      if (answer === 'records' || answer === 'empty') {
+        // The answer is drawn through the properties path (setting items
+        // ends a component's loading; the stand-in records the call).
+        await until(() => (tag === 'sf-pagination' ? element.loading === false : drawn(element) > 0 || element.items !== before),
+          `${tag} ${answer}: the first answer drawn`);
+        assert.equal(element.count('loadFailed'), 0, `${tag} ${answer}: a ready answer is not a failure`);
+      } else {
+        await until(() => element.failure?.kind === 'error', `${tag} ${answer}: the failure state`);
+        assert.equal(element.loading, false, `${tag} ${answer}: not busy after the failure`);
+      }
+    }
+  }
+  // An element that shows something already keeps it (rows given by property).
+  const given = new Stand('sf-list', {'data-sf-source': 'things'});
+  given.items = [{id: 'a', text: 'A'}];
+  given.connectData = () => new Promise(() => {});
+  connectDeclared(given);
+  assert.equal(given.loading, false, 'rows given by property: not loading');
+  // Without the attribute nothing changes.
+  const plain = new Stand('sf-list');
+  plain.connectData = () => ({outcome: 'applied'});
+  assert.equal(connectDeclared(plain), null);
+  assert.equal(plain.loading, false, 'no data-sf-source: not loading');
+  // A second connectDeclared while the first is on its way changes nothing.
+  const twice = new Stand('sf-menu', {'data-sf-source': 'things'});
+  twice.connectData = () => new Promise(() => {});
+  const first = connectDeclared(twice);
+  twice.loading = false;
+  assert.equal(connectDeclared(twice), first);
+  assert.equal(twice.loading, false, 'the waiting state is set once, by the first connect');
+  // A gallery whose page gave slides keeps them.
+  const slides = new Stand('sf-gallery', {'data-sf-source': 'things'});
+  slides.getSlotContent = (name) => (name === 'slide' ? [{localName: 'figure'}] : []);
+  slides.connectData = () => new Promise(() => {});
+  connectDeclared(slides);
+  assert.equal(slides.loading, false, 'slides given by the page: not loading');
+  // An element without the first-read contract (no load-failed: sf-search,
+  // which reads nothing until the person searches) is left as it is.
+  const search = new Stand('sf-search', {'data-sf-source': 'things'});
+  search.loadFailed = undefined;
+  search.connectData = () => new Promise(() => {});
+  connectDeclared(search);
+  assert.equal(search.loading, false, 'no load-failed: not put in a loading state');
+});
+
+test('first paint: a pager following a reader (data-sf-for) is loading until that reader follows its binding', () => {
+  const list = new Stand('sf-list', {'data-sf-source': 'things'});
+  const pager = new Stand('sf-pagination', {'data-sf-for': 'lst'});
+  const doc = {getElementById: (id) => (id === 'lst' ? list : null), readyState: 'complete'};
+  pager.getRootNode = () => doc;
+  followFor(pager, paginationFollower);
+  assert.equal(pager.loading, true, 'the pager waits for the list in its loading state');
+  // A target without a source of its own: nothing to wait for.
+  const still = new Stand('sf-list');
+  const other = new Stand('sf-pagination', {'data-sf-for': 'st'});
+  const doc2 = {getElementById: (id) => (id === 'st' ? still : null), readyState: 'complete'};
+  other.getRootNode = () => doc2;
+  followFor(other, paginationFollower);
+  assert.equal(other.loading, false, 'a target with no data-sf-source: not loading');
 });
 
 test('a connect that makes no binding is the failure state with «Повторить», never a silent empty; retry connects again (six readers)', async () => {

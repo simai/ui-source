@@ -20,6 +20,13 @@
 //     error with «Повторить» when the source is unavailable, no access when it
 //     is forbidden, the host's sentence for any other refusal; a ready answer
 //     with no records is the component's empty state, never a failure;
+//   - before the first answer the reader is on its way, never empty: the
+//     connect puts a reader of a first answer (one with the first-read
+//     contract, loading and load-failed) in its loading state at once,
+//     before its first render, so the first paint is the loading state,
+//     then the records (from a printed island too: its read needs the chunk
+//     core-data, which comes later), or the failure; the empty state is drawn
+//     only for a ready answer with no records;
 //   - a connect that made no binding (SF.Data never came, the chunk
 //     core-data did not load, no endpoint): the same failure state, an error
 //     with «Повторить», never the empty state; Retry connects again
@@ -42,6 +49,11 @@
 
 /**
  * Connects the element to its data-sf-source once; null when it names none.
+ * The reader waits for its first answer in its loading state (waitingFor),
+ * set at once, before the connect is asked for, so a reader connected from
+ * onConnected never draws its empty state first (the connect and the first
+ * read, even of a printed island, are asynchronous: the chunk core-data
+ * comes later).
  * A connect that makes no binding (no SF.Data on the page in time, the chunk
  * core-data not loaded, no endpoint, the hook threw) is not silent: the
  * element follows a binding that holds only that failure (failedBinding), so
@@ -52,6 +64,7 @@ export function connectDeclared(element) {
   if (!element?.hasAttribute?.('data-sf-source') || typeof element.connectData !== 'function') return null;
   if (element.__sfDataEntry) return null;
   if (element.__sfDataPending) return element.__sfDataPending;
+  waitingFor(element);
   const pending = Promise.resolve()
     .then(() => element.connectData())
     .catch(() => ({outcome: 'refused', reason: 'data-unavailable'}))
@@ -62,6 +75,22 @@ export function connectDeclared(element) {
     });
   element.__sfDataPending = pending;
   return pending;
+}
+
+// The reader's loading state until its first answer. Only a reader of a
+// first answer has one: the first-read contract (standard D5) is the setting
+// loading and the action load-failed (sf-list, sf-list-feed, sf-tree,
+// sf-menu, sf-gallery, sf-pagination); sf-search, which reads nothing until
+// the person searches, has neither and is left as it is. An element that
+// already shows something keeps it: rows or items given by property, a
+// gallery's slides given by the page. The adapter's start() sets the same
+// state once the binding is followed; this only moves it to the first render.
+function waitingFor(element) {
+  if (typeof element?.loadFailed !== 'function' || !('loading' in element) || element.loading) return;
+  const items = element.items;
+  if (Array.isArray(items) && items.length) return;
+  if (typeof element.getSlotContent === 'function' && element.getSlotContent('slide')?.length) return;
+  try { element.loading = true; } catch { /* the element keeps what it shows */ }
 }
 
 // The connect did not make a binding: the element follows one that holds the
@@ -309,6 +338,9 @@ export function followFor(element, adapter = {}) {
     };
     target.__sfDataFollow?.redraw?.();
     if (target.__sfDataFollow) take(target.__sfDataFollow);
+    // The target's first answer is on its way: the follower waits for it in
+    // its loading state, as the target does.
+    else if (target.hasAttribute?.('data-sf-source')) waitingFor(element);
     return true;
   };
   element.__sfDataFor = entry;
