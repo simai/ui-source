@@ -264,7 +264,13 @@ progress over the button sees through it. It draws no spinner, sets no
 act wears the disabled look, takes no hover or press fill and shows the arrow
 cursor; it still takes focus and draws the ring, and the page decides what a
 press does. Before, only native `disabled` and `.disabled` turned the states
-off, so an `aria-disabled` button lit up on hover as a working one.
+off, so an `aria-disabled` button lit up on hover as a working one. In forced
+colours it draws its frame, label, glyph and shortcut caps' text in
+`GrayText`, as the browser draws a natively disabled button, so it does not
+wear the ink of a live button beside it (1.25.1). Its focus ring stays the
+system's focus colour (`Highlight`) in Chromium, as on a live button; Firefox
+draws it in `GrayText`. `<sf-button aria-disabled="true">`
+hands the attribute to its native button, so the element gets the same look.
 
 A loading button shows the spinner, the Framework's one loading indicator, at
 the size of its icon (simai/ui-source#10):
@@ -305,7 +311,9 @@ In forced colours (Windows High Contrast) the system paints every button's
 fill the same, so a `default` or `tonal` button draws a one-pixel border in
 `ButtonText` (`GrayText` when disabled) and stays distinguishable next to an
 `outline` one. The border is inside the control height: the button does not
-grow. Probe: `tests/browser/button-forced-colors-edge.browser.mjs`.
+grow. Probe: `tests/browser/button-forced-colors-edge.browser.mjs`. A button
+marked `aria-disabled="true"` draws in `GrayText` like a natively disabled one
+(1.25.1). Probe: `tests/browser/button-aria-disabled-forced-colours.browser.mjs`.
 
 Layout without the script (1.16.0, RG-B-53): the layout the component's
 script gives the parts it builds (`json/*.utility.json`) is in the stylesheet

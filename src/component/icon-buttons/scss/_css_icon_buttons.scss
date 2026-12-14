@@ -634,9 +634,12 @@
     /* The browser draws a natively disabled button in GrayText by itself; an
        aria-disabled one (sf-button-icon focusable-disabled) stays in the tab
        order and would keep ButtonText, the ink of a live button beside it.
-       Name the system colour on the frame and the glyph; the focus ring above
-       reads currentColor and follows. Stacked classes stand over the looks
-       that paint the frame or the glyph in this layer. */
+       Name the system colour on the frame and the glyph. The focus ring
+       does not turn grey everywhere: Chromium forces the outline colour
+       itself, so the ring stays the system's focus colour (Highlight), as on
+       a live button; Firefox draws it in currentColor, GrayText. Stacked
+       classes stand over the looks that paint the frame or the glyph in this
+       layer. */
     .sf-icon-button.sf-icon-button.sf-icon-button.sf-icon-button[aria-disabled="true"] {
       color: GrayText;
       border-color: GrayText;

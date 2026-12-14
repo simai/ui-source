@@ -54,6 +54,30 @@ test('the class sheet draws aria-disabled as disabled and keeps the focus ring, 
   assert.match(forced, /\[aria-disabled="true"\] \.sf-icon \{\n\s+color: GrayText;/u);
 });
 
+test('component.buttons names GrayText for aria-disabled in forced colours, as icon-buttons does (1.25.1)', () => {
+  // sf-button hands the host's aria-disabled to its native button (aria-* pass
+  // through: not a setting, not data-*), so the class rule reaches the element.
+  const element = read('src/smart/button/index.js');
+  assert.doesNotMatch(element, /^  "aria-disabled",$/mu, 'aria-disabled must stay forwarded to the native button');
+  assert.match(element, /host\?\.forwardHostAttributes\(button, \{/u);
+  const sheet = read('src/component/buttons/scss/_css__buttons.scss');
+  const states = sheet.slice(sheet.indexOf('@layer sf.states {'));
+  const forced = states.slice(states.indexOf('@media (forced-colors: active) {'));
+  const block = forced.slice(0, forced.indexOf('\n  }\n'));
+  assert.match(block, /(?:\.sf-button){7}\[aria-disabled="true"\] \{\n\s+color: GrayText;\n\s+border-color: GrayText;\n\s+\}/u);
+  assert.match(block, /(?:\.sf-button){7}\[aria-disabled="true"\] :is\(\.sf-button-text-container, \.sf-icon, \.sf-button-shortcut\) \{\n\s+color: GrayText;\n\s+\}/u);
+  // In Chromium the ring stays the system's focus colour (desk N1, measured:
+  // Highlight); Firefox draws it in GrayText. No text says it follows
+  // currentColor everywhere.
+  for (const path of ['src/component/buttons/scss/_css__buttons.scss', 'src/component/buttons/docs/docs.md', 'src/component/icon-buttons/scss/_css_icon_buttons.scss', 'src/component/icon-buttons/docs/docs.md']) {
+    assert.doesNotMatch(read(path), /currentColor`? and follows/u, path);
+  }
+  for (const path of ['src/component/buttons/docs/docs.md', 'src/component/icon-buttons/docs/docs.md']) {
+    assert.match(read(path), /focus ring stays the\s+system's focus colour \(`Highlight`\) in Chromium/u, path);
+  }
+  assert.equal(json('src/component/buttons/passport.json').version, '1.25.1');
+});
+
 test('the docs describe it', () => {
   const docs = read('src/smart/button-icon/docs/docs.md');
   assert.match(docs, /^- `focusable-disabled` \(1\.15\.0\)/mu);
