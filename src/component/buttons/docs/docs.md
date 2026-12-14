@@ -267,7 +267,10 @@ press does. Before, only native `disabled` and `.disabled` turned the states
 off, so an `aria-disabled` button lit up on hover as a working one. In forced
 colours it draws its frame, label, glyph and shortcut caps' text in
 `GrayText`, as the browser draws a natively disabled button, so it does not
-wear the ink of a live button beside it (1.25.1). Its focus ring stays the
+wear the ink of a live button beside it (1.25.1). A loading button keeps its
+loading look (C36), as in every disabled-look rule: a loading `sf-button href`
+says `aria-disabled` and still draws in its own ink, its label transparent
+under the spinner. Its focus ring stays the
 system's focus colour (`Highlight`) in Chromium, as on a live button; Firefox
 draws it in `GrayText`. `<sf-button aria-disabled="true">`
 hands the attribute to its native button, so the element gets the same look.

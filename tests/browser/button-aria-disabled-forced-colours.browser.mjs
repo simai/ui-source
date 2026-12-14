@@ -26,7 +26,11 @@
 // (ButtonText); written again, GrayText. A keyboard-focused aria twin draws
 // a ring: in Chromium the system's focus colour, the same as its enabled
 // twin's (the browser forces the outline colour); in Firefox currentColor,
-// GrayText. Without forced colours nothing is asserted here beyond a
+// GrayText. Loading (C36) keeps its look: a loading button with
+// aria-disabled equals the same loading button without it (colour, frame,
+// label, spinner), and a loading link -- sf-button href says aria-disabled
+// while it loads -- does not turn GrayText; in Firefox its label stays
+// transparent under the spinner (default, tonal, plain). Without forced colours nothing is asserted here beyond a
 // clean console: the screenshots (BFC_SHOTS) are compared between builds.
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
@@ -55,6 +59,19 @@ const twins = (look) => [
 ].join('');
 // Hand-written class markup: the rule is the class's, not the element's.
 const MARKUP = ['en', 'dis', 'aria'].map((twin) => `<button type="button" id="${twin}-markup" class="sf-button sf-button--outline sf-button--primary sf-button--size-1"${twin === 'dis' ? ' disabled' : twin === 'aria' ? ' aria-disabled="true"' : ''}><span class="sf-button-text-container">Разметка</span></button>`).join('');
+// Loading (C36: a loading button keeps its look): a loading button, the same
+// loading button with aria-disabled, and a loading link (sf-button href says
+// aria-disabled itself while it loads), text only so the spinner lies over the
+// label, in default, tonal and plain. Every disabled-look rule of the sheet
+// skips a loading button that is not also .disabled, the forced one included.
+const LOADING = [];
+for (const appearance of ['default', 'tonal', 'plain']) {
+  const attrs = `appearance="${appearance}" scheme="primary" text="Сохранить"`;
+  LOADING.push(`<sf-button id="ld-${appearance}" ${attrs} loading></sf-button>`);
+  LOADING.push(`<sf-button id="lda-${appearance}" ${attrs} loading aria-disabled="true"></sf-button>`);
+  LOADING.push(`<sf-button id="ldh-${appearance}" ${attrs} href="/docs" loading></sf-button>`);
+}
+const LOAD_IDS = LOADING.map((tag) => tag.match(/id="([^"]+)"/u)[1]);
 const page = (theme) => `<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8">
 <script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};</script>
 <link rel="stylesheet" href="/distr/core/css/core.css"><script src="/distr/core/js/core.js"></script></head><body style="margin:24px" class="bg-surface">
@@ -62,6 +79,7 @@ const page = (theme) => `<!doctype html><html lang="ru" class="theme-${theme}"><
   <div id="grid" style="display:grid;grid-template-columns:repeat(3,max-content);gap:8px;align-items:center;margin-top:8px">
     ${LOOKS.map(twins).join('\n    ')}
     ${MARKUP}
+    ${LOADING.join('')}
   </div>
 </body></html>`;
 const IDS = [...LOOKS.map((look) => look.key), 'markup'];
@@ -90,16 +108,19 @@ const failures = [];
 const rows = [];
 
 // The native control of a twin: the Smart host's button (or link), or the markup button itself.
-const read = (pw) => pw.evaluate((ids) => {
+const read = (pw) => pw.evaluate(([ids, extra]) => {
   const control = (id) => { const el = document.getElementById(id); return el?.matches('.sf-button') ? el : el?.querySelector('.sf-button'); };
   const colour = (el) => (el ? getComputedStyle(el).color : '');
   const result = {};
-  for (const key of ids) for (const twin of ['en', 'dis', 'aria']) {
-    const b = control(`${twin}-${key}`);
-    if (!b) { result[`${twin}-${key}`] = null; continue; }
+  for (const id of [...ids.flatMap((key) => ['en', 'dis', 'aria'].map((twin) => `${twin}-${key}`)), ...extra]) {
+    const b = control(id);
+    if (!b) { result[id] = null; continue; }
     const cs = getComputedStyle(b);
     const caps = b.querySelector('.sf-button-shortcut kbd:not(.sf-kbd--group), .sf-button-shortcut .sf-kbd');
-    result[`${twin}-${key}`] = {
+    const spinner = b.querySelector('.sf-button-spinner');
+    result[id] = {
+      loading: b.classList.contains('sf-button-state-loading'),
+      spinner: spinner ? `${getComputedStyle(spinner).color} ${getComputedStyle(spinner).visibility}` : '',
       tag: b.localName, disabled: Boolean(b.disabled), ariaDisabled: b.getAttribute('aria-disabled'),
       color: cs.color, frame: ['Top', 'Right', 'Bottom', 'Left'].map((side) => cs[`border${side}Color`]).join(' '),
       frameWidth: cs.borderTopWidth, bg: cs.backgroundColor,
@@ -110,13 +131,13 @@ const read = (pw) => pw.evaluate((ids) => {
     };
   }
   return result;
-}, IDS);
+}, [IDS, LOAD_IDS]);
 const themeOf = (pw) => pw.evaluate(() => ({cls: document.documentElement.className, body: getComputedStyle(document.body).backgroundColor}));
 const luma = (rgb) => { const [r, g, b] = (rgb.match(/\d+(\.\d+)?/gu) || []).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
-const ready = (pw) => pw.waitForFunction((ids) => ids.every((key) => ['en', 'dis', 'aria'].every((twin) => {
-  const el = document.getElementById(`${twin}-${key}`);
+const ready = (pw) => pw.waitForFunction(([ids, extra]) => [...ids.flatMap((key) => ['en', 'dis', 'aria'].map((twin) => `${twin}-${key}`)), ...extra].every((id) => {
+  const el = document.getElementById(id);
   return el?.matches('.sf-button') || el?.querySelector('.sf-button');
-})), IDS);
+}), [IDS, LOAD_IDS]);
 
 for (const name of engines) {
   const browser = await playwright[name].launch(name === 'chromium' ? {ignoreDefaultArgs: ['--hide-scrollbars']} : {});
@@ -151,7 +172,7 @@ for (const name of engines) {
               if (!dis || !dis.disabled) fail(`#dis-${key}: natively disabled`, dis);
             }
             if (shots && load === 1) {
-              writeFileSync(join(shots, `${name}-${forcedColors === 'active' ? 'forced' : 'normal'}-${width}-${theme}.png`), await pw.screenshot({fullPage: true}));
+              writeFileSync(join(shots, `${name}-${forcedColors === 'active' ? 'forced' : 'normal'}-${width}-${theme}.png`), await pw.screenshot({fullPage: true, animations: 'disabled'}));
             }
             const asserted = [];
             if (mode === 'frame and ink' || mode === 'ink') {
@@ -168,6 +189,25 @@ for (const name of engines) {
                 const live = en.label || en.glyph || en.color;
                 if (ink === live) fail(`forced: #aria-${key} ink differs from the enabled twin (${mode})`, {aria: ink, en: live});
                 asserted.push(key);
+              }
+              // Loading keeps its look (C36): aria-disabled on a loading button
+              // changes nothing, and a loading link (which says aria-disabled
+              // itself) does not turn GrayText; in Firefox its label stays
+              // transparent under the spinner.
+              const grey = got['dis-default-primary'].color;
+              for (const appearance of ['default', 'tonal', 'plain']) {
+                const ld = got[`ld-${appearance}`];
+                const lda = got[`lda-${appearance}`];
+                const ldh = got[`ldh-${appearance}`];
+                if (!ld?.loading || !lda?.loading || !ldh?.loading || ldh.tag !== 'a' || ldh.ariaDisabled !== 'true') { fail(`loading ${appearance}: three loading twins, the link says aria-disabled`, {ld, lda, ldh}); continue; }
+                for (const field of ['color', 'frame', 'label', 'spinner']) {
+                  if (lda[field] !== ld[field]) fail(`forced: loading ${appearance} with aria-disabled keeps the loading look, ${field} (${mode})`, {lda: lda[field], ld: ld[field]});
+                }
+                for (const field of ['color', 'label', 'spinner']) {
+                  if (ldh[field] === grey) fail(`forced: loading link ${appearance} does not turn GrayText, ${field} (${mode})`, {ldh: ldh[field], grey});
+                }
+                if (ldh.frame.split(' ').includes(grey)) fail(`forced: loading link ${appearance} frame is not GrayText (${mode})`, {ldh: ldh.frame, grey});
+                if (mode === 'ink' && ldh.label !== ld.label) fail(`forced: Firefox keeps the loading link ${appearance} label transparent under the spinner`, {ldh: ldh.label, ld: ld.label});
               }
             }
             let toggle = '';
@@ -227,4 +267,4 @@ if (failures.length) {
   console.log(`button-aria-disabled-forced-colours: RED, ${failures.length} failure(s) over ${rows.length} view(s)`);
   process.exit(1);
 }
-console.log(`button-aria-disabled-forced-colours: ok, ${rows.length} views (${engines.join('/')} x normal/forced x 1440/390 x light/dark x ${loads} loads), ${forcedAsserted} forced views asserted (Chromium frame and ink, Firefox ink, WebKit recorded), ${LOOKS.length + 1} looks x 3 twins`);
+console.log(`button-aria-disabled-forced-colours: ok, ${rows.length} views (${engines.join('/')} x normal/forced x 1440/390 x light/dark x ${loads} loads), ${forcedAsserted} forced views asserted (Chromium frame and ink, Firefox ink, WebKit recorded), ${LOOKS.length + 1} looks x 3 twins, ${LOAD_IDS.length} loading twins`);
