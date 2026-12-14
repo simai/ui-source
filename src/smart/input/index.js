@@ -26,11 +26,31 @@ import {files as languageFiles} from './lang/index.mjs';
 // the form control through ElementInternals: it submits the text, reports the
 // native input's validity, and the native input carries no name (§17.1).
 
+// The error message shown in place of the hint, and a custom error the form
+// will not submit over (§17.2), as sf-input-quantity, sf-input-image and
+// sf-dropdown take it. An empty message clears both. The generated method
+// answers the outcome applied (§4.4).
+const actions = {
+  'set-error'({ message } = {}) {
+    const text = String(message ?? '');
+    if (text) {
+      this.setAttribute('error-message', text);
+      this.setAttribute('invalid', '');
+    } else {
+      this.removeAttribute('error-message');
+      this.removeAttribute('invalid');
+    }
+    this.setCustomValidity(text);
+    return 'applied';
+  },
+};
+
 const InputElement = elementFromManifest(manifest, {
   base: InheritedValueField(SfBaseElement),
   lang: languageFiles,
   source: 'ru',
   aliases,
+  actions,
 });
 
 class SfInput extends ShownValidity(FormField(InputElement)) {

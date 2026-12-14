@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input-textarea",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "title": "Text area",
   "summary": "A native multiline form control with Framework presentation, validation messaging and safe vertical resizing.",
   "kind": "smart",
@@ -321,6 +321,31 @@
     }
   },
   "methods": {
+    "setError": {
+      "summary": "Show an error message and the invalid state, or clear both with an empty message. Writes error-message and invalid and sets custom-error, so the form does not submit over it (§17.2). Answers the outcome applied (§4.4).",
+      "arguments": [
+        {
+          "name": "args",
+          "type": "object",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ]
+          }
+        }
+      ],
+      "returns": {
+        "type": "object",
+        "description": "The outcome."
+      }
+    },
     "setState": {
       "summary": "Applies disabled, error or invalid, errorMessage and value to the inner textarea and resyncs its field semantics; setting value dispatches input. Returns false when the textarea is not rendered.",
       "arguments": [
@@ -522,7 +547,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-textarea/index.js",
-        "sha256": "2a7937b5b83f0702ddeb33d90d67832bfdc52f9fcd1fa39a1d18dec11ae1a06b"
+        "sha256": "9b475e716697fb527a635eb9fb958a61d2883f453f04fcff11e4216e28860361"
       },
       {
         "path": "src/smart/input-textarea/rule.js",

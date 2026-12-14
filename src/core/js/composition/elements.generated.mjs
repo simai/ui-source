@@ -771,7 +771,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.dropdown",
-    "version": "1.25.3"
+    "version": "1.26.0"
   },
   "sf-icon": {
     "inputs": {
@@ -1083,7 +1083,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.input",
-    "version": "1.17.1"
+    "version": "1.18.0"
   },
   "sf-input-textarea": {
     "inputs": {
@@ -1269,7 +1269,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.input-textarea",
-    "version": "1.14.0"
+    "version": "1.15.0"
   },
   "sf-switch": {
     "inputs": {

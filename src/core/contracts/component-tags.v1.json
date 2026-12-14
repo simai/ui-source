@@ -206,7 +206,7 @@
     {
       "tag": "sf-composition-scope",
       "package": "core",
-      "version": "1.92.0",
+      "version": "1.93.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -309,7 +309,7 @@
     {
       "tag": "sf-dropdown",
       "package": "smart",
-      "version": "1.25.3",
+      "version": "1.26.0",
       "loaded_by": "loader",
       "rule": "cl-dropdown",
       "id": "smart.dropdown"
@@ -373,7 +373,7 @@
     {
       "tag": "sf-fragment",
       "package": "core",
-      "version": "1.92.0",
+      "version": "1.93.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -432,7 +432,7 @@
     {
       "tag": "sf-image-field",
       "package": "smart",
-      "version": "1.10.8",
+      "version": "1.10.9",
       "loaded_by": "loader",
       "rule": "cl-input-image",
       "id": "smart.input-image",
@@ -462,7 +462,7 @@
     {
       "tag": "sf-input",
       "package": "smart",
-      "version": "1.17.1",
+      "version": "1.18.0",
       "loaded_by": "loader",
       "rule": "cl-input",
       "id": "smart.input"
@@ -510,7 +510,7 @@
     {
       "tag": "sf-input-image",
       "package": "smart",
-      "version": "1.10.8",
+      "version": "1.10.9",
       "loaded_by": "loader",
       "rule": "cl-input-image",
       "id": "smart.input-image"
@@ -526,7 +526,7 @@
     {
       "tag": "sf-input-quantity",
       "package": "smart",
-      "version": "1.13.2",
+      "version": "1.13.3",
       "loaded_by": "loader",
       "rule": "cl-input-quantity",
       "id": "smart.input-quantity"
@@ -542,7 +542,7 @@
     {
       "tag": "sf-input-textarea",
       "package": "smart",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "loaded_by": "loader",
       "rule": "cl-input-textarea",
       "id": "smart.input-textarea"
@@ -652,7 +652,7 @@
     {
       "tag": "sf-page-host",
       "package": "core",
-      "version": "1.92.0",
+      "version": "1.93.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -724,7 +724,7 @@
     {
       "tag": "sf-quantity",
       "package": "smart",
-      "version": "1.13.2",
+      "version": "1.13.3",
       "loaded_by": "loader",
       "rule": "cl-input-quantity",
       "id": "smart.input-quantity",
@@ -896,7 +896,7 @@
     {
       "tag": "sf-textarea",
       "package": "smart",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "loaded_by": "loader",
       "rule": "cl-input-textarea",
       "id": "smart.input-textarea",

@@ -184,6 +184,26 @@ Use Smart Textarea for free text that may contain multiple lines. Use Input for
 single-line values, and a specialized editor for rich text or code. Keep a
 visible accessible label and a repair-oriented error message.
 
+## The page's error from code (set-error)
+
+Since 1.15.0 `setError({message})` (the action `set-error`, standard §17.2)
+does from a script what `invalid` with `error-message` does in the markup, and
+also sets a custom error, so the form does not submit over it: a server's
+answer stays under the field until the page clears it. `setError({message:
+''})` clears all three. It answers `{outcome: 'applied'}`, as every action
+answers an outcome; it does not return the element. `setError('…')` takes the
+message positionally too.
+
+```html
+<form>
+  <sf-input-textarea name="note" label="Комментарий"></sf-input-textarea>
+</form>
+<script>
+  document.querySelector('sf-input-textarea[name="note"]')
+    .setError({message: 'Слишком похоже на спам'});
+</script>
+```
+
 ## Label, help, errors and focus (C153)
 
 Since 1.10.0 (owner decision C153) sf-input-textarea follows sf-input: `help` draws a «?» (`sf-help-mark`) after the label and its «*», a step below the value, the label row keeping its height, named «Подробнее: <label>». The field

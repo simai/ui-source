@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input",
-  "version": "1.17.1",
+  "version": "1.18.0",
   "title": "Text fields",
   "summary": "A native single-line form control with Framework presentation, validation messaging and optional mask integration.",
   "kind": "smart",
@@ -365,6 +365,31 @@
     }
   },
   "methods": {
+    "setError": {
+      "summary": "Show an error message and the invalid state, or clear both with an empty message. Writes error-message and invalid and sets custom-error, so the form does not submit over it (§17.2). Answers the outcome applied (§4.4).",
+      "arguments": [
+        {
+          "name": "args",
+          "type": "object",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ]
+          }
+        }
+      ],
+      "returns": {
+        "type": "object",
+        "description": "The outcome."
+      }
+    },
     "getInputElement": {
       "summary": "Returns the inner native input, or null before render.",
       "arguments": [],
@@ -688,7 +713,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input/index.js",
-        "sha256": "b997ada5bdfabe50643af0a281bedc3ecd992c148dfad202be7b327d80becce6"
+        "sha256": "4bb8ef5720513cb56c1ecc4d9469b166c2085fba06a2cf52ecf436b81287d1a4"
       },
       {
         "path": "src/smart/input/rule.js",
