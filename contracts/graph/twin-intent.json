@@ -938,6 +938,14 @@
       "reason": "sf.data migration step D3 (feat/sf-data-search): the Smart element reads an sf.data source given by data-sf-source (roots, lazy branches by query.parent; smart/tree/data.mjs) and draws it through its own items; the plain class tree reads no data source and its sheet is untouched, so it stays as it was",
       "decision": "C251 (owner 2026-11-16): a change meant for one side; SIMAI Framework Data Format migration plan steps D3+D4 (coordinator brief 2026-12-11)",
       "date": "2026-12-11"
+    },
+    {
+      "unit": "component.slider",
+      "version": "2.2.1",
+      "twin": "smart.slider",
+      "reason": "the thumbnails keep their names across binds: the fix is in the carousel engine (src/component/slider/js/_slider.js linkThumbnails) that sf-slider binds, so smart.slider takes it unchanged; its own files do not move",
+      "decision": "ui-control evidence 2026-12-14-sf-data-loading-words-accept B2",
+      "date": "2026-12-14"
     }
   ]
 }
