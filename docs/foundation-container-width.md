@@ -61,7 +61,10 @@ spans the page's whole width:
   `margin-inline-end`), so it is the same in a right-to-left page.
 - The page's width is the root's content box: while the page holds a
   breakout, `<html>` is an inline-size query container and `<body>` measures
-  it once (`100cqi`) into a length every breakout inherits. A classic
+  it once (`100cqi`) into a length every breakout inherits. The measure on
+  `<body>` is declared on every page, without `:has()` (1.2.1: under
+  `html:has(.container-breakout) body` every element a script inserted sent
+  the whole page through a style pass); only a breakout reads it. A classic
   scrollbar is outside that box, so the page never scrolls sideways (the
   `100vw` of the usual recipe counts the scrollbar). The root gets no layout
   containment: fixed and sticky elements keep their place.
