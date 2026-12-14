@@ -39,7 +39,7 @@ const {requestKey} = await import('../src/core/js/data/keys.mjs');
 const {createDataViewPort, PORT_ID, PORT_VERSION, READ_INTENTS} = await import('../src/core/js/data/bridges/dataview-port.mjs');
 const {installDataModule, DATA_MEMBERS} = await import('../src/core/js/data/index.mjs');
 const {installData} = await import('../src/core/js/data/install.mjs');
-const {connectDataAction, dataOf} = await import('../src/core/js/data/action.mjs');
+const {DATA_WAIT, DATA_WAITING, connectDataAction, dataOf} = await import('../src/core/js/data/action.mjs');
 
 const CONTRACT_DIR = join(root, 'src/core/contracts/ports/simai.dataview-port', PORT_VERSION);
 const PORT = JSON.parse(readFileSync(join(CONTRACT_DIR, 'port.json'), 'utf8'));
@@ -718,7 +718,7 @@ test('connect-data: through SF.Data, loaded on the first call; the binding is ke
     get sfScope() { return this.scope.signal; }
     onDataConnected(binding, {signal}) { this.heard.push([binding, signal]); }
   }
-  assert.deepEqual(await connectDataAction(new Element(), {source: 'orders'}, {}), {outcome: 'refused', reason: 'data-unavailable'});
+  assert.deepEqual(await connectDataAction(new Element(), {source: 'orders'}, {}, {wait: 0}), {outcome: 'refused', reason: 'data-unavailable'});
   let loads = 0;
   const win = {addEventListener() {}};
   installData(win, {load: () => { loads += 1; return Promise.resolve({installDataModule}); }});
@@ -741,6 +741,34 @@ test('connect-data: through SF.Data, loaded on the first call; the binding is ke
   const broken = {addEventListener() {}};
   installData(broken, {load: () => Promise.reject(new Error('chunk'))});
   assert.deepEqual(await connectDataAction(new Element(), {source: 'orders', client}, broken), {outcome: 'refused', reason: 'data-unavailable'});
+});
+
+test('connect-data before Core: the action waits for SF.Data, Core\'s installData lets it go on; none in time is data-unavailable', async () => {
+  class Element {
+    constructor() { this.attrs = new Map(); this.scope = new AbortController(); }
+    getAttribute(name) { return this.attrs.get(name) ?? null; }
+    get sfScope() { return this.scope.signal; }
+  }
+  const client = clientOver(ordersServer());
+  // A bundle connects first (a host put Core last); Core runs 30 ms later.
+  const win = {addEventListener() {}};
+  const started = Date.now();
+  const waiting = connectDataAction(new Element(), {source: 'orders', client}, win);
+  assert.equal(win[Symbol.for('simai.sf.data.waiting')].length, 1, 'waits on the shared global');
+  await new Promise((done) => setTimeout(done, 30));
+  installData(win, {load: () => Promise.resolve({installDataModule})});
+  const outcome = await waiting;
+  assert.equal(outcome.outcome, 'applied', 'connected once Core installed SF.Data');
+  assert.ok(Date.now() - started < 2000, 'went on at install, not at the time limit');
+  assert.equal(win[Symbol.for('simai.sf.data.waiting')].length, 0);
+  // No Core in time: data-unavailable at the limit, and the waiter is gone.
+  const bare = {};
+  assert.deepEqual(await connectDataAction(new Element(), {source: 'orders', client}, bare, {wait: 40}), {outcome: 'refused', reason: 'data-unavailable'});
+  assert.equal(bare[Symbol.for('simai.sf.data.waiting')].length, 0);
+  // Core already there: no wait.
+  assert.equal((await connectDataAction(new Element(), {source: 'orders', client}, win, {wait: 0})).outcome, 'applied');
+  assert.equal(DATA_WAIT, 10000);
+  assert.equal(DATA_WAITING, Symbol.for('simai.sf.data.waiting'));
 });
 
 test('the Smart base carries connect-data beside connect-port and takes nothing of the client into first paint', () => {

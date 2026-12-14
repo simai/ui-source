@@ -22893,6 +22893,31 @@
       },
       "owner": "ui-source",
       "source": "src/smart/dropdown/index.js"
+    },
+    {
+      "recorded_on": "2026-12-14",
+      "stage": "compat",
+      "deprecated_on": "2026-12-14",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "kind": "behaviour",
+      "id": "behaviour-sf-data-connect-before-core",
+      "summary": "core.runtime 1.97.0 (sf.data 1.0, D3 readers in a sandboxed example frame): a reader with data-sf-source that connects before Core has run (a host that inserts the Framework's scripts with Core last, as Docara's example frames do) no longer draws a silent empty state. connect-data waits for Core to install SF.Data, at most 10 s (DATA_WAIT; Core's installData lets the waiting connects go on), then connects as on a plain page. A connect that still makes no binding (no SF.Data in time, the chunk core-data not loaded, no endpoint) is the reader's failure state, sf-empty-state's error with «Повторить», as for a first read that failed; Retry (and any request of the element) connects again. sf-list, sf-list-feed, sf-tree, sf-menu, sf-gallery and sf-pagination (with its own source, or hidden while the list it follows shows the error) take it through core/js/data/follow.mjs; sf-search too. Nothing changes on a page where Core runs first.",
+      "items": [
+        {
+          "component": "core.runtime (connect-data, core/js/data/action.mjs)",
+          "from": "no SF.Data at the call: refused data-unavailable at once",
+          "to": "waits for SF.Data at most 10 s; refused data-unavailable only when it does not come"
+        },
+        {
+          "component": "core.runtime (data-sf-source readers, core/js/data/follow.mjs)",
+          "from": "a connect with no binding was swallowed: the element drew its empty state",
+          "to": "the element's failure state (error with «Повторить»); Retry connects again"
+        }
+      ],
+      "manual": "Nothing to rewrite. A host that inserts Core after the Smart bundles needs nothing new; a page without Core shows the readers' error after 10 s instead of an empty state.",
+      "source": "src/core/js/data/action.mjs; src/core/js/data/install.mjs; src/core/js/data/follow.mjs"
     }
   ]
 }

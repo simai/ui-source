@@ -12,11 +12,11 @@
     "field_kinds": "new simai.composition.editor-field-kind-registry.v1 in composition-editor-field-kinds.v1.json",
     "layout_columns": "the layout.columns manifest follows its type to 1.1.0: the columns field unchanged, an additive gap field (integer 0..8); dispatcher decision 2026-11-03 (one block editor, Part A)",
     "layout_section": "the layout.section manifest follows its type to 1.1.0: the surface field unchanged, the fields of its seven parameter sets added after it (choice, integer and toggle; boolean@1 is needed for the toggles); one block editor, 2026-11-03. It follows its type to 1.2.0: the width field defaults to normal and padding_y to 8, what the section prints unset (parameter_defaults); no field added or removed; visual parity, 2026-11-04. It follows its type to 1.3.0: the background field offers accent as well (the primary fill with on-primary text, as the accent variant sets it); no field added or removed; ui-editor host, 2026-11-04. It follows its type to 1.4.0: the content part prints flex flex-col gap-y-3 instead of the retired space-y-3 (C212 (4)); no field added or removed; 2026-11-16",
-    "multiline": "new field kind multiline@1 (property multiline@1, a textarea; constraints min_length, max_length, rows 2..12; CRLF stored as LF, the tab kept), core.runtime 1.96.0; the form.textarea manifest is locked and its placeholder field moves from text (string@2) to multiline, the stored value a string as before; a host that registers its property types and not multiline@1 gets editor_property_registration_unknown, as for any identity it does not register; a host that names none (the sf-editor) reads the field as before",
+    "multiline": "new field kind multiline@1 (property multiline@1, a textarea; constraints min_length, max_length, rows 2..12; CRLF stored as LF, the tab kept), core.runtime 1.97.0; the form.textarea manifest is locked and its placeholder field moves from text (string@2) to multiline, the stored value a string as before; a host that registers its property types and not multiline@1 gets editor_property_registration_unknown, as for any identity it does not register; a host that names none (the sf-editor) reads the field as before",
     "property_format": "simai.composition.editor-manifest.v1: additive optional property.format, one value media (core.runtime 1.88.0, ui-editor 1.12.0 usability pass, 2026-12-11): an address the host may fill from its own media; the content.figure and content.media src and the content.file href declare it, their type data schemas unchanged (a plain address stays valid); a field without it is read as before; the four locked manifests unchanged",
     "registry": "additive layout.region entry in composition-editor-manifests.v1.json"
   },
-  "contractDigest": "sha256:4c1bf9dee8705dbd83ac6c0415e71b8d6f39cb0677c8bea15dc1d0bce90186d8",
+  "contractDigest": "sha256:edfae997482f23e00cdc77a2ea1ff60e5bc3a5944beaa4b96cef2c51d7131d4f",
   "manifests": {
     "editor:content.heading@1.5.0": "sha256:6b1aae6f533cdc62cd9cdce19fd8573d1663da97afd3c6b814000c9f5aeee294",
     "editor:form.textarea@1.0.0": "sha256:2749c019c4ed5aff5596e540aca02e262a79d0067bc749a0f011600238413c3c",
@@ -30,7 +30,7 @@
     "field-kind:toggle@1": "sha256:c44dc5e62c2f45154497a89710fcb889670feb60c1659064fb72ef9ccca04d5c"
   },
   "normativeFiles": {
-    "README.md": "sha256:605ddf5989278e69f00695f49c11a7e44b8aea746acb673bd126179de6bef179",
+    "README.md": "sha256:86b515eb026fed3437a9d351c948ec4b7b0efa8db63e2488465227ffed64a7bf",
     "fixtures/field-kinds.json": "sha256:a85d1761a83867ff398f1754167e058814a0f422cd445218f0ee36cd98f4ddf6"
   },
   "schema": "simai.composition.capability-contract-lock.v1",

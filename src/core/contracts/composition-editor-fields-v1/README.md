@@ -90,7 +90,7 @@ one per column (`table_widths_count`), `align` up to one per column, a
 missing column being `start` (an older partial `align` opens as it was). The
 field value check accepts one value or 0 to 50 entries, each of its kind.
 
-1.7.0 (2026-12-13, in-place actions, core.runtime 1.96.0; 1.6.0 is the
+1.7.0 (2026-12-13, in-place actions, core.runtime 1.97.0; 1.6.0 is the
 integration/gb33 edition, which this one follows): a fifth field kind,
 `multiline@1`, for text of several lines in a settings panel. Its property
 identity is `multiline@1` (not `text@1`, the text edited in place on the

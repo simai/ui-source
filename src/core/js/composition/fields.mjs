@@ -63,7 +63,7 @@ export const BUILTIN_FIELD_KINDS = Object.freeze([
     localization: { label: 'label_key', help: 'help_key', value_labels: 'none', direction: 'dir=auto per value; value is author content in the Document locale' },
     server_fallback: { element: 'input', type: 'text', attributes: ['maxlength', 'dir=auto'], enhanced_control: 'sf-input' },
   },
-  // Text of several lines for a settings panel (core.runtime 1.96.0, owner
+  // Text of several lines for a settings panel (core.runtime 1.97.0, owner
   // 2026-12-12): a placeholder, a description, a note. Its own property
   // identity, multiline@1, so a host that does not know it says so instead of
   // drawing a one-line field that refuses the line break (text, string@2). A

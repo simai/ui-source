@@ -26,11 +26,11 @@ const readJson = async (path) => JSON.parse(await readFile(resolve(root, path), 
 const regionEditor = BUILTIN_EDITOR_MANIFESTS.find(({ type }) => type === 'layout.region');
 const field = (key) => regionEditor.fields.find((entry) => entry.key === key);
 // text@1 since editor fields 1.5.0 (the block standard F5): the heading's text.
-// multiline@1 since editor fields 1.7.0 (core.runtime 1.96.0): the multiline kind.
+// multiline@1 since editor fields 1.7.0 (core.runtime 1.97.0): the multiline kind.
 const hostPropertyTypes = [{ type: 'string', version: 1 }, { type: 'string', version: 2 }, { type: 'integer', version: 1 }, { type: 'boolean', version: 1 }, { type: 'text', version: 1 }, { type: 'multiline', version: 1 }];
 
 test('publishes five kinds and maps every published field to exactly one', () => {
-  // multiline since core.runtime 1.96.0 (editor fields 1.7.0).
+  // multiline since core.runtime 1.97.0 (editor fields 1.7.0).
   assert.deepEqual(BUILTIN_FIELD_KINDS.map(({ kind, status }) => `${kind}:${status}`), ['choice:formalized-existing', 'integer:formalized-existing', 'text:new', 'multiline:new', 'toggle:new']);
   for (const manifest of BUILTIN_EDITOR_MANIFESTS) {
     for (const entry of manifest.fields) assert.ok(resolveFieldKind(entry), `${manifest.type}.${entry.key}`);

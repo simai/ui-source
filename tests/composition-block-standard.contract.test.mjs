@@ -88,7 +88,7 @@ const steps = (data) => ({ id: 's1', type: 'acme.steps', data });
 // ------------------------------------------------------------------ F1 kinds
 
 test('F1: three field kinds are edited in place, beside the four panel kinds', () => {
-  // Since core.runtime 1.96.0 the panel has a fifth kind, multiline (multiline@1).
+  // Since core.runtime 1.97.0 the panel has a fifth kind, multiline (multiline@1).
   assert.deepEqual(BUILTIN_FIELD_KINDS.map(({ kind }) => kind), ['choice', 'integer', 'text', 'multiline', 'toggle'], 'the published panel registry');
   assert.deepEqual(IN_PLACE_FIELD_KINDS.map(({ kind, match }) => `${kind}:${match.property[0].type}@${match.property[0].version}`), ['text-run:text@1', 'list:list@1', 'table:table@1']);
   assert.equal(resolveFieldKind(stepsEditor.fields[0]).kind, 'text-run');
@@ -150,7 +150,7 @@ test('F1: the built-in content types declare their in-place fields within their 
     // F5 (E6): the heading's and the paragraph's text, Enter splits.
     'content.heading.content': 'text-run:{"enter":"split","inline":"rich"}',
     'content.paragraph.content': 'text-run:{"enter":"split","inline":"rich"}',
-    // Since core.runtime 1.96.0 (in-place actions): the button's label, the
+    // Since core.runtime 1.97.0 (in-place actions): the button's label, the
     // note's title, the question, a tab's name, a step's title and a card's head.
     'element.button.text': 'text-run:{"inline":"plain","max_length":200,"min_length":1}',
     'content.list-item.content': 'text-run:{"enter":"split","inline":"rich"}',
@@ -382,7 +382,7 @@ test('F5: the quick rules, each with its reason; too few quick fields is a warni
   const button = editorOf('element.button');
   assert.deepEqual(checkEditor(button), { valid: true, diagnostics: [], warnings: [] });
   const many = editorOf('element.button');
-  // Every panel field: the label is typed in place since core.runtime 1.96.0, never quick.
+  // Every panel field: the label is typed in place since core.runtime 1.97.0, never quick.
   for (const field of many.fields) if (!inPlaceKind(field)) field.quick = true;
   assert.deepEqual(codes(checkEditor(many)), ['field_quick_too_many']);
   const table = editorOf('content.table');

@@ -331,7 +331,7 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     // 1.1.0: columns and gap take a value per screen and print SIMAI Framework
     // grid utilities (one block editor, owner 2026-11-03); a 1.0.0 value (one
     // integer for every screen, no gap) stays valid.
-    // Since core.runtime 1.96.0 (in-place actions, type manifest 1.8.0) the
+    // Since core.runtime 1.97.0 (in-place actions, type manifest 1.8.0) the
     // columns are its repeated parts, side by side (items). What an editor
     // offers, not what a Document holds: the type version stays.
     version: '1.1.0',
@@ -745,7 +745,7 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     }),
     slots: { default: contentSlot(0, 500) },
   }),
-  // Since core.runtime 1.96.0 (in-place actions): its items are its
+  // Since core.runtime 1.97.0 (in-place actions): its items are its
   // repeated parts, in a column; an item's text is the item, so it has no
   // separate name to rename. The type version stays (items is what an editor
   // offers, not what a Document holds).
@@ -907,7 +907,7 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   contentManifest('content.details', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
     // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
-    // Since core.runtime 1.96.0 (in-place actions): details standing next to
+    // Since core.runtime 1.97.0 (in-place actions): details standing next to
     // each other are one run of questions (run), each named by its summary;
     // the type version stays.
     version: '1.3.0',
@@ -921,7 +921,7 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     slots: { default: contentSlot(0, 100) },
     capabilities: ['html', 'rich-text'],
   }),
-  // Since core.runtime 1.96.0 (in-place actions): the tabs are its repeated
+  // Since core.runtime 1.97.0 (in-place actions): the tabs are its repeated
   // parts, in a row, each named by its label (items); the type version stays.
   contentManifest('content.tabs', {
     mode: 'composite',
@@ -935,7 +935,7 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     data_schema: closed({ label: plainText(120) }, ['label']),
     slots: { default: contentSlot(0, 100) },
   }),
-  // Since core.runtime 1.96.0 (in-place actions): the steps are its repeated
+  // Since core.runtime 1.97.0 (in-place actions): the steps are its repeated
   // parts, in a column, each named by its title and of its kind (items); the
   // type version stays.
   contentManifest('content.steps', {
@@ -951,7 +951,7 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   contentManifest('content.step', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
     // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
-    // 1.4.0 (core.runtime 1.96.0, owner decision 2026-12-12): the step's own
+    // 1.4.0 (core.runtime 1.97.0, owner decision 2026-12-12): the step's own
     // kind, drawn with the markers the procedure already has: done (the
     // filled marker with a check), current (the filled marker with a ring)
     // or default (the empty one). Unset, the steps' current decides, as
@@ -978,7 +978,7 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // URL rule; it is drawn when all three are given. All optional; a card
   // without them is drawn as in 1.0.0.
   // 1.2.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
-  // Since core.runtime 1.96.0 (in-place actions): cards standing next to
+  // Since core.runtime 1.97.0 (in-place actions): cards standing next to
   // each other are one run (a grid of cards), each named by its title; the
   // type version stays.
   contentManifest('content.card', {
@@ -1386,7 +1386,7 @@ const DECLARED_EDITOR_MANIFESTS = [
     contentField('layout.spacer', 'size', 'props', 'integer', { constraints: { min: 1, max: 8 }, default: 6 }),
     ...parameterSetFields({ parameter_sets: ['visibility'] }),
   ]),
-  // The label is typed in place (core.runtime 1.96.0): the button's text slot.
+  // The label is typed in place (core.runtime 1.97.0): the button's text slot.
   contentEditor('element.button', [
     inPlaceField('element.button', 'text', 'text', { inline: 'plain', min_length: 1, max_length: 200 }, { help_key: 'sf.composition.element_button.text_help' }),
     contentField('element.button', 'href', 'data', 'text', { constraints: { min_length: 1, max_length: 2048 } }),
@@ -1432,7 +1432,7 @@ const DECLARED_EDITOR_MANIFESTS = [
   contentEditor('form.textarea', [
     contentField('form.textarea', 'label', 'data', 'text', { constraints: { min_length: 1, max_length: 200 } }),
     // A multiline field's sample text may itself run over lines (core.runtime
-    // 1.96.0: the multiline panel kind, multiline@1).
+    // 1.97.0: the multiline panel kind, multiline@1).
     contentField('form.textarea', 'placeholder', 'data', 'multiline', { constraints: { min_length: 1, max_length: 200, rows: 3 } }),
     contentField('form.textarea', 'rows', 'props', 'integer', { constraints: { min: 2, max: 12 }, default: 3 }),
     contentField('form.textarea', 'required', 'props', 'toggle', { default: false }),
@@ -1506,13 +1506,13 @@ const DECLARED_EDITOR_MANIFESTS = [
     contentField('content.figure', 'ratio', 'props', 'choice', { choices: ['auto', ...CONTENT_RATIOS], default: 'auto' }),
     contentField('content.figure', 'fit', 'props', 'choice', { choices: ['cover', 'contain'], default: 'cover' }),
   ]), type_version: '1.4.0' },
-  // The title is typed in place (core.runtime 1.96.0).
+  // The title is typed in place (core.runtime 1.97.0).
   { ...contentEditor('content.alert', [
     inPlaceField('content.alert', 'title', 'text', { inline: 'rich' }),
     contentField('content.alert', 'status', 'props', 'choice', { choices: ['neutral', 'info', 'success', 'warning', 'error'], default: 'neutral' }),
     contentField('content.alert', 'appearance', 'props', 'choice', { choices: ['default', 'outlined', 'flat'], default: 'default' }),
   ]), type_version: '1.3.0' },
-  // The summary (the question) is typed in place (core.runtime 1.96.0).
+  // The summary (the question) is typed in place (core.runtime 1.97.0).
   { ...contentEditor('content.details', [
     inPlaceField('content.details', 'summary', 'text', { inline: 'rich' }),
     contentField('content.details', 'open', 'props', 'toggle', { default: false }),
@@ -1521,7 +1521,7 @@ const DECLARED_EDITOR_MANIFESTS = [
   contentEditor('content.tabs', [
     contentField('content.tabs', 'label', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 120 } }),
   ]),
-  // A tab's name is typed in place on its button (core.runtime 1.96.0).
+  // A tab's name is typed in place on its button (core.runtime 1.97.0).
   contentEditor('content.tab', [
     inPlaceField('content.tab', 'label', 'text', { inline: 'plain', min_length: 1, max_length: 120, required: true }, { help_key: 'sf.composition.content_tab.label_help' }),
   ]),
@@ -1529,7 +1529,7 @@ const DECLARED_EDITOR_MANIFESTS = [
     contentField('content.steps', 'current', 'props', 'integer', { constraints: { min: 1, max: 100 } }),
     contentField('content.steps', 'layout', 'props', 'choice', { choices: ['timeline', 'list'], default: 'timeline' }),
   ]),
-  // A step's title is typed in place; its kind is a choice (core.runtime 1.96.0).
+  // A step's title is typed in place; its kind is a choice (core.runtime 1.97.0).
   { ...contentEditor('content.step', [
     inPlaceField('content.step', 'title', 'text', { inline: 'rich' }),
     contentField('content.step', 'kind', 'props', 'choice', { choices: [...CONTENT_STEP_KINDS], default: 'default' }),
@@ -1538,7 +1538,7 @@ const DECLARED_EDITOR_MANIFESTS = [
     contentField('content.grid', 'columns', 'props', 'integer', { constraints: { min: 1, max: 4 }, default: 3 }),
     contentField('content.grid', 'gap', 'props', 'integer', { ...advanced, constraints: { min: 0, max: 4 }, default: 2 }),
   ]),
-  // The head's title is typed in place (core.runtime 1.96.0).
+  // The head's title is typed in place (core.runtime 1.97.0).
   { ...contentEditor('content.card', [
     inPlaceField('content.card', 'title', 'text', { inline: 'rich' }),
     contentField('content.card', 'variant', 'props', 'choice', { choices: ['default', 'plain'], default: 'default' }),

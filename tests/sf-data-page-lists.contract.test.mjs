@@ -333,6 +333,68 @@ test('first read failure and retry for tree, menu, gallery and pagination', asyn
   }
 });
 
+test('a connect that makes no binding is the failure state with «Повторить», never a silent empty; retry connects again (six readers)', async () => {
+  const readers = [
+    ['sf-list', listData], ['sf-list-feed', feedData], ['sf-tree', treeData],
+    ['sf-menu', menuData], ['sf-gallery', galleryData], ['sf-pagination', paginationData],
+  ];
+  // data-unavailable: no SF.Data on the page in time (action.mjs); a thrown
+  // connect: the chunk core-data did not load; no-endpoint: nothing to ask.
+  const failures = [
+    ['data-unavailable', async () => ({outcome: 'refused', reason: 'data-unavailable'})],
+    ['thrown', async () => { throw new Error('chunk core-data'); }],
+    ['no-endpoint', async () => ({outcome: 'refused', reason: 'no-endpoint'})],
+  ];
+  for (const [tag, adapter] of readers) {
+    for (const [name, fail] of failures) {
+      const server = failingServer({how: null});
+      const element = new Stand(tag, {'data-sf-source': 'things'});
+      element.onDataConnected = (binding, context) => followData(element, binding, context, adapter);
+      let tries = 0;
+      element.connectData = async () => {
+        tries += 1;
+        if (tries < 3) return fail();
+        return connectData(element, {client: clientOver(server)});
+      };
+      const outcome = await connectDeclared(element);
+      assert.notEqual(outcome.outcome, 'applied', `${tag} ${name}: the connect failed`);
+      assert.equal(element.failure?.kind, 'error', `${tag} ${name}: the error state, «Повторить» offered`);
+      assert.equal(element.loading, false, `${tag} ${name}: not busy`);
+      assert.equal(element.count('setItems') + element.count('setSlot'), 0, `${tag} ${name}: nothing drawn as empty`);
+      assert.equal(element.__sfDataFollow.ctx.binding.failedConnect, true);
+      assert.equal(element.__sfDataFollow.ctx.binding.reason, name === 'thrown' ? 'data-unavailable' : name);
+      assert.equal(element.__sfDataEntry ?? null, null, `${tag} ${name}: no binding kept`);
+      assert.equal(server.calls.length, 0, `${tag} ${name}: nothing read`);
+      // A retry the page cancels connects nothing.
+      element.emit('retry', {}, {cancel: true});
+      await tick(20);
+      assert.equal(tries, 1, `${tag} ${name}: a cancelled retry does not connect`);
+      // Retry connects again; it fails again: the failure state again.
+      element.failure = null;
+      element.emit('retry', {});
+      await until(() => tries === 2 && element.failure?.kind === 'error', `${tag} ${name}: the second failure drawn`);
+      // Retry once more: Core and the chunk are there now; the records come.
+      element.emit('retry', {});
+      await until(() => element.__sfDataEntry?.binding?.status === 'ready', `${tag} ${name}: ready after retry`);
+      assert.equal(tries, 3);
+      assert.ok(server.calls.some((call) => call.op === 'read'), `${tag} ${name}: read once connected`);
+      assert.equal(element.__sfDataFollow.ctx.binding, element.__sfDataEntry.binding, `${tag} ${name}: follows the real binding`);
+      if (tag === 'sf-list' || tag === 'sf-list-feed') await until(() => element.items.length === 5, `${tag} ${name}: rows`);
+    }
+  }
+  // An element that leaves the page before its connect fails draws nothing.
+  const gone = new Stand('sf-list', {'data-sf-source': 'things'});
+  gone.isConnected = false;
+  gone.onDataConnected = (binding, context) => followData(gone, binding, context, listData);
+  gone.connectData = async () => ({outcome: 'refused', reason: 'data-unavailable'});
+  await connectDeclared(gone);
+  assert.equal(gone.count('loadFailed'), 0);
+  // An element without the hook (no reader) is left as it is.
+  const bare = new Stand('sf-list', {'data-sf-source': 'things'});
+  bare.connectData = async () => ({outcome: 'refused', reason: 'data-unavailable'});
+  assert.deepEqual(await connectDeclared(bare), {outcome: 'refused', reason: 'data-unavailable'});
+});
+
 test('sf-list and sf-list-feed (R2): a failed first read is the failure state, not the empty one; retry reads the same query; forbidden is no access; a ready empty answer is empty', async () => {
   for (const [tag, adapter] of [['sf-list', listData], ['sf-list-feed', feedData]]) {
     for (const how of ['unavailable', '503']) {
