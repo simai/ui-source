@@ -616,7 +616,9 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
         }
         host?.addEventListener('click', (event) => this.onThroughClick(event), { ...options, capture: true });
         host?.addEventListener('dblclick', (event) => this.onThroughDoubleClick(event), { ...options, capture: true });
-        host?.addEventListener('wheel', (event) => this.onThroughWheel(event), { ...options, capture: true });
+        // Not passive: a wheel that scrolls the frame must not scroll the page too (a
+        // document's wheel listener is passive by default, and could not cancel it).
+        host?.addEventListener('wheel', (event) => this.onThroughWheel(event), { ...options, capture: true, passive: false });
         // Keys of a frame the pointer chose in, where the frame cannot read them
         // itself, and Backspace, which must never leave the page (onFrameKey).
         globalThis.document?.addEventListener('keydown', (event) => this.onHostKeyForFrame(event), options);
@@ -2279,14 +2281,20 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       this.onFrameDoubleClick(inner);
     }
 
-    // A frame that scrolls inside itself scrolls under the pointer; otherwise
-    // the wheel scrolls what holds the frame, as it does.
+    // A frame that scrolls inside itself scrolls under the pointer, and the page
+    // around it stays (desk B1). At the frame's end, or over a frame that does not
+    // scroll, the wheel scrolls what holds the frame, as it does natively.
     onThroughWheel(event) {
       const win = this.frameDoc?.defaultView;
-      if (!win || !this.view?.scrolls || !this.pointerThroughFrame(event)) return;
-      const before = [win.scrollX, win.scrollY];
-      win.scrollBy(event.deltaX, event.deltaY);
-      if (win.scrollX !== before[0] || win.scrollY !== before[1]) event.preventDefault();
+      const box = this.frameDoc?.scrollingElement || this.frameDoc?.documentElement;
+      if (!win || !box || !this.pointerThroughFrame(event)) return;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? win.innerHeight : 1;
+      const dx = event.deltaX * unit;
+      const dy = event.deltaY * unit;
+      const room = (delta, at, size, whole) => (delta > 0 ? at + size < whole - 1 : delta < 0 && at > 0);
+      if (!room(dx, box.scrollLeft, win.innerWidth, box.scrollWidth) && !room(dy, box.scrollTop, win.innerHeight, box.scrollHeight)) return;
+      event.preventDefault();
+      win.scrollBy(dx, dy);
     }
 
     /**

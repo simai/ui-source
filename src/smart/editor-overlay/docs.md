@@ -265,11 +265,16 @@ script, not even one the host page put there. The overlay checks this on every
 frame load. In that case it carries `data-sf-overlay-frame="scriptless"` and
 sets `pointer-events: none` on the iframe element (the letter is not touched),
 so the pointer goes through to the host page. Whatever lies over the frame keeps
-its own clicks. The overlay maps hover, click, double click, and the wheel (when
-the frame scrolls inside itself) back into the frame. Focus stays on the host
-page, and the overlay reads the frame's keys there. A
-frame like this has no inline edit, so its `editable` nodes open instead.
-Backspace in the letter never leaves the page, in any engine.
+its own clicks. The overlay maps hover, click, double click, and the wheel back
+into the frame. A frame that scrolls inside itself scrolls under the wheel while
+the page around it stays; at the frame's end the wheel scrolls the page, as it
+does natively. Focus stays on the host page, and the overlay reads the frame's
+keys there. A frame like this has no inline edit, so its `editable` nodes open
+instead. Backspace in the letter never leaves the page, in any engine.
+
+Known limit: in such a frame WebKit cannot select the letter's text by dragging,
+because the pointer no longer reaches the frame. The frame is a read-only
+preview; text is changed through the node's own editor, not selected in place.
 
 ### Node list
 

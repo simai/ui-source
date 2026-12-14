@@ -9,6 +9,8 @@
 // - send each action's shortcut for the chosen block (⌥↑, ⌘D, ⌫);
 // - never go back in history on Backspace, chosen block or not;
 // - leave its clicks to what the page lays over the frame (a cover over block c);
+// - a frame that scrolls inside itself scrolls under the wheel, the page around it does not, and a click
+//   then chooses the block under the pointer (desk B1 on 0695f2de7: the page moved instead);
 // - in a frame that runs script, keep listening in the frame (no shield).
 import {createServer} from 'node:http';
 import {existsSync, readFileSync, statSync} from 'node:fs';
@@ -23,14 +25,14 @@ for (const [name, path] of Object.entries(parts)) if (!existsSync(path)) throw n
 
 const letter = '<!doctype html><html><head><meta charset=utf-8><style>body{margin:0;font:16px/24px sans-serif}div{padding:16px;min-height:48px;border-bottom:1px solid #ccc}</style></head><body>'
   + ['a', 'b', 'c'].map((id) => `<div data-block=${id}>Block ${id}</div>`).join('') + '</body></html>';
-const page = (sandbox) => `<!doctype html><html lang="en" class="theme-light"><head><meta charset="utf-8">
+const page = (sandbox, scrolls = false) => `<!doctype html><html lang="en" class="theme-light"><head><meta charset="utf-8">
 <link rel="stylesheet" href="/distr/core/css/core.css">
 <script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};</script>
 <script src="/distr/core/js/core.js"></script>
-<style>html,body{margin:0;height:100%}#well{height:560px;overflow:auto;padding:56px 24px 24px;background:#f4f4f8}iframe{display:block;width:600px;height:360px;margin-inline:auto;border:0;background:#fff}</style>
+<style>html,body{margin:0;height:100%}#well{height:560px;overflow:auto;padding:56px 24px 24px;background:#f4f4f8}iframe{display:block;width:600px;height:${scrolls ? 140 : 360}px;margin-inline:auto;border:0;background:#fff}#tail{height:${scrolls ? 1600 : 0}px}</style>
 </head><body><section id="well">
 <sf-editor-overlay id="ov" frame="letter" label="Letter"></sf-editor-overlay>
-<iframe id="letter" ${sandbox ? `sandbox="${sandbox}"` : ''} tabindex="-1" title="Letter"></iframe>
+<iframe id="letter" ${sandbox ? `sandbox="${sandbox}"` : ''} tabindex="-1" title="Letter"></iframe><div id="tail"></div>
 </section><button id="cover" type="button" style="position:fixed;z-index:200;left:0;top:0;width:10px;height:10px" onclick="window.coverClicks=(window.coverClicks||0)+1">cover</button><script>
 window.applied = [];
 window.selected = [];
@@ -58,7 +60,7 @@ const server = createServer((request, response) => {
   }
   if (path === '/editor') {
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
-    return response.end(page(url.searchParams.get('sandbox') ?? 'allow-same-origin'));
+    return response.end(page(url.searchParams.get('sandbox') ?? 'allow-same-origin', url.searchParams.get('scrolls') === '1'));
   }
   const match = path.match(/^\/distr\/([^/]+)\/(.+)$/u);
   const file = match && parts[match[1]] ? join(parts[match[1]], match[2]) : '';
@@ -147,6 +149,32 @@ for (const engine of (process.env.ENGINES || 'chromium,firefox,webkit').split(',
         r.backspaceNone = await press('Backspace');
         check(r.backspaceNone.url.includes('/editor') && Array.isArray(r.backspaceNone.applied) && r.backspaceNone.applied.length === 0, `${view}: Backspace with nothing chosen stays on the page`, r.backspaceNone);
       }
+      check(errors.length === 0, `${view}: no page errors`, errors);
+      await tab.close();
+    }
+    // A frame that scrolls inside itself (140 px tall, its letter about 270), in a page that scrolls too.
+    for (const sandbox of ['allow-same-origin', 'allow-same-origin allow-scripts']) {
+      const view = `${engine} [${sandbox}] scrolling frame`;
+      const tab = await browser.newPage({viewport: {width: 1000, height: 700}});
+      const errors = [];
+      tab.on('pageerror', (error) => errors.push(String(error)));
+      const r = report[view] = {};
+      await tab.goto(`${base}/editor?scrolls=1&sandbox=${encodeURIComponent(sandbox)}`);
+      await tab.waitForFunction(() => window.ready === true, null, {timeout: 20000});
+      await settle(tab);
+      const inFrame = await tab.evaluate(() => { const box = document.getElementById('letter').getBoundingClientRect(); return {x: box.left + box.width / 2, y: box.top + box.height / 2}; });
+      await tab.mouse.move(inFrame.x, inFrame.y);
+      await tab.mouse.wheel(0, 120);
+      await tab.waitForTimeout(400);
+      r.after = await tab.evaluate(() => ({frame: document.getElementById('letter').contentWindow.scrollY, page: document.getElementById('well').scrollTop}));
+      check(r.after.frame > 0, `${view}: the wheel scrolls the frame`, r.after);
+      check(r.after.page === 0, `${view}: the page around the frame stays`, r.after);
+      // The block now under the pointer is the one a click chooses.
+      const under = await tab.evaluate(({x, y}) => { const frame = document.getElementById('letter'); const box = frame.getBoundingClientRect(); return frame.contentDocument.elementFromPoint(x - box.left, y - box.top)?.closest('[data-block]')?.dataset.block ?? null; }, inFrame);
+      await tab.mouse.click(inFrame.x, inFrame.y);
+      await settle(tab);
+      r.chosen = await tab.evaluate(() => document.getElementById('ov').selectedId ?? null);
+      check(under !== null && r.chosen === under, `${view}: a click after the wheel chooses the block under the pointer`, {under, chosen: r.chosen});
       check(errors.length === 0, `${view}: no page errors`, errors);
       await tab.close();
     }
