@@ -139,6 +139,40 @@
       }
     },
     {
+      "html": "<div class=\"sf-editor-field\" data-sf-field-kind=\"text\" data-sf-field-group=\"basic\"><label for=\"sf-field-message-label\">sf.composition.form_textarea.label</label><input class=\"sf-editor-field-control\" type=\"text\" dir=\"auto\" maxlength=\"200\" id=\"sf-field-message-label\" name=\"message.data.label\" value=\"Сообщение\" aria-describedby=\"sf-field-message-label-help\"><small class=\"sf-editor-field-help\" id=\"sf-field-message-label-help\">sf.composition.form_textarea.label_help</small></div><div class=\"sf-editor-field\" data-sf-field-kind=\"multiline\" data-sf-field-group=\"basic\"><label for=\"sf-field-message-placeholder\">sf.composition.form_textarea.placeholder</label><textarea class=\"sf-editor-field-control\" dir=\"auto\" rows=\"3\" maxlength=\"200\" id=\"sf-field-message-placeholder\" name=\"message.data.placeholder\" aria-describedby=\"sf-field-message-placeholder-help\">Первая строка\nвторая &lt;строка&gt;</textarea><small class=\"sf-editor-field-help\" id=\"sf-field-message-placeholder-help\">sf.composition.form_textarea.placeholder_help</small></div><div class=\"sf-editor-field\" data-sf-field-kind=\"integer\" data-sf-field-group=\"basic\"><label for=\"sf-field-message-rows\">sf.composition.form_textarea.rows</label><input class=\"sf-editor-field-control\" type=\"number\" inputmode=\"numeric\" step=\"1\" min=\"2\" max=\"12\" id=\"sf-field-message-rows\" name=\"message.props.rows\" value=\"3\" aria-describedby=\"sf-field-message-rows-help\"><small class=\"sf-editor-field-help\" id=\"sf-field-message-rows-help\">sf.composition.form_textarea.rows_help</small></div><div class=\"sf-editor-field\" data-sf-field-kind=\"toggle\" data-sf-field-group=\"basic\"><input class=\"sf-editor-field-control\" type=\"checkbox\" role=\"switch\" id=\"sf-field-message-required\" name=\"message.props.required\" value=\"true\" aria-describedby=\"sf-field-message-required-help\"><label for=\"sf-field-message-required\">sf.composition.form_textarea.required</label><small class=\"sf-editor-field-help\" id=\"sf-field-message-required-help\">sf.composition.form_textarea.required_help</small></div><details class=\"sf-editor-field-disclosure\"><summary>sf.composition.form_textarea.hint</summary><div class=\"sf-editor-field\" data-sf-field-kind=\"text\" data-sf-field-group=\"advanced\"><label for=\"sf-field-message-hint\">sf.composition.form_textarea.hint</label><input class=\"sf-editor-field-control\" type=\"text\" dir=\"auto\" maxlength=\"300\" id=\"sf-field-message-hint\" name=\"message.data.hint\" value=\"\" aria-describedby=\"sf-field-message-hint-help\"><small class=\"sf-editor-field-help\" id=\"sf-field-message-hint-help\">sf.composition.form_textarea.hint_help</small></div></details><details class=\"sf-editor-field-disclosure\"><summary>sf.composition.form_textarea.name</summary><div class=\"sf-editor-field\" data-sf-field-kind=\"text\" data-sf-field-group=\"advanced\"><label for=\"sf-field-message-name\">sf.composition.form_textarea.name</label><input class=\"sf-editor-field-control\" type=\"text\" dir=\"auto\" maxlength=\"64\" id=\"sf-field-message-name\" name=\"message.data.name\" value=\"\" aria-describedby=\"sf-field-message-name-help\"><small class=\"sf-editor-field-help\" id=\"sf-field-message-name-help\">sf.composition.form_textarea.name_help</small></div></details><details class=\"sf-editor-field-disclosure\"><summary>sf.composition.form_textarea.size</summary><div class=\"sf-editor-field\" data-sf-field-kind=\"choice\" data-sf-field-group=\"advanced\"><label for=\"sf-field-message-size\">sf.composition.form_textarea.size</label><select class=\"sf-editor-field-control\" id=\"sf-field-message-size\" name=\"message.props.size\" aria-describedby=\"sf-field-message-size-help\"><option value=\"1/2\">1/2</option><option value=\"1\" selected>1</option><option value=\"2\">2</option></select><small class=\"sf-editor-field-help\" id=\"sf-field-message-size-help\">sf.composition.form_textarea.size_help</small></div></details>",
+      "id": "fallback.multiline-textarea",
+      "instance": "message",
+      "messages": {
+        "sf.composition.layout_region.label": "Доступное название",
+        "sf.composition.layout_region.label_help": "Название объявляется программами экранного доступа.",
+        "sf.composition.layout_region.landmark": "Смысловая роль",
+        "sf.composition.layout_region.landmark.banner": "Шапка сайта",
+        "sf.composition.layout_region.landmark.complementary": "Дополнительное содержимое",
+        "sf.composition.layout_region.landmark.contentinfo": "Подвал сайта",
+        "sf.composition.layout_region.landmark.main": "Основное содержимое",
+        "sf.composition.layout_region.landmark.navigation": "Навигация",
+        "sf.composition.layout_region.landmark.none": "Без ориентира",
+        "sf.composition.layout_region.landmark.region": "Именованная область",
+        "sf.composition.layout_region.landmark_help": "Определяет ориентир страницы для навигации.",
+        "sf.composition.layout_region.placement": "Расположение области",
+        "sf.composition.layout_region.placement.block": "Во всю ширину",
+        "sf.composition.layout_region.placement.center": "В центре",
+        "sf.composition.layout_region.placement.end": "В конце строки",
+        "sf.composition.layout_region.placement.start": "В начале строки",
+        "sf.composition.layout_region.placement_help": "Боковые области стоят рядом с основной на широком экране.",
+        "sf.composition.layout_region.sticky": "Закрепить при прокрутке",
+        "sf.composition.layout_region.sticky_help": "Область остаётся видимой при прокрутке содержимого."
+      },
+      "node": {
+        "data": {
+          "label": "Сообщение",
+          "placeholder": "Первая строка\nвторая <строка>"
+        },
+        "id": "message",
+        "type": "form.textarea"
+      }
+    },
+    {
       "html": "<details class=\"sf-editor-field-disclosure\"><summary>sf.composition.content_heading.level</summary><div class=\"sf-editor-field\" data-sf-field-kind=\"integer\" data-sf-field-group=\"advanced\"><label for=\"sf-field-title-level\">sf.composition.content_heading.level</label><input class=\"sf-editor-field-control\" type=\"number\" inputmode=\"numeric\" step=\"1\" min=\"1\" max=\"6\" id=\"sf-field-title-level\" name=\"title.data.level\" value=\"3\" aria-describedby=\"sf-field-title-level-help\"><small class=\"sf-editor-field-help\" id=\"sf-field-title-level-help\">sf.composition.content_heading.level_help</small></div></details><div class=\"sf-editor-field\" data-sf-field-kind=\"choice\" data-sf-field-group=\"basic\"><label for=\"sf-field-title-align\">sf.composition.set_alignment.align</label><select class=\"sf-editor-field-control\" id=\"sf-field-title-align\" name=\"title.props.align\" aria-describedby=\"sf-field-title-align-help\"><option value=\"\" selected></option><option value=\"start\">start</option><option value=\"center\">center</option><option value=\"end\">end</option></select><small class=\"sf-editor-field-help\" id=\"sf-field-title-align-help\">sf.composition.set_alignment.align_help</small></div><div class=\"sf-editor-field\" data-sf-field-kind=\"toggle\" data-sf-field-group=\"basic\"><input class=\"sf-editor-field-control\" type=\"checkbox\" role=\"switch\" id=\"sf-field-title-hidden\" name=\"title.props.hidden\" value=\"true\" aria-describedby=\"sf-field-title-hidden-help\"><label for=\"sf-field-title-hidden\">sf.composition.set_visibility.hidden</label><small class=\"sf-editor-field-help\" id=\"sf-field-title-hidden-help\">sf.composition.set_visibility.hidden_help</small></div>",
       "id": "fallback.existing-heading",
       "instance": "title",
@@ -2606,6 +2640,609 @@
         "type": "layout.region",
         "type_version": "1.0.0"
       }
+    },
+    {
+      "diagnostics": [],
+      "expect": "valid",
+      "id": "manifest.existing.form.textarea",
+      "kinds": [
+        "text",
+        "multiline",
+        "integer",
+        "toggle",
+        "text",
+        "text",
+        "choice"
+      ],
+      "manifest": {
+        "fields": [
+          {
+            "capability_hints": [
+              "composition.data.label"
+            ],
+            "constraints": {
+              "max_length": 200,
+              "min_length": 1
+            },
+            "group": "basic",
+            "help_key": "sf.composition.form_textarea.label_help",
+            "key": "label",
+            "label_key": "sf.composition.form_textarea.label",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "quick": true,
+            "target": "label",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.data.placeholder"
+            ],
+            "constraints": {
+              "max_length": 200,
+              "min_length": 1,
+              "rows": 3
+            },
+            "group": "basic",
+            "help_key": "sf.composition.form_textarea.placeholder_help",
+            "key": "placeholder",
+            "label_key": "sf.composition.form_textarea.placeholder",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "multiline",
+              "version": 1
+            },
+            "quick": true,
+            "target": "placeholder",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.props.rows"
+            ],
+            "constraints": {
+              "max": 12,
+              "min": 2
+            },
+            "default": 3,
+            "group": "basic",
+            "help_key": "sf.composition.form_textarea.rows_help",
+            "key": "rows",
+            "label_key": "sf.composition.form_textarea.rows",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "integer",
+              "version": 1
+            },
+            "quick": true,
+            "target": "rows",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.props.required"
+            ],
+            "constraints": {},
+            "default": false,
+            "group": "basic",
+            "help_key": "sf.composition.form_textarea.required_help",
+            "key": "required",
+            "label_key": "sf.composition.form_textarea.required",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "boolean",
+              "version": 1
+            },
+            "quick": true,
+            "target": "required",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.data.hint"
+            ],
+            "constraints": {
+              "max_length": 300,
+              "min_length": 1
+            },
+            "group": "advanced",
+            "help_key": "sf.composition.form_textarea.hint_help",
+            "key": "hint",
+            "label_key": "sf.composition.form_textarea.hint",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "hint",
+            "visibility": "collapsed"
+          },
+          {
+            "capability_hints": [
+              "composition.data.name"
+            ],
+            "constraints": {
+              "max_length": 64,
+              "min_length": 1
+            },
+            "group": "advanced",
+            "help_key": "sf.composition.form_textarea.name_help",
+            "key": "name",
+            "label_key": "sf.composition.form_textarea.name",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "name",
+            "visibility": "collapsed"
+          },
+          {
+            "capability_hints": [
+              "composition.props.size"
+            ],
+            "choices": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "constraints": {
+              "max_length": 16,
+              "min_length": 1
+            },
+            "default": "1",
+            "group": "advanced",
+            "help_key": "sf.composition.form_textarea.size_help",
+            "key": "size",
+            "label_key": "sf.composition.form_textarea.size",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "size",
+            "visibility": "collapsed"
+          }
+        ],
+        "schema": "simai.composition.editor-manifest",
+        "schema_version": 1,
+        "type": "form.textarea",
+        "type_version": "1.0.0"
+      }
+    },
+    {
+      "diagnostics": [
+        "field_constraint_invalid"
+      ],
+      "expect": "invalid",
+      "id": "manifest.multiline-rows-outside",
+      "kinds": [
+        "text",
+        "multiline",
+        "integer",
+        "toggle",
+        "text",
+        "text",
+        "choice"
+      ],
+      "manifest": {
+        "fields": [
+          {
+            "capability_hints": [
+              "composition.data.label"
+            ],
+            "constraints": {
+              "max_length": 200,
+              "min_length": 1
+            },
+            "group": "basic",
+            "help_key": "sf.composition.form_textarea.label_help",
+            "key": "label",
+            "label_key": "sf.composition.form_textarea.label",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "quick": true,
+            "target": "label",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.data.placeholder"
+            ],
+            "constraints": {
+              "max_length": 200,
+              "min_length": 1,
+              "rows": 40
+            },
+            "group": "basic",
+            "help_key": "sf.composition.form_textarea.placeholder_help",
+            "key": "placeholder",
+            "label_key": "sf.composition.form_textarea.placeholder",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "multiline",
+              "version": 1
+            },
+            "quick": true,
+            "target": "placeholder",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.props.rows"
+            ],
+            "constraints": {
+              "max": 12,
+              "min": 2
+            },
+            "default": 3,
+            "group": "basic",
+            "help_key": "sf.composition.form_textarea.rows_help",
+            "key": "rows",
+            "label_key": "sf.composition.form_textarea.rows",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "integer",
+              "version": 1
+            },
+            "quick": true,
+            "target": "rows",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.props.required"
+            ],
+            "constraints": {},
+            "default": false,
+            "group": "basic",
+            "help_key": "sf.composition.form_textarea.required_help",
+            "key": "required",
+            "label_key": "sf.composition.form_textarea.required",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "boolean",
+              "version": 1
+            },
+            "quick": true,
+            "target": "required",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.data.hint"
+            ],
+            "constraints": {
+              "max_length": 300,
+              "min_length": 1
+            },
+            "group": "advanced",
+            "help_key": "sf.composition.form_textarea.hint_help",
+            "key": "hint",
+            "label_key": "sf.composition.form_textarea.hint",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "hint",
+            "visibility": "collapsed"
+          },
+          {
+            "capability_hints": [
+              "composition.data.name"
+            ],
+            "constraints": {
+              "max_length": 64,
+              "min_length": 1
+            },
+            "group": "advanced",
+            "help_key": "sf.composition.form_textarea.name_help",
+            "key": "name",
+            "label_key": "sf.composition.form_textarea.name",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "name",
+            "visibility": "collapsed"
+          },
+          {
+            "capability_hints": [
+              "composition.props.size"
+            ],
+            "choices": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "constraints": {
+              "max_length": 16,
+              "min_length": 1
+            },
+            "default": "1",
+            "group": "advanced",
+            "help_key": "sf.composition.form_textarea.size_help",
+            "key": "size",
+            "label_key": "sf.composition.form_textarea.size",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "size",
+            "visibility": "collapsed"
+          }
+        ],
+        "schema": "simai.composition.editor-manifest",
+        "schema_version": 1,
+        "type": "form.textarea",
+        "type_version": "1.0.0"
+      }
+    },
+    {
+      "diagnostics": [
+        "field_constraint_required"
+      ],
+      "expect": "invalid",
+      "id": "manifest.multiline-without-max-length",
+      "kinds": [
+        "text",
+        "multiline",
+        "integer",
+        "toggle",
+        "text",
+        "text",
+        "choice"
+      ],
+      "manifest": {
+        "fields": [
+          {
+            "capability_hints": [
+              "composition.data.label"
+            ],
+            "constraints": {
+              "max_length": 200,
+              "min_length": 1
+            },
+            "group": "basic",
+            "help_key": "sf.composition.form_textarea.label_help",
+            "key": "label",
+            "label_key": "sf.composition.form_textarea.label",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "quick": true,
+            "target": "label",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.data.placeholder"
+            ],
+            "constraints": {
+              "min_length": 1,
+              "rows": 3
+            },
+            "group": "basic",
+            "help_key": "sf.composition.form_textarea.placeholder_help",
+            "key": "placeholder",
+            "label_key": "sf.composition.form_textarea.placeholder",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "multiline",
+              "version": 1
+            },
+            "quick": true,
+            "target": "placeholder",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.props.rows"
+            ],
+            "constraints": {
+              "max": 12,
+              "min": 2
+            },
+            "default": 3,
+            "group": "basic",
+            "help_key": "sf.composition.form_textarea.rows_help",
+            "key": "rows",
+            "label_key": "sf.composition.form_textarea.rows",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "integer",
+              "version": 1
+            },
+            "quick": true,
+            "target": "rows",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.props.required"
+            ],
+            "constraints": {},
+            "default": false,
+            "group": "basic",
+            "help_key": "sf.composition.form_textarea.required_help",
+            "key": "required",
+            "label_key": "sf.composition.form_textarea.required",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "boolean",
+              "version": 1
+            },
+            "quick": true,
+            "target": "required",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.data.hint"
+            ],
+            "constraints": {
+              "max_length": 300,
+              "min_length": 1
+            },
+            "group": "advanced",
+            "help_key": "sf.composition.form_textarea.hint_help",
+            "key": "hint",
+            "label_key": "sf.composition.form_textarea.hint",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "hint",
+            "visibility": "collapsed"
+          },
+          {
+            "capability_hints": [
+              "composition.data.name"
+            ],
+            "constraints": {
+              "max_length": 64,
+              "min_length": 1
+            },
+            "group": "advanced",
+            "help_key": "sf.composition.form_textarea.name_help",
+            "key": "name",
+            "label_key": "sf.composition.form_textarea.name",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "data",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "name",
+            "visibility": "collapsed"
+          },
+          {
+            "capability_hints": [
+              "composition.props.size"
+            ],
+            "choices": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "constraints": {
+              "max_length": 16,
+              "min_length": 1
+            },
+            "default": "1",
+            "group": "advanced",
+            "help_key": "sf.composition.form_textarea.size_help",
+            "key": "size",
+            "label_key": "sf.composition.form_textarea.size",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "size",
+            "visibility": "collapsed"
+          }
+        ],
+        "schema": "simai.composition.editor-manifest",
+        "schema_version": 1,
+        "type": "form.textarea",
+        "type_version": "1.0.0"
+      }
     }
   ],
   "schema": "simai.composition.capability-fixtures",
@@ -2630,6 +3267,10 @@
       },
       {
         "type": "text",
+        "version": 1
+      },
+      {
+        "type": "multiline",
         "version": 1
       }
     ],
@@ -3026,6 +3667,117 @@
         "unset": true
       },
       "type": "content.heading"
+    },
+    {
+      "applied": {
+        "data": {
+          "placeholder": "Строка один\nСтрока два"
+        },
+        "id": "node",
+        "type": "form.textarea"
+      },
+      "expect": "accepted",
+      "field": "placeholder",
+      "id": "multiline.keeps-line-feed",
+      "kind": "multiline",
+      "node": {
+        "data": {},
+        "id": "node",
+        "type": "form.textarea"
+      },
+      "raw": "Строка один\nСтрока два",
+      "result": {
+        "value": "Строка один\nСтрока два"
+      },
+      "type": "form.textarea"
+    },
+    {
+      "applied": {
+        "data": {
+          "placeholder": "a\nb\nc"
+        },
+        "id": "node",
+        "type": "form.textarea"
+      },
+      "expect": "accepted",
+      "field": "placeholder",
+      "id": "multiline.crlf-to-lf",
+      "kind": "multiline",
+      "node": {
+        "data": {},
+        "id": "node",
+        "type": "form.textarea"
+      },
+      "raw": "a\r\nb\rc",
+      "result": {
+        "value": "a\nb\nc"
+      },
+      "type": "form.textarea"
+    },
+    {
+      "applied": {
+        "data": {
+          "placeholder": "a\tb"
+        },
+        "id": "node",
+        "type": "form.textarea"
+      },
+      "expect": "accepted",
+      "field": "placeholder",
+      "id": "multiline.keeps-tab",
+      "kind": "multiline",
+      "node": {
+        "data": {},
+        "id": "node",
+        "type": "form.textarea"
+      },
+      "raw": "a\tb",
+      "result": {
+        "value": "a\tb"
+      },
+      "type": "form.textarea"
+    },
+    {
+      "expect": "rejected",
+      "field": "placeholder",
+      "id": "multiline.control-character",
+      "kind": "multiline",
+      "raw": "a\u0000b",
+      "result": {
+        "error": "field_value_control"
+      },
+      "type": "form.textarea"
+    },
+    {
+      "expect": "rejected",
+      "field": "placeholder",
+      "id": "multiline.too-long",
+      "kind": "multiline",
+      "raw": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": {
+        "error": "field_value_length"
+      },
+      "type": "form.textarea"
+    },
+    {
+      "applied": {
+        "id": "node",
+        "type": "form.textarea"
+      },
+      "expect": "accepted",
+      "field": "placeholder",
+      "id": "multiline.empty-unsets",
+      "kind": "multiline",
+      "node": {
+        "data": {},
+        "id": "node",
+        "type": "form.textarea"
+      },
+      "raw": "",
+      "result": {
+        "unset": true
+      },
+      "type": "form.textarea"
     }
   ]
 }

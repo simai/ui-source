@@ -48,7 +48,7 @@
       "additionalProperties": false,
       "required": ["allowed"],
       "properties": {
-        "allowed": {"type": "array", "uniqueItems": true, "items": {"enum": ["min", "max", "min_length", "max_length"]}},
+        "allowed": {"type": "array", "uniqueItems": true, "items": {"enum": ["min", "max", "min_length", "max_length", "rows"]}},
         "required": {"type": "array", "uniqueItems": true, "items": {"enum": ["min", "max", "min_length", "max_length"]}}
       }
     },

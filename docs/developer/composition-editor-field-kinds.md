@@ -11,6 +11,7 @@ server-fallback rules. The normative text, fixtures and lock live in
 | `choice` | string with choices | `layout.region.placement`, `layout.section.surface` |
 | `integer` | integer@1 | `layout.columns.columns`, `layout.columns.gap` (1.1.0), `content.heading.level` |
 | `text` (new) | string@2 without choices | `layout.region.label` |
+| `multiline` (new, core.runtime 1.92.0) | multiline@1 | `form.textarea.placeholder` |
 | `toggle` (new) | boolean@1 | `layout.region.sticky` |
 
 A kind is derived from the Property identity and `choices`; the editor manifest
@@ -29,6 +30,13 @@ if (!result.error) node = SF.Composition.applyFieldValue(node, field, result);
 
 `text` keeps the exact string (no trimming, no Unicode normalization), rejects
 control characters and counts code points; an empty value removes the key.
+`multiline` is text of several lines in a panel (a `textarea`, `rows` 2..12,
+default 4): a submitted CRLF or CR is kept as LF, the tab is kept, every other
+control character is refused, `max_length` (at most 20000) is required. Its
+property identity is its own, `multiline@1`, so a host that registers its
+property types and not this one is told (`editor_property_registration_unknown`)
+instead of drawing a one-line field that refuses the line break. It is not
+`text@1`, the text typed in place on the block.
 `toggle` stores only `true`; unchecking removes the key, so the digest equals a
 never-set value. Validate the resulting Document before saving.
 

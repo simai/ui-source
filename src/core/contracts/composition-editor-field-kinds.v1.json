@@ -255,6 +255,95 @@
     },
     {
       "accessibility": {
+        "attributes": [
+          "dir=auto",
+          "maxlength",
+          "rows"
+        ],
+        "control": "textarea",
+        "description": "help_key via aria-describedby",
+        "keyboard": [
+          "Tab",
+          "text entry",
+          "Enter types a new line"
+        ],
+        "name": "label_key",
+        "role": "textbox"
+      },
+      "constraints": {
+        "allowed": [
+          "min_length",
+          "max_length",
+          "rows"
+        ],
+        "required": [
+          "max_length"
+        ]
+      },
+      "default": {
+        "field": "must-satisfy-constraints",
+        "kind": null
+      },
+      "kind": "multiline",
+      "localization": {
+        "direction": "dir=auto per value; value is author content in the Document locale",
+        "help": "help_key",
+        "label": "label_key",
+        "value_labels": "none"
+      },
+      "match": {
+        "choices": "forbidden",
+        "property": [
+          {
+            "type": "multiline",
+            "version": 1
+          }
+        ]
+      },
+      "normalization": {
+        "form": "exact-string-crlf-to-lf-no-trim-no-unicode-normalization",
+        "stored": "value",
+        "unset": "empty-text"
+      },
+      "schema": "simai.composition.editor-field-kind",
+      "schema_version": 1,
+      "server_fallback": {
+        "attributes": [
+          "maxlength",
+          "rows",
+          "dir=auto"
+        ],
+        "element": "textarea",
+        "enhanced_control": "sf-input-textarea"
+      },
+      "status": "new",
+      "themes": {
+        "contrast": "WCAG 2.2 AA",
+        "modes": [
+          "light",
+          "dark"
+        ],
+        "tokens": [
+          "--sf-surface-1",
+          "--sf-on-surface",
+          "--sf-outline",
+          "--sf-primary"
+        ]
+      },
+      "validation": [
+        "code-point-length",
+        "no-control-characters-but-line-feed-and-tab",
+        "well-formed-unicode"
+      ],
+      "value_schema": {
+        "maxLength": 20000,
+        "minLength": 1,
+        "type": "string"
+      },
+      "version": 1
+    },
+    {
+      "accessibility": {
         "control": "input[type=checkbox][role=switch]",
         "description": "help_key via aria-describedby",
         "keyboard": [

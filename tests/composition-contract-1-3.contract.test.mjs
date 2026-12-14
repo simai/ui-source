@@ -13,7 +13,7 @@ import { BUILTIN_TYPE_MANIFESTS } from '../src/core/js/composition/builtins.mjs'
 
 const read = (relative) => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
 const json = (relative) => JSON.parse(read(relative));
-// Superseded by 1.4.0 (kit 5.0.0): 1.3.0 keeps its published bytes in history.
+// Superseded by 1.4.0 (kit 5.0.0), then 1.5.0 (kit 6.0.0) and 1.6.0 (kit 6.1.0): 1.3.0 keeps its published bytes in history.
 const STANDARD = json('contracts/standards/history/simai.composition/1.3.0/standard.json');
 const PREVIOUS = json('contracts/standards/history/simai.composition/1.2.0/standard.json');
 // The kit 1.3.0 pins, as pinned (the live kit is 5.0.0 since edition 1.4.0).
@@ -50,8 +50,8 @@ test('kit 4.0.0 against 3.2.0: the same cases and type versions, eleven expectat
   const pinned = json('contracts/standards/pinned/structured-content-conformance-3.2.0.manifest.json');
   assert.deepEqual(manifest.cases, pinned.cases);
   assert.deepEqual(manifest.types, pinned.types, 'no type version moves with the kit');
-  // content.table moved on to 1.4.0 with kit 6.0.0 (edition 1.5.0); every other type is as pinned.
-  for (const { type, version } of BUILTIN_TYPE_MANIFESTS) if (manifest.types[type] && type !== 'content.table') assert.equal(version, manifest.types[type], type);
+  // content.table moved on to 1.4.0 with kit 6.0.0 (edition 1.5.0), content.step with kit 6.1.0 (edition 1.6.0); every other type is as pinned.
+  for (const { type, version } of BUILTIN_TYPE_MANIFESTS) if (manifest.types[type] && !['content.table', 'content.step'].includes(type)) assert.equal(version, manifest.types[type], type);
   for (const id of CHANGED) {
     const text = read(`contracts/conformance/structured-content/cases/${id}.json`);
     assert.doesNotMatch(text, /\bweight-5\b|\bbg-surface-0\b/u, id);

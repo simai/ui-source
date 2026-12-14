@@ -17,6 +17,13 @@ import { isPlainObject } from './canonical.mjs';
 // - The gear and the conversions (F5, core.runtime 1.84.0): quick fields the
 //   frame's gear opens, and converts_to, the blocks a block turns into, with
 //   its field map and what is lost.
+// - In-place actions (core.runtime 1.92.0, type manifest schema 1.8.0, owner
+//   decision 2026-12-12, option A of the in-place actions study): a place
+//   that holds repeated parts declares them (items: direction, the actions an
+//   editor offers on one part, its name and kind fields), and a block that
+//   repeats side by side declares its run (run). The limits are the place's
+//   own min and max. A handle mark ties a part drawn apart from its own
+//   element (a tab's button) to that part.
 //
 // The stored Document does not change: a field kind describes data the node
 // already holds.
@@ -35,6 +42,16 @@ export const MARK_ATTRIBUTES = Object.freeze({
   item: 'data-sf-composition-item',
   table: 'data-sf-composition-table',
   slot: 'data-sf-composition-slot',
+  // A part drawn apart from its own element names it by its node id: a tab's
+  // button stands for the tab whose panel is the tab's element. The marks
+  // inside a handle belong to the node it names (core.runtime 1.92.0).
+  handle: 'data-sf-composition-handle',
+  // A field drawn for editing with no value shows the word a page shows in
+  // its place (a new button reads «Button»), so it keeps its size and has
+  // something to aim at. The mark says the text is that word, not the
+  // value: an editor clears it on the first key and saves nothing until
+  // then. Its value is the word shown (core.runtime 1.92.0, desk return B1).
+  placeholder: 'data-sf-composition-placeholder',
 });
 
 export const TEXT_INLINE = Object.freeze(['plain', 'rich']);
@@ -427,6 +444,142 @@ export function readTableColumns(node) {
   for (const key of scalar) props[key] = Array.from({ length: columns }, () => node.props[key]);
   return { ...node, props };
 }
+// ------------------------------------------------- in-place actions (1.92.0)
+
+// The direction the parts run in: a row (tabs, columns), a column (steps, list
+// items, a run of details) or a grid (cards). An editor chooses its arrows,
+// icons and words by it, and flips the row under rtl.
+export const ITEM_AXES = Object.freeze(['inline', 'block', 'grid']);
+// What an editor may do to one part, beside it: insert a part before or after
+// it (and append one at the end), move it, duplicate it, rename it (the caret
+// goes into its name field), change its kind (its kind field, a choice) and
+// remove it. The place's min and max are the limits: nothing is added at max
+// or removed at min.
+export const ITEM_ACTIONS = Object.freeze(['insert', 'move', 'duplicate', 'rename', 'kind', 'remove']);
+const ITEMS_KEYS = new Set(['axis', 'actions', 'title_field', 'kind_field', 'label_key']);
+
+// The shape of one declaration (items on a place, run on a type).
+function checkItemsShape(items, path, problems, code) {
+  if (!isPlainObject(items)) {
+    problems.push(diagnostic(code, path, 'The declaration is an object'));
+    return;
+  }
+  for (const key of Object.keys(items)) if (!ITEMS_KEYS.has(key)) problems.push(diagnostic(code, `${path}.${key}`, `Unknown key ${key}`));
+  if (!ITEM_AXES.includes(items.axis)) problems.push(diagnostic(code, `${path}.axis`, `axis is one of ${ITEM_AXES.join(', ')}`));
+  if (items.actions !== undefined && (!Array.isArray(items.actions) || items.actions.length === 0 || items.actions.some((action) => !ITEM_ACTIONS.includes(action)) || new Set(items.actions).size !== items.actions.length)) {
+    problems.push(diagnostic(code, `${path}.actions`, `actions is a non-empty list of distinct ${ITEM_ACTIONS.join(', ')}`));
+  }
+  for (const key of ['title_field', 'kind_field']) if (items[key] !== undefined && !(typeof items[key] === 'string' && STABLE_SEGMENT.test(items[key]))) problems.push(diagnostic(code, `${path}.${key}`, `${key} names a field of the part`));
+  if (items.label_key !== undefined && !(typeof items.label_key === 'string' && STABLE_KEY.test(items.label_key))) problems.push(diagnostic(code, `${path}.label_key`, 'The part names itself by a stable key'));
+  if (Array.isArray(items.actions)) {
+    if (items.actions.includes('rename') && items.title_field === undefined) problems.push(diagnostic(code, `${path}.actions`, 'rename needs title_field'));
+    if (items.actions.includes('kind') && items.kind_field === undefined) problems.push(diagnostic(code, `${path}.actions`, 'kind needs kind_field'));
+  }
+}
+
+/**
+ * The problems of a type's in-place action declarations, by their shape
+ * (type manifest schema 1.8.0): items on a place (slot_items_invalid; a
+ * place that holds nothing declares none) and run on the type
+ * (type_run_invalid; a run stands in its parent's place, so the type is not
+ * a page or a root).
+ */
+export function validateItemDeclarations(manifest) {
+  const problems = [];
+  const slots = isPlainObject(manifest?.slots) ? manifest.slots : {};
+  for (const [name, slot] of Object.entries(slots)) {
+    if (!isPlainObject(slot) || slot.items === undefined) continue;
+    const path = `$.slots.${name}.items`;
+    checkItemsShape(slot.items, path, problems, 'slot_items_invalid');
+    if (slot.accepts === 'none' || slot.max === 0) problems.push(diagnostic('slot_items_invalid', path, 'A place that holds nothing has no parts'));
+  }
+  if (manifest?.run !== undefined) checkItemsShape(manifest.run, '$.run', problems, 'type_run_invalid');
+  return problems;
+}
+
+// The types a place takes by name (types), or null when it takes categories,
+// groups or any type: a name or kind field is read from each named type.
+const namedTypes = (slot) => (Array.isArray(slot?.types) && slot.types.length && !slot.categories && !slot.groups && slot.accepts !== 'any' ? slot.types : null);
+
+/**
+ * The problems of the fields a declaration names (title_field, kind_field)
+ * against the parts' editor manifests. fieldsOf(type) answers a type's editor
+ * fields (null when it has no editor manifest). The name field is a text
+ * field edited in place (text@1) of the part's data; the kind field a choice
+ * of the part. A place that takes categories names neither:
+ * slot_items_title_unknown, slot_items_kind_unknown; on a run the same codes
+ * read the type's own fields.
+ */
+export function validateItemFields(manifest, fieldsOf) {
+  const problems = [];
+  const check = (items, types, path) => {
+    for (const [key, code, fits] of [
+      ['title_field', 'slot_items_title_unknown', (field) => inPlaceKind(field) === 'text-run' && field.plane === 'data'],
+      ['kind_field', 'slot_items_kind_unknown', (field) => Array.isArray(field.choices) && !inPlaceKind(field)],
+    ]) {
+      if (!isPlainObject(items) || typeof items[key] !== 'string') continue;
+      if (!types) {
+        problems.push(diagnostic(code, `${path}.${key}`, `A place that takes categories names no ${key}`));
+        continue;
+      }
+      for (const type of types) {
+        const fields = typeof fieldsOf === 'function' ? fieldsOf(type) : null;
+        const field = Array.isArray(fields) ? fields.find((entry) => isPlainObject(entry) && entry.key === items[key]) : null;
+        if (!field || !fits(field)) problems.push(diagnostic(code, `${path}.${key}`, `${type} has no ${key === 'title_field' ? 'text edited in place' : 'choice'} named ${items[key]}`));
+      }
+    }
+  };
+  for (const [name, slot] of Object.entries(isPlainObject(manifest?.slots) ? manifest.slots : {})) {
+    if (isPlainObject(slot?.items)) check(slot.items, namedTypes(slot), `$.slots.${name}.items`);
+  }
+  if (isPlainObject(manifest?.run)) check(manifest.run, [manifest.type], '$.run');
+  return problems;
+}
+
+/**
+ * What an editor offers on the parts of a place, or null when the place
+ * declares no items: {axis, actions, title_field?, kind_field?, label_key?,
+ * min, max}. Without actions the default is every action the declaration
+ * allows: rename with a name field, kind with a kind field; move, insert and
+ * duplicate when two parts or more fit; remove when max is above min. min and
+ * max are the place's: the editor disables add, insert and duplicate at max
+ * and remove at min, and says why.
+ */
+export function slotItems(manifest, slotName) {
+  const slot = manifest?.slots?.[slotName];
+  if (!isPlainObject(slot) || !isPlainObject(slot.items)) return null;
+  return declared(slot.items, intOr(slot.min, 0), intOr(slot.max, 500));
+}
+
+/**
+ * The run of a block that repeats side by side (content.details, a card), or
+ * null: the same answer as slotItems. A run is the siblings of this type
+ * that stand next to each other in one place; its limits are that place's,
+ * given by the parent (parentManifest, slotName), else 0 and 500.
+ */
+export function typeRun(manifest, parentManifest = undefined, slotName = undefined) {
+  if (!isPlainObject(manifest?.run)) return null;
+  const slot = parentManifest?.slots?.[slotName];
+  return declared(manifest.run, intOr(slot?.min, 0), intOr(slot?.max, 500));
+}
+
+function declared(items, min, max) {
+  const allowed = new Set(Array.isArray(items.actions) ? items.actions : ITEM_ACTIONS);
+  if (items.title_field === undefined) allowed.delete('rename');
+  if (items.kind_field === undefined) allowed.delete('kind');
+  if (max < 2) ['move', 'insert', 'duplicate'].forEach((action) => allowed.delete(action));
+  if (max <= min) allowed.delete('remove');
+  return Object.freeze({
+    axis: items.axis,
+    actions: Object.freeze(ITEM_ACTIONS.filter((action) => allowed.has(action))),
+    ...(items.title_field !== undefined ? { title_field: items.title_field } : {}),
+    ...(items.kind_field !== undefined ? { kind_field: items.kind_field } : {}),
+    ...(items.label_key !== undefined ? { label_key: items.label_key } : {}),
+    min,
+    max,
+  });
+}
+
 // ------------------------------------------- the gear and the conversions (F5)
 
 // The gear of a block's frame opens its main fields: an editor manifest field
@@ -610,11 +763,11 @@ const escapeAttribute = (value) => String(value).replaceAll('&', '&amp;').replac
 /**
  * The marks a renderer writes: each answers ` <attribute>="<value>"`, or ''
  * when the Document is not drawn for editing, so the published HTML carries
- * none. field(path), item(path), table(path), slot(name).
+ * none. field(path), item(path), table(path), slot(name), handle(node id).
  */
 export function markWriter(editing) {
   const write = (name) => (value) => (editing ? ` ${MARK_ATTRIBUTES[name]}="${escapeAttribute(value)}"` : '');
-  return Object.freeze({ editing: editing === true, field: write('field'), item: write('item'), table: write('table'), slot: write('slot') });
+  return Object.freeze({ editing: editing === true, field: write('field'), item: write('item'), table: write('table'), slot: write('slot'), handle: write('handle'), placeholder: write('placeholder') });
 }
 
 /** Adds an attribute to the element that carries a node's id, once. */
@@ -676,8 +829,11 @@ export function textOf(element) {
   return element.children.map(textOf).join('');
 }
 
-const nodeOwner = (element) => {
-  for (let at = element; at; at = at.parent) if (at.attributes?.['data-sf-composition-id'] !== undefined) return at;
+// The node a mark belongs to: the nearest element that carries a node's id,
+// or a handle that names one (a tab's button stands for its tab).
+const ownerId = (element) => element.attributes?.[MARK_ATTRIBUTES.handle] ?? element.attributes?.['data-sf-composition-id'];
+const nodeOwner = (element, from = element) => {
+  for (let at = from; at; at = at.parent) if (ownerId(at) !== undefined) return at;
   return null;
 };
 const withinElement = (element, ancestor) => {
@@ -728,8 +884,14 @@ const gridOf = (table) => {
  * - mark_duplicate: a value marked twice in one node;
  * - mark_outside_item: an item field's mark outside its item's mark;
  * - field_transformed: a drawn text differs from the stored value (inlineText
- *   gives the text of inline content), a table's rows or cells differ;
+ *   gives the text of inline content), a table's rows or cells differ; a
+ *   field marked as showing its placeholder holds no value (1.92.0), and one
+ *   that holds a value never shows a placeholder;
  * - slot_unmarked: a block that writes marks leaves a declared place unmarked;
+ * - item_title_unmarked: a part whose place declares items with a name field
+ *   (or a block whose run does) draws that name unmarked (1.92.0);
+ * - a handle that names no part of its block is mark_undeclared, one named
+ *   twice mark_duplicate (1.92.0);
  * - field_unmarked (warning): a list or table drawn without its mark, edited
  *   in the panel only.
  *
@@ -749,24 +911,43 @@ export function checkMarks(html, { document, fieldsFor, manifestFor, inlineText 
   const { elements } = readMarkup(html);
   const byNode = new Map();
   const attributes = Object.values(MARK_ATTRIBUTES);
+  const ownMarks = attributes.filter((name) => name !== MARK_ATTRIBUTES.handle);
+  const handles = [];
   for (const element of elements) {
-    if (!attributes.some((name) => element.attributes[name] !== undefined)) continue;
+    // A handle belongs to the node around it, and names one of its parts.
+    if (element.attributes[MARK_ATTRIBUTES.handle] !== undefined) {
+      const parent = nodeOwner(element, element.parent);
+      handles.push({ element, value: element.attributes[MARK_ATTRIBUTES.handle], parent: parent ? ownerId(parent) : undefined });
+    }
+    if (!ownMarks.some((name) => element.attributes[name] !== undefined)) continue;
     const owner = nodeOwner(element);
-    const id = owner?.attributes['data-sf-composition-id'];
+    const id = owner ? ownerId(owner) : undefined;
     if (!byNode.has(id)) byNode.set(id, { owner, marks: [] });
     byNode.get(id).marks.push(element);
   }
+  // Each handle names a part in a place of the node it stands in, once.
+  const handled = new Set();
+  for (const { value, parent } of handles) {
+    const at = `node:${parent ?? ''}`;
+    const owner = nodes.get(parent);
+    const parts = Object.values(isPlainObject(owner?.slots) ? owner.slots : {}).flatMap((children) => (Array.isArray(children) ? children : []));
+    if (handled.has(value)) diagnostics.push(diagnostic('mark_duplicate', at, `${MARK_ATTRIBUTES.handle}="${value}" is marked twice`));
+    else if (!parts.some((child) => isPlainObject(child) && child.id === value)) diagnostics.push(diagnostic('mark_undeclared', at, `${MARK_ATTRIBUTES.handle}="${value}" names no part of this block`));
+    handled.add(value);
+  }
+  const seenBy = new Map();
   for (const [id, { marks }] of byNode) {
     const node = nodes.get(id);
     const at = `node:${id ?? ''}`;
     if (!node) {
-      for (const element of marks) diagnostics.push(diagnostic('mark_undeclared', at, `A mark stands outside any node: ${attributes.filter((name) => element.attributes[name] !== undefined).map((name) => `${name}="${element.attributes[name]}"`).join(' ')}`));
+      for (const element of marks) diagnostics.push(diagnostic('mark_undeclared', at, `A mark stands outside any node: ${ownMarks.filter((name) => element.attributes[name] !== undefined).map((name) => `${name}="${element.attributes[name]}"`).join(' ')}`));
       continue;
     }
     const fields = (fieldsFor?.(node) || []).filter(isInPlaceField);
     const manifest = manifestFor?.(node);
     const slotNames = new Set(Object.keys(isPlainObject(manifest?.slots) ? manifest.slots : {}));
     const seen = new Map();
+    seenBy.set(id, seen);
     const itemElements = new Map();
     const declared = (name, value) => {
       const key = `${name}=${value}`;
@@ -815,7 +996,10 @@ export function checkMarks(html, { document, fieldsFor, manifestFor, inlineText 
           const constraints = constraintsOf(entry.field);
           if (constraints.view !== 'drawn') {
             const expected = constraints.inline === 'rich' ? inlineText(Array.isArray(entry.value) ? entry.value : []) : (typeof entry.value === 'string' ? entry.value : '');
-            if (expected !== null && textOf(element) !== expected) diagnostics.push(diagnostic('field_transformed', at, `${fieldPath} draws text other than its value`));
+            const shown = element.attributes[MARK_ATTRIBUTES.placeholder];
+            if (shown !== undefined) {
+              if (expected !== '') diagnostics.push(diagnostic('field_transformed', at, `${fieldPath} shows a placeholder over its value`));
+            } else if (expected !== null && textOf(element) !== expected) diagnostics.push(diagnostic('field_transformed', at, `${fieldPath} draws text other than its value`));
           }
         }
       }
@@ -852,6 +1036,20 @@ export function checkMarks(html, { document, fieldsFor, manifestFor, inlineText 
     for (const [path, entry] of tablePaths) if (!entry.item && !seen.has(`table=${path}`)) warnings.push(diagnostic('field_unmarked', at, `The table ${path} is not marked: edited in the panel`));
     for (const field of fields) if (inPlaceKind(field) === 'list' && Array.isArray(node.data?.[field.target]) && node.data[field.target].length && ![...seen.keys()].some((key) => key.startsWith(`item=${field.target}.`))) warnings.push(diagnostic('field_unmarked', at, `The list ${field.target} is not marked: edited in the panel`));
   }
+  // A part whose place (items) or run names its name field marks it, so
+  // rename has a place to put the caret: item_title_unmarked.
+  for (const node of nodes.values()) {
+    const manifest = manifestFor?.(node);
+    const titled = [];
+    for (const [name, slot] of Object.entries(isPlainObject(manifest?.slots) ? manifest.slots : {})) {
+      if (typeof slot?.items?.title_field !== 'string' || !Array.isArray(node.slots?.[name])) continue;
+      for (const child of node.slots[name]) if (isPlainObject(child) && namedTypes(slot)?.includes(child.type)) titled.push([child, slot.items.title_field]);
+    }
+    if (typeof manifest?.run?.title_field === 'string') titled.push([node, manifest.run.title_field]);
+    for (const [part, key] of titled) {
+      if (!seenBy.get(part.id)?.has(`field=${key}`)) diagnostics.push(diagnostic('item_title_unmarked', `node:${part.id}`, `The name ${key} of ${part.type} is not marked: rename has no place`));
+    }
+  }
   // A block that declares in-place fields or places but writes no mark at all.
   for (const node of nodes.values()) {
     if (byNode.has(node.id)) continue;
@@ -862,7 +1060,7 @@ export function checkMarks(html, { document, fieldsFor, manifestFor, inlineText 
 }
 
 export default {
-  CONVERSION_LOSSES, IN_PLACE_FIELD_KINDS, MARK_ATTRIBUTES, QUICK_MAX, QUICK_MIN, checkFieldValue, checkInPlaceSchema, checkMarks,
-  emptyFieldValue, emptyItem, inPlaceKind, isInPlaceField, markWriter, placeProblems, textForm, validateConversions, validateInPlaceField,
-  validatePlaces, validateQuickFields,
+  CONVERSION_LOSSES, IN_PLACE_FIELD_KINDS, ITEM_ACTIONS, ITEM_AXES, MARK_ATTRIBUTES, QUICK_MAX, QUICK_MIN, checkFieldValue, checkInPlaceSchema, checkMarks,
+  emptyFieldValue, emptyItem, inPlaceKind, isInPlaceField, markWriter, placeProblems, slotItems, textForm, typeRun, validateConversions, validateInPlaceField,
+  validateItemDeclarations, validateItemFields, validatePlaces, validateQuickFields,
 };

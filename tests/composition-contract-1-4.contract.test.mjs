@@ -11,14 +11,16 @@ import { render } from '../src/core/js/composition/index.mjs';
 // paragraph with nothing to read prints nothing on a page, no empty p; drawn
 // for an editor it stays. The expectation of paragraph-empty changed, a major
 // of the kit by its own rule. No Document, type or requirement change; 1.3.0
-// (kit 4.0.0) keeps its published bytes in history.
+// (kit 4.0.0) keeps its published bytes in history. Superseded by 1.5.0
+// (kit 6.0.0, content.table 1.4.0), then 1.6.0 (kit 6.1.0, content.step 1.4.0):
+// 1.4.0 keeps its bytes in history too.
 
 const read = (relative) => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
 const json = (relative) => JSON.parse(read(relative));
 // Superseded by 1.5.0 (kit 6.0.0): 1.4.0 keeps its published bytes in history.
 const STANDARD = json('contracts/standards/history/simai.composition/1.4.0/standard.json');
 const PREVIOUS = json('contracts/standards/history/simai.composition/1.3.0/standard.json');
-// The kit 1.4.0 pins, as pinned (the live kit is 6.0.0 since edition 1.5.0).
+// The kit 1.4.0 pins, as pinned (the live kit is 6.1.0 since edition 1.6.0).
 const manifest = json('contracts/standards/pinned/structured-content-conformance-5.0.0.manifest.json');
 const uses = (standard, id) => standard.uses.find((entry) => entry.id === id);
 const KIT = 'simai.composition.structured-content-conformance';
@@ -53,8 +55,8 @@ test('kit 5.0.0 against 4.0.0: three cases added, paragraph-empty changed, the s
   assert.deepEqual(manifest.cases.filter((id) => !ADDED.includes(id)), pinned.cases);
   for (const id of ADDED) assert.ok(manifest.cases.includes(id), id);
   assert.deepEqual(manifest.types, pinned.types, 'no type version moves with the kit');
-  // content.table moved on to 1.4.0 with kit 6.0.0 (edition 1.5.0); every other type is as pinned.
-  for (const { type, version } of BUILTIN_TYPE_MANIFESTS) if (manifest.types[type] && type !== 'content.table') assert.equal(version, manifest.types[type], type);
+  // content.table moved on to 1.4.0 with kit 6.0.0 (edition 1.5.0), content.step with kit 6.1.0 (edition 1.6.0); every other type is as pinned.
+  for (const { type, version } of BUILTIN_TYPE_MANIFESTS) if (manifest.types[type] && !['content.table', 'content.step'].includes(type)) assert.equal(version, manifest.types[type], type);
   const empty = json('contracts/conformance/structured-content/cases/paragraph-empty.json');
   assert.equal(empty.expect.html, '<article data-sf-composition-id="root"></article>');
 });

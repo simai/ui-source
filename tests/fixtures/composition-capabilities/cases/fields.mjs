@@ -6,6 +6,8 @@ import { BUILTIN_EDITOR_MANIFESTS } from '../../../../src/core/js/composition/bu
 const field = (type, key) => BUILTIN_EDITOR_MANIFESTS.find((manifest) => manifest.type === type).fields.find((entry) => entry.key === key);
 const region = { id: 'side', type: 'layout.region', props: { name: 'aside', landmark: 'complementary', label: 'Боковая', placement: 'end' }, slots: { default: [] } };
 
+// A copy to change: the built-in manifest stays as it is.
+const textarea = () => JSON.parse(JSON.stringify(BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'form.textarea')));
 const nul = String.fromCharCode(0);
 const loneSurrogate = String.fromCharCode(0xd800);
 
@@ -54,6 +56,13 @@ export const FIELD_SUBMISSION_CASES = [
   { id: 'integer.leading-zero', field: field('layout.columns', 'columns'), raw: '02', expect: 'rejected' },
   { id: 'integer.signed-space', field: field('content.heading', 'level'), raw: ' 3', expect: 'rejected' },
   { id: 'integer.empty-unsets', field: field('content.heading', 'level'), raw: '', expect: 'accepted' },
+  // Since editor fields 1.7.0 (core.runtime 1.92.0): the multiline panel kind.
+  { id: 'multiline.keeps-line-feed', field: field('form.textarea', 'placeholder'), raw: 'Строка один\nСтрока два', expect: 'accepted' },
+  { id: 'multiline.crlf-to-lf', field: field('form.textarea', 'placeholder'), raw: 'a\r\nb\rc', expect: 'accepted' },
+  { id: 'multiline.keeps-tab', field: field('form.textarea', 'placeholder'), raw: 'a\tb', expect: 'accepted' },
+  { id: 'multiline.control-character', field: field('form.textarea', 'placeholder'), raw: `a${nul}b`, expect: 'rejected' },
+  { id: 'multiline.too-long', field: field('form.textarea', 'placeholder'), raw: 'a'.repeat(201), expect: 'rejected' },
+  { id: 'multiline.empty-unsets', field: field('form.textarea', 'placeholder'), raw: '', expect: 'accepted' },
 ];
 
 export const FIELD_MANIFEST_CASES = [
@@ -75,6 +84,9 @@ export const FIELD_MANIFEST_CASES = [
   { id: 'manifest.each-column-without-table', expect: 'invalid', mutate: (manifest) => { manifest.fields[1].each = 'column'; } },
   // Round 3: each on a kind other than choice or integer is refused by its kind.
   { id: 'manifest.each-column-on-text', expect: 'invalid', mutate: (manifest) => { manifest.fields[1].each = 'column'; delete manifest.fields[1].choices; } },
+  { id: 'manifest.existing.form.textarea', expect: 'valid', manifest: BUILTIN_EDITOR_MANIFESTS.find((entry) => entry.type === 'form.textarea') },
+  { id: 'manifest.multiline-rows-outside', expect: 'invalid', manifest: textarea(), mutate: (manifest) => { manifest.fields.find(({ key }) => key === 'placeholder').constraints.rows = 40; } },
+  { id: 'manifest.multiline-without-max-length', expect: 'invalid', manifest: textarea(), mutate: (manifest) => { delete manifest.fields.find(({ key }) => key === 'placeholder').constraints.max_length; } },
 ];
 
 export const FIELD_FALLBACK_CASES = [
@@ -82,6 +94,7 @@ export const FIELD_FALLBACK_CASES = [
   { id: 'fallback.region-sticky-rtl-label', instance: 'nav-main', node: { ...region, id: 'nav-main', props: { name: 'nav', landmark: 'navigation', label: 'قائمة "رئيسية"', placement: 'start', sticky: true } }, type: 'layout.region' },
   { id: 'fallback.missing-translations', instance: 'bare', node: region, type: 'layout.region', messages: {} },
   { id: 'fallback.hidden-field-omitted', instance: 'quiet', node: region, type: 'layout.region', hide: 'sticky' },
+  { id: 'fallback.multiline-textarea', instance: 'message', node: { id: 'message', type: 'form.textarea', data: { label: 'Сообщение', placeholder: 'Первая строка\nвторая <строка>' } }, type: 'form.textarea' },
   { id: 'fallback.existing-heading', instance: 'title', node: { id: 'title', type: 'content.heading', data: { level: 3, content: [] } }, type: 'content.heading' },
 ];
 

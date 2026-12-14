@@ -219,6 +219,8 @@ export function contentTableSpans(rows, spans, { headRow = false } = {}) {
   standing.sort((left, right) => left.row - right.row || left.column - right.column);
   return { spans: standing, problems };
 }
+// The kinds of a step (content.step 1.4.0).
+export const CONTENT_STEP_KINDS = Object.freeze(['default', 'done', 'current']);
 // Which parent an item type stands in; validate reports any other place.
 export const CONTENT_ITEM_PARENTS = Object.freeze({
   'content.list-item': 'content.list',
@@ -329,6 +331,9 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     // 1.1.0: columns and gap take a value per screen and print SIMAI Framework
     // grid utilities (one block editor, owner 2026-11-03); a 1.0.0 value (one
     // integer for every screen, no gap) stays valid.
+    // Since core.runtime 1.92.0 (in-place actions, type manifest 1.8.0) the
+    // columns are its repeated parts, side by side (items). What an editor
+    // offers, not what a Document holds: the type version stays.
     version: '1.1.0',
     category: 'layout',
     mode: 'composite',
@@ -344,7 +349,7 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     },
     presentation: { views: ['default'], presets: [], modifiers: ['equal', 'responsive'] },
     slots: {
-      columns: { min: 1, max: 12, categories: ['layout', 'content', 'smart'] },
+      columns: { min: 1, max: 12, categories: ['layout', 'content', 'smart'], items: { axis: 'inline', actions: ['insert', 'move', 'duplicate', 'remove'], label_key: 'sf.composition.layout_columns.item' } },
     },
     renderer: { kind: 'builtin', name: 'layout.columns' },
     assets: ['composition/layout'],
@@ -680,7 +685,7 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
       required: { type: 'boolean', default: false },
       size: { enum: ['1/2', '1', '2'], default: '1' },
     }),
-    catalogue: { group: 'forms', icon: 'notes', label_key: catalogueWord('form.textarea'), keywords: catalogueKeywords('form.textarea', ['text area', 'message', 'comment', 'multiline']), order: 120 },
+    catalogue: { group: 'forms', icon: 'wrap_text', label_key: catalogueWord('form.textarea'), keywords: catalogueKeywords('form.textarea', ['text area', 'message', 'comment', 'multiline']), order: 120 },
   }),
   elementManifest('form.checkbox', 'smart/checkbox', {
     data_schema: closed({ label: plainText(300), hint: plainText(300), name: fieldName }),
@@ -740,13 +745,17 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     }),
     slots: { default: contentSlot(0, 500) },
   }),
+  // Since core.runtime 1.92.0 (in-place actions): its items are its
+  // repeated parts, in a column; an item's text is the item, so it has no
+  // separate name to rename. The type version stays (items is what an editor
+  // offers, not what a Document holds).
   contentManifest('content.list', {
     mode: 'composite',
     props_schema: closed({
       ordered: { type: 'boolean' },
       start: { type: 'integer', minimum: 1, maximum: 1000000 },
     }),
-    slots: { items: { min: 1, max: 500, types: ['content.list-item'] } },
+    slots: { items: { min: 1, max: 500, types: ['content.list-item'], items: { axis: 'block', actions: ['insert', 'move', 'duplicate', 'remove'], label_key: 'sf.composition.content_list.item' } } },
   }),
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   contentManifest('content.list-item', {
@@ -898,8 +907,12 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   contentManifest('content.details', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
     // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+    // Since core.runtime 1.92.0 (in-place actions): details standing next to
+    // each other are one run of questions (run), each named by its summary;
+    // the type version stays.
     version: '1.3.0',
     mode: 'composite',
+    run: { axis: 'block', title_field: 'summary', label_key: 'sf.composition.content_details.item' },
     data_schema: closed({ summary: inlineContentSchema }, ['summary']),
     props_schema: closed({
       open: { type: 'boolean' },
@@ -908,11 +921,13 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     slots: { default: contentSlot(0, 100) },
     capabilities: ['html', 'rich-text'],
   }),
+  // Since core.runtime 1.92.0 (in-place actions): the tabs are its repeated
+  // parts, in a row, each named by its label (items); the type version stays.
   contentManifest('content.tabs', {
     mode: 'composite',
     // The accessible name of the row of tabs.
     data_schema: closed({ label: plainText(120) }),
-    slots: { tabs: { min: 1, max: 20, types: ['content.tab'] } },
+    slots: { tabs: { min: 1, max: 20, types: ['content.tab'], items: { axis: 'inline', title_field: 'label', label_key: 'sf.composition.content_tabs.item' } } },
     assets: ['component/tabs'],
   }),
   contentManifest('content.tab', {
@@ -920,22 +935,31 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
     data_schema: closed({ label: plainText(120) }, ['label']),
     slots: { default: contentSlot(0, 100) },
   }),
+  // Since core.runtime 1.92.0 (in-place actions): the steps are its repeated
+  // parts, in a column, each named by its title and of its kind (items); the
+  // type version stays.
   contentManifest('content.steps', {
     mode: 'composite',
     props_schema: closed({
       current: { type: 'integer', minimum: 1, maximum: 100 },
       layout: { enum: ['timeline', 'list'] },
     }),
-    slots: { steps: { min: 1, max: 100, types: ['content.step'] } },
+    slots: { steps: { min: 1, max: 100, types: ['content.step'], items: { axis: 'block', title_field: 'title', kind_field: 'kind', label_key: 'sf.composition.content_steps.item' } } },
     assets: ['component/procedure'],
   }),
   // 1.1.0 (2026-11-10): inline model 1.2.0, the break and the mark strike.
   contentManifest('content.step', {
     // 1.2.0 (2026-11-16): inline model 1.3.0, the badge atom's icon-only (C134; compact its alias).
     // 1.3.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
-    version: '1.3.0',
+    // 1.4.0 (core.runtime 1.92.0, owner decision 2026-12-12): the step's own
+    // kind, drawn with the markers the procedure already has: done (the
+    // filled marker with a check), current (the filled marker with a ring)
+    // or default (the empty one). Unset, the steps' current decides, as
+    // before.
+    version: '1.4.0',
     mode: 'composite',
     data_schema: closed({ title: inlineContentSchema }),
+    props_schema: closed({ kind: { enum: [...CONTENT_STEP_KINDS] } }),
     slots: { default: contentSlot(0, 100) },
     capabilities: ['html', 'rich-text'],
   }),
@@ -954,9 +978,13 @@ export const BUILTIN_TYPE_MANIFESTS = Object.freeze([
   // URL rule; it is drawn when all three are given. All optional; a card
   // without them is drawn as in 1.0.0.
   // 1.2.0 (2026-12-04): inline model 1.4.0, the form field (contract edition 1.1).
+  // Since core.runtime 1.92.0 (in-place actions): cards standing next to
+  // each other are one run (a grid of cards), each named by its title; the
+  // type version stays.
   contentManifest('content.card', {
     version: '1.2.0',
     mode: 'composite',
+    run: { axis: 'grid', title_field: 'title', label_key: 'sf.composition.content_card.item' },
     data_schema: closed({
       title: inlineContentSchema,
       action_icon: iconName,
@@ -1131,6 +1159,7 @@ export { PORT_ELEMENT_ALIASES as BUILTIN_PORT_ELEMENT_ALIASES } from './routing.
 const contentField = (type, key, plane, kind, fields) => {
   const name = type.replace('.', '_').replaceAll('-', '_');
   const property = kind === 'choice' || kind === 'text' ? { type: 'string', version: 2 }
+    : kind === 'multiline' ? { type: 'multiline', version: 1 }
     : kind === 'integer' ? { type: 'integer', version: 1 } : { type: 'boolean', version: 1 };
   return {
     key,
@@ -1165,7 +1194,7 @@ const MEDIA_PROPERTY = Object.freeze({ property: Object.freeze({ type: 'string',
 // keeps, so no stored Document is refused that was not refused before. Its
 // renderer marks it when drawn for editing (options.editing).
 const IN_PLACE_PROPERTY = { text: { type: 'text', version: 1 }, list: { type: 'list', version: 1 }, table: { type: 'table', version: 1 } };
-const inPlaceField = (type, key, kind, constraints) => ({
+const inPlaceField = (type, key, kind, constraints, extra = {}) => ({
   key,
   plane: 'data',
   target: key,
@@ -1174,6 +1203,7 @@ const inPlaceField = (type, key, kind, constraints) => ({
   group: 'basic',
   visibility: 'visible',
   label_key: `sf.composition.${type.replace('.', '_').replaceAll('-', '_')}.${key}`,
+  ...extra,
   capability_hints: [`composition.data.${key}`],
   permission_hints: ['composition.node.update'],
   owner: 'simai/framework',
@@ -1356,8 +1386,9 @@ const DECLARED_EDITOR_MANIFESTS = [
     contentField('layout.spacer', 'size', 'props', 'integer', { constraints: { min: 1, max: 8 }, default: 6 }),
     ...parameterSetFields({ parameter_sets: ['visibility'] }),
   ]),
+  // The label is typed in place (core.runtime 1.92.0): the button's text slot.
   contentEditor('element.button', [
-    contentField('element.button', 'text', 'data', 'text', { constraints: { min_length: 1, max_length: 200 } }),
+    inPlaceField('element.button', 'text', 'text', { inline: 'plain', min_length: 1, max_length: 200 }, { help_key: 'sf.composition.element_button.text_help' }),
     contentField('element.button', 'href', 'data', 'text', { constraints: { min_length: 1, max_length: 2048 } }),
     contentField('element.button', 'appearance', 'props', 'choice', { choices: ['default', 'tonal', 'outline', 'link', 'surface'], default: 'default' }),
     contentField('element.button', 'size', 'props', 'choice', { choices: ['1/2', '1', '2'], default: '1' }),
@@ -1400,7 +1431,9 @@ const DECLARED_EDITOR_MANIFESTS = [
   ]),
   contentEditor('form.textarea', [
     contentField('form.textarea', 'label', 'data', 'text', { constraints: { min_length: 1, max_length: 200 } }),
-    contentField('form.textarea', 'placeholder', 'data', 'text', { constraints: { min_length: 1, max_length: 200 } }),
+    // A multiline field's sample text may itself run over lines (core.runtime
+    // 1.92.0: the multiline panel kind, multiline@1).
+    contentField('form.textarea', 'placeholder', 'data', 'multiline', { constraints: { min_length: 1, max_length: 200, rows: 3 } }),
     contentField('form.textarea', 'rows', 'props', 'integer', { constraints: { min: 2, max: 12 }, default: 3 }),
     contentField('form.textarea', 'required', 'props', 'toggle', { default: false }),
     contentField('form.textarea', 'hint', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 300 } }),
@@ -1473,29 +1506,41 @@ const DECLARED_EDITOR_MANIFESTS = [
     contentField('content.figure', 'ratio', 'props', 'choice', { choices: ['auto', ...CONTENT_RATIOS], default: 'auto' }),
     contentField('content.figure', 'fit', 'props', 'choice', { choices: ['cover', 'contain'], default: 'cover' }),
   ]), type_version: '1.4.0' },
+  // The title is typed in place (core.runtime 1.92.0).
   { ...contentEditor('content.alert', [
+    inPlaceField('content.alert', 'title', 'text', { inline: 'rich' }),
     contentField('content.alert', 'status', 'props', 'choice', { choices: ['neutral', 'info', 'success', 'warning', 'error'], default: 'neutral' }),
     contentField('content.alert', 'appearance', 'props', 'choice', { choices: ['default', 'outlined', 'flat'], default: 'default' }),
   ]), type_version: '1.3.0' },
+  // The summary (the question) is typed in place (core.runtime 1.92.0).
   { ...contentEditor('content.details', [
+    inPlaceField('content.details', 'summary', 'text', { inline: 'rich' }),
     contentField('content.details', 'open', 'props', 'toggle', { default: false }),
     contentField('content.details', 'layout', 'props', 'choice', { choices: ['surface', 'lines'], default: 'surface' }),
   ]), type_version: '1.3.0' },
   contentEditor('content.tabs', [
     contentField('content.tabs', 'label', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 120 } }),
   ]),
+  // A tab's name is typed in place on its button (core.runtime 1.92.0).
   contentEditor('content.tab', [
-    contentField('content.tab', 'label', 'data', 'text', { constraints: { min_length: 1, max_length: 120 } }),
+    inPlaceField('content.tab', 'label', 'text', { inline: 'plain', min_length: 1, max_length: 120, required: true }, { help_key: 'sf.composition.content_tab.label_help' }),
   ]),
   contentEditor('content.steps', [
     contentField('content.steps', 'current', 'props', 'integer', { constraints: { min: 1, max: 100 } }),
     contentField('content.steps', 'layout', 'props', 'choice', { choices: ['timeline', 'list'], default: 'timeline' }),
   ]),
+  // A step's title is typed in place; its kind is a choice (core.runtime 1.92.0).
+  { ...contentEditor('content.step', [
+    inPlaceField('content.step', 'title', 'text', { inline: 'rich' }),
+    contentField('content.step', 'kind', 'props', 'choice', { choices: [...CONTENT_STEP_KINDS], default: 'default' }),
+  ]), type_version: '1.4.0' },
   contentEditor('content.grid', [
     contentField('content.grid', 'columns', 'props', 'integer', { constraints: { min: 1, max: 4 }, default: 3 }),
     contentField('content.grid', 'gap', 'props', 'integer', { ...advanced, constraints: { min: 0, max: 4 }, default: 2 }),
   ]),
+  // The head's title is typed in place (core.runtime 1.92.0).
   { ...contentEditor('content.card', [
+    inPlaceField('content.card', 'title', 'text', { inline: 'rich' }),
     contentField('content.card', 'variant', 'props', 'choice', { choices: ['default', 'plain'], default: 'default' }),
     contentField('content.card', 'action_icon', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 64 } }),
     contentField('content.card', 'action_label', 'data', 'text', { ...advanced, constraints: { min_length: 1, max_length: 120 } }),
@@ -1514,7 +1559,9 @@ const DECLARED_EDITOR_MANIFESTS = [
   contentEditor('content.diagram', [
     inPlaceField('content.diagram', 'source', 'text', { ...SOURCE_TEXT, view: 'drawn' }),
     contentField('content.diagram', 'title', 'props', 'text', { constraints: { min_length: 1, max_length: 200 } }),
-    contentField('content.diagram', 'engine', 'props', 'choice', { ...advanced, choices: ['mermaid'], default: 'mermaid' }),
+    // One engine only: the choice is kept for stored Documents and hidden
+    // from the panel and the gear (ui-editor round 1.13, a one-choice select).
+    contentField('content.diagram', 'engine', 'props', 'choice', { group: 'advanced', visibility: 'hidden', choices: ['mermaid'], default: 'mermaid' }),
   ]),
   contentEditor('content.math', [
     inPlaceField('content.math', 'source', 'text', { ...SOURCE_TEXT, view: 'drawn' }),
@@ -1536,7 +1583,7 @@ const QUICK_FIELDS = {
   'layout.container': ['width', 'padding_y', 'background'],
   'layout.grid': ['columns', 'gap', 'hidden'],
   'layout.spacer': ['size', 'hidden'],
-  'element.button': ['text', 'href', 'appearance', 'size'],
+  'element.button': ['href', 'appearance', 'size'],
   'element.button-icon': ['icon', 'label', 'appearance'],
   'element.badge': ['text', 'appearance', 'scheme'],
   'element.icon': ['icon', 'size', 'label'],
@@ -1554,13 +1601,13 @@ const QUICK_FIELDS = {
   'content.alert': ['status', 'appearance'],
   'content.details': ['open', 'layout'],
   'content.tabs': ['label'],
-  'content.tab': ['label'],
+  'content.step': ['kind'],
   'content.steps': ['current', 'layout'],
   'content.grid': ['columns', 'gap'],
   'content.card': ['variant', 'action_icon', 'action_label', 'action_href'],
   'content.media': ['src', 'alt', 'side'],
   'content.file': ['label', 'href'],
-  'content.diagram': ['title', 'engine'],
+  'content.diagram': ['title'],
   'content.math': ['label'],
 };
 

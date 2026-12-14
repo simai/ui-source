@@ -804,6 +804,47 @@ A slot may say more about what it holds (type manifest schema 1.7.0):
 The catalogue offers a place only what it accepts (`slotAccepts`,
 `slotPlaces` list the keys).
 
+### Repeated parts: items and run
+
+Since core.runtime 1.92.0 (type manifest schema 1.8.0) a block says which of
+its children are repeated parts an editor may add, move, rename or remove in
+place, on the canvas, without the panel. A slot that holds parts of one kind
+(tabs, steps, list items, columns) says `items`; a block type that repeats
+side by side as its own neighbours (questions, cards) says `run`:
+
+| Key | Says |
+|:---|:---|
+| `axis` | how the parts stand: `inline` (in a row), `block` (in a column), `grid` (in rows and columns); required |
+| `actions` | what an editor offers on one part, from `insert` (before or after), `move`, `duplicate`, `rename`, `kind`, `remove`; unset, every action the declaration can carry |
+| `title_field` | the part's name: a text field typed in place on the part (`text@1` on its data); `rename` needs it |
+| `kind_field` | the part's kind: a choice of the part's editor manifest; `kind` needs it |
+| `label_key` | the word of one part (`Tab`, `Step`), for the editor's item bar |
+
+```json
+"slots": {
+  "steps": {"min": 1, "max": 100, "types": ["content.step"],
+            "items": {"axis": "block", "title_field": "title", "kind_field": "kind", "label_key": "sf.composition.content_steps.item"}}
+},
+"run": {"axis": "block", "title_field": "summary", "label_key": "sf.composition.content_details.item"}
+```
+
+The limits are the place's own: `min` and `max` of the slot (for a run, of
+the slot the run stands in), so an editor offers no `remove` at `min` and no
+`insert` at `max`. A place that accepts nothing (`accepts: "none"`, `max` 0)
+has no parts. `SF.Composition.slotItems(manifest, slot)` and
+`SF.Composition.typeRun(manifest, parentManifest, slot)` answer the
+declaration with its actions and limits; `validateTypeManifest` refuses a
+malformed one (`slot_items_invalid`, `type_run_invalid`) and, given the
+editor manifests, a name that is not typed in place or a kind that is not a
+choice (`slot_items_title_unknown`, `slot_items_kind_unknown`).
+
+The built-in declarations: `content.tabs` (tabs, inline, named by `label`),
+`content.steps` (steps, block, named by `title`, of a `kind`),
+`content.list` (items, block; an item's text is the item, it has no other
+name), `layout.columns` (columns, inline), and the runs of `content.details`
+(block, named by `summary`) and `content.card` (grid, named by `title`).
+Nothing a Document holds changes with them; a Document draws as before.
+
 ### Marks
 
 Drawn for an editor, `render(document, {registry, options: {editing:
@@ -817,6 +858,8 @@ The renderer writes them with `marks`:
 | `marks.item('items.2')` | `data-sf-composition-item` | the element of one list item, around its fields' marks |
 | `marks.table('rows')` | `data-sf-composition-table` | the `table` element; cells are found by `tr`, `th`, `td` |
 | `marks.slot('body')` | `data-sf-composition-slot` | the element that holds the place's children |
+| `marks.placeholder(word)` | `data-sf-composition-placeholder` | beside a field's mark when the field has no value and the element shows the page's word instead (a new button reads «Button»): the text is not the value, an editor clears it on the first key (core.runtime 1.92.0) |
+| `marks.handle(child.id)` | `data-sf-composition-handle` | a control of one part drawn outside the part's own element, such as a tab's button: the marks inside it belong to that part (core.runtime 1.92.0) |
 
 ```js
 export default function render({ node, marks }) {
@@ -826,7 +869,10 @@ export default function render({ node, marks }) {
 ```
 
 A drawn text (`view: "drawn"`) the renderer does not mark is marked on the
-block's own element. A host's editor manifests reach the render and the
+block's own element. A part's name (`title_field`) is drawn and marked even
+while it is empty, so it can be typed in; a tab's name is marked inside its
+button, the handle, and the button is tied to its panel at runtime
+(`aria-controls`). A host's editor manifests reach the render and the
 check as `options.editorManifests`.
 
 ### The check
@@ -847,7 +893,11 @@ declared field, item or place), `mark_duplicate`, `mark_outside_item`,
 `field_transformed` (the drawn text is not the stored value, or a table
 draws other rows or cells), `slot_unmarked` (a block that writes marks
 leaves a place unmarked); a list or table drawn without its mark is a
-warning, `field_unmarked`: it is edited in the panel. `validatePlaces` and
+warning, `field_unmarked`: it is edited in the panel. Since core.runtime
+1.92.0 a handle that names no part is `mark_undeclared`, two handles of one
+part `mark_duplicate`, and a part whose name is declared (`title_field`) but
+drawn unmarked is `item_title_unmarked`. A field marked as showing its
+placeholder must hold no value (`field_transformed` otherwise). `validatePlaces` and
 `validateTypeManifest` check the places, `validateFieldKinds` and
 `validateEditorManifest` the fields. The block check runs `checkMarks` on
 every valid case (output group).

@@ -17,9 +17,11 @@ import { fromMarkdown, toMarkdown } from '../src/core/js/composition/markdown.mj
 
 const read = (relative) => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
 const json = (relative) => JSON.parse(read(relative));
-const STANDARD = json('contracts/standards/simai.composition/1.5.0/standard.json');
+// Superseded by 1.6.0 (kit 6.1.0): 1.5.0 keeps its published bytes in history.
+const STANDARD = json('contracts/standards/history/simai.composition/1.5.0/standard.json');
 const PREVIOUS = json('contracts/standards/history/simai.composition/1.4.0/standard.json');
-const manifest = json('contracts/conformance/structured-content/manifest.json');
+// The kit 1.5.0 pins, as pinned (the live kit is 6.1.0 since edition 1.6.0).
+const manifest = json('contracts/standards/pinned/structured-content-conformance-6.0.0.manifest.json');
 const uses = (standard, id) => standard.uses.find((entry) => entry.id === id);
 const KIT = 'simai.composition.structured-content-conformance';
 const ADDED = [
@@ -27,14 +29,13 @@ const ADDED = [
   'table-look-frame', 'table-look-stripe', 'table-look-stripe-spans', 'table-spans', 'table-spans-caption-align', 'table-spans-header-column',
 ];
 
-test('edition 1.5.0 pins kit 6.0.0, the live kit, by version and digest', () => {
+test('edition 1.5.0 pins kit 6.0.0 by version and digest', () => {
   assert.equal(STANDARD.version, '1.5.0');
   assert.equal(manifest.version, '6.0.0');
   const pin = uses(STANDARD, KIT);
   assert.equal(pin.version, '6.0.0');
   assert.equal(pin.path, '../../pinned/structured-content-conformance-6.0.0.manifest.json');
   assert.equal(createHash('sha256').update(read('contracts/standards/pinned/structured-content-conformance-6.0.0.manifest.json')).digest('hex'), pin.sha256);
-  assert.deepEqual(json('contracts/standards/pinned/structured-content-conformance-6.0.0.manifest.json'), manifest);
 });
 
 test('edition 1.4.0 stays as released and still pins kit 5.0.0', () => {
@@ -57,7 +58,8 @@ test('kit 6.0.0 against 5.0.0: twelve cases added, content.table at 1.4.0, every
   assert.deepEqual(manifest.cases.filter((id) => !ADDED.includes(id)), pinned.cases);
   for (const id of ADDED) assert.ok(manifest.cases.includes(id), id);
   assert.deepEqual(manifest.types, { ...pinned.types, 'content.table': '1.4.0' });
-  for (const { type, version } of BUILTIN_TYPE_MANIFESTS) if (manifest.types[type]) assert.equal(version, manifest.types[type], type);
+  // content.step moved on to 1.4.0 with kit 6.1.0 (edition 1.6.0); every other type is as pinned.
+  for (const { type, version } of BUILTIN_TYPE_MANIFESTS) if (manifest.types[type] && type !== 'content.step') assert.equal(version, manifest.types[type], type);
 });
 
 const doc = (block) => ({

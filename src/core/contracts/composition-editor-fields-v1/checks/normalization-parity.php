@@ -42,6 +42,15 @@ function parse_submission(stdClass $field, ?string $raw, array $kinds): array {
     }
     if ($kind->kind === 'choice') return in_array($raw, $field->choices, true) ? ['value' => $raw] : ['error' => 'field_value_choice'];
     if (!mb_check_encoding($raw, 'UTF-8')) return ['error' => 'field_value_unicode'];
+    if ($kind->kind === 'multiline') {
+        // A form sends CRLF; the stored text keeps LF, the tab and nothing else below space.
+        $raw = preg_replace('/\r\n?/', "\n", $raw);
+        if (preg_match('/[\x00-\x08\x0b-\x1f\x7f]/', $raw)) return ['error' => 'field_value_control'];
+        $length = mb_strlen($raw, 'UTF-8');
+        $min = max(1, $c->min_length ?? 1);
+        $max = min(20000, $c->max_length ?? 20000);
+        return ($length < $min || $length > $max) ? ['error' => 'field_value_length'] : ['value' => $raw];
+    }
     if (preg_match('/[\x00-\x1f\x7f]/', $raw)) return ['error' => 'field_value_control'];
     $length = mb_strlen($raw, 'UTF-8');
     $min = max(1, $c->min_length ?? 1);

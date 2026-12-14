@@ -26,7 +26,7 @@ registerLanguageFile('ru');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const kit = resolve(root, 'contracts/conformance/structured-content');
-const KIT_VERSION = '6.0.0';
+const KIT_VERSION = '6.1.0';
 
 // ---------------------------------------------------------------------------
 // Building blocks
@@ -180,6 +180,13 @@ block('steps-default', 'Steps without parameters: a timeline, none current.', 'c
 for (const current of [1, 2, 3]) block(`steps-current-${current}`, `current ${current}: the steps before it complete.`, 'content.steps', { id: 's', type: 'content.steps', props: { current }, slots: { steps: steps3 } });
 block('steps-current-past-end', 'A current step past the last marks every step complete.', 'content.steps', { id: 's', type: 'content.steps', props: { current: 100 }, slots: { steps: steps3 } });
 for (const value of ['timeline', 'list']) block(`steps-layout-${value}`, `layout ${value}.`, 'content.step', { id: 's', type: 'content.steps', props: { layout: value }, slots: { steps: [step('s1', 'One')] } });
+// Kit 6.1.0 (content.step 1.4.0, in-place actions): a step's own kind --
+// done, current or default -- draws the procedure's markers; it wins over
+// what the steps' current says for that step, and a step without one is
+// drawn as before.
+const kinded = (id, title, kind) => ({ ...step(id, title), props: { kind } });
+block('steps-kind', 'A step\'s kind: done, current and default draw the complete, current and plain markers; current is aria-current.', 'content.step', { id: 's', type: 'content.steps', slots: { steps: [kinded('s1', 'Done', 'done'), kinded('s2', 'Now', 'current'), kinded('s3', 'Later', 'default')] } });
+block('steps-kind-over-current', 'A step\'s own kind wins over the steps\' current; a step without one follows current.', 'content.step', { id: 's', type: 'content.steps', props: { current: 2 }, slots: { steps: [kinded('s1', 'Reopened', 'default'), step('s2', 'Second'), kinded('s3', 'Already', 'done')] } });
 
 const cells = [p('g1', 'One.'), p('g2', 'Two.')];
 block('grid-default', 'A grid without parameters: three columns, gap 2.', 'content.grid', { id: 'g', type: 'content.grid', slots: { default: cells } });
@@ -346,6 +353,7 @@ bad('tabs-child', 'Tabs hold only tabs.', 'content.tabs', { id: 'tb', type: 'con
 bad('tab-parent', 'A tab stands only in tabs.', 'content.tab', tab('t', 'x'));
 bad('tab-label', 'A tab label is not empty.', 'content.tab', { id: 'tb', type: 'content.tabs', slots: { tabs: [tab('t', '')] } });
 bad('steps-current', 'current is at least 1.', 'content.steps', { id: 's', type: 'content.steps', props: { current: 0 }, slots: { steps: [step('s1', 'x')] } });
+bad('step-kind', 'A step\'s kind is done, current or default (kit 6.1.0).', 'content.step', { id: 's', type: 'content.steps', slots: { steps: [{ ...step('s1', 'x'), props: { kind: 'skipped' } }] } });
 bad('step-parent', 'A step stands only in steps.', 'content.step', step('s1', 'x'));
 bad('grid-columns', 'A grid has at most 4 columns.', 'content.grid', { id: 'g', type: 'content.grid', props: { columns: 5 }, slots: { default: cells } });
 bad('grid-child-layout', 'A grid holds content, not a layout section.', 'content.grid', { id: 'g', type: 'content.grid', slots: { default: [{ id: 'r', type: 'layout.section' }] } });
