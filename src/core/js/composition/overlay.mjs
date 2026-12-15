@@ -24,6 +24,12 @@ import { isApplePlatform, matchesShortcut, parseShortcut } from '../shortcuts/ke
 // iframe fed a flat node list: frame coordinates are mapped to the host page
 // through the iframe's position, borders, padding, scale and the frame's own
 // scroll, and a plain-string inline edit happens on the element inside the frame.
+// A frame that runs no script (sandbox without allow-scripts) runs no listener
+// either in WebKit, the parent page's included. There the frame lets the
+// pointer through (pointer-events: none on the iframe element, never on the
+// frame's content): the host page gets the events behind the frame, where it
+// stands among the page's own layers, maps them into the frame and keeps focus
+// on the host page, where the keys are read (ui-mail WebKit finding, 2026-12-14).
 
 // The names sf-editor-overlay's component.json declares (standard 1.3.8
 // §8, vocabulary 1.1.5): select {ids, id}, apply {action, scope: entry, ids}
@@ -164,6 +170,25 @@ const finite = (value) => typeof value === 'number' && Number.isFinite(value);
 // The overlay a pointer selected with last: with several on a page, a key on
 // the body is that one's (simai/ui-source#62).
 let pointerOwner = null;
+
+// Whether a listener put on a frame's document runs. WebKit runs none in a
+// document whose frame may not run script (sandbox without allow-scripts),
+// whichever realm the listener comes from; Blink and Gecko run them.
+function listenersRun(doc) {
+  let heard = false;
+  const hear = () => { heard = true; };
+  try {
+    const probe = doc.createEvent('Event');
+    probe.initEvent('sf-editor-overlay-probe', false, false);
+    doc.addEventListener('sf-editor-overlay-probe', hear);
+    doc.dispatchEvent(probe);
+  } catch {
+    return true;
+  } finally {
+    doc.removeEventListener('sf-editor-overlay-probe', hear);
+  }
+  return heard;
+}
 
 // An element a key types into: a text field, a select, an editable host.
 const TEXT_INPUTS = new Set(['', 'text', 'search', 'email', 'url', 'tel', 'password', 'number', 'date', 'datetime-local', 'month', 'time', 'week']);
@@ -344,6 +369,13 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       this.iframe = null;
       this.frameDoc = null;
       this.frameConnection = null;
+      // The frame's document runs none of the listeners put on it (WebKit, sandbox
+      // without allow-scripts): the host page takes its pointer and its keys.
+      this.frameScriptless = false;
+      // The iframe's own inline pointer-events before the overlay let the pointer through it.
+      this.framePointerEvents = null;
+      // Whether the pointer was last over the frame (host page events, scriptless frame).
+      this.pointerOverFrame = false;
       this.view = null;
       this.elementIds = new Map();
       this.rectNodes = [];
@@ -574,6 +606,22 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
         // A new letter (srcdoc, navigation) is a new document: listen to it again.
         this.iframe.addEventListener('load', () => this.bindFrameDocument(), options);
         this.iframe.addEventListener('pointerleave', () => this.onPointerGone(), passive);
+        // A frame that runs no listener lets the pointer through: what lands
+        // behind it is the frame's (pointerThroughFrame).
+        const host = globalThis.document;
+        host?.addEventListener('pointermove', (event) => this.onThroughMove(event), { ...passive, capture: true });
+        for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+          // A press in the frame: the host page sees none of it, as it sees none of a press inside a frame.
+          host?.addEventListener(type, (event) => { if (this.pointerThroughFrame(event)) event.stopPropagation(); }, { ...options, capture: true });
+        }
+        host?.addEventListener('click', (event) => this.onThroughClick(event), { ...options, capture: true });
+        host?.addEventListener('dblclick', (event) => this.onThroughDoubleClick(event), { ...options, capture: true });
+        // Not passive: a wheel that scrolls the frame must not scroll the page too (a
+        // document's wheel listener is passive by default, and could not cancel it).
+        host?.addEventListener('wheel', (event) => this.onThroughWheel(event), { ...options, capture: true, passive: false });
+        // Keys of a frame the pointer chose in, where the frame cannot read them
+        // itself, and Backspace, which must never leave the page (onFrameKey).
+        globalThis.document?.addEventListener('keydown', (event) => this.onHostKeyForFrame(event), options);
       } else {
         this.canvas.addEventListener('pointermove', (event) => this.onPointerMove(event), passive);
         this.canvas.addEventListener('pointerleave', () => this.onPointerGone(), passive);
@@ -641,13 +689,16 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       this.frameDoc = win ? doc : null;
       this.offsets = new Map();
       if (!this.frameDoc) {
+        this.setScriptless(false);
         this.observeGeometry();
         // A cross-origin or not yet available frame: nothing is drawn over it.
         this.setAttribute('data-sf-overlay-frame', 'unreachable');
         this.schedule();
         return;
       }
-      this.removeAttribute('data-sf-overlay-frame');
+      this.setScriptless(!listenersRun(doc));
+      if (this.frameScriptless) this.setAttribute('data-sf-overlay-frame', 'scriptless');
+      else this.removeAttribute('data-sf-overlay-frame');
       this.frameConnection = new AbortController();
       const options = { signal: this.frameConnection.signal };
       const passive = { ...options, passive: true };
@@ -690,6 +741,7 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       this.frameConnection?.abort();
       this.frameConnection = null;
       this.frameDoc = null;
+      this.setScriptless(false);
       this.pointerDrag?.abort();
       this.pointerDrag = null;
       this.endGripDrag(false);
@@ -1377,11 +1429,11 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
         event.preventDefault();
         this.select(null);
         return;
-      } else if (event.key === 'Enter' && this.iframe && current?.flat?.editable) {
+      } else if (event.key === 'Enter' && this.iframe && this.editable(current)) {
         event.preventDefault();
         this.edit(current.id);
         return;
-      } else if (event.key === 'Enter' && current && (!current.flat?.editable)) {
+      } else if (event.key === 'Enter' && current && !this.editable(current)) {
         // Enter reaches the toolbar, as before, and asks to open the chosen
         // node: a host that opens it takes the focus from there.
         const button = this.toolbar.querySelector('button:not(:disabled)');
@@ -2149,6 +2201,117 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       return box;
     }
 
+    /** Whether a node is edited inline: only where the frame runs the edit's listeners. */
+    editable(node) {
+      return Boolean(node?.flat?.editable) && !this.frameScriptless;
+    }
+
+    // A frame that runs no listener lets the pointer through to the host page
+    // (an inline style on the iframe element; the frame's content is not
+    // touched). Its former value comes back when the frame runs script again or
+    // the overlay lets it go.
+    setScriptless(on) {
+      on = Boolean(on);
+      const iframe = this.iframe;
+      if (iframe && on && !this.frameScriptless) {
+        this.framePointerEvents = iframe.style.pointerEvents;
+        iframe.style.pointerEvents = 'none';
+      } else if (iframe && !on && this.frameScriptless) {
+        iframe.style.pointerEvents = this.framePointerEvents ?? '';
+        this.framePointerEvents = null;
+      }
+      this.frameScriptless = on;
+      this.pointerOverFrame = false;
+    }
+
+    /**
+     * A host page pointer event as the frame would have had it, or null: only
+     * where the frame lets the pointer through, the overlay takes input, the
+     * event landed on what holds the frame (so nothing of the page lies over
+     * it there) and its point is in the frame's shown viewport.
+     */
+    pointerThroughFrame(event) {
+      if (!this.frameScriptless || this.isPassive() || !this.iframe || !this.frameDoc) return null;
+      const target = event.target;
+      if (!isElement(target) || this.contains(target) || !target.contains(this.iframe)) return null;
+      const view = this.view || this.frameMetrics();
+      if (!view || !finite(event.clientX) || !finite(event.clientY)) return null;
+      const clip = view.clip ?? { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
+      const left = Math.max(view.left, clip.left);
+      const top = Math.max(view.top, clip.top);
+      const right = Math.min(view.left + view.width, clip.right);
+      const bottom = Math.min(view.top + view.height, clip.bottom);
+      if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) return null;
+      const clientX = (event.clientX - view.left) / view.scaleX;
+      const clientY = (event.clientY - view.top) / view.scaleY;
+      return {
+        target: this.frameDoc.elementFromPoint(clientX, clientY),
+        clientX,
+        clientY,
+        detail: event.detail,
+        preventDefault: () => event.preventDefault(),
+        stopPropagation: () => event.stopPropagation(),
+      };
+    }
+
+    onThroughMove(event) {
+      if (!this.frameScriptless) return;
+      const inner = this.pointerThroughFrame(event);
+      if (!inner) {
+        if (this.pointerOverFrame) this.onPointerGone();
+        this.pointerOverFrame = false;
+        return;
+      }
+      this.pointerOverFrame = true;
+      this.setHover(this.frameNodeAt(inner));
+      this.trackPointer(inner.clientX, inner.clientY, true);
+    }
+
+    onThroughClick(event) {
+      const inner = this.pointerThroughFrame(event);
+      if (!inner) return;
+      event.stopPropagation();
+      this.onFrameClick(inner);
+    }
+
+    onThroughDoubleClick(event) {
+      const inner = this.pointerThroughFrame(event);
+      if (!inner) return;
+      event.stopPropagation();
+      this.onFrameDoubleClick(inner);
+    }
+
+    // A frame that scrolls inside itself scrolls under the pointer, and the page
+    // around it stays (desk B1). At the frame's end, or over a frame that does not
+    // scroll, the wheel scrolls what holds the frame, as it does natively.
+    onThroughWheel(event) {
+      const win = this.frameDoc?.defaultView;
+      const box = this.frameDoc?.scrollingElement || this.frameDoc?.documentElement;
+      if (!win || !box || !this.pointerThroughFrame(event)) return;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? win.innerHeight : 1;
+      const dx = event.deltaX * unit;
+      const dy = event.deltaY * unit;
+      const room = (delta, at, size, whole) => (delta > 0 ? at + size < whole - 1 : delta < 0 && at > 0);
+      if (!room(dx, box.scrollLeft, win.innerWidth, box.scrollWidth) && !room(dy, box.scrollTop, win.innerHeight, box.scrollHeight)) return;
+      event.preventDefault();
+      win.scrollBy(dx, dy);
+    }
+
+    /**
+     * A key on the host page for a framed canvas. Where the frame runs no
+     * listener, the pointer's choice leaves focus on the host page (the pointer
+     * went through the frame): the keys of the frame are read there, as onFrameKey reads
+     * them, while that focus holds the frame (the body, its scroller). A frame
+     * that reads its own keys gets them in onFrameKey, not here.
+     */
+    onHostKeyForFrame(event) {
+      if (event.defaultPrevented || this.isPassive() || !this.iframe || this.editing) return;
+      if (!this.frameScriptless || !this.pointerSelected || pointerOwner !== this || this.moving) return;
+      const target = event.target;
+      if (!isElement(target) || this.contains(target) || !target.contains(this.iframe) || takesText(target)) return;
+      this.onFrameKey(event);
+    }
+
     /** The innermost node under a pointer event in the frame: the smallest element or rect node that holds it. */
     frameNodeAt(event) {
       let best = null;
@@ -2185,7 +2348,7 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       const id = this.frameNodeAt(event);
       if (id) event.stopPropagation();
       // An editable node opens by its own inline edit (double click, Enter), not by open.
-      if (id && !this.byId.get(id).flat?.editable) this.clickSelect(id, event, () => ({ x: event.clientX, y: event.clientY }));
+      if (id && !this.editable(this.byId.get(id))) this.clickSelect(id, event, () => ({ x: event.clientX, y: event.clientY }));
       else {
         this.openedByClick = null;
         this.select(id);
@@ -2196,7 +2359,7 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
       if (this.isPassive() || this.editing) return;
       const id = this.frameNodeAt(event);
       if (!id) return;
-      if (!this.byId.get(id).flat?.editable) {
+      if (!this.editable(this.byId.get(id))) {
         this.doubleClickOpen(id, () => ({ x: event.clientX, y: event.clientY }));
         return;
       }
@@ -2216,12 +2379,15 @@ export function defineCompositionOverlay(registry = globalThis.customElements, {
         return;
       }
       if (!event.defaultPrevented) this.onTreeKey(event);
+      // Backspace in a frame that types no text goes back in history in some
+      // engines (WebKit): in the editor it never leaves the page.
+      if (event.key === 'Backspace' && !event.defaultPrevented && !takesText(event.target)) event.preventDefault();
     }
 
     /** Starts plain-string editing of an editable node inside the frame; returns whether it started. */
     edit(id) {
       const node = typeof id === 'string' ? this.byId.get(id) : null;
-      const element = node?.flat?.editable ? node.flat.element : null;
+      const element = this.editable(node) ? node.flat.element : null;
       if (!element || !this.frameDoc || !element.isConnected || element.ownerDocument !== this.frameDoc) return false;
       if (this.editing?.id === id) return true;
       if (this.editing) this.finishEdit(true);
