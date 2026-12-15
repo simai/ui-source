@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "core.runtime",
   "kind": "core",
-  "version": "1.100.0",
+  "version": "1.102.0",
   "owner": "simai/ui-source",
   "summary": "The core runtime: the Loader, the Smart base, the composition runtime and the contracts it reads; everything under src/core that no token set, font, port or the core sheet claims.",
   "includes": [
@@ -1110,7 +1110,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "d9c5565dcaf9b04514f09fac627a519acea079bde06ea66ed03f4c5b000cf71c",
+  "content_sha256": "9339e79ba7495b4f9c815e10f8d206bbebe1727ebe250a6563dc50ee3a593956",
   "dependencies": [
     {
       "id": "component.kbd",
