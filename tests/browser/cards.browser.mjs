@@ -361,7 +361,8 @@ async function runMain(browser, engine, width, theme, dir, load) {
     }
     // Keyboard: Tab reaches the title link, the card shows its focus, Enter opens.
     await tab.evaluate(() => { history.replaceState(null, '', '#start'); document.querySelector('#grid li:nth-child(2) .sf-cards-link').focus(); });
-    await tab.keyboard.press('Tab');
+    // WebKit on macOS moves Tab over form controls only; Option+Tab reaches links (the platform's setting).
+    await tab.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab');
     const focus = await tab.evaluate(() => { const a = document.activeElement; const card = a.closest('article'); return {link: a.matches('.sf-cards-link'), id: a.closest('li')?.dataset.sfRecord, outline: card ? getComputedStyle(card).outlineStyle : 'none', width: card ? getComputedStyle(card).outlineWidth : '0'}; });
     ok(`${id}: Tab goes to the next card's link; the card shows the focus ring`, focus.link && focus.id === 'n3' && focus.outline !== 'none' && parseFloat(focus.width) > 0, focus);
     await tab.keyboard.press('Enter');

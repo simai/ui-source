@@ -305,7 +305,7 @@
   ],
   "templates": {
     "default": {
-      "file": "js/templates/default.js",
+      "file": "template/default.js",
       "$comment": "The Lit template in JavaScript, the migration form of §5.2 (§16)."
     }
   },

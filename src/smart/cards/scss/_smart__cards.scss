@@ -107,15 +107,19 @@
 }
 
 /* The date and the badge at the card's foot (owner choice 2026-12-15), one
-   row as tall as the badge (an sf-badge 1/2: its line and its block
-   tightness twice), so a card without a badge sets its date on the same
-   line as one with it. 8 between them (--sf-space-1/3, one group). */
+   row as tall as an sf-badge 1/2, so a card without a badge sets its date on
+   the same line as one with it (study finding 3). The badge's own height
+   (component.badges, C140 (5)): below the desktop breakpoint the desktop
+   ladder's 20 line and --sf-a4 twice (28), from it the text height 1/2 and
+   the rung's low tightness twice. 8 between them (--sf-space-1/3, one
+   group). */
 .sf-cards-meta {
+  --sf-cards--meta-size: calc(var(--sf-c0) + 2 * var(--sf-a4));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sf-space-1\/3);
-  min-block-size: calc(var(--sf-text-height-1\/2) + 2 * var(--sf-ui-1\/2--space-y-tightness-low));
+  min-block-size: var(--sf-cards--meta-size);
   margin-block-start: auto;
   font-size: var(--sf-text-size-1\/2);
   line-height: var(--sf-text-height-1\/2);
@@ -123,6 +127,12 @@
 
 .sf-cards-date {
   white-space: nowrap;
+}
+
+@media (min-width: 60rem) {
+  .sf-cards-meta {
+    --sf-cards--meta-size: calc(var(--sf-text-height-1\/2) + 2 * var(--sf-ui-1\/2--space-y-tightness-low));
+  }
 }
 
 /* list: the picture at the start, a third of the card up to --sf-f8, the
