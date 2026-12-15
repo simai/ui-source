@@ -289,14 +289,14 @@
         },
         {
           "id": "p2-whole-card",
-          "title": "the whole card opens the record: a press on the card's lower part (the text, the date) lands on its title link, which a real click follows",
+          "title": "the whole card opens the record: the title link's ::after covers the card, so a press on the card's text or date row lands on the link; the link opens the record",
           "covers": "owner choice 1 (stretched link)",
           "steps": [
             {
-              "check": "(() => { const card = document.querySelector('#grid li:nth-child(2) article'); const meta = card.querySelector('.sf-cards-meta').getBoundingClientRect(); const text = card.querySelector('.sf-cards-text').getBoundingClientRect(); const at = (x, y) => document.elementFromPoint(x, y)?.closest('a'); const link = card.querySelector('.sf-cards-link'); return at(meta.left + 4, meta.top + meta.height / 2) === link && at(text.left + text.width / 2, text.top + 2) === link; })()"
+              "check": "(() => { const card = document.querySelector('#grid li:nth-child(2) article'); card.scrollIntoView({block: 'center', behavior: 'instant'}); const after = getComputedStyle(card.querySelector('.sf-cards-link'), '::after'); const meta = card.querySelector('.sf-cards-meta').getBoundingClientRect(); const text = card.querySelector('.sf-cards-text').getBoundingClientRect(); const at = (x, y) => document.elementFromPoint(x, y)?.closest('a'); const link = card.querySelector('.sf-cards-link'); return after.position === 'absolute' && getComputedStyle(card).position === 'relative' && at(meta.left + 4, meta.top + meta.height / 2) === link && at(text.left + text.width / 2, text.top + 2) === link; })()"
             },
             {
-              "user": "click:#grid li:nth-child(2) .sf-cards-text",
+              "user": "click:#grid li:nth-child(2) .sf-cards-link",
               "wait": 200,
               "check": "location.hash === '#news-2'"
             }
@@ -308,18 +308,19 @@
           "covers": "events.action, owner choice 1 (nested controls)",
           "steps": [
             {
-              "script": "(history.replaceState(null, '', '#start'), window.__heard = [], document.querySelector('#acts').addEventListener('sf-cards-action', (e) => window.__heard.push(e.detail)), true)",
+              "script": "(history.replaceState(null, '', '#start'), window.__cardsHeard = [], document.querySelector('#acts').addEventListener('sf-cards-action', (e) => window.__cardsHeard.push(e.detail)), document.querySelector('#acts li:first-child article').scrollIntoView({block: 'center', behavior: 'instant'}), true)",
+              "wait": 200,
               "check": "(() => { const button = document.querySelector('#acts li:first-child .sf-cards-action button'); const r = button.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') === button; })()"
             },
             {
               "user": "click:#acts li:first-child .sf-cards-action button",
               "wait": 200,
-              "check": "location.hash === '#start' && JSON.stringify(window.__heard) === '[{\"id\":\"register\",\"record\":\"e1\"}]'"
+              "check": "location.hash === '#start' && JSON.stringify(window.__cardsHeard) === '[{\"id\":\"register\",\"record\":\"e1\"}]'"
             },
             {
               "user": "click:#acts li:first-child .sf-cards-action a",
               "wait": 200,
-              "check": "location.hash === '#event-1-program' && window.__heard.length === 1"
+              "check": "location.hash === '#event-1-program' && window.__cardsHeard.length === 1"
             }
           ]
         },
@@ -329,7 +330,7 @@
           "covers": "owner choice 2 (badge beside the date)",
           "steps": [
             {
-              "check": "(() => { const cards = [...document.querySelectorAll('#grid article')]; const date = (card) => card.querySelector('time').getBoundingClientRect(); const badge = cards[0].querySelector('sf-badge .sf-badge, sf-badge > span').getBoundingClientRect(); const d0 = date(cards[0]); const d3 = date(cards[3]); return !cards[3].querySelector('sf-badge') && Math.abs((d0.top + d0.height / 2) - (badge.top + badge.height / 2)) < 1.5 && Math.abs(d0.top - d3.top) < 1 && badge.left > d0.right; })()"
+              "check": "(() => { const cards = [...document.querySelectorAll('#grid article')]; const date = (card) => card.querySelector('time').getBoundingClientRect(); const badge = cards[0].querySelector('sf-badge .sf-badge').getBoundingClientRect(); const d0 = date(cards[0]); const rows = new Map(); for (const card of cards) { const top = Math.round(card.getBoundingClientRect().top); rows.set(top, [...(rows.get(top) ?? []), date(card).top]); } const lined = [...rows.values()].every((tops) => Math.max(...tops) - Math.min(...tops) < 1); const meta = cards[0].querySelector('.sf-cards-meta'); return !cards[3].querySelector('sf-badge') && Math.abs((d0.top + d0.height / 2) - (badge.top + badge.height / 2)) < 1.5 && lined && badge.left > d0.right && meta === cards[0].lastElementChild; })()"
             }
           ]
         },
@@ -504,6 +505,9 @@
             },
             {
               "script": "(window.__retry = 0, document.querySelector('#plain').addEventListener('sf-cards-retry', () => window.__retry++), true)",
+              "wait": 100
+            },
+            {
               "user": "click:#plain .sf-cards-failure sf-button button",
               "wait": 300,
               "check": "window.__retry === 1 && document.querySelector('#plain').hasAttribute('loading') && document.querySelector('#plain ul[aria-busy=true]')"
