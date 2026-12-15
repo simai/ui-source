@@ -266,9 +266,12 @@ frame load. In that case it carries `data-sf-overlay-frame="scriptless"` and
 sets `pointer-events: none` on the iframe element (the letter is not touched),
 so the pointer goes through to the host page. Whatever lies over the frame keeps
 its own clicks. The overlay maps hover, click, double click, and the wheel back
-into the frame. A frame that scrolls inside itself scrolls under the wheel while
-the page around it stays; at the frame's end the wheel scrolls the page, as it
-does natively. Focus stays on the host page, and the overlay reads the frame's
+into the frame. A frame that scrolls inside itself scrolls under the wheel, in
+either direction and right to left too, while the page around it stays; at the
+frame's end the wheel scrolls the page, as it does natively. The overlay measures
+the frame on each pointer event, so it finds the frame wherever the page has
+moved it. Only while such a frame is bound does the page carry a wheel listener
+that may cancel the wheel. Focus stays on the host page, and the overlay reads the frame's
 keys there. A frame like this has no inline edit, so its `editable` nodes open
 instead. Backspace in the letter never leaves the page, in any engine.
 
