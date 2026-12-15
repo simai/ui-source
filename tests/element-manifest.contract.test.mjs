@@ -227,7 +227,12 @@ test('aliases.json becomes static aliases', () => {
   assert.equal(Thing.aliases, table);
 });
 
-test('words: the element language, English, the source language, the key; plural forms (§11.1)', () => {
+test('words: the element language, English, the source language, the key; plural forms (§11.1)', (t) => {
+  // The fallback chain itself: no wait for the page language's pack, which
+  // before core would say nothing for a while (page-language.js wordsOnTheirWay).
+  const config = globalThis.SF_BOOT_CONFIG;
+  globalThis.SF_BOOT_CONFIG = {...(config ?? {}), languageWait: 0};
+  t.after(() => { globalThis.SF_BOOT_CONFIG = config; });
   const {element} = make({source: 'ru'});
   const lang = (code) => { element.closest = () => ({getAttribute: () => code}); };
   lang('ru');

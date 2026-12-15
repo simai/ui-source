@@ -400,6 +400,111 @@ function warnFallback(order, owner, key, said = 'en') {
   seen.get(wanted).add(`${owner || 'component'}|${key}`);
 }
 
+// While the page language's words are on their way, a component says none
+// in another language (owner decision C282: the language file comes before
+// the first drawing, with no flash of English). The Loader holds the scripts
+// it adds while the pack is fetched (core/js/loader.js languageHold), but a
+// bundle that runs before core -- a Docara example frame loads core last --
+// draws before anyone can fetch, and drew English for 1-8 frames before the
+// Russian came (ui-control evidence 2026-12-14-sf-data-first-paint-accept,
+// N1). A Smart element's word (sfWord) that would be said in a fallback
+// language is said as nothing meanwhile: the element keeps its look (the
+// loading sign, a button's shape) and its words come with the pack, which
+// draws every Smart element again. The wait is the Loader's: at most
+// SF_BOOT_CONFIG.languageWait ms (800 by default, 0 never waits); past it
+// the fallback is said, as before. On their way means: core has not run and
+// no script form of the language came before it (core fetches the words
+// when it starts), or core is fetching a pack of the language now.
+const LANGUAGE_WAIT_MS = 800;
+
+/** How long a component waits for the page language's words, in ms (SF_BOOT_CONFIG.languageWait; 0 never waits). */
+function languageWaitLimit() {
+  const configured = Number(globalThis.SF_BOOT_CONFIG?.languageWait);
+  return Number.isFinite(configured) && configured >= 0 ? configured : LANGUAGE_WAIT_MS;
+}
+
+// When the wait for a pack fetch began, by the fetch (its pending promise),
+// shared with the Loader (core/js/loader.js languageHold): a word does not
+// wait again for a fetch the Loader already waited for to its limit
+// (ui-control evidence 2026-12-14-sf-data-loading-words-accept, N8). Kept on
+// the store, as every bundle carries this module.
+const WAIT_SINCE = (STORE.waitSince ??= (
+  new WeakMap()
+));
+// The wait of each page language now: {since, on}, `on` the pending fetch
+// it is for (null before core). A fetch asked later -- a family part a
+// component asks at its first word -- is another wait with its own start
+// (same evidence, B1: a start kept from an earlier fetch let English through
+// at once). Read by probes as `waiting.size`.
+const WAITING = (STORE.waiting ??= (
+  new Map()
+));
+
+/**
+ * Forget the waits whose fetch has settled (its words are registered now),
+ * and, once core runs, a wait from before core with nothing of its language
+ * on the way.
+ */
+function forgetSettledWaits() {
+  const pending = new Set(PACKS.pending.values());
+  const core = typeof PACKS.request === 'function';
+  for (const [key, entry] of WAITING) {
+    if (entry.on === null ? core && !PACKS.pending.has(key) : !pending.has(entry.on)) WAITING.delete(key);
+  }
+}
+
+/**
+ * Whether the words of the page language that `order` (chain) starts with are
+ * on their way: true while core has not run and no script form of the
+ * language was included, or while core fetches one of its packs, and for no
+ * longer than languageWaitLimit() since that fetch began to be waited for
+ * (by a word or by the Loader). The wait before core runs goes on into the
+ * first fetch core makes; a later fetch waits from its own start. A built-in
+ * language waits for nothing.
+ */
+function wordsOnTheirWay(order) {
+  const own = order.filter((code) => !isFallback(code, order));
+  if (!own.length || own.every((code) => isBuiltIn(code.split('-')[0]))) return false;
+  const limit = languageWaitLimit();
+  const key = own[0];
+  let waiting;
+  let on = null;
+  if (typeof PACKS.request !== 'function') {
+    // Before core: the words are here only as a script form, which marks
+    // its pack whole (core/lang/<code>.js, C282).
+    waiting = !own.some((code) => (PACKS.loaded.get(code) ?? []).some((info) => info?.whole));
+  } else {
+    on = own.map((code) => PACKS.pending.get(code)).find(Boolean) ?? null;
+    waiting = on !== null;
+  }
+  if (!waiting || !limit) {
+    WAITING.delete(key);
+    return false;
+  }
+  const now = globalThis.performance?.now?.() ?? Date.now();
+  let entry = WAITING.get(key);
+  if (!entry || entry.on !== on) {
+    // Core's first fetch goes on from the wait before core; any other fetch
+    // from when it was first waited for, here or by the Loader.
+    const since = (on && WAIT_SINCE.get(on)) ?? (entry && entry.on === null ? entry.since : now);
+    if (on && !WAIT_SINCE.has(on)) WAIT_SINCE.set(on, since);
+    entry = { since, on };
+    WAITING.set(key, entry);
+    // Past the limit the fallback is said: the components draw again then,
+    // unless the words came first (their arrival draws them).
+    if (typeof globalThis.setTimeout === 'function' && now - since <= limit) {
+      const mine = entry;
+      globalThis.setTimeout(() => {
+        if (WAITING.get(key) !== mine) return;
+        if (mine.on !== null && ![...PACKS.pending.values()].includes(mine.on)) return;
+        if (mine.on === null && typeof PACKS.request === 'function') return;
+        announce();
+      }, Math.max(0, limit - (now - since)) + 1);
+    }
+  }
+  return now - entry.since <= limit;
+}
+
 // Missing words are said once per component, word and language: a page that
 // draws a hundred rows must not print a hundred warnings. The marks are kept on
 // the shared global, because every bundle carries this module.
@@ -443,8 +548,12 @@ function fill(text, locale, count, vars) {
  * key wins, then one registered under an old key, then the shipped one; a
  * word taken by an old key is reported to `onFormer(oldKey)`, which notes the
  * deprecation.
+ *
+ * `wait` (a Smart element's word, sfWord): while the page language's words
+ * are on their way, a word that would be said in a fallback language is ''
+ * (wordsOnTheirWay); the element draws again when they come.
  */
-export function pageWord(dictionary, key, node, {component, source = '', count, vars, former, onFormer} = {}) {
+export function pageWord(dictionary, key, node, {component, source = '', count, vars, former, onFormer, wait = false} = {}) {
   const owner = component ?? componentOf(node);
   const locale = pageLocale(node);
   const order = chain(locale);
@@ -465,6 +574,9 @@ export function pageWord(dictionary, key, node, {component, source = '', count, 
     }
     const word = added !== undefined ? added : dictionary?.[candidate]?.[key];
     if (word === undefined || word === null) continue;
+    // `wait`: a word of a fallback language is said as nothing while the
+    // page language's words are on their way (wordsOnTheirWay).
+    if (wait && isFallback(candidate, order) && word !== '' && wordsOnTheirWay(chain(locale))) return '';
     // A word said in the source language or in Russian, the last fallback,
     // is named once per word, also before core runs.
     if ((candidate === sourceLanguage && !chain(locale).includes(candidate)) || (candidate === 'ru' && isFallback(candidate, order))) warnWord(owner, key, locale, candidate);
@@ -596,6 +708,7 @@ export const language = {
     }
     const info = { lang: code, delivery: pack.delivery ?? 'framework', status: pack.status ?? null, coverage: pack.coverage ?? null, words, url };
     PACKS.loaded.set(code, [...(PACKS.loaded.get(code) ?? []), info]);
+    forgetSettledWaits();
     // Core registers the parts that arrived together and draws once
     // (PACKS.quiet while it does).
     if (!PACKS.quiet) announce();

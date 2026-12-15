@@ -72,6 +72,11 @@ test('sf-pagination declares every word\'s camelCase key as its former key, unti
 
 test('a word registered under its old key is said, and the old key is noted once', (t) => {
   t.after(() => { language.forget(); clearDeprecations(); });
+  // The fallback chain itself: no wait for the page language's pack, which
+  // before core would say nothing for a while (page-language.js wordsOnTheirWay).
+  const config = globalThis.SF_BOOT_CONFIG;
+  globalThis.SF_BOOT_CONFIG = {...(config ?? {}), languageWait: 0};
+  t.after(() => { globalThis.SF_BOOT_CONFIG = config; });
   language.forget();
   clearDeprecations();
   language.register('sf-pagination', 'de', {totalLabel: 'Gesamt:', pageSizeLabel: 'Pro Seite:'});

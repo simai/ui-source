@@ -812,7 +812,9 @@ export function elementFromManifest(manifest, {base, lang = {}, source, aliases,
         since: formerWords.since,
         remove_after: formerWords.remove_after,
       });
-      return pageWord(words, key, this, {component: this.localName, source: sourceLanguage, count, vars, former, onFormer});
+      // wait: no word of another language while the page's are on their way
+      // (C282; core/js/page-language.js wordsOnTheirWay).
+      return pageWord(words, key, this, {component: this.localName, source: sourceLanguage, count, vars, former, onFormer, wait: true});
     }
 
     /** Writes a declared host state (§5.3). */
