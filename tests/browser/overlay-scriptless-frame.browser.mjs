@@ -282,6 +282,27 @@ for (const engine of (process.env.ENGINES || 'chromium,firefox,webkit').split(',
         r.live = await tab.evaluate(() => window.blockingWheel.filter((signal) => !signal?.aborted).length);
         const scriptless = engine === 'webkit' && !sandbox.includes('allow-scripts');
         check(r.live === (scriptless ? 1 : 0), `${view}: ${scriptless ? 'one' : 'no'} blocking wheel listener`, r);
+        // The count again after the frame turns to the other sandbox with a new letter, after it turns
+        // back, and after the overlay is removed: a listener that is never taken away shows here (desk MN2a).
+        const live = () => tab.evaluate(() => window.blockingWheel.filter((signal) => !signal?.aborted).length);
+        const swap = (to) => tab.evaluate((to) => new Promise((done) => {
+          const frame = document.getElementById('letter');
+          frame.addEventListener('load', () => setTimeout(done, 200), {once: true});
+          frame.setAttribute('sandbox', to);
+          frame.srcdoc = frame.srcdoc.replace('Block a', 'Block a ');
+        }), to);
+        const other = sandbox.includes('allow-scripts') ? 'allow-same-origin' : 'allow-same-origin allow-scripts';
+        await swap(other);
+        r.toggled = await live();
+        const otherScriptless = engine === 'webkit' && !other.includes('allow-scripts');
+        check(r.toggled === (otherScriptless ? 1 : 0), `${view}: after a sandbox toggle, ${otherScriptless ? 'one' : 'no'} blocking wheel listener`, r);
+        await swap(sandbox);
+        r.back = await live();
+        check(r.back === (scriptless ? 1 : 0), `${view}: back to its own sandbox, ${scriptless ? 'one' : 'no'} blocking wheel listener`, r);
+        await tab.evaluate(() => document.getElementById('ov').remove());
+        await tab.waitForTimeout(200);
+        r.unbound = await live();
+        check(r.unbound === 0, `${view}: no blocking wheel listener once the overlay is removed`, r);
         check(errors.length === 0, `${view}: no page errors`, errors);
         await tab.close();
       }
