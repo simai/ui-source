@@ -15,7 +15,8 @@
    The whole card opens the record (owner choice 2026-12-15): the title
    link's ::after covers the card, the card shows the link's focus and rises
    under the pointer (C20, as a.sf-card); the card's own controls (.sf-actions)
-   stand above the link, so a press on one is its own. Text under the link
+   stand above the link, so a press on one is its own, and the free area of
+   their row stays the card's. Text under the link
    cannot be selected -- the known cost of the pattern.
 
    The public variables are read with the system value as their fallback and
@@ -100,10 +101,19 @@
   box-shadow: var(--sf-ring-shadow, 0 0 transparent), var(--sf-place-shadow, var(--sf-cards-hover-shadow, var(--sf-shadow-raised)));
 }
 
-/* The card's own controls stand above the stretched link. */
+/* The card's own controls stand above the stretched link; the row itself
+   does not take the pointer, so its free area (beside the buttons, between
+   them, between wrapped lines) still opens the record (desk return R1,
+   2026-12-15). pointer-events is inherited: the sf-button host
+   (display: contents) hands it on to its button or link. */
 .sf-cards-card > .sf-cards-actions {
   position: relative;
   z-index: 2;
+  pointer-events: none;
+}
+
+.sf-cards-card > .sf-cards-actions > * {
+  pointer-events: auto;
 }
 
 /* The date and the badge at the card's foot (owner choice 2026-12-15), one

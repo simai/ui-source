@@ -30,9 +30,16 @@
 //     and more appends to them;
 //   - no sideways scroll, colour contrast of the text and the date at least
 //     4.5:1 on the card, no page error, no console error, no 404.
+//   - the free area of a card's actions row (desk return R1, 2026-12-15):
+//     real clicks beside, between and below the buttons, on a row in one
+//     line and a wrapped row, open the record and send no action; the
+//     buttons still answer for themselves; in Chromium also under forced
+//     colours.
 // MUTANT=link|badge|ratio injects the alternative the owner did not choose
 // (no stretched link; the badge on top; the default ratio 4:3); each must
-// turn the probe red.
+// turn the probe red. MUTANT=r1 puts back the round-1 actions row that took
+// the pointer over its whole box; the free-area checks must turn red.
+// FREE_ONLY=1 runs the free-area checks alone.
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {dirname, extname, join, resolve} from 'node:path';
@@ -69,6 +76,8 @@ const record = (i, {badge = true} = {}) => ({
 });
 const NEWS = [1, 2, 3, 4].map((i) => record(i));
 const ACTS = [{...record(5), actions: [{id: 'register', text: 'Записаться'}, {id: 'program', text: 'Программа', url: '#program'}]}, record(6)];
+const FREE_ONE = [{...record(12), actions: [{id: 'register', text: 'Записаться'}]}, record(13)];
+const FREE_WRAP = [{...record(14), actions: [{id: 'register', text: 'Записаться на вебинар'}, {id: 'program', text: 'Программа', url: '#program'}, {id: 'more', text: 'Подробнее'}]}, record(15)];
 const PAGE_FED = [7, 8, 9].map((i) => record(i));
 const PAGE_MORE = [10, 11].map((i) => record(i));
 const SOURCE = Array.from({length: 8}, (_, i) => ({id: String(i + 1), revision: 'r1', title: `Запись ${i + 1}`, summary: `Текст записи ${i + 1}.`,
@@ -81,7 +90,9 @@ const MUTANT_CSS = {
   link: '.sf-cards-link::after{content:none!important}',
   badge: '.sf-cards-card{display:flex;flex-direction:column}.sf-cards-meta{order:-1}',
   ratio: '',
+  r1: '.sf-cards-card>.sf-cards-actions{pointer-events:auto!important}',
 }[MUTANT] ?? '';
+const FREE_ONLY = Boolean(process.env.FREE_ONLY);
 const pages = new Map();
 const dataLog = [];
 const server = createServer((request, response) => {
@@ -174,6 +185,22 @@ function mainPage(theme, dir) {
     const more = document.getElementById('own-more');
     more.setAttribute('current', '2'); more.removeAttribute('show-more-busy');
   });
+</script></body></html>`;
+}
+
+// The free area of the actions row: the desk's example (#acts: wrapped at
+// 1440, one line below), one control (one line everywhere), three long
+// controls (wrapped everywhere).
+function freePage(theme, dir) {
+  return `${head(theme, dir)}
+<body><main class="page-main">
+<sf-cards id="acts" label="События" items='${attr(ACTS)}'></sf-cards>
+<sf-cards id="free-one" label="События" items='${attr(FREE_ONE)}'></sf-cards>
+<sf-cards id="free-wrap" label="События" items='${attr(FREE_WRAP)}'></sf-cards>
+</main>
+<script>
+  window.__heard = {action: []};
+  document.addEventListener('sf-cards-action', (e) => window.__heard.action.push(e.detail));
 </script></body></html>`;
 }
 
@@ -405,6 +432,83 @@ async function runMain(browser, engine, width, theme, dir, load) {
   }
 }
 
+// The free points of a card's actions row: every gap at least 4 px wide
+// beside or between the controls of each line, and the space between
+// wrapped lines, in viewport coordinates.
+const freePoints = (selector) => {
+  const row = document.querySelector(selector);
+  const r = row.getBoundingClientRect();
+  const controls = [...row.querySelectorAll(':scope > * > button, :scope > * > a, :scope > button, :scope > a')].map((e) => e.getBoundingClientRect());
+  const lines = [];
+  for (const c of controls.sort((a, b) => a.top - b.top || a.left - b.left)) {
+    const line = lines.find((l) => Math.abs(l.top - c.top) < 2);
+    if (line) line.items.push(c); else lines.push({top: c.top, bottom: c.bottom, items: [c]});
+  }
+  const points = [];
+  lines.forEach((line, index) => {
+    const y = (line.top + line.bottom) / 2;
+    const items = line.items.sort((a, b) => a.left - b.left);
+    let from = r.left;
+    for (const c of [...items, {left: r.right, right: r.right}]) {
+      if (c.left - from >= 4) points.push({x: Math.round((from + c.left) / 2), y: Math.round(y), kind: `line ${index + 1} ${from === r.left ? 'start' : c.left === r.right ? 'end' : 'between'}`});
+      from = Math.max(from, c.right);
+    }
+    const next = lines[index + 1];
+    if (next && next.top - line.bottom >= 4) points.push({x: Math.round(r.left + r.width / 2), y: Math.round((line.bottom + next.top) / 2), kind: `between lines ${index + 1}-${index + 2}`});
+  });
+  return {lines: lines.length, points: points.map((p) => {
+    const hit = document.elementFromPoint(p.x, p.y);
+    return {...p, onControl: Boolean(hit?.closest('button, a:not(.sf-cards-link)')), hit: hit ? `${hit.tagName.toLowerCase()}.${[...hit.classList].join('.')}` : null};
+  })};
+};
+
+async function runFree(browser, engine, width, theme, dir, load, forced) {
+  const id = `${engine} ${width} ${theme} ${dir} #${load} free${forced === 'active' ? ' forced' : ''}`;
+  const path = `/free-${theme}-${dir}`;
+  pages.set(path, freePage(theme, dir));
+  const context = await browser.newContext({viewport: {width, height: 900}, colorScheme: theme, reducedMotion: 'reduce', forcedColors: forced, locale: dir === 'rtl' ? 'ar' : 'ru-RU'});
+  const tab = await context.newPage();
+  const errors = [];
+  tab.on('pageerror', (error) => errors.push(error.message));
+  tab.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  try {
+    await tab.goto(`${base}${path}`);
+    await settle(tab, () => ['#acts', '#free-one', '#free-wrap'].every((s) => document.querySelector(`${s} li:first-child .sf-cards-actions sf-button > *`)));
+    const examples = [['#acts', '#news-5'], ['#free-one', '#news-12'], ['#free-wrap', '#news-14']];
+    const shape = {};
+    for (const [example, url] of examples) {
+      const selector = `${example} li:first-child .sf-cards-actions`;
+      await tab.locator(selector).scrollIntoViewIfNeeded();
+      await tab.waitForTimeout(50);
+      const {lines, points} = await tab.evaluate(freePoints, selector);
+      shape[example] = lines;
+      ok(`${id}: ${example} actions row has free points (${lines} line${lines > 1 ? 's' : ''})`, points.length > 0 && points.every((p) => !p.onControl), points);
+      for (const point of points) {
+        await tab.evaluate(() => { history.replaceState(null, '', '#start'); window.__heard.action.length = 0; });
+        await tab.mouse.click(point.x, point.y);
+        await tab.waitForTimeout(120);
+        const after = await tab.evaluate(() => ({hash: location.hash, actions: window.__heard.action.length}));
+        ok(`${id}: ${example} ${lines > 1 ? 'wrapped' : 'one-line'} row, ${point.kind}: a real click on the free area opens the record (R1)`, after.hash === url && after.actions === 0, {...point, ...after, url});
+      }
+    }
+    ok(`${id}: #free-one is one line, #free-wrap wraps`, shape['#free-one'] === 1 && shape['#free-wrap'] > 1, shape);
+    // The controls of a wrapped row still answer for themselves.
+    await tab.evaluate(() => { history.replaceState(null, '', '#start'); window.__heard.action.length = 0; });
+    await clickAt(tab, '#free-wrap li:first-child .sf-cards-action:last-child > *');
+    await tab.waitForTimeout(150);
+    const own = await tab.evaluate(() => ({hash: location.hash, heard: JSON.stringify(window.__heard.action)}));
+    ok(`${id}: a wrapped row's own button sends action and does not open the record`, own.hash === '#start' && own.heard === '[{"id":"more","record":"n14"}]', own);
+    await clickAt(tab, '#free-wrap li:first-child .sf-cards-action a');
+    await tab.waitForTimeout(150);
+    ok(`${id}: a wrapped row's link action opens its own address`, (await tab.evaluate(() => location.hash)) === '#program');
+    ok(`${id}: no page or console error`, errors.length === 0, errors.slice(0, 4));
+  } catch (error) {
+    ok(`${id}: ran`, false, String(error.message).slice(0, 300));
+  } finally {
+    await context.close();
+  }
+}
+
 async function runPrinted(browser, engine, width, theme, dir, load) {
   const id = `${engine} ${width} ${theme} ${dir} #${load} printed`;
   if (!snapshot) { ok(`${id}: snapshot present`, false); return; }
@@ -470,8 +574,10 @@ for (const engine of ENGINES) {
   try {
     for (let load = 1; load <= LOADS; load += 1) {
       for (const width of WIDTHS) for (const theme of THEMES) for (const dir of DIRS) {
-        await runMain(browser, engine, width, theme, dir, load);
-        if (load === 1 || process.env.PRINTED_EVERY_LOAD) await runPrinted(browser, engine, width, theme, dir, load);
+        if (!FREE_ONLY) await runMain(browser, engine, width, theme, dir, load);
+        await runFree(browser, engine, width, theme, dir, load, 'none');
+        if (engine === 'chromium') await runFree(browser, engine, width, theme, dir, load, 'active');
+        if (!FREE_ONLY && (load === 1 || process.env.PRINTED_EVERY_LOAD)) await runPrinted(browser, engine, width, theme, dir, load);
       }
     }
   } finally {

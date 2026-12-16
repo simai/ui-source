@@ -570,7 +570,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/cards/smart.manifest.json",
-      "manifest_sha256": "474845c82f76ecbfa4f5c25cb7cc8d59c3c65ee42b6e4f3f970a96d9d727b920",
+      "manifest_sha256": "f8cfe9c96dcf5c6150fc8ce2f2f4375c430097a46bdf1540f9cbbfddcd781ae6",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

@@ -56,7 +56,8 @@ function card(context, item) {
   // sf-button 1/2 outline (C188 (4)), the main one first in the primary
   // colour, the others on-surface; a link opens its own
   // address, a button sends the cards' action event. They stand above the
-  // stretched title link (the sheet lifts them), so a press on one is its own.
+  // stretched title link (the sheet lifts them), so a press on one is its own;
+  // the row's free area lets the press through to the link (desk return R1).
   const actions = item.actions?.length
     ? html`<div class="sf-actions sf-cards-actions">${item.actions.map((action, index) => html`<sf-button class="sf-cards-action" size="1/2"
         appearance="outline" scheme=${index === 0 ? 'primary' : 'on-surface'} text=${action.text}

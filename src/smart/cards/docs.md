@@ -43,7 +43,9 @@ The title link is stretched over the card: a press anywhere on the card
 follows it, the card shows the link's focus ring, and it rises under the
 pointer. A screen reader still reads the title as the link, and Tab stops
 once per card. The card's own controls stand above the link, so a press on
-one of them is its own. A card without `url` is not a link and does not rise.
+one of them is its own; a press on the free part of their row, beside or
+between them, still opens the record. A card without `url` is not a link and
+does not rise.
 
 Do not wrap a card in `<a>`: the stretched link keeps the card's text
 readable as text and its controls pressable.
