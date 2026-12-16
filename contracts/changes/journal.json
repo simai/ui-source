@@ -22966,7 +22966,7 @@
         }
       ],
       "deprecated_on": "2026-12-16",
-      "remove_after": "2027-03-01",
+      "remove_after": "2027-02-01",
       "rewrite": "manual",
       "manual": "Nothing to rewrite for a 1.0.x host or editor: 1.1.0 only adds. sf-editor adds 1.1.0 to x-port.supports before a pair carries it (port edition gate); it then sends replace only to a host that announces origin-levels and offers «Edit <part>» on a part from another level only when that parent's rights.save is true. A host announces origin-levels after it implements levels and passes the 57 cases of the 1.1.0 kit; until then it stays on 1.0.3. Hosts name parts with the Framework's part words, not their own copies.",
       "owner": "ui-source",
