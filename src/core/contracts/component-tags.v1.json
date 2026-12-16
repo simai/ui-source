@@ -301,7 +301,7 @@
     {
       "tag": "sf-drawer",
       "package": "smart",
-      "version": "1.22.6",
+      "version": "1.22.7",
       "loaded_by": "loader",
       "rule": "cl-drawer",
       "id": "smart.drawer"
