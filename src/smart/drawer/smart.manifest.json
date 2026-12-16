@@ -936,7 +936,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/drawer/index.js",
-        "sha256": "d46ceb1e207642ed7658cc20450fec0b42f5772065ba8dd24e3905e518650091"
+        "sha256": "b76300a2d8a6f769d62a55984d3b132686675793f4bd6fe7aad51c3428584af0"
       },
       {
         "path": "src/smart/drawer/scss/_smart__drawer.scss",

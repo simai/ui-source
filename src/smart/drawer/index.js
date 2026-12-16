@@ -287,31 +287,14 @@ const drawerManager = {
     return list;
   },
 
-  // A ResizeObserver's answer waits for the next frame (1.22.7): syncDock pads
-  // the dock host and marks a drawer a column or a floating panel, which
-  // changes boxes that observers -- the drawer's own, the page's and other
-  // components' in the host (sf-editor's) -- may have delivered already in
-  // this frame; changed inside an observer's callback, that is a
-  // ResizeObserver loop. One frame for all the deliveries of a frame; a full
-  // sync wins over a check. The first drawing still syncs at once
-  // (observeDock), as a window resize does.
-  scheduleDock(checkOnly = false) {
-    if (typeof requestAnimationFrame !== 'function') {
-      if (checkOnly) this.syncDockIfChanged();
-      else this.syncDock();
-      return;
-    }
-    this.dockFull = Boolean(this.dockFull) || !checkOnly;
-    if (this.dockFrame) return;
-    this.dockFrame = requestAnimationFrame(() => {
-      const full = this.dockFull;
-      this.dockFrame = 0;
-      this.dockFull = false;
-      if (full) this.syncDock();
-      else this.syncDockIfChanged();
-    });
-  },
-
+  // The dock observers (the docked panel's width, the host's) answer inside
+  // their callbacks, at once (1.22.7 keeps 1.22.6 here): the host's padding
+  // and the column state must follow a dragged panel and a host crossing its
+  // threshold in the same frame. Answered a frame late, a threshold crossing
+  // painted one frame with the old column and its padding (up to 320 px) and
+  // a dragged panel covered the page by up to 53 px (Приёмка return R1,
+  // 2026-12-16); no reproduction needed the delay to avoid a loop. Only the
+  // edge observer waits for the next frame (scheduleEdges).
   // Redraws only when some open docked drawer's answer changed: syncDock pads
   // the host, and the padding must not wake the host's observer into a loop.
   syncDockIfChanged() {
@@ -329,7 +312,7 @@ const drawerManager = {
       this.dockHostObserver?.disconnect();
       this.dockHost = host;
       this.dockHostObserver = host && typeof ResizeObserver === 'function'
-        ? new ResizeObserver(() => this.scheduleDock(true))
+        ? new ResizeObserver(() => this.syncDockIfChanged())
         : null;
       this.dockHostObserver?.observe(host, {box: 'border-box'});
     }
@@ -1391,7 +1374,7 @@ class SfDrawer extends DrawerElement {
       if (this.docked) drawerManager.syncDock();
       return;
     }
-    if (!this._dockObserver) this._dockObserver = new ResizeObserver(() => drawerManager.scheduleDock());
+    if (!this._dockObserver) this._dockObserver = new ResizeObserver(() => drawerManager.syncDock());
     this._dockObserver.disconnect();
     this._dockObserver.observe(panel);
     drawerManager.syncDock();
