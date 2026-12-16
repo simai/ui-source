@@ -286,17 +286,23 @@ class SfTabs extends TabsElement {
     this._openedPanels = new Set();
     // The page's panels that came with a tabindex of their own: left as they are.
     this._authoredPanelFocus = new WeakSet();
-    // A change of the row's box or of a tab's box is laid out in the
-    // observer's own callback, which runs after the browser's layout and
-    // before it paints: the row is never painted as it stood before the
-    // change. Laid out a frame later, the first frame of every row showed all
-    // its tabs clipped (C54 D3): the Smart base defines its elements in a
-    // frame callback, so the tabs and their buttons are drawn in one, and a
-    // layout asked for from there came a frame later, after a paint. The
-    // trigger's own resize -- «Ещё (n)» drawing its new count, which the
-    // layout already took into account (D2) -- is laid out a frame later as
-    // before: laid out in the callback too, every pass of a large page ran
-    // before its first paint (470 rows at 390: painted after 24 s, not 11 s).
+    // A change of the row's own box is laid out in the observer's own
+    // callback, which runs after the browser's layout and before it paints:
+    // the row is never painted as it stood before the change. Laid out a
+    // frame later, the first frame of every row showed all its tabs clipped
+    // (C54 D3): the Smart base defines its elements in a frame callback, so
+    // the tabs and their buttons are drawn in one, and a layout asked for
+    // from there came a frame later, after a paint. The first observation of
+    // the row is such a change, so the first paint is the laid row. A change
+    // of a tab's box or of the trigger's alone -- a label that grows to its
+    // words when the language file comes, «Ещё (n)» drawing its new count --
+    // is laid out in the next frame, once for every delivery of that frame
+    // (1.7.5): laid out in the callback, it hid and showed tabs and the
+    // trigger, boxes at the depth of the ones just delivered, and the browser
+    // reported "ResizeObserver loop completed with undelivered notifications"
+    // (ui-mail in WebKit at 1440 on every load with the words wait, GB36
+    // acceptance B1). The row's own box stands above every box the layout
+    // changes, so the browser delivers those in the same frame.
     this._resizeObserver = typeof ResizeObserver === 'function'
       ? new ResizeObserver((entries) => this.onResize(entries))
       : null;
@@ -426,20 +432,16 @@ class SfTabs extends TabsElement {
     this._expectedTabSizes = expected;
   }
 
-  // The trigger's own resize (its new count, «Ещё (7)») is laid out a frame
-  // later, unless the row now stands past its room: then a tab would be
-  // painted clipped for that frame (2 rows of 470 at 390), and it is laid out
-  // now. The row was just laid out, so reading its widths costs nothing.
+  // The row's own resize (its first observation among them) is laid out now,
+  // before the paint; a tab's or the trigger's resize alone in the next
+  // frame (1.7.5). Laid out now, a tab's resize hid tabs and resized the
+  // trigger, boxes no deeper than the ones delivered, which the browser
+  // could not deliver in that frame: a ResizeObserver loop error.
   onResize(entries) {
     if (this.onlyOwnSizes(entries)) return;
-    const later = entries.every((entry) => entry.target === this._observedTrigger || this.ownSize(entry));
-    if (later && !this.rowOverflows()) this.scheduleOverflow();
-    else this.layoutOverflowNow();
-  }
-
-  rowOverflows() {
-    const list = this.tabList;
-    return Boolean(list) && list.scrollWidth > list.clientWidth;
+    const row = this._observed;
+    if (row && entries.some((entry) => entry.target === row)) this.layoutOverflowNow();
+    else this.scheduleOverflow();
   }
 
   // The observer's report of the layout's own work -- tabs it hid or showed

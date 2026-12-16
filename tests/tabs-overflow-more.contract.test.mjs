@@ -70,12 +70,15 @@ test('the row is laid out again when the trigger, a late tab or the text face ch
 // watched, so a late sheet or text face is laid out before its frame is painted.
 test('the row is laid out before the paint: in the resize observer, with every tab box watched', () => {
   assert.match(source, /new ResizeObserver\(\(entries\) => this\.onResize\(entries\)\)/u);
-  // The trigger's own resize (its new count, already taken into account) is
-  // laid out a frame later: in the callback, every pass of a large page ran
-  // before its first paint. Unless the row now stands past its room: then it
-  // is laid out at once (2 rows of 470 painted a tab clipped at 390).
-  assert.match(source, /onResize\(entries\) \{\s*if \(this\.onlyOwnSizes\(entries\)\) return;\s*const later = entries\.every\(\(entry\) => entry\.target === this\._observedTrigger \|\| this\.ownSize\(entry\)\);\s*if \(later && !this\.rowOverflows\(\)\) this\.scheduleOverflow\(\);\s*else this\.layoutOverflowNow\(\);/u);
-  assert.match(source, /rowOverflows\(\) \{\s*const list = this\.tabList;\s*return Boolean\(list\) && list\.scrollWidth > list\.clientWidth;/u);
+  // Only the row's own resize -- its first observation included -- is laid
+  // out in the callback (1.7.5). A tab's or the trigger's resize alone is laid
+  // out in the next frame, once per frame: laid out in the callback, it hid
+  // tabs and resized the trigger at the depth of the boxes just delivered,
+  // and WebKit reported a ResizeObserver loop on every ui-mail load with the
+  // words wait (GB36 acceptance B1; probe tabs-resize-loop.browser.mjs).
+  assert.match(source, /onResize\(entries\) \{\s*if \(this\.onlyOwnSizes\(entries\)\) return;\s*const row = this\._observed;\s*if \(row && entries\.some\(\(entry\) => entry\.target === row\)\) this\.layoutOverflowNow\(\);\s*else this\.scheduleOverflow\(\);\s*\}/u);
+  assert.match(source, /scheduleOverflow\(\) \{\s*if \(this\._overflowFrame\) return;\s*this\._overflowFrame = requestAnimationFrame\(\(\) => \{/u);
+  assert.doesNotMatch(source, /rowOverflows\(/u);
   // While the host waits for its sheets the row is not laid out yet: its tabs
   // keep their room and are not shown (2029 tabs painted clipped, sheets late).
   const sheet = read('src/component/tabs/scss/_css__tabs.scss');

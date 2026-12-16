@@ -342,10 +342,10 @@ test('the wheel is watched on every scrolling row, not passively; a press and a 
   assert.doesNotMatch(source, /scrollend/u);
 });
 
-test('versions: sf-tabs 1.7.4 with its notes, component.tabs unchanged', () => {
+test('versions: sf-tabs 1.7.4 notes kept (now 1.7.5), component.tabs unchanged', () => {
   const component = JSON.parse(read('src/smart/tabs/component.json'));
-  assert.equal(component.version, '1.7.4');
-  assert.equal(JSON.parse(read('src/smart/tabs/smart.manifest.json')).version, '1.7.4');
+  assert.equal(component.version, '1.7.5'); // fix/sf-tabs-resize-loop
+  assert.equal(JSON.parse(read('src/smart/tabs/smart.manifest.json')).version, '1.7.5');
   assert.equal(JSON.parse(read('src/component/tabs/passport.json')).version, '1.6.1');
   assert.ok(component['x-decisions'].some((line) => line.startsWith('version 1.7.3') && line.includes('N1.3')));
   assert.ok(component['x-decisions'].some((line) => line.startsWith('version 1.7.4') && line.includes('M1') && line.includes('M2') && line.includes('Round 2')));
