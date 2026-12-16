@@ -474,6 +474,17 @@ async function runFree(browser, engine, width, theme, dir, load, forced) {
   try {
     await tab.goto(`${base}${path}`);
     await settle(tab, () => ['#acts', '#free-one', '#free-wrap'].every((s) => document.querySelector(`${s} li:first-child .sf-cards-actions sf-button > *`)));
+    // Calibrate the pointer: WebKit under Playwright draws a classic
+    // scrollbar at the left in right to left and delivers the mouse that
+    // much off its client coordinates (14 px). A narrow gap between two
+    // controls needs the true point, so each click is shifted by the
+    // measured offset (0 elsewhere).
+    await tab.evaluate(() => { window.scrollTo(0, 0); window.__down = []; document.addEventListener('mousedown', (e) => window.__down.push([e.clientX, e.clientY]), true); });
+    await tab.mouse.click(Math.round(width / 2), 4);
+    const down = await tab.evaluate(() => window.__down.at(-1));
+    const dx = down ? Math.round(width / 2) - down[0] : 0;
+    const dy = down ? 4 - down[1] : 0;
+    ok(`${id}: pointer calibration measured`, Boolean(down) && Math.abs(dy) <= 1, {dx, dy});
     const examples = [['#acts', '#news-5'], ['#free-one', '#news-12'], ['#free-wrap', '#news-14']];
     const shape = {};
     for (const [example, url] of examples) {
@@ -485,10 +496,10 @@ async function runFree(browser, engine, width, theme, dir, load, forced) {
       ok(`${id}: ${example} actions row has free points (${lines} line${lines > 1 ? 's' : ''})`, points.length > 0 && points.every((p) => !p.onControl), points);
       for (const point of points) {
         await tab.evaluate(() => { history.replaceState(null, '', '#start'); window.__heard.action.length = 0; });
-        await tab.mouse.click(point.x, point.y);
+        await tab.mouse.click(point.x + dx, point.y + dy);
         await tab.waitForTimeout(120);
-        const after = await tab.evaluate(() => ({hash: location.hash, actions: window.__heard.action.length}));
-        ok(`${id}: ${example} ${lines > 1 ? 'wrapped' : 'one-line'} row, ${point.kind}: a real click on the free area opens the record (R1)`, after.hash === url && after.actions === 0, {...point, ...after, url});
+        const after = await tab.evaluate(() => ({hash: location.hash, actions: window.__heard.action.length, down: window.__down.at(-1)}));
+        ok(`${id}: ${example} ${lines > 1 ? 'wrapped' : 'one-line'} row, ${point.kind}: a real click on the free area opens the record (R1)`, after.hash === url && after.actions === 0 && after.down?.[0] === point.x && after.down?.[1] === point.y, {...point, ...after, dx, url});
       }
     }
     ok(`${id}: #free-one is one line, #free-wrap wraps`, shape['#free-one'] === 1 && shape['#free-wrap'] > 1, shape);
@@ -562,6 +573,8 @@ async function runPrinted(browser, engine, width, theme, dir, load) {
 if (process.env.HOLD) {
   pages.set('/main-light-ltr', mainPage('light', 'ltr'));
   pages.set('/main-light-rtl', mainPage('light', 'rtl'));
+  pages.set('/free-light-ltr', freePage('light', 'ltr'));
+  pages.set('/free-light-rtl', freePage('light', 'rtl'));
   pages.set('/printed-light-ltr-off', printedPage('light', 'ltr', {script: false}));
   pages.set('/printed-light-ltr-on', printedPage('light', 'ltr', {script: true}));
   pages.set('/printed-light-ltr-adopt', printedPage('light', 'ltr', {script: true, records: false}));
