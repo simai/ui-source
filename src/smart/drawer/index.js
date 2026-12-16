@@ -287,6 +287,31 @@ const drawerManager = {
     return list;
   },
 
+  // A ResizeObserver's answer waits for the next frame (1.22.7): syncDock pads
+  // the dock host and marks a drawer a column or a floating panel, which
+  // changes boxes that observers -- the drawer's own, the page's and other
+  // components' in the host (sf-editor's) -- may have delivered already in
+  // this frame; changed inside an observer's callback, that is a
+  // ResizeObserver loop. One frame for all the deliveries of a frame; a full
+  // sync wins over a check. The first drawing still syncs at once
+  // (observeDock), as a window resize does.
+  scheduleDock(checkOnly = false) {
+    if (typeof requestAnimationFrame !== 'function') {
+      if (checkOnly) this.syncDockIfChanged();
+      else this.syncDock();
+      return;
+    }
+    this.dockFull = Boolean(this.dockFull) || !checkOnly;
+    if (this.dockFrame) return;
+    this.dockFrame = requestAnimationFrame(() => {
+      const full = this.dockFull;
+      this.dockFrame = 0;
+      this.dockFull = false;
+      if (full) this.syncDock();
+      else this.syncDockIfChanged();
+    });
+  },
+
   // Redraws only when some open docked drawer's answer changed: syncDock pads
   // the host, and the padding must not wake the host's observer into a loop.
   syncDockIfChanged() {
@@ -304,7 +329,7 @@ const drawerManager = {
       this.dockHostObserver?.disconnect();
       this.dockHost = host;
       this.dockHostObserver = host && typeof ResizeObserver === 'function'
-        ? new ResizeObserver(() => this.syncDockIfChanged())
+        ? new ResizeObserver(() => this.scheduleDock(true))
         : null;
       this.dockHostObserver?.observe(host, {box: 'border-box'});
     }
@@ -519,6 +544,8 @@ class SfDrawer extends DrawerElement {
     this._areaObserver = null;
     this._edgeObserver?.disconnect();
     this._edgeObserver = null;
+    if (this._edgeFrame) cancelAnimationFrame(this._edgeFrame);
+    this._edgeFrame = 0;
     globalThis.removeEventListener?.('resize', this.onWindowResize);
     this._dockObserver?.disconnect();
     this._dockObserver = null;
@@ -1364,7 +1391,7 @@ class SfDrawer extends DrawerElement {
       if (this.docked) drawerManager.syncDock();
       return;
     }
-    if (!this._dockObserver) this._dockObserver = new ResizeObserver(() => drawerManager.syncDock());
+    if (!this._dockObserver) this._dockObserver = new ResizeObserver(() => drawerManager.scheduleDock());
     this._dockObserver.disconnect();
     this._dockObserver.observe(panel);
     drawerManager.syncDock();
@@ -1686,9 +1713,32 @@ class SfDrawer extends DrawerElement {
     if (focused && document.activeElement !== focused) focused.focus?.({preventScroll: true});
   }
 
+  // A change of size seen by the edge observer is answered in the next frame
+  // (1.22.7): the answer moves the edge controls into the head or out of it,
+  // and pads the head to the opener's axis, which changes the boxes of the
+  // panel, its body and its edge -- the observed ones, delivered in this very
+  // frame -- and the browser reported a ResizeObserver loop (a floating panel
+  // whose width crossed the room its edge controls need, every time; ui-mail
+  // in WebKit, 1 load in 40). The first drawing still answers at once
+  // (observeScrollEdges, afterRender), as a window resize and a scroll do.
+  scheduleEdges() {
+    if (typeof requestAnimationFrame !== 'function') {
+      this.onPanelScroll();
+      this.placeCloseOnAxis();
+      return;
+    }
+    if (this._edgeFrame) return;
+    this._edgeFrame = requestAnimationFrame(() => {
+      this._edgeFrame = 0;
+      if (!this.isConnected) return;
+      this.onPanelScroll();
+      this.placeCloseOnAxis();
+    });
+  }
+
   observeScrollEdges(root) {
     if (typeof ResizeObserver !== 'function') return;
-    if (!this._edgeObserver) this._edgeObserver = new ResizeObserver(() => { this.onPanelScroll(); this.placeCloseOnAxis(); });
+    if (!this._edgeObserver) this._edgeObserver = new ResizeObserver(() => this.scheduleEdges());
     this._edgeObserver.disconnect();
     for (const area of ['[data-sf-drawer-panel]', '[data-sf-drawer-body]', '[data-sf-drawer-edge]']) {
       const node = root.querySelector(area);
