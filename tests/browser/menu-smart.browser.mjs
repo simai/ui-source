@@ -139,6 +139,18 @@ try {
     }
   });
   const events = () => page.evaluate(() => window.__events.splice(0));
+  // The page has stopped scrolling: the same scroll offset for five frames.
+  const pageAtRest = () => page.waitForFunction(() => new Promise((settle) => {
+    let last = scrollY;
+    let same = 0;
+    const frame = () => {
+      same = scrollY === last ? same + 1 : 0;
+      last = scrollY;
+      if (same >= 5) settle(true);
+      else requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }), null, {timeout: 5000}).catch(() => failures.push({name: 'the page never came to rest after a focus scrolled it'}));
   const startScroll = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   check('1000: nothing scrolls sideways', startScroll <= 0, {startScroll});
 
@@ -409,6 +421,13 @@ try {
   await page.focus('#row a[href="#solutions"]');
   await page.focus('#after');
   await page.waitForTimeout(200);
+  // Focus scrolls the page to the button below, and the Framework sheet makes
+  // the page scroll smoothly: the glide outlasts the wait. A press on the row
+  // during it found the toggle moving, and the retry scrolled it to the
+  // middle under the resting pointer, which then left the row: open-on hover
+  // (C30) rightly closed the panel 500 ms later, before the next press reached
+  // its link (red 3 of 3 on GB35). Press only once the page is at rest.
+  await pageAtRest();
   row = await rowState();
   check('row: focus leaving the menu closes the panels', row.open.length === 0, row);
   await events();

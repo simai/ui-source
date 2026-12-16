@@ -21,6 +21,9 @@
 //   - the arc is still the fixed 30% of the ring (simai/ui-source#13);
 //   - under reduced motion every spinner is a still frame: no animation, two
 //     frames 350 ms apart are the same pixels.
+// sf-spinner is read only after its 1 s show delay (C130 (8)): read before
+// it, its hidden ring is a blank clip, which the first step measured (1/3)
+// reported as a 22 px ring of no contrast.
 // With SPINNER_RING_SHOTS=<folder> each page is also written as a screenshot,
 // and the reduced-motion page as one more.
 import {createServer} from 'node:http';
@@ -149,6 +152,12 @@ const settled = async (tab, label) => {
     const track = document.querySelector('[id^="spin-"] .sf-loader-ring-filled');
     return track && getComputedStyle(track).strokeLinecap === 'round';
   }, null, {timeout: 15000}).catch(() => failures.push({name: `${label}: the spinner sheet never arrived`}));
+  // sf-spinner shows only after its show delay (owner decision C130 (8):
+  // sf-loader-wait keeps it hidden for 1 s, reduced motion too); until then its
+  // ring has no pixels to read. Wait until every sf-spinner has shown.
+  await tab.waitForFunction(() => [...document.querySelectorAll('[id^="spin-"] > .sf-loader-container')]
+    .every((node) => getComputedStyle(node).visibility === 'visible'), null, {timeout: 15000})
+    .catch(() => failures.push({name: `${label}: sf-spinner never showed after its show delay`}));
   await tab.waitForTimeout(300);
 };
 
