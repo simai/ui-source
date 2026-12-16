@@ -1,10 +1,10 @@
 {
-  "id": "attempt-is-32-lowercase-hex",
+  "id": "client-key-is-32-lowercase-hex",
   "intent": "record.create",
-  "summary": "An attempt that is not 32 lowercase hex digits is refused record_invalid; nothing is written.",
+  "summary": "A client key that is not 32 lowercase hex digits is refused record_invalid; nothing is written.",
   "given": {
     "capabilities": [
-      "attempt-replay"
+      "client-key-replay"
     ]
   },
   "when": {
@@ -14,7 +14,7 @@
       "values": {
         "title": "ООО Ромашка"
       },
-      "attempt": "abc"
+      "client_key": "abc"
     }
   },
   "then": {

@@ -1,19 +1,19 @@
 # Conformance kit — property view host port 1.24.0
 
-The 82 case files of kit 1.23.0 are here, unchanged, and six more about the attempt of a save
+The 82 case files of kit 1.23.0 are here, unchanged, and six more about the client key of a save
 (Larena T-039, update-server cabinet Clients; sf-view-properties 1.40.0):
 
-- `save-pressed-again-carries-the-same-attempt` -- A save whose answer was lost is pressed again with the same values and the same attempt; with attempt-replay the host answers what the first save did, applied with the same revision, and writes nothing twice.
-- `create-pressed-again-makes-one-record` -- A create whose answer was lost is pressed again with the same attempt; with attempt-replay the host answers the first record_id and makes no second record.
-- `a-changed-value-is-a-new-attempt` -- A value changed after an unknown outcome makes the next press a new attempt; the host treats it as a new save, compared against its revision.
-- `an-applied-save-ends-the-attempt` -- After an applied answer the next save, even with the same values, carries a new attempt and is compared against its revision as any save.
-- `attempt-is-32-lowercase-hex` -- An attempt that is not 32 lowercase hex digits is refused record_invalid; nothing is written.
-- `attempt-without-replay-is-ignored` -- A host without attempt-replay answers a save that carries an attempt as a 1.23.0 host would: the attempt is accepted and ignored, the revision decides.
+- `save-pressed-again-carries-the-same-client-key` -- A save whose answer was lost is pressed again with the same values and the same client key; with client-key-replay the host answers what the first save did, applied with the same revision, and writes nothing twice.
+- `create-pressed-again-makes-one-record` -- A create whose answer was lost is pressed again with the same client key; with client-key-replay the host answers the first record_id and makes no second record.
+- `a-changed-value-is-a-new-client-key` -- A value changed after an unknown outcome makes the next press a new client key; the host treats it as a new save, compared against its revision.
+- `an-applied-save-ends-the-client-key` -- After an applied answer the next save, even with the same values, carries a new client key and is compared against its revision as any save.
+- `client-key-is-32-lowercase-hex` -- A client key that is not 32 lowercase hex digits is refused record_invalid; nothing is written.
+- `client-key-without-replay-is-ignored` -- A host without client-key-replay answers a save that carries a client key as a 1.23.0 host would: the client key is accepted and ignored, the revision decides.
 
 Every addition is optional, so a host that passes kit 1.23.0 passes this one: a component sends
-`attempt` only to a host that declares 1.24.0 or later, and a host that does not announce
-`attempt-replay` answers every request as new, as before. `attempt-replay` does not relax the
-revision check: only a replay of an applied attempt is answered with the stored answer.
+`client_key` only to a host that declares 1.24.0 or later, and a host that does not announce
+`client-key-replay` answers every request as new, as before. `client-key-replay` does not relax the
+revision check: only a replay of an applied client key is answered with the stored answer.
 
 ## What kit 1.23.0 added
 

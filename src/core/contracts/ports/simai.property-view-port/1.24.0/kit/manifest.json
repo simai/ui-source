@@ -3,7 +3,7 @@
   "port": "simai.property-view-port",
   "version": "1.24.0",
   "transport": "neutral",
-  "summary": "The 82 cases of 1.23.0's kit, unchanged, and six more: save-pressed-again-carries-the-same-attempt, create-pressed-again-makes-one-record, a-changed-value-is-a-new-attempt, an-applied-save-ends-the-attempt, attempt-is-32-lowercase-hex, attempt-without-replay-is-ignored.",
+  "summary": "The 82 cases of 1.23.0's kit, unchanged, and six more: save-pressed-again-carries-the-same-client-key, create-pressed-again-makes-one-record, a-changed-value-is-a-new-client-key, an-applied-save-ends-the-client-key, client-key-is-32-lowercase-hex, client-key-without-replay-is-ignored.",
   "answers": [
     "applied",
     "conflict",
@@ -93,11 +93,11 @@
     "delete-may-ask-for-a-confirmation",
     "history-event-carries-its-reason",
     "history-not-offered-hides-the-entry",
-    "save-pressed-again-carries-the-same-attempt",
+    "save-pressed-again-carries-the-same-client-key",
     "create-pressed-again-makes-one-record",
-    "a-changed-value-is-a-new-attempt",
-    "an-applied-save-ends-the-attempt",
-    "attempt-is-32-lowercase-hex",
-    "attempt-without-replay-is-ignored"
+    "a-changed-value-is-a-new-client-key",
+    "an-applied-save-ends-the-client-key",
+    "client-key-is-32-lowercase-hex",
+    "client-key-without-replay-is-ignored"
   ]
 }

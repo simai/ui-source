@@ -1,14 +1,14 @@
 {
   "id": "create-pressed-again-makes-one-record",
   "intent": "record.create",
-  "summary": "A create whose answer was lost is pressed again with the same attempt; with attempt-replay the host answers the first record_id and makes no second record.",
+  "summary": "A create whose answer was lost is pressed again with the same client key; with client-key-replay the host answers the first record_id and makes no second record.",
   "given": {
     "capabilities": [
-      "attempt-replay"
+      "client-key-replay"
     ],
     "earlier": {
       "intent": "record.create",
-      "attempt": "b7e1049d2c6a4f38a95e0c3d71f6b28a",
+      "client_key": "b7e1049d2c6a4f38a95e0c3d71f6b28a",
       "answer": "lost",
       "record_id": "client-31"
     }
@@ -20,7 +20,7 @@
       "values": {
         "title": "ООО Ромашка"
       },
-      "attempt": "b7e1049d2c6a4f38a95e0c3d71f6b28a"
+      "client_key": "b7e1049d2c6a4f38a95e0c3d71f6b28a"
     }
   },
   "then": {
