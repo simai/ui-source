@@ -1,0 +1,27 @@
+{
+  "id": "attempt-is-32-lowercase-hex",
+  "intent": "record.create",
+  "summary": "An attempt that is not 32 lowercase hex digits is refused record_invalid; nothing is written.",
+  "given": {
+    "capabilities": [
+      "attempt-replay"
+    ]
+  },
+  "when": {
+    "intent": "record.create",
+    "payload": {
+      "collection": "clients",
+      "values": {
+        "title": "ООО Ромашка"
+      },
+      "attempt": "abc"
+    }
+  },
+  "then": {
+    "answer": "refused",
+    "answer_must_include": [
+      "reason"
+    ],
+    "note": "reason is record_invalid. The component never sends such a value; the case holds the host to checking it."
+  }
+}

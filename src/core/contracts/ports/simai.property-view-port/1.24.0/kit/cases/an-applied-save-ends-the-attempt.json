@@ -1,0 +1,37 @@
+{
+  "id": "an-applied-save-ends-the-attempt",
+  "intent": "group.save",
+  "summary": "After an applied answer the next save, even with the same values, carries a new attempt and is compared against its revision as any save.",
+  "given": {
+    "capabilities": [
+      "attempt-replay"
+    ],
+    "earlier": {
+      "intent": "group.save",
+      "attempt": "3f9c2a7be41d4c0a8e5b6d1f02a7c9e4",
+      "answer": "applied",
+      "applied_revision": "42"
+    }
+  },
+  "when": {
+    "intent": "group.save",
+    "payload": {
+      "record_id": "client-12",
+      "collection": "clients",
+      "section": "main",
+      "group": "terms",
+      "values": {
+        "discount": "7"
+      },
+      "revision": "42",
+      "attempt": "c0a1b2d3e4f5061728394a5b6c7d8e9f"
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "answer_must_include": [
+      "revision"
+    ],
+    "note": "An answer that says what happened (applied, conflict, refused) ends the attempt; a stale revision on a new attempt is still a conflict."
+  }
+}
