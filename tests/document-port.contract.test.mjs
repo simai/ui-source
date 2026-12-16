@@ -3,23 +3,26 @@ import {createHash} from 'node:crypto';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import test from 'node:test';
-import {findRegion, loadCases, runKit} from '../src/core/contracts/ports/simai.document-port/1.0.3/kit/run.mjs';
+import {findRegion, loadCases, runKit} from '../src/core/contracts/ports/simai.document-port/1.1.0/kit/run.mjs';
 
-// simai.document-port 1.0.3 (draft 3 with valid Composition case documents; 1.0.2, 1.0.1 and 1.0.0, draft 2, as released, never changed): the host storage seam of a composition
+// simai.document-port 1.1.0 (origin levels, owner yes 2026-12-16 q-39185304b9; 1.0.3 with valid Composition case documents,
+// 1.0.2, 1.0.1 and 1.0.0 as released, never changed): the host storage seam of a composition
 // document. One storage element per site, section or page level, a value per
 // language, one revision for every language (owner decision 2026-11-10, item 7),
 // no record lock (item 4), areas inherited by the Recipe rule. The port is
-// modelled on simai.mail-port (ui-mail) and the Framework's chat port; the seven
-// intents are bx-simai.layout's seven document actions.
+// modelled on simai.mail-port (ui-mail) and the Framework's chat port; seven of
+// its intents are bx-simai.layout's seven document actions, and 1.1.0 adds
+// document.open-level: a part of the page is edited at the level it comes from.
 const root = resolve(import.meta.dirname, '..');
-const at = join(root, 'src/core/contracts/ports/simai.document-port/1.0.3');
+const at = join(root, 'src/core/contracts/ports/simai.document-port/1.1.0');
+const released = join(root, 'src/core/contracts/ports/simai.document-port/1.0.3');
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const port = read(join(at, 'port.json'));
 const schema = read(join(at, 'document-port.schema.json'));
 const manifest = read(join(at, 'kit/manifest.json'));
 const cases = loadCases(join(at, 'kit'));
 const ANSWERS = ['applied', 'conflict', 'refused', 'unavailable'];
-const BASE = 'https://simai.io/contracts/ports/simai.document-port/1.0.3/';
+const BASE = 'https://simai.io/contracts/ports/simai.document-port/1.1.0/';
 
 // ui-source has no dependencies: a strict validator of the keywords these
 // schemas use, refusing any other (as scripts/manifest-schema.mjs does).
@@ -93,11 +96,11 @@ register(schema);
 const compile = (fragment, name) => validator(fragment, `${BASE}${name}`);
 const ajv = {compile: (document) => { register(document); return validator(document, document.$id); }, getSchema: (id) => validator(SCHEMAS.get(id), id)};
 
-test('the port is a composite host port of sf-editor, a draft 1.0.3 with no previous major', () => {
+test('the port is a composite host port of sf-editor, 1.1.0 with no previous major', () => {
   const validate = ajv.compile(read(join(root, 'src/core/contracts/composite-host-port.v1.schema.json')));
   assert.ok(validate(port), JSON.stringify(validate.errors));
   assert.equal(port.port, 'simai.document-port');
-  assert.equal(port.version, '1.0.3');
+  assert.equal(port.version, '1.1.0');
   assert.equal(port.component, 'smart.editor');
   assert.equal(port.element, 'sf-editor');
   assert.equal(port.compatibility.previous_major, null);
@@ -105,8 +108,8 @@ test('the port is a composite host port of sf-editor, a draft 1.0.3 with no prev
   assert.doesNotMatch(JSON.stringify(port) + JSON.stringify(schema), /sf5/u);
 });
 
-test('seven intents, the seven document actions; writes carry their revision or client_key', () => {
-  assert.deepEqual(Object.keys(port.intents), ['document.load', 'document.resolve', 'document.save', 'history.list', 'document.restore', 'document.publish', 'document.rollback']);
+test('eight intents, the seven document actions and open-level; writes carry their revision or client_key', () => {
+  assert.deepEqual(Object.keys(port.intents), ['document.load', 'document.resolve', 'document.open-level', 'document.save', 'history.list', 'document.restore', 'document.publish', 'document.rollback']);
   for (const [name, intent] of Object.entries(port.intents)) {
     assert.match(intent.event, /^document-port:[a-z-]+$/u, name);
     assert.equal(intent.payload.additionalProperties, false, `${name}: a closed payload`);
@@ -154,7 +157,7 @@ test('the kit: every case a file, payloads valid, all four answers exercised, th
     assert.ok(intent.answers.includes(kase.then.answer), `${kase.id}: ${kase.then.answer}`);
     const validate = compile(intent.payload, `case-${kase.id}`);
     // A case that tests the host's own validation sends what the host must refuse.
-    if (kase.id !== 'save-refused-as-invalid-changes-nothing') assert.ok(validate(kase.when.payload), `${kase.id}: ${JSON.stringify(validate.errors)}`);
+    if (!['save-refused-as-invalid-changes-nothing', 'open-level-payload-with-a-ref-is-refused-invalid'].includes(kase.id)) assert.ok(validate(kase.when.payload), `${kase.id}: ${JSON.stringify(validate.errors)}`);
     for (const key of kase.then.data_must_include ?? []) assert.ok(key in port.data, `${kase.id}: data ${key}`);
     for (const key of kase.then.answer_must_include ?? []) assert.ok(key in port.answer.schema.properties, `${kase.id}: answer ${key}`);
     if (intent.capability && kase.then.answer !== 'refused') assert.ok(kase.given.capabilities.includes(intent.capability), `${kase.id}: the host announces ${intent.capability}`);
@@ -232,6 +235,58 @@ function memoryHost() {
     return {resolved, areas};
   }
   // The parent's area a region marked inherited stands for, in one language.
+  // 1.1.0 origin-levels: the level an area comes from is opened with its own port (one per call).
+  const parentEntry = (ref) => (state.target.parents ?? []).find((level) => level.ref === ref);
+  const levelPort = (ref, target, levelRights) => ({
+    id: 'simai.document-port',
+    capabilities: [],
+    async send(intent, payload = {}) {
+      const level = state.parents[ref];
+      level.revision ??= '1';
+      if (intent === 'document.load') return ok({target, revision: level.revision, languages: state.languages, values: structuredClone(level.values), rights: levelRights, limits: state.limits});
+      if (intent === 'document.save') {
+        if (!levelRights.save) return refused('access-denied');
+        if (payload.expected_revision !== level.revision) return {answer: 'conflict', reason: 'stale-revision', message: 'stale-revision', current_revision: level.revision, current: {revision: level.revision, values: structuredClone(level.values)}};
+        const refusal = checkValues(payload.values);
+        if (refusal) return refusal;
+        for (const [language, document] of Object.entries(payload.values)) {
+          if (document === null) delete level.values[language];
+          else level.values[language] = stripMarks(document);
+        }
+        level.revision = String(Number(level.revision) + 1);
+        return ok({revision: level.revision, values: structuredClone(level.values)});
+      }
+      return refused(intent in port.intents ? 'capability-not-provided' : 'unknown-intent');
+    },
+  });
+  function openLevel(payload) {
+    if (!payload || Object.keys(payload).some((key) => key !== 'area') || !/^[a-z][a-z0-9-]{0,31}$/u.test(payload.area ?? '')) return refused('invalid');
+    const mark = resolveAll(state.values).areas[payload.area];
+    if (!mark) return refused('not-found');
+    if (mark.origin_ref === state.target.ref) return ok({target: structuredClone(state.target), rights: rights(), same: true});
+    const level = parentEntry(mark.origin_ref);
+    const stored = state.parents[mark.origin_ref];
+    if (stored.readable === false) return refused('access-denied');
+    if (stored.kind === 'preset') return refused('level-not-editable');
+    const parents = state.target.parents.slice(state.target.parents.indexOf(level) + 1);
+    const target = {level: level.level, ref: level.ref, ...(level.title ? {title: level.title} : {}), parents: structuredClone(parents)};
+    const levelRights = structuredClone(level.rights ?? {save: false, publish: false});
+    return ok({target, rights: levelRights, port: levelPort(mark.origin_ref, target, levelRights), ...(stored.reach === undefined ? {} : {reach: {pages: stored.reach}})});
+  }
+  // 1.1.0: with replace, a region the stored value inherits from a parent and the save carries must be named.
+  function implicitReplacements(next, replace) {
+    const named = new Set(replace);
+    const stored = new Set(Object.values(state.values).flatMap((document) => regionsOf(document).map((region) => region.props.name)));
+    const diagnostics = [];
+    for (const [language, document] of Object.entries(next)) {
+      const {path} = shellPathOf(document);
+      regionsOf(document).forEach((region, index) => {
+        const name = region.props.name;
+        if (!stored.has(name) && parentArea(language, name) && !named.has(name)) diagnostics.push({code: 'inherited-area-replaced-implicitly', severity: 'error', path: `${path}/slots/regions/${index}`, language});
+      });
+    }
+    return diagnostics;
+  }
   const parentArea = (language, name) => {
     for (const level of state.target.parents ?? []) {
       const region = regionsOf(state.parents?.[level.ref]?.values?.[language]).find((one) => one.props.name === name);
@@ -299,9 +354,11 @@ function memoryHost() {
   const handlers = {
     'document.load': load,
     'document.resolve': ({values}) => checkValues(values) ?? ok(resolveAll(Object.fromEntries(Object.entries(values).map(([language, document]) => [language, stripMarks(document)])))),
+    'document.open-level': openLevel,
     'document.save': (payload) => {
       const {values, expected_revision: expected, client_key: key} = payload;
       if (key) { const again = remembered(key, payload); if (again) return again; }
+      if (payload.replace !== undefined && !has('origin-levels')) return refused('capability-not-provided');
       if (!rights().save) return refused('access-denied');
       if (expected !== state.revision) return conflict('stale-revision');
       const refusal = checkValues(values, true);
@@ -322,6 +379,10 @@ function memoryHost() {
         const shapes = Object.values(next).map((document) => JSON.stringify(regionsOf(document).map((region) => [region.props.name, stateOf(region)]).sort()));
         if (new Set(shapes).size > 1) return refused('structure-mismatch');
         for (const region of regionsOf(Object.values(next)[0] ?? {})) if (lockedAbove(region.props.name)) return refused('area-locked');
+      }
+      if (payload.replace !== undefined) {
+        const diagnostics = implicitReplacements(next, payload.replace);
+        if (diagnostics.length) return refused('would-lose', {diagnostics});
       }
       const answer = draft(next);
       return key ? remember(key, payload, answer) : answer;
@@ -504,7 +565,7 @@ test('the kit refuses a host that answers published null for an outside publicat
 });
 
 test('draft 3 is named in the port, the schema and the kit', () => {
-  assert.match(port.compatibility.recheck[0], /draft 3/u);
+  assert.ok(port.compatibility.recheck.some((line) => /^draft 3: /u.test(line)));
   assert.ok(schema.$defs.limits.properties.max_total_bytes);
   assert.equal(schema.$defs.outside_publication.properties.id.type, 'null');
   assert.match(port.summary, /template document drawn by the component host/u);
@@ -512,7 +573,8 @@ test('draft 3 is named in the port, the schema and the kit', () => {
   assert.match(port.intents['document.save'].summary, /max-total-bytes/u);
   assert.match(port.answer.summary, /at least 7 days/u);
   assert.match(port.intents['history.list'].summary, /newest of its group/u);
-  assert.match(readFileSync(join(at, 'kit/README.md'), 'utf8'), /^# Conformance kit — document host port 1\.0\.3 \(draft 3, valid case documents\)/u);
+  assert.match(readFileSync(join(released, 'kit/README.md'), 'utf8'), /^# Conformance kit — document host port 1\.0\.3 \(draft 3, valid case documents\)/u);
+  assert.match(readFileSync(join(at, 'kit/README.md'), 'utf8'), /^# Conformance kit — document host port 1\.1\.0 \(origin levels\)/u);
 });
 
 // GB15-1 (DEV msg-d8ee9b8f): a released edition folder never changes, a draft
@@ -523,7 +585,7 @@ test('1.0.0 stays draft 2 as released; draft 3 is its own edition 1.0.1', () => 
   assert.equal(old.version, '1.0.0');
   assert.doesNotMatch(JSON.stringify(old), /draft 3/u);
   assert.equal(old.conformance.cases, readdirSync(join(released, 'kit/cases')).length);
-  assert.equal(port.version, '1.0.3');
+  assert.equal(port.version, '1.1.0');
   assert.ok(port.conformance.cases > old.conformance.cases);
 });
 
@@ -560,6 +622,10 @@ test('1.0.1 stays as released; the corrected kit and diagnostic are 1.0.2', () =
 // documents are their own edition 1.0.3. The two differ only in the edition's name and the case documents:
 // the same cases, intents, answers and schema; the 1.0.2 case files stay byte for byte.
 test('1.0.2 stays as released; the Composition-valid case documents are 1.0.3', () => {
+  const port = read(join(root, 'src/core/contracts/ports/simai.document-port/1.0.3/port.json'));
+  const schema = read(join(root, 'src/core/contracts/ports/simai.document-port/1.0.3/document-port.schema.json'));
+  const manifest = read(join(root, 'src/core/contracts/ports/simai.document-port/1.0.3/kit/manifest.json'));
+  const cases = loadCases(join(root, 'src/core/contracts/ports/simai.document-port/1.0.3/kit'));
   const released = join(root, 'src/core/contracts/ports/simai.document-port/1.0.2');
   const old = read(join(released, 'port.json'));
   assert.equal(old.version, '1.0.2');
@@ -574,4 +640,173 @@ test('1.0.2 stays as released; the Composition-valid case documents are 1.0.3', 
   assert.ok(before.some((kase) => JSON.stringify(kase).includes('{"text":')));
   assert.ok(!cases.some((kase) => JSON.stringify(kase).includes('{"text":')));
   assert.ok(!cases.some((kase) => JSON.stringify(kase).includes('"layout.page"')));
+});
+
+// ---------------------------------------------------------------------------
+// 1.1.0 (owner yes 2026-12-16, q-39185304b9; study docs/studies/document-port-origin-level): a page is
+// assembled from parts stored at different levels, and the editor edits one part at a time where it is
+// stored. A minor edition: 1.0.3 stays as released and every 1.0.x document, host and editor stays valid.
+
+const releasedPort = read(join(released, 'port.json'));
+const releasedSchema = read(join(released, 'document-port.schema.json'));
+
+test('1.0.3 stays as released; 1.1.0 holds its 44 cases byte for byte and only adds', () => {
+  assert.equal(releasedPort.version, '1.0.3');
+  assert.equal(releasedPort.conformance.sha256, '30cbe9f232c4fcaba527be5a75fa83f94769ebddde23dff6f5e6d4d5bd5924ed');
+  assert.equal(releasedPort.conformance.cases, 44);
+  const before = read(join(released, 'kit/manifest.json')).cases;
+  assert.deepEqual(manifest.cases.slice(0, before.length), before, 'the 1.0.3 cases first, in their order');
+  for (const id of before) assert.equal(readFileSync(join(at, 'kit/cases', `${id}.json`), 'utf8'), readFileSync(join(released, 'kit/cases', `${id}.json`), 'utf8'), id);
+  assert.equal(manifest.cases.length, 57);
+  // Nothing removed: every capability, intent, data key, reason and schema definition of 1.0.3 is in 1.1.0.
+  for (const key of ['capabilities', 'intents', 'data']) for (const name of Object.keys(releasedPort[key])) assert.ok(name in port[key], `${key}.${name}`);
+  for (const reason of releasedPort.answer.schema.properties.reason.enum) assert.ok(port.answer.schema.properties.reason.enum.includes(reason), reason);
+  for (const name of Object.keys(releasedSchema.$defs)) assert.ok(name in schema.$defs, name);
+  // Nothing an answer must carry grew: required lists are equal for every 1.0.3 intent and data key.
+  for (const [name, intent] of Object.entries(releasedPort.intents)) {
+    assert.deepEqual(port.intents[name].answer_data, intent.answer_data, name);
+    assert.deepEqual(port.intents[name].payload.required ?? [], intent.payload.required ?? [], name);
+    assert.deepEqual(port.intents[name].answers, intent.answers, name);
+  }
+  for (const [name, entry] of Object.entries(releasedPort.data)) assert.equal(port.data[name].required ?? false, entry.required ?? false, name);
+  assert.deepEqual(schema.$defs.target.properties.parents.items.required, ['level', 'ref'], 'a parent still needs only level and ref');
+});
+
+test('old 1.0.x hosts and editors: the 1.0.3 kit passes on the 1.1.0 reference host, and its answers fit 1.1.0', async () => {
+  const report = await runKit(memoryHost(), {kit: join(released, 'kit')});
+  assert.deepEqual(report.results.filter((one) => !one.ok).map((one) => `${one.id}: ${one.failures.join('; ')}`), []);
+  assert.equal(report.passed, 44);
+  // Every 1.0.3 payload is a valid 1.1.0 payload, and every 1.0.3 answer a valid 1.1.0 answer.
+  const host = memoryHost();
+  const data = Object.fromEntries(Object.entries(port.data).map(([key, entry]) => [key, compile(entry.schema, `old-data-${key}`)]));
+  for (const kase of loadCases(join(released, 'kit'))) {
+    if (kase.id !== 'save-refused-as-invalid-changes-nothing' && port.intents[kase.intent]) {
+      const validate = compile(port.intents[kase.intent].payload, `old-case-${kase.id}`);
+      assert.ok(validate(kase.when.payload), `${kase.id}: ${JSON.stringify(validate.errors)}`);
+    }
+    await host.setup(structuredClone(kase.given));
+    const answer = await host.send(kase.when.intent, structuredClone(kase.when.payload));
+    assert.ok(answerOf(answer), `${kase.id}: ${JSON.stringify(answerOf.errors)}`);
+    for (const [key, value] of Object.entries(answer.data ?? {})) assert.ok(data[key]?.(value), `${kase.id}: data.${key}`);
+  }
+});
+
+test('origin-levels: one capability, one intent, one reason; it requires levels', () => {
+  const capability = port.capabilities['origin-levels'];
+  assert.deepEqual(capability.intents, ['document.open-level']);
+  assert.deepEqual(capability.data, ['port', 'same', 'reach']);
+  assert.match(capability.summary, /^Requires levels\./u);
+  const intent = port.intents['document.open-level'];
+  assert.equal(intent.capability, 'origin-levels');
+  assert.equal(intent.carries_revision, false, 'opening writes nothing');
+  assert.equal(intent.event, 'document-port:open-level');
+  assert.deepEqual(intent.payload.required, ['area']);
+  assert.deepEqual(Object.keys(intent.payload.properties), ['area'], 'the editor names an area, never a level or a ref');
+  const payload = compile(intent.payload, 'open-level-payload');
+  assert.ok(payload({area: 'header'}));
+  assert.equal(payload({area: 'header', ref: 'site:s1'}), false);
+  assert.equal(payload({area: 'Header'}), false);
+  assert.equal(payload({}), false);
+  assert.deepEqual(intent.answer_data.required, ['target', 'rights']);
+  const refusedBranch = port.answer.schema.allOf.find((part) => part.if.properties.answer.const === 'refused');
+  assert.ok(refusedBranch.then.properties.reason.enum.includes('level-not-editable'));
+  assert.ok(answerOf({answer: 'refused', reason: 'level-not-editable'}));
+  assert.equal(answerOf({answer: 'conflict', reason: 'level-not-editable', current_revision: '1', current: {revision: '1', values: {}}}), false, 'level-not-editable is a refusal only');
+  assert.equal(releasedPort.answer.schema.properties.reason.enum.includes('level-not-editable'), false);
+});
+
+test('rights per parent: rights, changed_by as roles, href as a safe link; all optional in the schema', () => {
+  const parent = validator(schema.$defs.target.properties.parents.items, schema.$id);
+  assert.ok(parent({level: 'site', ref: 'site:s1'}), 'a 1.0.x parent stays valid');
+  assert.ok(parent({level: 'site', ref: 'site:s1', title: 'Site', rights: {save: false, publish: false}, changed_by: [{label: 'Site administrator'}], href: '/admin/site/layout/'}));
+  assert.ok(parent({level: 'site', ref: 'site:s1', href: 'https://example.com/admin/layout'}));
+  for (const href of ['javascript:alert(1)', '//evil.example/x', 'http://example.com/', 'data:text/html,x', '/admin/ x']) assert.equal(parent({level: 'site', ref: 'site:s1', href}), false, href);
+  assert.equal(parent({level: 'site', ref: 'site:s1', rights: {save: true}}), false, 'rights carries save and publish');
+  assert.equal(parent({level: 'site', ref: 'site:s1', changed_by: Array.from({length: 6}, (_, index) => ({label: `Role ${index}`}))}), false, 'five roles at most');
+  assert.equal(parent({level: 'site', ref: 'site:s1', changed_by: [{label: 'Editor', email: 'x@example.com'}]}), false, 'a role is a label, nothing else');
+  assert.match(schema.$defs.target.properties.parents.items.properties.changed_by.description, /Roles only, never a person's name/u);
+  assert.match(port.capabilities['origin-levels'].summary, /changed_by \(roles\)/u);
+});
+
+test('the save replace list: optional, closed area names, and refused by name without origin-levels', () => {
+  const save = port.intents['document.save'];
+  assert.deepEqual(save.payload.required, ['values', 'expected_revision'], 'replace is optional');
+  const payload = compile(save.payload, 'save-payload-replace');
+  const values = {ru: cases[0].given.values.ru};
+  assert.ok(payload({values, expected_revision: '7'}));
+  assert.ok(payload({values, expected_revision: '7', replace: []}));
+  assert.ok(payload({values, expected_revision: '7', replace: ['header', 'footer']}));
+  assert.equal(payload({values, expected_revision: '7', replace: ['header', 'header']}), false);
+  assert.equal(payload({values, expected_revision: '7', replace: ['Header']}), false);
+  assert.match(save.summary, /inherited-area-replaced-implicitly/u);
+  assert.match(save.summary, /Without replace the save is as in 1\.0\.3/u);
+  assert.doesNotMatch(save.summary, /the editor marks an area it changed replaced/u, 'the 1.0.3 rule is turned around');
+});
+
+// The two-port case the neutral kit cannot drive: «Изменить шапку» saves the header at the site.
+function twoLevels({siteRights = {save: true, publish: false}} = {}) {
+  const kase = cases.find(({id}) => id === 'open-level-answers-the-origin-target-and-rights');
+  const given = structuredClone(kase.given);
+  given.target.parents[1].rights = siteRights;
+  return given;
+}
+
+test('a save at the opened level changes the resolved page; the page keeps its revision and value', async () => {
+  const host = memoryHost();
+  await host.setup(twoLevels());
+  const opened = await host.send('document.open-level', {area: 'header'});
+  assert.equal(opened.answer, 'applied');
+  assert.equal(opened.data.port.id, 'simai.document-port');
+  assert.deepEqual(opened.data.reach, {pages: 12});
+  assert.equal(opened.data.target.ref, 'site:s1');
+  assert.deepEqual(opened.data.target.parents, [], 'the site has no parents');
+  const site = await opened.data.port.send('document.load', {});
+  assert.equal(site.answer, 'applied');
+  assert.equal(site.data.revision, '40');
+  const values = structuredClone(site.data.values);
+  for (const [language, word] of [['ru', 'Новая шапка'], ['en', 'New header']]) findRegion(values[language], 'header').slots.default[0].data.content[0].value = word;
+  const saved = await opened.data.port.send('document.save', {values, expected_revision: '40'});
+  assert.equal(saved.answer, 'applied');
+  assert.equal(saved.data.revision, '41');
+  const stale = await opened.data.port.send('document.save', {values, expected_revision: '40'});
+  assert.equal(stale.answer, 'conflict', 'the opened level has its own revision');
+  const page = await host.send('document.load', {});
+  assert.equal(page.data.revision, '7', 'the page element did not move');
+  assert.equal(findRegion(page.data.values.ru, 'header'), null, 'the page value still inherits the header');
+  const header = findRegion(page.data.resolved.ru, 'header');
+  assert.equal(header.slots.default[0].data.content[0].value, 'Новая шапка');
+  assert.deepEqual(header.extensions['simai:area'], {origin: 'site', origin_ref: 'site:s1', state: 'inherited', locked: false});
+});
+
+test('the opened level checks again: rights false in target.parents means the opened port refuses the write', async () => {
+  const host = memoryHost();
+  await host.setup(twoLevels({siteRights: {save: false, publish: false}}));
+  const opened = await host.send('document.open-level', {area: 'footer'});
+  assert.equal(opened.answer, 'applied');
+  assert.equal(opened.data.rights.save, false);
+  const site = await opened.data.port.send('document.load', {});
+  const saved = await opened.data.port.send('document.save', {values: site.data.values, expected_revision: site.data.revision});
+  assert.deepEqual([saved.answer, saved.reason], ['refused', 'access-denied']);
+});
+
+test('the kit refuses hosts that get origin-levels wrong', async () => {
+  // Ignores replace: the implicit replacement is stored, and a host without the capability takes it.
+  const ignoring = altered((payload) => { delete payload.replace; return payload; });
+  assert.deepEqual((await failing(ignoring, ['save-with-replace-refuses-an-implicit-replacement', 'save-with-replace-without-origin-levels-is-refused-by-name'])).sort(),
+    ['save-with-replace-refuses-an-implicit-replacement', 'save-with-replace-without-origin-levels-is-refused-by-name']);
+  // Opens the level the editor names, or always this element: the origin is the host's to find.
+  const host = memoryHost();
+  const here = {setup: (given) => host.setup(given), async send(intent, payload) {
+    const answer = await host.send(intent, payload);
+    return intent === 'document.open-level' && answer.answer === 'applied' ? {answer: 'applied', data: {target: {level: 'page', ref: 'page:/about/team/'}, rights: {save: true, publish: true}, same: true}} : answer;
+  }};
+  assert.deepEqual(await failing(here, ['open-level-answers-the-origin-target-and-rights']), ['open-level-answers-the-origin-target-and-rights']);
+  // Leaves the parents' rights out.
+  const bare = memoryHost();
+  const rightless = {setup: (given) => bare.setup({...given, target: {...given.target, parents: (given.target.parents ?? []).map(({level, ref, title}) => ({level, ref, ...(title ? {title} : {})}))}}), send: (intent, payload) => bare.send(intent, payload)};
+  assert.deepEqual(await failing(rightless, ['load-gives-rights-on-every-parent-with-origin-levels']), ['load-gives-rights-on-every-parent-with-origin-levels']);
+  // Trusts an open-level payload that names a ref.
+  const trusting = memoryHost();
+  const lax = {setup: (given) => trusting.setup(given), send: (intent, payload) => trusting.send(intent, intent === 'document.open-level' ? {area: payload.area} : payload)};
+  assert.deepEqual(await failing(lax, ['open-level-payload-with-a-ref-is-refused-invalid']), ['open-level-payload-with-a-ref-is-refused-invalid']);
 });

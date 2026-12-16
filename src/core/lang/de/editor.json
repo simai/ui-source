@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 442,
-    "translated": 442,
+    "words": 448,
+    "translated": 448,
     "share": 100
   },
   "words": {
@@ -70,6 +70,7 @@
       "sf.composition.layout_region.placement.end": "Am Ende",
       "sf.composition.layout_region.label": "Name",
       "sf.composition.layout_region.label_help": "Der Name des Bereichs für Screenreader",
+      "sf.composition.layout_region.label_recommended": "Empfohlen: ohne Namen hießen zwei Teile gleich",
       "sf.composition.layout_region.landmark": "Landmarke",
       "sf.composition.layout_region.landmark_help": "Die Rolle des Bereichs in der Seitenstruktur für assistive Technik",
       "sf.composition.layout_region.landmark.banner": "Kopfbereich",
@@ -79,6 +80,11 @@
       "sf.composition.layout_region.landmark.contentinfo": "Fußbereich",
       "sf.composition.layout_region.landmark.region": "Bereich",
       "sf.composition.layout_region.landmark.none": "Keine",
+      "sf.composition.region.part.banner": "Kopfzeile",
+      "sf.composition.region.part.navigation": "Menü",
+      "sf.composition.region.part.main": "Inhalt",
+      "sf.composition.region.part.complementary": "Seitenleiste",
+      "sf.composition.region.part.contentinfo": "Fußzeile",
       "sf.composition.layout_region.sticky": "Fixiert",
       "sf.composition.layout_region.sticky_help": "Der Bereich bleibt beim Scrollen sichtbar",
       "sf.composition.content_list.ordered": "Nummeriert",

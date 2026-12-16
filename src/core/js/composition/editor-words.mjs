@@ -1,4 +1,4 @@
-import { EDITOR_WORDS_OWNER, catalogueWordKeys, editorFieldKeys, editorFieldMessages as messagesFrom, installEditorWords } from './editor-words-runtime.mjs';
+import { EDITOR_WORDS_OWNER, catalogueWordKeys, editorFieldKeys, editorFieldMessages as messagesFrom, installEditorWords, LABEL_RECOMMENDED_KEY, PART_LANDMARKS, partWordKey, partWordKeys } from './editor-words-runtime.mjs';
 
 // The words of the built-in editor manifests (simai/ui-source#65): every
 // label_key, help_key and `<label_key>.<choice>` of a choice that is a stable
@@ -43,6 +43,6 @@ export function editorFieldMessages(manifests, options = {}) {
   return messagesFrom(manifests, { ...options, words: EDITOR_FIELD_WORDS });
 }
 
-export { EDITOR_WORDS_OWNER, catalogueWordKeys, editorFieldKeys, installEditorWords };
+export { EDITOR_WORDS_OWNER, LABEL_RECOMMENDED_KEY, PART_LANDMARKS, catalogueWordKeys, editorFieldKeys, installEditorWords, partWordKey, partWordKeys };
 
 export default { EDITOR_FIELD_WORDS, EDITOR_WORDS_OWNER, catalogueWordKeys, editorFieldKeys, editorFieldMessages };

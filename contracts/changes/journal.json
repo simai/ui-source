@@ -22938,6 +22938,39 @@
       ],
       "manual": "Nothing to rewrite. A reader that declares loading and load-failed gets it through connectDeclared and followFor.",
       "source": "src/core/js/data/follow.mjs"
+    },
+    {
+      "id": "port-document-1-1-0-origin-levels",
+      "recorded_on": "2026-12-16",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "simai.document-port 1.1.0 (minor; owner yes 2026-12-16, q-39185304b9, on the study docs/studies/document-port-origin-level): a page is assembled from parts stored at different levels and the editor edits one part at a time where it is stored. Capability origin-levels (requires levels): intent document.open-level {area} answers the origin level's target, the reader's rights there and a document port bound to it (or same: true), optionally reach.pages; refusal level-not-editable; every target.parents entry carries rights and may carry changed_by (roles only) and href (optional link to the host's own editor of the level); document.save may carry replace, and then an inherited area carried but not named is refused would-lose (inherited-area-replaced-implicitly). The part words sf.composition.region.part.<landmark> and the hint sf.composition.layout_region.label_recommended are in the editor words of every registered language (core.runtime 1.103.0). 1.0.3 and earlier stay as released; a host without origin-levels answers as 1.0.3 and passes the 44 1.0.3 cases, which the 1.1.0 kit holds unchanged.",
+      "items": [
+        {
+          "component": "simai.document-port",
+          "attribute": "version",
+          "from": "1.0.3 (draft 3, valid case documents)",
+          "to": "1.1.0 (origin levels)"
+        },
+        {
+          "component": "simai.document-port",
+          "attribute": "document.save in place of an inherited area",
+          "from": "the editor marks an area it changed replaced (a silent page copy)",
+          "to": "with origin-levels the edit is saved at the area's origin through document.open-level; a page copy only by the explicit replace list"
+        },
+        {
+          "component": "sf-composition words",
+          "attribute": "part words",
+          "from": "none (hosts kept their own area names)",
+          "to": "sf.composition.region.part.banner|navigation|main|complementary|contentinfo and sf.composition.layout_region.label_recommended in every registered language"
+        }
+      ],
+      "deprecated_on": "2026-12-16",
+      "remove_after": "2027-03-01",
+      "rewrite": "manual",
+      "manual": "Nothing to rewrite for a 1.0.x host or editor: 1.1.0 only adds. sf-editor adds 1.1.0 to x-port.supports before a pair carries it (port edition gate); it then sends replace only to a host that announces origin-levels and offers «Edit <part>» on a part from another level only when that parent's rights.save is true. A host announces origin-levels after it implements levels and passes the 57 cases of the 1.1.0 kit; until then it stays on 1.0.3. Hosts name parts with the Framework's part words, not their own copies.",
+      "owner": "ui-source",
+      "source": "src/core/contracts/ports/simai.document-port/1.1.0"
     }
   ]
 }

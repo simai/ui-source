@@ -9,8 +9,8 @@
   "status": "reviewed",
   "review": "The language the Framework's words are written in (C177); a language file since C282.",
   "coverage": {
-    "words": 442,
-    "translated": 442,
+    "words": 448,
+    "translated": 448,
     "share": 100
   },
   "words": {
@@ -70,6 +70,7 @@
       "sf.composition.layout_region.placement.end": "В конце",
       "sf.composition.layout_region.label": "Название",
       "sf.composition.layout_region.label_help": "Название области для программ чтения с экрана",
+      "sf.composition.layout_region.label_recommended": "Рекомендуется: без названия две части будут называться одинаково",
       "sf.composition.layout_region.landmark": "Ориентир",
       "sf.composition.layout_region.landmark_help": "Роль области в структуре страницы для вспомогательных технологий",
       "sf.composition.layout_region.landmark.banner": "Шапка",
@@ -79,6 +80,11 @@
       "sf.composition.layout_region.landmark.contentinfo": "Подвал",
       "sf.composition.layout_region.landmark.region": "Область",
       "sf.composition.layout_region.landmark.none": "Нет",
+      "sf.composition.region.part.banner": "Шапка",
+      "sf.composition.region.part.navigation": "Меню",
+      "sf.composition.region.part.main": "Содержимое",
+      "sf.composition.region.part.complementary": "Боковая колонка",
+      "sf.composition.region.part.contentinfo": "Подвал",
       "sf.composition.layout_region.sticky": "Закрепить",
       "sf.composition.layout_region.sticky_help": "Область остаётся на виду при прокрутке страницы",
       "sf.composition.content_list.ordered": "Нумерованный",

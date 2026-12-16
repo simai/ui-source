@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 442,
-    "translated": 442,
+    "words": 448,
+    "translated": 448,
     "share": 100
   },
   "words": {
@@ -70,6 +70,7 @@
       "sf.composition.layout_region.placement.end": "No fim",
       "sf.composition.layout_region.label": "Nome",
       "sf.composition.layout_region.label_help": "O nome da área para leitores de tela",
+      "sf.composition.layout_region.label_recommended": "Recomendado: sem nome, duas partes teriam o mesmo nome",
       "sf.composition.layout_region.landmark": "Ponto de referência",
       "sf.composition.layout_region.landmark_help": "O papel da área na estrutura da página para tecnologias assistivas",
       "sf.composition.layout_region.landmark.banner": "Cabeçalho",
@@ -79,6 +80,11 @@
       "sf.composition.layout_region.landmark.contentinfo": "Rodapé",
       "sf.composition.layout_region.landmark.region": "Região",
       "sf.composition.layout_region.landmark.none": "Nenhum",
+      "sf.composition.region.part.banner": "Cabeçalho",
+      "sf.composition.region.part.navigation": "Menu",
+      "sf.composition.region.part.main": "Conteúdo",
+      "sf.composition.region.part.complementary": "Barra lateral",
+      "sf.composition.region.part.contentinfo": "Rodapé",
       "sf.composition.layout_region.sticky": "Fixo",
       "sf.composition.layout_region.sticky_help": "A área continua visível ao rolar a página",
       "sf.composition.content_list.ordered": "Numerada",

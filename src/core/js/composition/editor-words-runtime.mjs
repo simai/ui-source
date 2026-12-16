@@ -107,6 +107,27 @@ export function catalogueWordKeys() {
   return [...new Set(keys)];
 }
 
+// The part words (simai.document-port 1.1.0, owner decision 2026-12-16): the editor and the hosts name a
+// part of the page (a layout.region) in the part switch, on «Edit <part>» and in messages by one rule:
+// the region's label in the document language when it has one, else the part word of its landmark
+// (below), else, for a landmark none, its name as it is (a region landmark always has a label). They
+// differ from the landmark option words (sf.composition.layout_region.landmark.*), which name the
+// accessibility role in the region's settings. The hint key marks the label field recommended when two
+// parts would otherwise get the same word.
+export const PART_LANDMARKS = Object.freeze(['banner', 'navigation', 'main', 'complementary', 'contentinfo']);
+export const PART_WORD_PREFIX = 'sf.composition.region.part.';
+export const LABEL_RECOMMENDED_KEY = 'sf.composition.layout_region.label_recommended';
+
+/** The word key a part with no label is named by: its landmark's part word, or null (region, none). */
+export function partWordKey(landmark) {
+  return PART_LANDMARKS.includes(landmark) ? `${PART_WORD_PREFIX}${landmark}` : null;
+}
+
+/** The keys of the part words and of the label hint. */
+export function partWordKeys() {
+  return [...PART_LANDMARKS.map(partWordKey), LABEL_RECOMMENDED_KEY];
+}
+
 /** Every word key a field reads: its label, its help and its stable choices. */
 export function editorFieldKeys(field) {
   if (!field || typeof field.label_key !== 'string') return [];
@@ -150,6 +171,8 @@ export function editorFieldMessages(manifests, { node = null, locale, words } = 
     // The name of one repeated part (core.runtime 1.98.0): a place's items and a block's run.
     for (const manifest of BUILTIN_TYPE_MANIFESTS) if (manifest.run?.label_key) messages[manifest.run.label_key] = read(manifest.run.label_key);
     for (const key of catalogueWordKeys()) messages[key] = read(key);
+    // The part words and the label hint (simai.document-port 1.1.0).
+    for (const key of partWordKeys()) messages[key] = read(key);
   }
   for (const manifest of list) {
     for (const field of manifest?.fields || []) {

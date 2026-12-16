@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 442,
-    "translated": 442,
+    "words": 448,
+    "translated": 448,
     "share": 100
   },
   "words": {
@@ -70,6 +70,7 @@
       "sf.composition.layout_region.placement.end": "À la fin",
       "sf.composition.layout_region.label": "Nom",
       "sf.composition.layout_region.label_help": "Le nom de la zone pour les lecteurs d’écran",
+      "sf.composition.layout_region.label_recommended": "Recommandé : sans nom, deux parties porteraient le même nom",
       "sf.composition.layout_region.landmark": "Repère",
       "sf.composition.layout_region.landmark_help": "Le rôle de la zone dans la structure de la page pour les technologies d’assistance",
       "sf.composition.layout_region.landmark.banner": "En-tête",
@@ -79,6 +80,11 @@
       "sf.composition.layout_region.landmark.contentinfo": "Pied de page",
       "sf.composition.layout_region.landmark.region": "Région",
       "sf.composition.layout_region.landmark.none": "Aucun",
+      "sf.composition.region.part.banner": "En-tête",
+      "sf.composition.region.part.navigation": "Menu",
+      "sf.composition.region.part.main": "Contenu",
+      "sf.composition.region.part.complementary": "Barre latérale",
+      "sf.composition.region.part.contentinfo": "Pied de page",
       "sf.composition.layout_region.sticky": "Fixe",
       "sf.composition.layout_region.sticky_help": "La zone reste visible pendant le défilement",
       "sf.composition.content_list.ordered": "Numérotée",

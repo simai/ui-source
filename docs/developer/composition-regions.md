@@ -34,6 +34,48 @@ depend on the changed region. A Recipe template fills regions through ordinary
 `insertSlot` points: a passed slot replaces defaults, a missing slot inherits
 them, and `[]` empties the region.
 
+## Page parts: one part at a time, where it is stored
+
+A page layout is assembled from parts: the regions of a page, a section and the
+site (owner decisions 2026-12-15 and 2026-12-16). An editor draws the whole
+page and edits one part at a time, at the level the part is stored. The
+storage seam is `simai.document-port` 1.1.0, capability `origin-levels`
+(`src/core/contracts/ports/simai.document-port/1.1.0/kit/README.md`):
+
+- the resolved document marks each region with its origin
+  (`extensions["simai:area"]`), and every parent level carries the reader's
+  rights there, so «Edit the header» shows only where the reader may save it,
+  and otherwise the editor says at which level the part is changed and, when
+  the host names them, which roles change it (roles, never people);
+- `document.open-level {area}` opens the part's origin level as a port of its
+  own; an edit in place is saved there, and the page's own value does not
+  change. The answer may say how many pages show the part, for the warning
+  «this change appears on N pages»;
+- «Replace for this page» is a separate explicit command: the part is copied
+  into the page's value and the save names it in `replace`; a save that would
+  copy an inherited part without naming it is refused.
+
+A part is named, in the editor's part switch, on «Edit <part>» and in
+messages, by one rule:
+
+1. the region's `label` in the document language, when it has one;
+2. else the part word of its landmark: `sf.composition.region.part.banner`
+   (Header), `.navigation` (Menu), `.main` (Content), `.complementary`
+   (Sidebar), `.contentinfo` (Footer);
+3. a `region` landmark always has a label (`region_label_required`);
+4. a `none` region may not have one (`region_label_forbidden`): its `name` is
+   shown as it is.
+
+The part words are the Framework's editor words (owner `sf-composition`) in
+every registered language: `partWordKeys()` and `partWordKey(landmark)` in
+`src/core/js/composition/editor-words.mjs`, and
+`editorFieldMessages()` without a manifest answers them. They differ from the
+landmark option words (`sf.composition.layout_region.landmark.*`, «Main
+content», «Navigation»), which name the accessibility role in a region's
+settings. The editor marks a region's `label` field recommended
+(`sf.composition.layout_region.label_recommended`) when two parts would get
+the same word. Hosts read the words with the Framework and keep no copies.
+
 Regenerate fixtures and the lock after an intentional contract change:
 
 ```bash
