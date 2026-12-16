@@ -1,6 +1,6 @@
 # Conformance kit — document host port 1.1.0 (origin levels)
 
-Fifty-seven cases a host runs to show it speaks `simai.document-port`. The kit
+Sixty cases a host runs to show it speaks `simai.document-port`. The kit
 is the port's acceptance gate: an adapter (Larena, Bitrix) is accepted against
 1.1.0 when it passes every case its capabilities reach. 1.1.0 is 1.0.3 with
 one capability more, `origin-levels`: a page is assembled from parts stored at
@@ -108,7 +108,13 @@ The study is ui-source `docs/studies/document-port-origin-level/README.md`
   carry `changed_by`, at most five `{label}` entries naming **roles, never
   people**, and `href`, a link (a path on the host or an https address) to the
   host's own editor of that level, the optional fallback for a host without
-  `origin-levels` and for `level-not-editable`. The host checks again on
+  `origin-levels` and for `level-not-editable`. A path never starts with `//`
+  or `/\`, and no `href` holds a backslash or white space: a URL parser reads
+  `\` as `/` in http and https and drops tabs and line breaks, so `/\host`
+  would leave the host. A host answers no `href` for a level whose stored link
+  is not safe (`load-gives-no-parent-link-that-leaves-the-host`), and `run.mjs`
+  checks every `href` of `data.target.parents` in every answer against the
+  schema pattern (`SAFE_HREF`). The host checks again on
   `document.open-level` and on every write; `access-denied` stays the
   authority.
 - **The replace list.** «Replace for this page» is an explicit action: the
@@ -118,7 +124,11 @@ The study is ui-source `docs/studies/document-port-origin-level/README.md`
   saved value carries (replaced or cleared), but that `replace` does not name,
   is refused `would-lose` with the diagnostic `inherited-area-replaced-implicitly`
   at its path, and nothing is stored. A name the save does not turn into
-  replaced or cleared changes nothing; a locked area stays `area-locked`.
+  replaced or cleared changes nothing, and is not refused
+  (`save-with-replace-naming-an-area-it-does-not-carry-changes-nothing`);
+  clearing an inherited area is a replacement too and needs its name
+  (`save-with-replace-clearing-an-inherited-area-needs-its-name`); a locked
+  area stays `area-locked`.
   Without `replace` a save is as in 1.0.3. A host without `origin-levels`
   refuses a save that carries `replace` `capability-not-provided`.
 - **Part words.** A part is named in the editor and in messages by the

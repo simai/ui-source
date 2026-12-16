@@ -728,8 +728,8 @@
   },
   "conformance": {
     "kit": "kit",
-    "sha256": "62d9308b666e282175bc1a2359b98ad2660d8ff6f72b19048ab9b084c1810756",
-    "cases": 57
+    "sha256": "ed5b1963a984297400a571b07854e9056a64b7610d6758d330edc4bf387c5dae",
+    "cases": 60
   },
   "compatibility": {
     "previous_major": null,
@@ -737,7 +737,7 @@
     "recheck": [
       "1.1.0 (minor, 2026-12-16, owner yes q-39185304b9 on the study study/document-port-origin-level 7d2228eee): capability origin-levels (requires levels), intent document.open-level, refusal level-not-editable, data port, same and reach, optional target.parents[].rights, changed_by and href, optional document.save replace with the diagnostic inherited-area-replaced-implicitly; a host without origin-levels answers as 1.0.3 and passes the 1.0.3 cases unchanged (the 44 cases are in the 1.1.0 kit as they were); an editor sends replace only to a host that announces origin-levels (a 1.1.0 host without it refuses replace capability-not-provided; a 1.0.x host refuses an unknown payload key invalid)",
       "owner decision 2026-12-15 (q-1f5bad9c02): a page layout is assembled from parts (header, footer, content) and the editor edits one part at a time where it is stored; an edit in place goes to the area's origin level; replacing for this page is a separate explicit action only",
-      "coordinator decisions 2026-12-16: document.open-level may answer reach (pages) for the warning «changes on N pages»; changed_by names roles only, never a person; href, the link to the host's own editor of a level, is optional",
+      "coordinator decisions 2026-12-16: document.open-level may answer reach (pages) for the warning «changes on N pages»; changed_by names roles only, never a person; href, the link to the host's own editor of a level, is optional; it is a path on the host or an https address and never holds a backslash or white space (desk return B1: /\\host resolves off the host), and a host answers no href for a level whose stored link is not safe",
       "the editor still never names a target: it names an area of the document it was given, and the host binds the origin level",
       "1.0.3 (2026-11-27, draft 3 with valid case documents, sf-editor msg-3fc545c5; 1.0.2 stays as released): every case document of the 1.0.0-1.0.2 kits was refused whole by Composition validate and render (schema_one_of on inline nodes {text}, region_landmark_context for a main, banner or contentinfo region inside layout.page), so a page built from them drew an empty canvas; in 1.0.3 an inline text node is {type: text, value}, the root is the layout.regions shell, a 140000-letter text is two runs (an inline text value holds at most 100000 characters), the unknown-content case carries its known paragraph's foreign key as an inline extension key, and the node and total-byte limits cases are recounted to the same edges; no intent, answer, reason or schema changes, and every case means what it did",
       "1.0.2 (2026-11-22, draft 3 corrected, the admin set's parts, item DP; a released edition is never changed, so 1.0.1 stays as ui released it and its implementers stay valid): the kit case load-describes-a-publication-made-outside-the-port gives the history its draft revision 5, which its outside publication names, and $defs/diagnostic declares limit and total (integers, at least 0) that too-large already sent; no intent, answer or reason changes, so a 1.0.1 host that passes the 1.0.1 kit answers the 1.0.2 cases the same",

@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import test from 'node:test';
-import {findRegion, loadCases, runKit} from '../src/core/contracts/ports/simai.document-port/1.1.0/kit/run.mjs';
+import {SAFE_HREF, findRegion, loadCases, runKit} from '../src/core/contracts/ports/simai.document-port/1.1.0/kit/run.mjs';
 
 // simai.document-port 1.1.0 (origin levels, owner yes 2026-12-16 q-39185304b9; 1.0.3 with valid Composition case documents,
 // 1.0.2, 1.0.1 and 1.0.0 as released, never changed): the host storage seam of a composition
@@ -437,6 +437,8 @@ function memoryHost() {
   return {
     async setup(given) {
       state = {publications: [], drafts: [], published: null, parents: null, ...given, keys: new Map()};
+      // 1.1.0: a stored link that a URL parser would take off the host (/\\host, //host) is never answered.
+      if (state.target?.parents) state.target = {...state.target, parents: state.target.parents.map(({href, ...parent}) => (href !== undefined && SAFE_HREF.test(href) ? {...parent, href} : parent))};
       for (const one of state.publications) if (one.client_key) state.keys.set(one.client_key, {params: {revision: one.revision, client_key: one.client_key}, answer: ok({publication: one})});
       counter = 100;
     },
@@ -657,7 +659,7 @@ test('1.0.3 stays as released; 1.1.0 holds its 44 cases byte for byte and only a
   const before = read(join(released, 'kit/manifest.json')).cases;
   assert.deepEqual(manifest.cases.slice(0, before.length), before, 'the 1.0.3 cases first, in their order');
   for (const id of before) assert.equal(readFileSync(join(at, 'kit/cases', `${id}.json`), 'utf8'), readFileSync(join(released, 'kit/cases', `${id}.json`), 'utf8'), id);
-  assert.equal(manifest.cases.length, 57);
+  assert.equal(manifest.cases.length, 60);
   // Nothing removed: every capability, intent, data key, reason and schema definition of 1.0.3 is in 1.1.0.
   for (const key of ['capabilities', 'intents', 'data']) for (const name of Object.keys(releasedPort[key])) assert.ok(name in port[key], `${key}.${name}`);
   for (const reason of releasedPort.answer.schema.properties.reason.enum) assert.ok(port.answer.schema.properties.reason.enum.includes(reason), reason);
@@ -721,6 +723,21 @@ test('rights per parent: rights, changed_by as roles, href as a safe link; all o
   assert.ok(parent({level: 'site', ref: 'site:s1', title: 'Site', rights: {save: false, publish: false}, changed_by: [{label: 'Site administrator'}], href: '/admin/site/layout/'}));
   assert.ok(parent({level: 'site', ref: 'site:s1', href: 'https://example.com/admin/layout'}));
   for (const href of ['javascript:alert(1)', '//evil.example/x', 'http://example.com/', 'data:text/html,x', '/admin/ x']) assert.equal(parent({level: 'site', ref: 'site:s1', href}), false, href);
+  // A backslash is a slash to a URL parser in http and https, and tabs and line breaks are dropped: each of these
+  // would leave the host, so the pattern, the kit runner and the reference host refuse them alike.
+  const leaving = ['/\\evil.example/x', '/\\/evil.example', '/\\\\evil.example', '/\t/evil.example', '/\n/evil.example', '/\r/evil.example', 'https://\\evil.example/', '/admin\\..\\x'];
+  for (const href of leaving) {
+    assert.equal(parent({level: 'site', ref: 'site:s1', href}), false, JSON.stringify(href));
+    assert.equal(SAFE_HREF.test(href), false, `run.mjs: ${JSON.stringify(href)}`);
+  }
+  for (const href of leaving.slice(0, 6)) assert.notEqual(new URL(href, 'https://host.example/page').host, 'host.example', `${JSON.stringify(href)} really leaves`);
+  // A percent-encoded backslash stays a path: a URL parser does not decode it.
+  for (const href of ['/%5Cevil.example/x', '/%5C%5Cevil.example', '/admin/site/layout/']) {
+    assert.ok(parent({level: 'site', ref: 'site:s1', href}), href);
+    assert.ok(SAFE_HREF.test(href), `run.mjs: ${href}`);
+    assert.equal(new URL(href, 'https://host.example/page').host, 'host.example', href);
+  }
+  assert.equal(SAFE_HREF.source, schema.$defs.target.properties.parents.items.properties.href.pattern.replaceAll('/', '\\/'), 'run.mjs and the schema hold one pattern');
   assert.equal(parent({level: 'site', ref: 'site:s1', rights: {save: true}}), false, 'rights carries save and publish');
   assert.equal(parent({level: 'site', ref: 'site:s1', changed_by: Array.from({length: 6}, (_, index) => ({label: `Role ${index}`}))}), false, 'five roles at most');
   assert.equal(parent({level: 'site', ref: 'site:s1', changed_by: [{label: 'Editor', email: 'x@example.com'}]}), false, 'a role is a label, nothing else');
@@ -809,4 +826,22 @@ test('the kit refuses hosts that get origin-levels wrong', async () => {
   const trusting = memoryHost();
   const lax = {setup: (given) => trusting.setup(given), send: (intent, payload) => trusting.send(intent, intent === 'document.open-level' ? {area: payload.area} : payload)};
   assert.deepEqual(await failing(lax, ['open-level-payload-with-a-ref-is-refused-invalid']), ['open-level-payload-with-a-ref-is-refused-invalid']);
+  // Passes a stored link through as it is: /\\host leaves the host (desk return B1).
+  const plain = memoryHost();
+  const passing = {setup: (given) => plain.setup(given), async send(intent, payload) {
+    const answer = await plain.send(intent, payload);
+    if (intent === 'document.load' && answer.answer === 'applied') answer.data = {...answer.data, target: {...answer.data.target, parents: answer.data.target.parents.map((one, index) => (index === 0 ? {...one, href: '/\\evil.example/x'} : one))}};
+    return answer;
+  }};
+  assert.deepEqual((await failing(passing, ['load-gives-no-parent-link-that-leaves-the-host', 'load-gives-rights-on-every-parent-with-origin-levels'])).sort(),
+    ['load-gives-no-parent-link-that-leaves-the-host', 'load-gives-rights-on-every-parent-with-origin-levels'], 'the runner checks every answer, not only the link case');
+  // Refuses a name in replace that it need not replace (the executor's no-op choice, now pinned).
+  const picky = memoryHost();
+  const strict = {setup: (given) => picky.setup(given), send: (intent, payload) => (intent === 'document.save' && (payload.replace ?? []).some((name) => !Object.values(payload.values).some((document) => findRegion(document, name)))
+    ? {answer: 'refused', reason: 'invalid', message: 'replace names an area the save does not carry'} : picky.send(intent, payload))};
+  assert.deepEqual(await failing(strict, ['save-with-replace-naming-an-area-it-does-not-carry-changes-nothing']), ['save-with-replace-naming-an-area-it-does-not-carry-changes-nothing']);
+  // Takes a clear of an inherited area as no replacement: the footer is hidden for this page without its name.
+  const clearing = memoryHost();
+  const lenient = {setup: (given) => clearing.setup(given), send: (intent, payload) => clearing.send(intent, intent === 'document.save' && payload.replace && !payload.replace.includes('footer') && JSON.stringify(payload.values).includes('"r-footer"') ? {...payload, replace: [...payload.replace, 'footer']} : payload)};
+  assert.deepEqual(await failing(lenient, ['save-with-replace-clearing-an-inherited-area-needs-its-name']), ['save-with-replace-clearing-an-inherited-area-needs-its-name']);
 });

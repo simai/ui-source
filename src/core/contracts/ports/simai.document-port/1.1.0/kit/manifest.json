@@ -3,7 +3,7 @@
   "port": "simai.document-port",
   "version": "1.1.0",
   "transport": "neutral",
-  "summary": "Edition 1.1.0 (origin levels: an area is edited at the level it comes from; the 44 cases of 1.0.3 unchanged, 1.0.3 and earlier stay as released) and its acceptance gate: load, resolve, save with one revision for every language and a conflict that carries the current element, the round trip of unknown content, saving a resolved document, rights, history with paging, restore, publish and rollback with a client_key, area inheritance by the Recipe rule, and the limits per language value. Draft 3 adds the total size of the element, empty objects kept, a publication made outside the port and one draft per change of the values and paging by a folded draft's newest revision. 1.1.0 adds document.open-level (the origin target and rights, the same element, not-found, access-denied, level-not-editable, a closed payload, nothing written), rights on every parent, and a save replace list that refuses an implicit replacement of an inherited area.",
+  "summary": "Edition 1.1.0 (origin levels: an area is edited at the level it comes from; the 44 cases of 1.0.3 unchanged, 1.0.3 and earlier stay as released) and its acceptance gate: load, resolve, save with one revision for every language and a conflict that carries the current element, the round trip of unknown content, saving a resolved document, rights, history with paging, restore, publish and rollback with a client_key, area inheritance by the Recipe rule, and the limits per language value. Draft 3 adds the total size of the element, empty objects kept, a publication made outside the port and one draft per change of the values and paging by a folded draft's newest revision. 1.1.0 adds document.open-level (the origin target and rights, the same element, not-found, access-denied, level-not-editable, a closed payload, nothing written), rights on every parent, a save replace list that refuses an implicit replacement or clear of an inherited area and takes a name it need not replace as a no-op, and parent links that never leave the host.",
   "answers": [
     "applied",
     "conflict",
@@ -67,6 +67,9 @@
     "save-with-replace-refuses-an-implicit-replacement",
     "save-with-replace-replaces-the-named-area",
     "save-without-replace-is-as-in-1-0-3",
-    "save-with-replace-without-origin-levels-is-refused-by-name"
+    "save-with-replace-without-origin-levels-is-refused-by-name",
+    "load-gives-no-parent-link-that-leaves-the-host",
+    "save-with-replace-naming-an-area-it-does-not-carry-changes-nothing",
+    "save-with-replace-clearing-an-inherited-area-needs-its-name"
   ]
 }

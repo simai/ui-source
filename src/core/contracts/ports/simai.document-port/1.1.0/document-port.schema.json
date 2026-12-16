@@ -111,8 +111,8 @@
               "href": {
                 "type": "string",
                 "maxLength": 2000,
-                "pattern": "^(?:/(?!/)|https://)\\S*$",
-                "description": "1.1.0, optional: a link to the host's own editor of this level, a path on the host (/...) or an https address, never a script. The fallback for a host without origin-levels and for an area document.open-level answers level-not-editable: the editor may offer it as a link that leaves the page. Optional for every host (coordinator decision 2026-12-16)."
+                "pattern": "^(?:/(?![/\\\\])|https://)[^\\s\\\\]*$",
+                "description": "1.1.0, optional: a link to the host's own editor of this level, a path on the host (/...) or an https address, never a script, never //host and never a backslash anywhere (a URL parser reads \\ as / in http and https, so /\\host leaves the host). The fallback for a host without origin-levels and for an area document.open-level answers level-not-editable: the editor may offer it as a link that leaves the page. Optional for every host (coordinator decision 2026-12-16)."
               }
             }
           }

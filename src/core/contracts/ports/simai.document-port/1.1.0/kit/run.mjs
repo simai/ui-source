@@ -62,8 +62,25 @@ export function findRegion(node, name) {
 // The texts of a region's paragraphs: Composition inline text nodes {type: 'text', value}.
 const textsOf = (region) => (region?.slots?.default ?? []).map((node) => (node.data?.content ?? []).map((run) => (run?.type === 'text' ? run.value : '')).join(''));
 
+// 1.1.0: a parent's href is a path on the host or an https address, the pattern of the schema. A path never
+// starts with // or /\ and no href holds a backslash or a space: a URL parser reads \ as / in http and https and
+// drops tabs and line breaks, so /\host, /\/host and /<tab>/host would leave the host.
+export const SAFE_HREF = /^(?:\/(?![\/\\])|https:\/\/)[^\s\\]*$/u;
+// Every href an answer gives in data.target.parents (a load and the opened level of document.open-level alike).
+function unsafeLinks(answer) {
+  const found = [];
+  const walk = (target, path) => {
+    for (const [index, parent] of (Array.isArray(target?.parents) ? target.parents : []).entries()) {
+      if (parent && 'href' in parent && !(typeof parent.href === 'string' && SAFE_HREF.test(parent.href))) found.push(`${path}.parents.${index}.href ${JSON.stringify(parent.href)} leaves the host`);
+    }
+  };
+  walk(answer?.data?.target, 'data.target');
+  return found;
+}
+
 function check(answer, then, steps) {
   const failures = [];
+  failures.push(...unsafeLinks(answer));
   if (answer?.answer !== then.answer) failures.push(`answer is ${JSON.stringify(answer?.answer)}, expected ${then.answer}`);
   for (const key of then.answer_must_include ?? []) if (answer?.[key] === undefined) failures.push(`the answer carries no ${key}`);
   for (const key of then.data_must_include ?? []) if (answer?.data?.[key] === undefined) failures.push(`data carries no ${key}`);
