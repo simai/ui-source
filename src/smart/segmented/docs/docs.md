@@ -43,6 +43,9 @@ group.addEventListener('change', (event) => {
 
 Семантика у обоих видов одна: `radiogroup`, один roving tab stop, стрелки,
 Home и End, `change`, `select()` и `clear()`. Это не вкладки — панелей нет.
+Стрелки ведут туда, куда показывают: при `dir="rtl"` первый вариант стоит
+справа, и ArrowRight выбирает предыдущий, ArrowLeft — следующий; Home и End —
+первый и последний по порядку.
 Прежние значения `appearance="segmented"` и `appearance="default"` — старые
 имена `track` и `buttons` (до 2027-01-01).
 

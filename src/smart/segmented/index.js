@@ -763,12 +763,19 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
     if (!enabled.length || this.disabled) return;
 
     const currentIndex = Math.max(0, enabled.findIndex((item) => item.value === this.value));
+    // The arrows move the way they point (1.8.8; WAI-ARIA radio group, as
+    // core/js/roving.js and sf-tabs): under dir="rtl" the first option stands
+    // on the right, so ArrowRight goes to the previous one and ArrowLeft to
+    // the next. Up and Down, Home and End keep the logical order.
+    const track = this.querySelector(':scope > .sf-button-group') || this;
+    const rtl = (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && getComputedStyle(track).direction === 'rtl';
+    const back = rtl ? ['ArrowRight', 'ArrowUp'] : ['ArrowLeft', 'ArrowUp'];
     const nextIndex =
       event.key === 'Home'
         ? 0
         : event.key === 'End'
           ? enabled.length - 1
-          : ['ArrowLeft', 'ArrowUp'].includes(event.key)
+          : back.includes(event.key)
             ? (currentIndex - 1 + enabled.length) % enabled.length
             : (currentIndex + 1) % enabled.length;
 
