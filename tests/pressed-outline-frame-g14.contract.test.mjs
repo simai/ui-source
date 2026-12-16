@@ -24,7 +24,7 @@ test('G14: versions', () => {
 });
 
 test('G14: the Smart twins say what the sheets draw -- an outline toggle keeps its edge when pressed', () => {
-  for (const [path, version] of [['src/smart/button/component.json', '1.20.0'], ['src/smart/button-icon/component.json', '1.15.0']]) { // fix/button-focusable-disabled: 1.15.0 // GB23 F4 (C439 outlined glyph)
+  for (const [path, version] of [['src/smart/button/component.json', '1.20.1'], ['src/smart/button-icon/component.json', '1.15.0']]) { // fix/button-focusable-disabled: 1.15.0 // GB23 F4 (C439 outlined glyph)
     const manifest = JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
     assert.equal(manifest.version, version, path);
     const text = JSON.stringify(manifest);

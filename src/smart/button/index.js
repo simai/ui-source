@@ -731,6 +731,25 @@ class SfButton extends ButtonElement {
 
   onConnected() {
     this.captureTextChildren();
+    if (!this._offGuard) {
+      // A button that says aria-disabled="true" (the page wrote it on the
+      // host, or a link that is off) does nothing when pressed, as a natively
+      // disabled one: the click -- a pointer's, or Enter's and Space's on the
+      // native button -- is stopped on the host in capture, before the
+      // page's listeners on the host, the press and the cycle hear it, and
+      // its default is prevented (no form is sent, no link followed). Until
+      // 1.20.1 only the press was skipped and a click listener on the host
+      // still ran (desk N1 of GB35). sf-button-icon's focusable-disabled
+      // guard is the same.
+      this._offGuard = (event) => {
+        if (!(event.target instanceof Element)) return;
+        const control = event.target.closest(".sf-button");
+        if (!control || !this.contains(control) || control.getAttribute("aria-disabled") !== "true") return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      };
+      this.addEventListener("click", this._offGuard, true);
+    }
     if (!this._pressListener) {
       this._pressListener = (event) => this.handlePress(event);
       this.addEventListener("click", this._pressListener);

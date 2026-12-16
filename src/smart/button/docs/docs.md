@@ -304,6 +304,10 @@ needs an icon to give way to.
   an assembly a rule hears the press as `<role>.press`. A menu button (`menu`
   without `split`) does not send it: its press opens the menu. A split button
   sends it from the label part only.
+- A button that says `aria-disabled="true"` (written on the host, or a link that
+  is off) sends nothing (1.20.1): the host stops the `click` of a pointer, Enter
+  or Space before the page's listeners hear it, and a submit button sends no
+  form. Tab still reaches it.
 - `sf-button-select` — a row of the menu (`menu`) was chosen; `detail` is
   `{id, entry}`. The menu has closed and focus is back on the control that
   opened it. The menu's own `sf-menu-context-select` stays inside.
