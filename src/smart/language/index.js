@@ -319,11 +319,17 @@ class SfLanguage extends FormField(LanguageElement) {
     const radios = [...track.querySelectorAll('button[role="radio"]:not(:disabled)')];
     const at = radios.indexOf(from);
     if (at < 0) return;
+    // The arrows move the way they point (1.10.5; as core/js/roving.js and
+    // sf-segmented): under dir="rtl" the first language stands on the right,
+    // so ArrowRight goes to the previous one and ArrowLeft to the next. Up and
+    // Down, Home and End keep the logical order.
+    const rtl = (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && getComputedStyle(from).direction === 'rtl';
+    const back = rtl ? ['ArrowRight', 'ArrowUp'] : ['ArrowLeft', 'ArrowUp'];
     const next = event.key === 'Home'
       ? 0
       : event.key === 'End'
         ? radios.length - 1
-        : ['ArrowLeft', 'ArrowUp'].includes(event.key)
+        : back.includes(event.key)
           ? (at - 1 + radios.length) % radios.length
           : (at + 1) % radios.length;
     event.preventDefault();

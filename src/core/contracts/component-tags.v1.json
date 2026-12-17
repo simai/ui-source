@@ -116,7 +116,7 @@
     {
       "tag": "sf-button-group",
       "package": "smart",
-      "version": "1.8.8",
+      "version": "1.8.9",
       "loaded_by": "loader",
       "rule": "cl-segmented",
       "id": "smart.segmented",
@@ -206,7 +206,7 @@
     {
       "tag": "sf-composition-scope",
       "package": "core",
-      "version": "1.106.0",
+      "version": "1.107.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -373,7 +373,7 @@
     {
       "tag": "sf-fragment",
       "package": "core",
-      "version": "1.106.0",
+      "version": "1.107.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -550,7 +550,7 @@
     {
       "tag": "sf-language",
       "package": "smart",
-      "version": "1.10.4",
+      "version": "1.10.5",
       "loaded_by": "loader",
       "rule": "cl-language",
       "id": "smart.language"
@@ -617,7 +617,7 @@
     {
       "tag": "sf-menu",
       "package": "smart",
-      "version": "1.18.0",
+      "version": "1.18.1",
       "loaded_by": "loader",
       "rule": "cl-menu",
       "id": "smart.menu"
@@ -652,7 +652,7 @@
     {
       "tag": "sf-page-host",
       "package": "core",
-      "version": "1.106.0",
+      "version": "1.107.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -789,7 +789,7 @@
     {
       "tag": "sf-segmented",
       "package": "smart",
-      "version": "1.8.8",
+      "version": "1.8.9",
       "loaded_by": "loader",
       "rule": "cl-segmented",
       "id": "smart.segmented"

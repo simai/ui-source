@@ -1426,7 +1426,13 @@ class SfSmartMenu extends MenuElement {
     const at = items.indexOf(li);
     if (at < 0) return false;
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
-      this.rowControl(items[(at + (key === 'ArrowRight' ? 1 : -1) + items.length) % items.length])?.focus();
+      // The arrows move the way they point (1.18.1; as core/js/roving.js and
+      // sf-segmented): under dir="rtl" the row's first item stands on the
+      // right, so ArrowLeft goes to the next item and ArrowRight to the
+      // previous one. Home and End keep the logical order.
+      const rtl = getComputedStyle(this.querySelector(':scope > nav') || this).direction === 'rtl';
+      const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+      this.rowControl(items[(at + (key === forward ? 1 : -1) + items.length) % items.length])?.focus();
       return true;
     }
     if (key === 'Home' || key === 'End') {

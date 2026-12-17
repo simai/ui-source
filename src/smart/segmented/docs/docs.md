@@ -45,7 +45,9 @@ group.addEventListener('change', (event) => {
 Home и End, `change`, `select()` и `clear()`. Это не вкладки — панелей нет.
 Стрелки ведут туда, куда показывают: при `dir="rtl"` первый вариант стоит
 справа, и ArrowRight выбирает предыдущий, ArrowLeft — следующий; Home и End —
-первый и последний по порядку.
+первый и последний по порядку. В группе с `orientation="vertical"` работают
+только ArrowUp и ArrowDown, как в любом вертикальном списке Framework:
+ArrowLeft и ArrowRight группа не перехватывает.
 Прежние значения `appearance="segmented"` и `appearance="default"` — старые
 имена `track` и `buttons` (до 2027-01-01).
 
