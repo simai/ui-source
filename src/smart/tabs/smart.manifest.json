@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.tabs",
-  "version": "1.7.4",
+  "version": "1.7.5",
   "title": "Tabs",
   "summary": "A tab list that shows one local panel at a time, with text or icon tabs given as attributes, slots or data, roving keyboard focus and linked tab panels.",
   "kind": "smart",
@@ -571,7 +571,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/tabs/index.js",
-        "sha256": "35f5a460a8a40d8d594a6dfd1fed1f8ae196cc3237c84e3aa4da3e5c64a2c2e8"
+        "sha256": "73678deab80a808ff68b6ab75b35e4ff7f9eb92849487ae2acba848ac8213970"
       }
     ],
     "generated_runtime": [
