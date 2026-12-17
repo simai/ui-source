@@ -437,11 +437,38 @@ class SfTabs extends TabsElement {
   // frame (1.7.5). Laid out now, a tab's resize hid tabs and resized the
   // trigger, boxes no deeper than the ones delivered, which the browser
   // could not deliver in that frame: a ResizeObserver loop error.
+  //
+  // Until that frame a tab the resize left past the row's room is hidden
+  // (visibility, so no box changes and the observer has nothing new to
+  // deliver): a tab is never painted cut (C54). In ui-mail the trigger drew
+  // its count after the row's first layout and «Картинки» stood 22 px past
+  // the room for one painted frame (round 1 of 1.7.5, desk RETURN B1).
   onResize(entries) {
     if (this.onlyOwnSizes(entries)) return;
     const row = this._observed;
     if (row && entries.some((entry) => entry.target === row)) this.layoutOverflowNow();
-    else this.scheduleOverflow();
+    else {
+      this.hideCutTabs();
+      this.scheduleOverflow();
+    }
+  }
+
+  // The tabs that stand past the row's room now (either edge, so a right to
+  // left row counts too) are hidden until the next layout, which clears the
+  // mark (layoutRow). Only the «Ещё» row: a scrolling row is meant to run on.
+  hideCutTabs() {
+    const list = this.tabList;
+    if (!list || this.overflow !== 'more' || this.look === 'vertical') return;
+    const style = getComputedStyle(list);
+    const rect = list.getBoundingClientRect();
+    const start = rect.left + (parseFloat(style.borderLeftWidth) || 0) + (parseFloat(style.paddingLeft) || 0);
+    const end = rect.right - (parseFloat(style.borderRightWidth) || 0) - (parseFloat(style.paddingRight) || 0);
+    for (const host of Array.from(list.children)) {
+      if (!Number.isInteger(tabIndexOf(host)) || host.classList.contains('sf-tabs-overflowed')) continue;
+      const box = tabBox(host)?.getBoundingClientRect();
+      if (!box || box.width === 0) continue;
+      if (box.right > end + 0.5 || box.left < start - 0.5) host.classList.add('sf-tabs-cut-pending');
+    }
   }
 
   // The observer's report of the layout's own work -- tabs it hid or showed
@@ -1268,7 +1295,7 @@ class SfTabs extends TabsElement {
     if (!list) return;
     const hosts = Array.from(list.children).filter((element) => Number.isInteger(tabIndexOf(element)));
     for (const host of hosts) {
-      host.classList.remove('sf-tabs-overflowed', 'sf-tabs-squeezed', 'sf-tabs-icon-only');
+      host.classList.remove('sf-tabs-overflowed', 'sf-tabs-squeezed', 'sf-tabs-icon-only', 'sf-tabs-cut-pending');
       // The floor stands on the label box itself: sf-button hands its host's
       // style to its button, so a floor left on the host outlived the layout.
       tabBox(host)?.querySelector(':scope > .sf-button-text-container')?.style.removeProperty('--sf-tabs--squeezed-min');

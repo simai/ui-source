@@ -844,6 +844,16 @@
     visibility: hidden;
   }
 
+  // A tab past the row's room in the frame before sf-tabs lays the row out
+  // again (sf-tabs 1.7.5 lays a tab's or the trigger's resize out in the next
+  // frame, outside the ResizeObserver callback): not shown, its box kept, so
+  // no tab is painted cut (C54) and no observer sees a change (component.tabs
+  // 1.6.2).
+  .sf-tabs-top > .sf-tabs-cut-pending,
+  .sf-tabs-top > .sf-tabs-cut-pending > * {
+    visibility: hidden;
+  }
+
   .sf-tabs-top > .sf-tabs-overflowed,
   .sf-tabs-top > .sf-tabs-overflowed > *,
   .sf-tabs-top > [data-sf-tabs-out] {

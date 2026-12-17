@@ -36,6 +36,6 @@ test('versions: sf-tabs 1.7.1 with its note, component.tabs 1.6.1', () => {
   const component = JSON.parse(read('src/smart/tabs/component.json'));
   assert.equal(component.version, '1.7.5'); // fix/sf-tabs-resize-loop // fix/sf-tabs-scroll-stop: a press, touch or sideways wheel stops the row's own movement // fix/sf-tabs-scroll // fix/smart-retired-classes: a patch, current class names only
   assert.equal(JSON.parse(read('src/smart/tabs/smart.manifest.json')).version, '1.7.5');
-  assert.equal(JSON.parse(read('src/component/tabs/passport.json')).version, '1.6.1');
+  assert.equal(JSON.parse(read('src/component/tabs/passport.json')).version, '1.6.2'); // fix/sf-tabs-resize-loop
   assert.ok(component['x-decisions'].some((line) => line.startsWith('version 1.7.1') && line.includes('View round 28')));
 });

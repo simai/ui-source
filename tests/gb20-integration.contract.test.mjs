@@ -57,7 +57,7 @@ test('I3: printed items of the other layout are hidden by the page layout word, 
 test('I4: the settings gear of an underline row sits on the divider as «Ещё» does', () => {
   const sheet = read('src/component/tabs/scss/_css__tabs.scss');
   assert.match(sheet, /> \.sf-tabs-top-container--tools > \.sf-tabs-more > button,\s*:is\(\.sf-tabs--underline, :where\(\.sf-tabs:not\(\.sf-tabs--pills, \.sf-tabs--vertical\)\)\) > \.sf-tabs-top-container--tools > \.sf-tabs-settings > button \{\s*margin-block-end: calc\(/u);
-  assert.equal(JSON.parse(read('src/component/tabs/passport.json')).version, '1.6.1'); // tabs-gaps (View r28): the scroll row draws no scrollbar, a written selection is kept in view // GB23 F3: C447 header bar, scroll row keeps the selected tab in view
+  assert.equal(JSON.parse(read('src/component/tabs/passport.json')).version, '1.6.2'); // fix/sf-tabs-resize-loop // tabs-gaps (View r28): the scroll row draws no scrollbar, a written selection is kept in view // GB23 F3: C447 header bar, scroll row keeps the selected tab in view
   assert.equal(JSON.parse(read('src/smart/tabs/component.json')).version, '1.7.5'); // fix/sf-tabs-resize-loop // fix/sf-tabs-scroll-stop: a press, touch or sideways wheel stops the row's own movement // fix/sf-tabs-scroll: keys keep the selected tab whole in view, rtl edge mark // fix/smart-retired-classes: a patch, current class names only // tabs-gaps (View r28): the scroll row draws no scrollbar, a written selection is kept in view // GB23 F3: C447 header bar, scroll row keeps the selected tab in view
 });
 

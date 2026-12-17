@@ -76,7 +76,12 @@ test('the row is laid out before the paint: in the resize observer, with every t
   // tabs and resized the trigger at the depth of the boxes just delivered,
   // and WebKit reported a ResizeObserver loop on every ui-mail load with the
   // words wait (GB36 acceptance B1; probe tabs-resize-loop.browser.mjs).
-  assert.match(source, /onResize\(entries\) \{\s*if \(this\.onlyOwnSizes\(entries\)\) return;\s*const row = this\._observed;\s*if \(row && entries\.some\(\(entry\) => entry\.target === row\)\) this\.layoutOverflowNow\(\);\s*else this\.scheduleOverflow\(\);\s*\}/u);
+  assert.match(source, /onResize\(entries\) \{\s*if \(this\.onlyOwnSizes\(entries\)\) return;\s*const row = this\._observed;\s*if \(row && entries\.some\(\(entry\) => entry\.target === row\)\) this\.layoutOverflowNow\(\);\s*else \{\s*this\.hideCutTabs\(\);\s*this\.scheduleOverflow\(\);\s*\}\s*\}/u);
+  // Round 2 (desk RETURN B1, C54): until that frame a tab left past the row's
+  // room is hidden, its box kept (no new observer delivery); the layout
+  // clears the mark. ui-mail painted «Картинки» 22 px cut for one frame.
+  assert.match(source, /if \(box\.right > end \+ 0\.5 \|\| box\.left < start - 0\.5\) host\.classList\.add\('sf-tabs-cut-pending'\);/u);
+  assert.match(read('src/component/tabs/scss/_css__tabs.scss'), /\.sf-tabs-top > \.sf-tabs-cut-pending,\s*\.sf-tabs-top > \.sf-tabs-cut-pending > \* \{\s*visibility: hidden;\s*\}/u);
   assert.match(source, /scheduleOverflow\(\) \{\s*if \(this\._overflowFrame\) return;\s*this\._overflowFrame = requestAnimationFrame\(\(\) => \{/u);
   assert.doesNotMatch(source, /rowOverflows\(/u);
   // While the host waits for its sheets the row is not laid out yet: its tabs
@@ -102,7 +107,7 @@ test('a pinned tab gives way to the current one, and only a lone current tab is 
   assert.match(engine, /const squeezed = kept\.length === 1 && kept\[0\] === current && spanOf\(widths, gap, kept\) > room \+ TOLERANCE \? current : -1;/u);
   assert.match(layout, /if \(laid\.squeezed >= 0\) \{\n\s+hosts\[laid\.squeezed\]\.classList\.add\('sf-tabs-squeezed'\);/u);
   // GB16 returns: the tightest row gives way by squeezeStep (icon alone, a compact trigger).
-  assert.match(layout, /host\.classList\.remove\('sf-tabs-overflowed', 'sf-tabs-squeezed', 'sf-tabs-icon-only'\);/u);
+  assert.match(layout, /host\.classList\.remove\('sf-tabs-overflowed', 'sf-tabs-squeezed', 'sf-tabs-icon-only', 'sf-tabs-cut-pending'\);/u);
   const docs = read('src/smart/tabs/docs/docs.md');
   assert.match(docs, /закреплённая уступает место выбранной/u);
   assert.match(JSON.stringify(manifest['x-decisions']), /C54 return D1/u);
