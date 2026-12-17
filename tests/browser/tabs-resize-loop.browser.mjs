@@ -29,8 +29,13 @@
 //     before the paint, as before 1.7.5);
 //   - on a label growth the layout waits for the next frame (1.7.5): at most
 //     one frame may show the grown labels in the row laid out before them.
+// Round 2 (C54): in no painted frame, the row's first one included, does a
+// shown tab stand past the row's room; a tab left past it while the layout
+// waits for its frame is hidden (sf-tabs-cut-pending), so it counts as not
+// shown in that frame.
 // The loop error is a window error event in every engine: an init script
-// counts it. 1440 light and dark, three loads per scene and engine.
+// counts it. Light and dark, three loads per scene and engine; env WIDTH
+// (viewport, 1440) and DIR (ltr or rtl).
 import {createServer} from 'node:http';
 import {existsSync, readFileSync, statSync} from 'node:fs';
 import {extname, join, resolve, sep} from 'node:path';
@@ -41,6 +46,8 @@ const out = resolve(process.argv[2]);
 const LOADS = Number(process.argv[3]) || 3;
 const ENGINES = (process.env.ENGINES || 'chromium,webkit,firefox').split(',');
 const SCENES = (process.env.SCENES || 'words,grow,width').split(',');
+const WIDTH = Number(process.env.WIDTH || 1440);
+const DIR = process.env.DIR === 'rtl' ? 'rtl' : 'ltr';
 const parts = {
   core: join(out, 'core', 'core'),
   rule: join(out, 'core', 'rule'),
@@ -61,7 +68,7 @@ const unlabelled = JSON.stringify([{id: 'a'}, {id: 'b'}, {id: 'c'}, {id: 'd'}]);
 const GROWN = [['Оформление', 'Содержимое', 'Настройки', 'Доступность'], ['Внешний вид блока', 'Поля', 'Цвета темы', 'Исходный код']];
 const row = (items) => `<main style="padding:16px"><div id="row" style="inline-size:320px;box-sizing:border-box">
 <sf-tabs id="tabs" overflow="more" aria-label="Панель" items='${items}'></sf-tabs></div></main>`;
-const html = (scene, theme) => `<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8">
+const html = (scene, theme) => `<!doctype html><html lang="ru" dir="${DIR}" class="theme-${theme}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,">
 <script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};</script>
 <link rel="stylesheet" href="/distr/core/css/core.css">
@@ -111,7 +118,8 @@ const INIT = () => {
     hosts.forEach((host, at) => {
       const box = host.querySelector(':scope > button, :scope > a') || host;
       const rect = box.getBoundingClientRect();
-      if (rect.width > 0) {
+      // A tab hidden until the next layout (sf-tabs-cut-pending) is not shown.
+      if (rect.width > 0 && box.checkVisibility({visibilityProperty: true})) {
         kept.push(at);
         if (rect.right > room.right + 0.5 || rect.left < room.left - 0.5) clipped = true;
       }
@@ -131,6 +139,7 @@ const INIT = () => {
   channel.port1.onmessage = () => {
     const state = read();
     if (state) log.push({n: log.length, ...state, change: window.__changeNow || null});
+    if (state?.clipped) window.__clippedFrames = (window.__clippedFrames || 0) + 1;
     window.__changeNow = null;
   };
   const tick = () => {
@@ -197,7 +206,7 @@ for (const engineName of ENGINES) {
   try {
     for (const scene of SCENES) for (const theme of ['light', 'dark']) for (let load = 1; load <= LOADS; load++) {
       const where = `${engineName} ${scene} ${theme} load ${load}`;
-      const context = await browser.newContext({viewport: {width: 1440, height: 800}, colorScheme: theme, locale: 'ru-RU'});
+      const context = await browser.newContext({viewport: {width: WIDTH, height: 800}, colorScheme: theme, locale: 'ru-RU'});
       await context.addInitScript(INIT);
       const page = await context.newPage();
       const said = [];
@@ -242,6 +251,11 @@ for (const engineName of ENGINES) {
       await frames(page, 4);
       const loops = await page.evaluate(() => window.__roLoops);
       entry.loops = loops;
+      // Every painted frame from the row's first one: no shown tab past the row's room (C54).
+      const clippedFrames = await page.evaluate(() => window.__clippedFrames || 0);
+      entry.clippedFrames = clippedFrames;
+      check(`${where}: no painted frame shows a tab cut`, clippedFrames === 0, {clippedFrames});
+      (stale[`${engineName} ${scene} cut frames`] ??= []).push(clippedFrames);
       check(`${where}: no ResizeObserver loop`, loops === 0, {loops});
       check(`${where}: no page or console error`, said.filter((text) => !/ResizeObserver loop/u.test(text)).length === 0, {said: said.slice(0, 3)});
       (stale[`${engineName} ${scene} loops`] ??= []).push(loops);
