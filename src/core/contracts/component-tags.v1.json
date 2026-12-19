@@ -92,7 +92,7 @@
     {
       "tag": "sf-button",
       "package": "smart",
-      "version": "1.20.0",
+      "version": "1.20.1",
       "loaded_by": "loader",
       "rule": "cl-button",
       "id": "smart.button"

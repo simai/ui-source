@@ -493,6 +493,67 @@ test('a connect that makes no binding is the failure state with «Повтори
   assert.deepEqual(await connectDeclared(bare), {outcome: 'refused', reason: 'data-unavailable'});
 });
 
+test('a failure waits for the words of the page language on their way, then draws in it; a pack that hangs holds it at most 2 s (desk N3 of GB35)', async () => {
+  // The shared store page-language.js keeps on globalThis; core's fetcher is
+  // stood in for: request() records what is asked, pending holds the pack.
+  const store = globalThis.__sfPageLanguage;
+  assert.ok(store?.packs, 'page-language.js made the shared store');
+  const before = {request: store.packs.request, pending: new Map(store.packs.pending)};
+  const asked = [];
+  store.packs.request = (code, component) => asked.push(`${code}:${component ?? ''}`);
+  const russian = (tag) => {
+    const element = new Stand(tag, {'data-sf-source': 'things'});
+    element.closest = (selector) => (selector === '[lang]' ? {getAttribute: () => 'ru'} : null);
+    return element;
+  };
+  try {
+    for (const [tag, adapter] of [['sf-list', listData], ['sf-list-feed', feedData], ['sf-tree', treeData], ['sf-menu', menuData], ['sf-gallery', galleryData]]) {
+      let land;
+      store.packs.pending.set('ru', new Promise((done) => { land = done; }));
+      asked.length = 0;
+      const element = russian(tag);
+      element.onDataConnected = (binding, context) => followData(element, binding, context, adapter);
+      element.connectData = async () => ({outcome: 'refused', reason: 'data-unavailable'});
+      await connectDeclared(element);
+      await tick(30);
+      assert.equal(element.count('loadFailed'), 0, `${tag}: no failure while the ru pack is on its way`);
+      assert.equal(element.loading, true, `${tag}: the loading state stays meanwhile`);
+      assert.ok(asked.includes(`ru:${tag}`) && asked.includes('ru:sf-empty-state'), `${tag}: the parts of its words and sf-empty-state's are asked for (${asked})`);
+      store.packs.pending.delete('ru');
+      land([]);
+      await until(() => element.count('loadFailed') === 1, `${tag}: the failure once the words are here`);
+      assert.equal(element.failure.kind, 'error');
+      await tick(30);
+      assert.equal(element.count('loadFailed'), 1, `${tag}: drawn once`);
+    }
+    // Nothing on its way: drawn at once, as before.
+    const ready = russian('sf-list');
+    ready.onDataConnected = (binding, context) => followData(ready, binding, context, listData);
+    ready.connectData = async () => ({outcome: 'refused', reason: 'data-unavailable'});
+    await connectDeclared(ready);
+    assert.equal(ready.count('loadFailed'), 1, 'no pack pending: the failure at once');
+    // An English page never waits, whatever is pending.
+    store.packs.pending.set('ru', new Promise(() => {}));
+    const english = new Stand('sf-list', {'data-sf-source': 'things'});
+    english.onDataConnected = (binding, context) => followData(english, binding, context, listData);
+    english.connectData = async () => ({outcome: 'refused', reason: 'data-unavailable'});
+    await connectDeclared(english);
+    assert.equal(english.count('loadFailed'), 1, 'an English page: at once');
+    // A pack that never lands: the failure after WORDS_WAIT, once.
+    const hung = russian('sf-list');
+    hung.onDataConnected = (binding, context) => followData(hung, binding, context, listData);
+    hung.connectData = async () => ({outcome: 'refused', reason: 'data-unavailable'});
+    const started = Date.now();
+    await connectDeclared(hung);
+    await until(() => hung.count('loadFailed') === 1, 'the failure after the cap', 4000);
+    assert.ok(Date.now() - started >= 1900, 'held about 2 s');
+  } finally {
+    store.packs.request = before.request;
+    store.packs.pending.clear();
+    for (const [code, value] of before.pending) store.packs.pending.set(code, value);
+  }
+});
+
 test('sf-list and sf-list-feed (R2): a failed first read is the failure state, not the empty one; retry reads the same query; forbidden is no access; a ready empty answer is empty', async () => {
   for (const [tag, adapter] of [['sf-list', listData], ['sf-list-feed', feedData]]) {
     for (const how of ['unavailable', '503']) {

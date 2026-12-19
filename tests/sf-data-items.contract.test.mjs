@@ -102,7 +102,10 @@ test('in the chunk: SF.Data.items and the hook\'s {items}', () => {
   assert.equal(api.items.itemOf, itemOf);
   const connect = readFileSync(new URL('../src/core/js/data/connect.mjs', import.meta.url), 'utf8');
   assert.match(connect, /onDataConnected\(binding, \{signal, items: ITEMS\}\)/u);
-  // The component side imports nothing: no data chunk without data-sf-source.
+  // The component side imports no part of SF.Data: no data chunk without
+  // data-sf-source. Its one import is page-language.js (words of the page's
+  // language before a failure is drawn), which every reader's bundle carries.
   const follow = readFileSync(new URL('../src/core/js/data/follow.mjs', import.meta.url), 'utf8');
-  assert.doesNotMatch(follow, /^\s*import\s/mu);
+  const imports = follow.match(/^\s*import\s.*$/gmu) ?? [];
+  assert.deepEqual(imports, ["import {wordsComing} from '../page-language.js';"]);
 });

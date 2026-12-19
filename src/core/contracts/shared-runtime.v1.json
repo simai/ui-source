@@ -203,7 +203,8 @@
         "pageText",
         "pageWord",
         "refreshLanguage",
-        "registeredWord"
+        "registeredWord",
+        "wordsComing"
       ]
     },
     "position": {
