@@ -254,7 +254,9 @@ submits the code by `name`.
 `mode="inline"` keeps every language in sight as a segmented switch, for a
 settings page or form with few languages. The arrows, Home and End move the
 focus between the languages and choose nothing; Enter or Space chooses the
-focused one (a choice may reload the page):
+focused one (a choice may reload the page). The arrows move the way they
+point: right to left the first language stands on the right, so ArrowLeft
+goes to the next one and ArrowRight to the previous one:
 
 ```html
 <sf-language name="language" languages="ru en" mode="inline" apply="none"></sf-language>

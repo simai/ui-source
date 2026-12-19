@@ -1050,6 +1050,22 @@
       "reason": "the thumbnails keep their names across binds: the fix is in the carousel engine (src/component/slider/js/_slider.js linkThumbnails) that sf-slider binds, so smart.slider takes it unchanged; its own files do not move",
       "decision": "ui-control evidence 2026-12-14-sf-data-loading-words-accept B2",
       "date": "2026-12-14"
+    },
+    {
+      "unit": "smart.menu",
+      "version": "1.18.1",
+      "twin": "component.menu",
+      "reason": "fix/rtl-arrows-menu-language: the row's ArrowLeft/ArrowRight move the focus the way they point under dir=\"rtl\" (rowKey in the element's script, as roving.js and sf-segmented 1.8.8); the class menu's script answers Escape, Enter and Space only and walks no arrows, so it stays as it was",
+      "decision": "coordinator brief task-bcd8b997 2026-12-17 (desk note N4 of the sf-segmented 1.8.8 acceptance, ui-control 9468f89dd)",
+      "date": "2026-12-17"
+    },
+    {
+      "unit": "smart.segmented",
+      "version": "1.8.9",
+      "twin": "component.button-group",
+      "reason": "fix/sf-segmented-rtl-arrows and fix/rtl-arrows-menu-language: the element's key handler moves by the arrow's side under dir=\"rtl\" (1.8.8) and leaves ArrowLeft/ArrowRight to the page in a vertical group (1.8.9, as roving.js); keys are the Smart element's script, the plain button group handles no keys, so it stays as it was",
+      "decision": "coordinator decision task-bcd8b997 2026-12-17 (desk notes N2 and N4 of the sf-segmented 1.8.8 acceptance, ui-control 9468f89dd)",
+      "date": "2026-12-17"
     }
   ]
 }

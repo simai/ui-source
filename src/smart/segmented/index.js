@@ -762,6 +762,10 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
     const enabled = this.normalizedItems.filter((item) => !item.disabled);
     if (!enabled.length || this.disabled) return;
 
+    // A vertical group answers Up and Down only, as core/js/roving.js does
+    // for a vertical list (1.8.9): Left and Right are left to the page.
+    if (this.orientation === 'vertical' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return;
+
     const currentIndex = Math.max(0, enabled.findIndex((item) => item.value === this.value));
     // The arrows move the way they point (1.8.8; WAI-ARIA radio group, as
     // core/js/roving.js and sf-tabs): under dir="rtl" the first option stands
