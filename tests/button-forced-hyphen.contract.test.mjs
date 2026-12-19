@@ -41,8 +41,8 @@ test('option B: sf-button measures its own label and writes the class', () => {
   const passport = JSON.parse(read('src/component/buttons/passport.json'));
   assert.equal(passport.version, '1.25.1'); // 1.25.1: aria-disabled GrayText in forced colours
   assert.ok(passport.files.includes('src/component/buttons/js/label-hyphens.js'));
-  assert.equal(JSON.parse(read('src/smart/button/component.json')).version, '1.20.0');
-  assert.equal(JSON.parse(read('src/smart/button/smart.manifest.json')).version, '1.20.0');
+  assert.equal(JSON.parse(read('src/smart/button/component.json')).version, '1.20.1'); // 1.20.1: aria-disabled stops the click (desk N1 of GB35)
+  assert.equal(JSON.parse(read('src/smart/button/smart.manifest.json')).version, '1.20.1'); // 1.20.1: aria-disabled stops the click (desk N1 of GB35)
   const journal = JSON.parse(read('contracts/changes/journal.json'));
   assert.ok(journal.records.some((record) => record.id === 'behaviour-button-forced-hyphen'));
 });
