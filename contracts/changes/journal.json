@@ -22988,7 +22988,7 @@
       "owner": "ui-source",
       "kind": "behaviour",
       "id": "behaviour-sf-data-failure-in-page-language",
-      "summary": "core.runtime 1.103.0 (desk N3 of GB35): a data-sf-source reader's failure is said in the page's language from its first frame. While that language's pack is on its way (core fetches it), the reader keeps its loading state and draws the failure once the words of the reader and of sf-empty-state are here, at most 2 s later. New: wordsComing(node, components) in core/js/page-language.js.",
+      "summary": "core.runtime 1.106.0 (desk N3 of GB35): a data-sf-source reader's failure is said in the page's language from its first frame. While that language's pack is on its way (core fetches it), the reader keeps its loading state and draws the failure once the words of the reader and of sf-empty-state are here, at most 2 s later. New: wordsComing(node, components) in core/js/page-language.js.",
       "items": [
         {
           "component": "core.runtime (data-sf-source readers, core/js/data/follow.mjs)",
@@ -23004,7 +23004,7 @@
       "recorded_on": "2026-12-16",
       "stage": "compat",
       "kind": "behaviour",
-      "summary": "simai.document-port 1.1.0 (minor; owner yes 2026-12-16, q-39185304b9, on the study docs/studies/document-port-origin-level): a page is assembled from parts stored at different levels and the editor edits one part at a time where it is stored. Capability origin-levels (requires levels): intent document.open-level {area} answers the origin level's target, the reader's rights there and a document port bound to it (or same: true), optionally reach.pages; refusal level-not-editable; every target.parents entry carries rights and may carry changed_by (roles only) and href (optional link to the host's own editor of the level); document.save may carry replace, and then an inherited area carried but not named is refused would-lose (inherited-area-replaced-implicitly). The part words sf.composition.region.part.<landmark> and the hint sf.composition.layout_region.label_recommended are in the editor words of every registered language (core.runtime 1.103.0). 1.0.3 and earlier stay as released; a host without origin-levels answers as 1.0.3 and passes the 44 1.0.3 cases, which the 1.1.0 kit holds unchanged.",
+      "summary": "simai.document-port 1.1.0 (minor; owner yes 2026-12-16, q-39185304b9, on the study docs/studies/document-port-origin-level): a page is assembled from parts stored at different levels and the editor edits one part at a time where it is stored. Capability origin-levels (requires levels): intent document.open-level {area} answers the origin level's target, the reader's rights there and a document port bound to it (or same: true), optionally reach.pages; refusal level-not-editable; every target.parents entry carries rights and may carry changed_by (roles only) and href (optional link to the host's own editor of the level); document.save may carry replace, and then an inherited area carried but not named is refused would-lose (inherited-area-replaced-implicitly). The part words sf.composition.region.part.<landmark> and the hint sf.composition.layout_region.label_recommended are in the editor words of every registered language (core.runtime 1.106.0). 1.0.3 and earlier stay as released; a host without origin-levels answers as 1.0.3 and passes the 44 1.0.3 cases, which the 1.1.0 kit holds unchanged.",
       "items": [
         {
           "component": "simai.document-port",
