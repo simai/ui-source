@@ -287,6 +287,14 @@ const drawerManager = {
     return list;
   },
 
+  // The dock observers (the docked panel's width, the host's) answer inside
+  // their callbacks, at once (1.22.7 keeps 1.22.6 here): the host's padding
+  // and the column state must follow a dragged panel and a host crossing its
+  // threshold in the same frame. Answered a frame late, a threshold crossing
+  // painted one frame with the old column and its padding (up to 320 px) and
+  // a dragged panel covered the page by up to 53 px (Приёмка return R1,
+  // 2026-12-16); no reproduction needed the delay to avoid a loop. Only the
+  // edge observer waits for the next frame (scheduleEdges).
   // Redraws only when some open docked drawer's answer changed: syncDock pads
   // the host, and the padding must not wake the host's observer into a loop.
   syncDockIfChanged() {
@@ -519,6 +527,8 @@ class SfDrawer extends DrawerElement {
     this._areaObserver = null;
     this._edgeObserver?.disconnect();
     this._edgeObserver = null;
+    if (this._edgeFrame) cancelAnimationFrame(this._edgeFrame);
+    this._edgeFrame = 0;
     globalThis.removeEventListener?.('resize', this.onWindowResize);
     this._dockObserver?.disconnect();
     this._dockObserver = null;
@@ -1686,9 +1696,32 @@ class SfDrawer extends DrawerElement {
     if (focused && document.activeElement !== focused) focused.focus?.({preventScroll: true});
   }
 
+  // A change of size seen by the edge observer is answered in the next frame
+  // (1.22.7): the answer moves the edge controls into the head or out of it,
+  // and pads the head to the opener's axis, which changes the boxes of the
+  // panel, its body and its edge -- the observed ones, delivered in this very
+  // frame -- and the browser reported a ResizeObserver loop (a floating panel
+  // whose width crossed the room its edge controls need, every time; ui-mail
+  // in WebKit, 1 load in 40). The first drawing still answers at once
+  // (observeScrollEdges, afterRender), as a window resize and a scroll do.
+  scheduleEdges() {
+    if (typeof requestAnimationFrame !== 'function') {
+      this.onPanelScroll();
+      this.placeCloseOnAxis();
+      return;
+    }
+    if (this._edgeFrame) return;
+    this._edgeFrame = requestAnimationFrame(() => {
+      this._edgeFrame = 0;
+      if (!this.isConnected) return;
+      this.onPanelScroll();
+      this.placeCloseOnAxis();
+    });
+  }
+
   observeScrollEdges(root) {
     if (typeof ResizeObserver !== 'function') return;
-    if (!this._edgeObserver) this._edgeObserver = new ResizeObserver(() => { this.onPanelScroll(); this.placeCloseOnAxis(); });
+    if (!this._edgeObserver) this._edgeObserver = new ResizeObserver(() => this.scheduleEdges());
     this._edgeObserver.disconnect();
     for (const area of ['[data-sf-drawer-panel]', '[data-sf-drawer-body]', '[data-sf-drawer-edge]']) {
       const node = root.querySelector(area);
