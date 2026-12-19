@@ -1,0 +1,61 @@
+{
+  "id": "history-event-carries-its-reason",
+  "intent": "record.history",
+  "summary": "A history event may carry the reason of the change, reason_sealed when the reader may not see it, and the host's revision.",
+  "given": {
+    "capabilities": [
+      "record-history"
+    ],
+    "events": [
+      {
+        "id": "r41",
+        "time": "2026-12-01T10:00:00+03:00",
+        "actor": {
+          "name": "Система",
+          "system": true
+        },
+        "kind": "update",
+        "changes": [
+          {
+            "field": "discount",
+            "before": "5",
+            "after": "7"
+          }
+        ],
+        "reason": "Скидка по договору",
+        "revision": 41
+      },
+      {
+        "id": "r40",
+        "time": "2026-11-30T09:00:00+03:00",
+        "actor": "Анна",
+        "kind": "update",
+        "changes": [
+          {
+            "field": "manager",
+            "sealed": true
+          }
+        ],
+        "reason": null,
+        "reason_sealed": true,
+        "revision": 40
+      }
+    ]
+  },
+  "when": {
+    "intent": "record.history",
+    "payload": {
+      "record_id": "client-12",
+      "collection": "clients",
+      "limit": 20
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "answer_must_include": [
+      "events",
+      "has_more"
+    ],
+    "note": "The card draws the reason as the event's note and says «reason hidden» for reason_sealed; it never omits it."
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "reason-survives-the-confirmation",
+  "intent": "group.save",
+  "summary": "A save refused confirm_required is raised again with the digest and the same reason; a confirmation may ask the reason itself (confirm.reason).",
+  "given": {
+    "capabilities": [
+      "change-reason"
+    ],
+    "confirms": [
+      "group.save"
+    ]
+  },
+  "when": {
+    "intent": "group.save",
+    "payload": {
+      "record_id": "client-12",
+      "collection": "clients",
+      "section": "main",
+      "group": "terms",
+      "values": {
+        "discount": "7"
+      },
+      "revision": "41",
+      "reason": "Новые условия",
+      "confirm": "terms-41"
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "note": "The first raise was refused confirm_required with confirm {summary, digest, reason?}; the second carries confirm and the same reason, and the host records that reason."
+  }
+}

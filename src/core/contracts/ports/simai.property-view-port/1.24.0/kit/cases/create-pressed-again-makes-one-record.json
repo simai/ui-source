@@ -1,0 +1,33 @@
+{
+  "id": "create-pressed-again-makes-one-record",
+  "intent": "record.create",
+  "summary": "A create whose answer was lost is pressed again with the same client key; with client-key-replay the host answers the first record_id and makes no second record.",
+  "given": {
+    "capabilities": [
+      "client-key-replay"
+    ],
+    "earlier": {
+      "intent": "record.create",
+      "client_key": "b7e1049d2c6a4f38a95e0c3d71f6b28a",
+      "answer": "lost",
+      "record_id": "client-31"
+    }
+  },
+  "when": {
+    "intent": "record.create",
+    "payload": {
+      "collection": "clients",
+      "values": {
+        "title": "ООО Ромашка"
+      },
+      "client_key": "b7e1049d2c6a4f38a95e0c3d71f6b28a"
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "answer_must_include": [
+      "record_id"
+    ],
+    "note": "record_id is client-31, the record the first press made; the collection still holds one record with this title."
+  }
+}

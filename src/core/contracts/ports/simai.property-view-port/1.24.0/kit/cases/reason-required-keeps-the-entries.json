@@ -1,0 +1,35 @@
+{
+  "id": "reason-required-keeps-the-entries",
+  "intent": "group.save",
+  "summary": "A record whose change_reason is required refuses a save without a reason with reason_required and a message; nothing is written and the card keeps what the person entered.",
+  "given": {
+    "capabilities": [
+      "change-reason"
+    ],
+    "change_reason": {
+      "required": true,
+      "max_length": 500
+    }
+  },
+  "when": {
+    "intent": "group.save",
+    "payload": {
+      "record_id": "client-12",
+      "collection": "clients",
+      "section": "main",
+      "group": "terms",
+      "values": {
+        "discount": "7"
+      },
+      "revision": "41"
+    }
+  },
+  "then": {
+    "answer": "refused",
+    "answer_must_include": [
+      "reason",
+      "message"
+    ],
+    "note": "reason is reason_required; a reason over max_length is refused reason_invalid. The card asks for the reason before sending when change_reason.required, so a host sees this only from a card that did not read it."
+  }
+}
