@@ -1066,6 +1066,14 @@
       "reason": "fix/sf-segmented-rtl-arrows and fix/rtl-arrows-menu-language: the element's key handler moves by the arrow's side under dir=\"rtl\" (1.8.8) and leaves ArrowLeft/ArrowRight to the page in a vertical group (1.8.9, as roving.js); keys are the Smart element's script, the plain button group handles no keys, so it stays as it was",
       "decision": "coordinator decision task-bcd8b997 2026-12-17 (desk notes N2 and N4 of the sf-segmented 1.8.8 acceptance, ui-control 9468f89dd)",
       "date": "2026-12-17"
+    },
+    {
+      "unit": "smart.button",
+      "version": "1.20.1",
+      "twin": "component.buttons",
+      "reason": "fix/gb35-desk-followups: the element's own press guard -- a host listener in capture stops the click of a button that says aria-disabled=\"true\"; the class sheet has no script and draws aria-disabled as before, so the plain twin stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator brief 2026-12-16 from the desk's GB35 acceptance N1 (ui-control 3ae4a66b5)",
+      "date": "2026-12-16"
     }
   ]
 }
