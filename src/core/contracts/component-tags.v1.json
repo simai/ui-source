@@ -116,7 +116,7 @@
     {
       "tag": "sf-button-group",
       "package": "smart",
-      "version": "1.8.7",
+      "version": "1.8.8",
       "loaded_by": "loader",
       "rule": "cl-segmented",
       "id": "smart.segmented",
@@ -797,7 +797,7 @@
     {
       "tag": "sf-segmented",
       "package": "smart",
-      "version": "1.8.7",
+      "version": "1.8.8",
       "loaded_by": "loader",
       "rule": "cl-segmented",
       "id": "smart.segmented"
