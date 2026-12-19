@@ -4769,6 +4769,64 @@
       ]
     },
     {
+      "component": "cards",
+      "selector": "sf-cards, .sf-cards",
+      "variables": [
+        {
+          "name": "--sf-cards-gap",
+          "role": "gap",
+          "summary": "Between the cards, across and down (the role of related blocks).",
+          "default": "var(--sf-content--space-related)",
+          "since": "2026-12-15"
+        },
+        {
+          "name": "--sf-cards-min-inline-size",
+          "role": "min-inline-size",
+          "summary": "The least card width of the grid; the columns follow the room.",
+          "default": "var(--sf-measure-36)",
+          "varies_with": [
+            "card-size"
+          ],
+          "since": "2026-12-15"
+        },
+        {
+          "name": "--sf-cards-media-inline-size",
+          "role": "inline-size",
+          "summary": "The picture's width in the list layout.",
+          "default": "min(33%, var(--sf-f8))",
+          "since": "2026-12-15"
+        },
+        {
+          "name": "--sf-cards-text-color",
+          "role": "color",
+          "summary": "The card's text under the title.",
+          "default": "var(--sf-on-surface-variant)",
+          "since": "2026-12-15"
+        },
+        {
+          "name": "--sf-cards-meta-color",
+          "role": "color",
+          "summary": "The date row at the card's foot (the badge keeps its own colour).",
+          "default": "var(--sf-on-surface-variant)",
+          "since": "2026-12-15"
+        },
+        {
+          "name": "--sf-cards-hover-shadow",
+          "role": "shadow",
+          "summary": "The shadow of a card that opens a record, under the pointer.",
+          "default": "var(--sf-shadow-raised)",
+          "since": "2026-12-15"
+        },
+        {
+          "name": "--sf-cards-hover-background",
+          "role": "hover-background",
+          "summary": "The fill of a card that opens a record, under the pointer.",
+          "default": "var(--sf-surface-raised)",
+          "since": "2026-12-15"
+        }
+      ]
+    },
+    {
       "component": "group-heading",
       "selector": ".sf-group-heading",
       "variables": [

@@ -90,6 +90,6 @@ test('all owner reference fixtures use declared component inputs and meaningful 
   // 73 with sf-wizard and sf-wizard-step (2026-11-06); 76 with sf-tile-metric, sf-list-attention and sf-progress-run (2026-11-07);
   // 79 with sf-input-choice, sf-list-description and sf-list-timeline (2026-11-08); 80 with sf-time and 81 with sf-change (C40, 2026-11-10); 82 with sf-tag-group (C145, 2026-11-14);
   // 83 with sf-form (C182, 2026-11-14); 84 with sf-display-settings (C196, 2026-11-15);
-  // 85 with sf-bulk-actions (C295, 2026-11-17).
-  assert.equal(fixtureCount, 85);
+  // 85 with sf-bulk-actions (C295, 2026-11-17); 86 with sf-cards (owner decision 2026-12-15).
+  assert.equal(fixtureCount, 86);
 });

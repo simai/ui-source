@@ -54,6 +54,9 @@
       "button-group": [
         "sf-button-group"
       ],
+      "cards": [
+        "sf-cards"
+      ],
       "change": [
         "sf-change"
       ],
@@ -285,6 +288,9 @@
       ],
       "button-group": [
         "sf-button-group"
+      ],
+      "cards": [
+        "sf-cards"
       ],
       "change": [
         "sf-change"
@@ -518,6 +524,9 @@
       "button-group": [
         "sf-button-group"
       ],
+      "cards": [
+        "sf-cards"
+      ],
       "change": [
         "sf-change"
       ],
@@ -749,6 +758,9 @@
       ],
       "button-group": [
         "sf-button-group"
+      ],
+      "cards": [
+        "sf-cards"
       ],
       "change": [
         "sf-change"
@@ -982,6 +994,9 @@
       "button-group": [
         "sf-button-group"
       ],
+      "cards": [
+        "sf-cards"
+      ],
       "change": [
         "sf-change"
       ],
@@ -1213,6 +1228,9 @@
       ],
       "button-group": [
         "sf-button-group"
+      ],
+      "cards": [
+        "sf-cards"
       ],
       "change": [
         "sf-change"
@@ -1446,6 +1464,9 @@
       "button-group": [
         "sf-button-group"
       ],
+      "cards": [
+        "sf-cards"
+      ],
       "change": [
         "sf-change"
       ],
@@ -1677,6 +1698,9 @@
       ],
       "button-group": [
         "sf-button-group"
+      ],
+      "cards": [
+        "sf-cards"
       ],
       "change": [
         "sf-change"
@@ -1910,6 +1934,9 @@
       "button-group": [
         "sf-button-group"
       ],
+      "cards": [
+        "sf-cards"
+      ],
       "change": [
         "sf-change"
       ],
@@ -2141,6 +2168,9 @@
       ],
       "button-group": [
         "sf-button-group"
+      ],
+      "cards": [
+        "sf-cards"
       ],
       "change": [
         "sf-change"
@@ -2344,53 +2374,53 @@
   },
   "coverage": {
     "ar": {
-      "words": 2401,
-      "translated": 2401,
+      "words": 2402,
+      "translated": 2402,
       "share": 100
     },
     "de": {
-      "words": 2401,
-      "translated": 2401,
+      "words": 2402,
+      "translated": 2402,
       "share": 100
     },
     "es": {
-      "words": 2401,
-      "translated": 2401,
+      "words": 2402,
+      "translated": 2402,
       "share": 100
     },
     "fr": {
-      "words": 2401,
-      "translated": 2401,
+      "words": 2402,
+      "translated": 2402,
       "share": 100
     },
     "it": {
-      "words": 2401,
-      "translated": 2401,
+      "words": 2402,
+      "translated": 2402,
       "share": 100
     },
     "ja": {
-      "words": 2401,
-      "translated": 2401,
+      "words": 2402,
+      "translated": 2402,
       "share": 100
     },
     "ko": {
-      "words": 2401,
-      "translated": 2401,
+      "words": 2402,
+      "translated": 2402,
       "share": 100
     },
     "pt-br": {
-      "words": 2401,
-      "translated": 2401,
+      "words": 2402,
+      "translated": 2402,
       "share": 100
     },
     "ru": {
-      "words": 2401,
-      "translated": 2401,
+      "words": 2402,
+      "translated": 2402,
       "share": 100
     },
     "zh-hans": {
-      "words": 2401,
-      "translated": 2401,
+      "words": 2402,
+      "translated": 2402,
       "share": 100
     }
   }

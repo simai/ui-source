@@ -553,6 +553,53 @@
       "composition": {
         "public_parts": [],
         "uses": [
+          "component.card",
+          "component.figure",
+          "smart.badge",
+          "smart.button",
+          "smart.empty-state",
+          "smart.skeleton"
+        ]
+      },
+      "contract_schema": {
+        "id": "https://simai.io/contracts/smart-component-manifest.v2.schema.json",
+        "version": 2
+      },
+      "custom_element": "sf-cards",
+      "id": "smart.cards",
+      "kind": "smart",
+      "lifecycle": "experimental",
+      "manifest_path": "src/smart/cards/smart.manifest.json",
+      "manifest_sha256": "f8cfe9c96dcf5c6150fc8ce2f2f4375c430097a46bdf1540f9cbbfddcd781ae6",
+      "reuse_mode": "whole",
+      "runtime_pair": {
+        "ui_revision": "0000000000000000000000000000000000000000",
+        "ui_smart_revision": "0000000000000000000000000000000000000000"
+      },
+      "summary": "A list of record cards for a site -- news, articles, products: a picture at one ratio, the title as the card's one link (the whole card opens the record), the text, and the date beside a badge at the bottom; grid or list, with loading, empty and failure states, from an attribute, an sf.data source or the server's printed markup.",
+      "tags": [
+        "cards",
+        "news",
+        "articles",
+        "list",
+        "grid",
+        "site",
+        "records"
+      ],
+      "title": "Cards"
+    },
+    {
+      "backend_adapters": [],
+      "capabilities": [
+        "render",
+        "interaction",
+        "theme",
+        "i18n",
+        "responsive"
+      ],
+      "composition": {
+        "public_parts": [],
+        "uses": [
           "smart.icon"
         ]
       },

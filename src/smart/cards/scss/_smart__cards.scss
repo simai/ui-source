@@ -1,0 +1,219 @@
+@layer sf.components {
+/* sf-cards (standard simai.smart-component 1.3.16 §6; owner decision
+   2026-12-15, q-c34272f9e5; study ui-control control/research/
+   2026-12-13-site-cards). A list of record cards for a site: .sf-card
+   cards with a .sf-figure picture at one ratio, the title as the card's one
+   link, the text, and the date beside the badge at the bottom.
+
+   grid: as many columns as fit at the least card width, a step of the width
+   ladder (C396: s --sf-measure-28, m --sf-measure-36, l --sf-measure-44 =
+   224, 288, 352 at a desktop), the cards of a row one height. list: one
+   column, the picture beside the text at the start, a third of the card up
+   to --sf-f8. The gap between cards is the role of related blocks
+   (--sf-content--space-related, 16 at a desktop).
+
+   The whole card opens the record (owner choice 2026-12-15): the title
+   link's ::after covers the card, the card shows the link's focus and rises
+   under the pointer (C20, as a.sf-card); the card's own controls (.sf-actions)
+   stand above the link, so a press on one is its own, and the free area of
+   their row stays the card's. Text under the link
+   cannot be selected -- the known cost of the pattern.
+
+   The public variables are read with the system value as their fallback and
+   never set here:
+     --sf-cards-gap                 between the cards
+     --sf-cards-min-inline-size     the least card width of the grid
+     --sf-cards-media-inline-size   the picture's width in the list layout
+     --sf-cards-text-color          the card's text
+     --sf-cards-meta-color          the date line
+     --sf-cards-hover-shadow        the card's shadow under the pointer
+     --sf-cards-hover-background    the card's fill under the pointer */
+.sf-cards {
+  --sf-cards--min: var(--sf-cards-min-inline-size, var(--sf-measure-36));
+  display: grid;
+  gap: var(--sf-cards-gap, var(--sf-content--space-related));
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-cards--size-s {
+  --sf-cards--min: var(--sf-cards-min-inline-size, var(--sf-measure-28));
+}
+
+.sf-cards--size-l {
+  --sf-cards--min: var(--sf-cards-min-inline-size, var(--sf-measure-44));
+}
+
+/* auto-fill, not auto-fit: two records on a wide page stay two cards of
+   the row's width, not two halves of the page. */
+.sf-cards--grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--sf-cards--min)), 1fr));
+}
+
+.sf-cards--list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sf-cards-item {
+  display: flex;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.sf-cards-item > .sf-cards-card {
+  flex: 1 1 auto;
+}
+
+/* The title link: the card title's look (.sf-card's heading rule), the
+   link's ::after stretched over the card. */
+.sf-cards-link {
+  text-decoration: none;
+  outline: none;
+}
+
+.sf-cards-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--sf-card--radius, var(--sf-radius--surface));
+}
+
+.sf-cards-card--link:hover .sf-cards-link {
+  text-decoration: underline;
+  text-underline-offset: var(--sf-a3);
+}
+
+/* The link's focus is the card's: the ring on the card, at the focus
+   offset (the card clips its picture, not its own outline). */
+.sf-cards-card:has(.sf-cards-link:focus-visible) {
+  outline: var(--sf-focus--width) var(--sf-focus--style) var(--sf-focus--color);
+  outline-offset: var(--sf-focus--offset);
+}
+
+.sf-cards-card--link {
+  transition: box-shadow var(--sf-duration-fast) var(--sf-animation), background-color var(--sf-duration-fast) var(--sf-animation);
+}
+
+.sf-cards-card--link:hover {
+  box-shadow: var(--sf-ring-shadow, 0 0 transparent), var(--sf-place-shadow, var(--sf-cards-hover-shadow, var(--sf-shadow-raised)));
+}
+
+/* The card's own controls stand above the stretched link; the row itself
+   does not take the pointer, so its free area (beside the buttons, between
+   them, between wrapped lines) still opens the record (desk return R1,
+   2026-12-15). pointer-events is inherited: the sf-button host
+   (display: contents) hands it on to its button or link. */
+.sf-cards-card > .sf-cards-actions {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.sf-cards-card > .sf-cards-actions > * {
+  pointer-events: auto;
+}
+
+/* The date and the badge at the card's foot (owner choice 2026-12-15), one
+   row as tall as an sf-badge 1/2, so a card without a badge sets its date on
+   the same line as one with it (study finding 3). The badge's own height
+   (component.badges, C140 (5)): below the desktop breakpoint the desktop
+   ladder's 20 line and --sf-a4 twice (28), from it the text height 1/2 and
+   the rung's low tightness twice. 8 between them (--sf-space-1/3, one
+   group). */
+.sf-cards-meta {
+  --sf-cards--meta-size: calc(var(--sf-c0) + 2 * var(--sf-a4));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-1\/3);
+  min-block-size: var(--sf-cards--meta-size);
+  margin-block-start: auto;
+  font-size: var(--sf-text-size-1\/2);
+  line-height: var(--sf-text-height-1\/2);
+}
+
+.sf-cards-date {
+  white-space: nowrap;
+}
+
+@media (min-width: 60rem) {
+  .sf-cards-meta {
+    --sf-cards--meta-size: calc(var(--sf-text-height-1\/2) + 2 * var(--sf-ui-1\/2--space-y-tightness-low));
+  }
+}
+
+/* list: the picture at the start, a third of the card up to --sf-f8, the
+   rest beside it; the picture keeps the control's corner inside the card
+   (it no longer reaches the card's edge). */
+.sf-cards.sf-cards--list .sf-cards-card:has(> .sf-cards-figure) {
+  display: grid;
+  grid-template-columns: minmax(0, var(--sf-cards-media-inline-size, min(33%, var(--sf-f8)))) minmax(0, 1fr);
+  grid-auto-rows: min-content;
+  column-gap: var(--sf-inset--panel);
+  row-gap: var(--sf-content--space-text);
+  align-content: start;
+}
+
+.sf-cards.sf-cards--list .sf-cards-card:has(> .sf-cards-figure) > * {
+  grid-column: 2;
+}
+
+.sf-cards.sf-cards--list .sf-cards-card > .sf-figure.sf-cards-figure:first-child {
+  grid-column: 1;
+  grid-row: 1 / span 6;
+  align-self: start;
+  margin: 0;
+}
+
+.sf-cards.sf-cards--list .sf-cards-card > .sf-figure.sf-cards-figure:first-child > .sf-figure-media {
+  border-radius: var(--sf-radius--ui);
+}
+
+.sf-cards.sf-cards--list .sf-cards-meta {
+  margin-block-start: 0;
+}
+
+/* The loading card: each placeholder in the place of its part (C454). */
+.sf-cards-placeholder-media {
+  display: block;
+  block-size: 100%;
+}
+
+.sf-cards-empty {
+  display: block;
+  min-inline-size: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-cards-card--link {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .sf-cards-card:has(.sf-cards-link:focus-visible) {
+    outline-color: Highlight;
+  }
+}
+}
+
+// Paint (C273): the fill and the ink of these parts stand in sf.paint,
+// under the utilities, so bg-*, color-* on them win; their geometry stays in
+// sf.components, over the utilities.
+@layer sf.paint {
+  .sf-cards-link {
+    color: inherit;
+  }
+  .sf-cards-card--link:hover {
+    background-color: var(--sf-cards-hover-background, var(--sf-surface-raised));
+  }
+  .sf-cards-text {
+    color: var(--sf-cards-text-color, var(--sf-on-surface-variant));
+  }
+  .sf-cards-meta {
+    color: var(--sf-cards-meta-color, var(--sf-on-surface-variant));
+  }
+}

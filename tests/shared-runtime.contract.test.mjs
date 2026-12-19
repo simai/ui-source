@@ -158,6 +158,10 @@ const NOT_A_MANIFEST = [
   {file: 'src/smart/gallery/data.mjs', read: 'item.description'},
   {file: 'src/smart/list/data.mjs', read: 'item.description'},
   {file: 'src/smart/list-feed/data.mjs', read: 'item.description'},
+  // sf-cards over an sf.data source (2026-12-15): the description role is the
+  // card's text, a field of the source's records.
+  {file: 'src/smart/cards/data.mjs', read: 'item.description'},
+  {file: 'src/smart/cards/data.mjs', read: 'roles.description'},
   // sf-search's results over an sf.data source (plan D4): the description
   // role is the result's snippet, a field of the source's records.
   {file: 'src/smart/search/data.mjs', read: 'item.description'},

@@ -19,11 +19,11 @@ test("whole composite manifests are generated into the searchable registry", () 
   // 75 with sf-wizard and sf-wizard-step (2026-11-06); 78 with sf-tile-metric, sf-list-attention and sf-progress-run (2026-11-07);
   // 81 with sf-input-choice, sf-list-description and sf-list-timeline (2026-11-08); 82 with sf-time and 83 with sf-change (C40, 2026-11-10); 84 with sf-tag-group (C145, 2026-11-14);
   // 85 with sf-form (C182, 2026-11-14); 86 with sf-display-settings (C196, 2026-11-15);
-  // 87 with sf-bulk-actions (C295, 2026-11-17).
+  // 87 with sf-bulk-actions (C295, 2026-11-17); 88 with sf-cards (owner decision 2026-12-15).
   // The number is pinned so an addition is an edit somebody made rather than a
   // count that drifted -- a component appearing in the registry by accident is
   // exactly what this would otherwise miss.
-  assert.equal(registry.entries.length, 87);
+  assert.equal(registry.entries.length, 88);
   for (const id of ["smart.sortable", "smart.editor-overlay", "smart.editor-inline"]) assert.ok(registry.entries.some((entry) => entry.id === id), id);
   // The Pro components are not part of the free registry (package pro).
   for (const id of ["smart.admin-menu", "smart.data-view", "smart.data-view-composite", "smart.property-view"]) {

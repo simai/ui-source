@@ -88,6 +88,8 @@ const PHASE_A = [
   'display-settings',
   // The group actions bar (owner decision C295, 2026-11-17).
   'bulk-actions',
+  // Site record cards (owner decision 2026-12-15).
+  'cards',
 ];
 
 // Gate 1 (§4): the top-level fields of component.json are a closed list

@@ -1,0 +1,14 @@
+{
+  "title": "Cards",
+  "runtime": {
+    "loading-text": "Loading records"
+  },
+  "events": {
+    "action": {
+      "label": "Press a card's own action"
+    },
+    "retry": {
+      "label": "Try loading the cards again"
+    }
+  }
+}

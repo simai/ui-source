@@ -22,8 +22,8 @@ test('every component has a snapshot per example, and the sheets it needs', () =
   // 75 with sf-wizard and sf-wizard-step (2026-11-06); 78 with sf-tile-metric, sf-list-attention and sf-progress-run (2026-11-07);
   // 81 with sf-input-choice, sf-list-description and sf-list-timeline (2026-11-08); 82 with sf-time and 83 with sf-change (C40, 2026-11-10); 84 with sf-tag-group (C145, 2026-11-14);
   // 85 with sf-form (C182, 2026-11-14); 86 with sf-display-settings (C196, 2026-11-15);
-  // 87 with sf-bulk-actions (C295, 2026-11-17).
-  assert.equal(all.length, 87);
+  // 87 with sf-bulk-actions (C295, 2026-11-17); 88 with sf-cards (owner decision 2026-12-15).
+  assert.equal(all.length, 88);
   for (const component of all) {
     const sheets = JSON.parse(readFileSync(join(component.dir, 'static', 'sheets.json'), 'utf8'));
     assert.equal(sheets.component, component.tag);
@@ -73,9 +73,10 @@ test('late data is declared, the old shape hints are gone', () => {
   const late = Object.fromEntries(all.filter((one) => one.late.length).map((one) => [one.folder, one.late]));
   // The list-fed data components declare their lists late too (first-paint
   // study R222, 2026-11-13): the build derives their skeletons. sf-form
-  // declares its fields and groups (R222 FP-8, 2026-11-16).
+  // declares its fields and groups (R222 FP-8, 2026-11-16); sf-cards its
+  // records (2026-12-15).
   assert.deepEqual(late, {
-    'avatar-group': ['avatars'], change: ['changes'], 'confirm-change': ['changes'], 'file-upload': ['items'],
+    'avatar-group': ['avatars'], cards: ['items'], change: ['changes'], 'confirm-change': ['changes'], 'file-upload': ['items'],
     form: ['fields', 'groups'],
     list: ['items'], 'list-attention': ['items'], 'list-description': ['items'], 'list-feed': ['items'], 'list-timeline': ['items'],
     menu: ['items'], 'profile-picker': ['profiles'], 'progress-run': ['steps', 'counters'], tree: ['items'],
