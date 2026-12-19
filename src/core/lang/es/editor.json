@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 442,
-    "translated": 442,
+    "words": 448,
+    "translated": 448,
     "share": 100
   },
   "words": {
@@ -70,6 +70,7 @@
       "sf.composition.layout_region.placement.end": "Al final",
       "sf.composition.layout_region.label": "Nombre",
       "sf.composition.layout_region.label_help": "El nombre del área para lectores de pantalla",
+      "sf.composition.layout_region.label_recommended": "Recomendado: sin nombre, dos partes se llamarían igual",
       "sf.composition.layout_region.landmark": "Punto de referencia",
       "sf.composition.layout_region.landmark_help": "La función del área en la estructura de la página para tecnologías de apoyo",
       "sf.composition.layout_region.landmark.banner": "Encabezado",
@@ -79,6 +80,11 @@
       "sf.composition.layout_region.landmark.contentinfo": "Pie de página",
       "sf.composition.layout_region.landmark.region": "Región",
       "sf.composition.layout_region.landmark.none": "Ninguno",
+      "sf.composition.region.part.banner": "Encabezado",
+      "sf.composition.region.part.navigation": "Menú",
+      "sf.composition.region.part.main": "Contenido",
+      "sf.composition.region.part.complementary": "Barra lateral",
+      "sf.composition.region.part.contentinfo": "Pie de página",
       "sf.composition.layout_region.sticky": "Fijo",
       "sf.composition.layout_region.sticky_help": "El área permanece visible al desplazar la página",
       "sf.composition.content_list.ordered": "Numerada",

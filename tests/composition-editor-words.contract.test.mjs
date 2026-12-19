@@ -8,7 +8,7 @@ import {
   projectEditorFields,
   renderFieldFallback,
 } from '../src/core/js/composition/index.mjs';
-import { EDITOR_FIELD_WORDS as BUILT_IN_WORDS, catalogueWordKeys, editorFieldKeys, editorFieldMessages, fieldWords, installEditorWords } from '../src/core/js/composition/editor-words.mjs';
+import { EDITOR_FIELD_WORDS as BUILT_IN_WORDS, catalogueWordKeys, editorFieldKeys, editorFieldMessages, fieldWords, installEditorWords, partWordKeys } from '../src/core/js/composition/editor-words.mjs';
 import { loadRussian, russianWords } from './support/russian-language-file.mjs';
 // English is built in; Russian is core's language file (C282), read here as
 // the words contract carries it.
@@ -26,8 +26,9 @@ const slotKeys = () => BUILTIN_TYPE_MANIFESTS.flatMap((manifest) => [
   ...Object.values(manifest.slots || {}).flatMap((slot) => [slot.label_key, slot.empty_key, slot.items?.label_key].filter(Boolean)),
   ...(manifest.run?.label_key ? [manifest.run.label_key] : []),
 ]);
-// And the catalogue's (2026-11-04): the groups, the types and variants that name themselves.
-const everyKey = () => [...new Set([...BUILTIN_EDITOR_MANIFESTS.flatMap((manifest) => manifest.fields.flatMap(editorFieldKeys)), ...slotKeys(), ...catalogueWordKeys()])];
+// And the catalogue's (2026-11-04): the groups, the types and variants that name themselves; and the part
+// words with the label hint (simai.document-port 1.1.0, 2026-12-16).
+const everyKey = () => [...new Set([...BUILTIN_EDITOR_MANIFESTS.flatMap((manifest) => manifest.fields.flatMap(editorFieldKeys)), ...slotKeys(), ...catalogueWordKeys(), ...partWordKeys()])];
 
 test('every label_key, help_key and stable choice of the built-in editor manifests has a word in en and ru', () => {
   const keys = everyKey();

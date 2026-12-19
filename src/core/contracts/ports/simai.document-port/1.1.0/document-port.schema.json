@@ -1,0 +1,516 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://simai.io/contracts/ports/simai.document-port/1.1.0/document-port.schema.json",
+  "title": "SIMAI Document Port 1.1.0 (origin levels): the stored element, its levels and its answers",
+  "description": "The data a host of simai.document-port answers with. One storage element holds one page, section or site level: a value per language, every value a simai.composition.document, and one revision for all of them. A level's value is written the way a Recipe fills regions: an area the value leaves out inherits, an area it carries replaces, an area it carries empty ([]) clears. The resolved document is what the editor shows: the level's value over its parents, every layout.region marked with where it came from. Since 1.1.0 (origin-levels) the levels above carry the reader's rights, and an area from another level is opened and edited there (document.open-level), never copied into this level unless the person asks to replace it (save replace). A host answers every stored value back as it was sent, unknown content included, or refuses the write would-lose; nothing is stored with less.",
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,100}$",
+      "description": "An opaque token: a revision, a client key, a host reference. Compared exactly; a host that counts revisions sends the number as a decimal string."
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^(?:[A-Za-z0-9._:/-]|%[0-9A-F]{2}){1,300}$",
+      "description": "A host reference to a storage element or a level: a host id (site:s1, page:4217) or a path, percent-encoded as in a URL (section:/catalog/, section:/%D0%BA%D0%B0%D1%82%D0%B0%D0%BB%D0%BE%D0%B3/, upper-case hex). Opaque to the editor: it never builds or splits one."
+    },
+    "area_name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}$",
+      "description": "The name of an area: the name prop of a layout.region in the resolved document (header, main, aside, footer...). The editor names an area, never a level or a ref."
+    },
+    "revision": {
+      "$ref": "#/$defs/key",
+      "description": "The revision of the whole storage element: every language under one revision. It changes with every applied write and is never reused."
+    },
+    "client_key": {
+      "$ref": "#/$defs/key",
+      "description": "A stable key per write the editor makes once and keeps until the write is answered. A repeat with the same key and the same parameters is the same write and is answered with the stored result; the same key with other parameters is an idempotency-conflict. Kept by the host at least 7 days (draft 3); past that a repeat is a new operation."
+    },
+    "language": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$",
+      "description": "A language tag. As a key of values, resolved or a write it is one of the element's languages exactly as listed: tags are not folded by case, so RU beside ru is unknown-language."
+    },
+    "level": {
+      "enum": [
+        "site",
+        "section",
+        "page"
+      ]
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "ref"
+      ],
+      "description": "The storage element the editor works on. The host binds it (a signed context, a route); the editor never names a target in a write.",
+      "properties": {
+        "level": {
+          "$ref": "#/$defs/level"
+        },
+        "ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "parents": {
+          "type": "array",
+          "maxItems": 32,
+          "description": "The levels this one inherits from, nearest first; the site last.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "level",
+              "ref"
+            ],
+            "properties": {
+              "level": {
+                "$ref": "#/$defs/level"
+              },
+              "ref": {
+                "$ref": "#/$defs/ref"
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "rights": {
+                "$ref": "#/$defs/rights",
+                "description": "1.1.0: the reader's rights at this level. With origin-levels every entry carries it. For drawing only (whether the editor offers «Edit the header» or says where it is changed); the host checks again on document.open-level and on every write at the opened level, and access-denied stays the authority."
+              },
+              "changed_by": {
+                "type": "array",
+                "maxItems": 5,
+                "description": "1.1.0, optional: who may save this level, as roles the host words for the reader (a role's display name such as «Site administrator»). Roles only, never a person's name (coordinator decision 2026-12-16, under the owner's rule that names of people are critical): a host that cannot name a role leaves it out.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "label"
+                  ],
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120,
+                      "description": "The display name of a role, in the reader's interface language."
+                    }
+                  }
+                }
+              },
+              "href": {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^(?:/(?![/\\\\])|https://)[^\\s\\\\]*$",
+                "description": "1.1.0, optional: a link to the host's own editor of this level, a path on the host (/...) or an https address, never a script, never //host and never a backslash anywhere (a URL parser reads \\ as / in http and https, so /\\host leaves the host). The fallback for a host without origin-levels and for an area document.open-level answers level-not-editable: the editor may offer it as a link that leaves the page. Optional for every host (coordinator decision 2026-12-16)."
+              }
+            }
+          }
+        }
+      }
+    },
+    "document": {
+      "$ref": "../../../composition-document.v1.schema.json",
+      "description": "One language's value. Its locale, when present, is the language it stands under."
+    },
+    "values": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/language"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/document"
+      },
+      "description": "The value per language. A language without a value is absent: a missing translation is never answered with another language's value. Each value is answered back as it was stored, equal to what was sent (key order aside, the simai:area key removed), whatever node types, data, props, extensions and bindings it holds. A value's locale, when present, is its key; one that differs is refused structure-mismatch. Until the media edition a media file is referred to by an opaque media:<id> string in props or data, kept like any other value."
+    },
+    "values_write": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/language"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/document"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "description": "The languages a save writes. A language left out keeps its stored value; null removes that language's value (not the main language's, the first of languages: that is refused invalid; a removal is kept in history, and rights.languages applies to it as to a write). The write is one revision for the whole element. A value may be the resolved document as shown: its simai:area marks are read and removed, never stored."
+    },
+    "area_state": {
+      "enum": [
+        "inherited",
+        "replaced",
+        "cleared"
+      ],
+      "description": "Recipe's three outcomes for a slot: missing inherits, passed replaces, [] clears."
+    },
+    "area_mark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "state",
+        "locked"
+      ],
+      "description": "The mark on a layout.region of the resolved document, under extensions[\"simai:area\"]. A stored value never carries it. On a save the host removes the simai:area key and keeps every other key of the region's extensions; a region marked state inherited is not stored (the area goes on inheriting), unless its content differs from the parent's area, which is refused would-lose. 1.1.0: an edit of an area from another level is saved at that level through document.open-level; the editor marks an area replaced only by the person's explicit action (replace for this page), and a save with replace names it.",
+      "properties": {
+        "origin": {
+          "$ref": "#/$defs/level"
+        },
+        "origin_ref": {
+          "$ref": "#/$defs/ref",
+          "description": "1.1.0: with origin-levels always given: the ref of the level in target.parents (or the target's own) the area comes from."
+        },
+        "state": {
+          "$ref": "#/$defs/area_state"
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "A level above holds the area: this level may not replace or clear it."
+        }
+      }
+    },
+    "areas": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+      },
+      "additionalProperties": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/area_mark"
+          }
+        ],
+        "description": "The same mark, keyed by the region's name, for an editor that shows the areas apart from the canvas."
+      },
+      "description": "Every area of the resolved document by its name. An area's state is the same in every language; its content is each language's."
+    },
+    "resolved": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/language"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/document"
+      },
+      "description": "Per language, the level's value over its parents with the area marks. Only for the languages the element has a value in."
+    },
+    "rights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "save",
+        "publish"
+      ],
+      "properties": {
+        "save": {
+          "type": "boolean"
+        },
+        "publish": {
+          "type": "boolean"
+        },
+        "languages": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/language"
+          },
+          "description": "The languages the reader may write; absent: every language of the element."
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_nodes",
+        "max_bytes"
+      ],
+      "description": "Per stored language value. 1.0.3, as 1.0.1 and 1.0.2, holds a host to at most 200 nodes and 262144 bytes; a host may announce less, never more. Nodes are every node of the document (root, layout shells, regions and content). Bytes are the UTF-8 bytes of the compact serialization of the value as sent, simai:area keys removed: JSON with no spacing and non-ASCII written as itself (JSON.stringify), not escaped. resolved is not limited. A host may also announce max_total_bytes, the bytes of every language value together.",
+      "properties": {
+        "max_nodes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "max_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 262144
+        },
+        "max_total_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional (draft 3): the bytes all the element's stored language values may have together, counted as max_bytes counts one (Larena: 1048576, its record cap). A host that announces it refuses a save whose stored values would pass it too-large on the whole element, with the diagnostic max-total-bytes at /values naming limit and total, though each language is within max_bytes."
+        }
+      }
+    },
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "state",
+        "languages"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key",
+          "description": "The publication itself; a rollback makes a new one."
+        },
+        "revision": {
+          "$ref": "#/$defs/revision",
+          "description": "The draft revision it publishes."
+        },
+        "state": {
+          "enum": [
+            "published",
+            "scheduled",
+            "superseded"
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/at"
+        },
+        "languages": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/language"
+          },
+          "description": "The languages it published: those with a value at that revision, or the ones asked."
+        },
+        "client_key": {
+          "$ref": "#/$defs/client_key"
+        },
+        "from": {
+          "$ref": "#/$defs/key",
+          "description": "A rollback: the publication it repeats."
+        },
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300,
+          "description": "Who published or rolled back, as the host names people; null when it does not say."
+        }
+      }
+    },
+    "draft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "at",
+        "languages"
+      ],
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "at": {
+          "$ref": "#/$defs/at"
+        },
+        "languages": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/language"
+          }
+        },
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300
+        },
+        "restored_from": {
+          "$ref": "#/$defs/revision"
+        }
+      },
+      "description": "A draft revision as history.list lists it (draft 3): one entry per change of the document values. Versions of the element whose values are equal (an edit of the record's other fields, a save of the same values) are one draft, named by the newest of their revisions, at its time."
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "code",
+        "severity",
+        "path"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "language": {
+          "$ref": "#/$defs/language"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "On a size diagnostic (max-nodes, max-bytes, max-total-bytes): the limit the host announced."
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "On a size diagnostic: what the refused value measured, counted as the limit counts (nodes or bytes)."
+        }
+      }
+    },
+    "current": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision"
+      ],
+      "description": "What a conflict carries beside current_revision: the stored element as it is now, so the editor shows it next to the unsaved input and loses neither. A stale-revision conflict carries values, and with levels resolved and areas; an environment-changed one carries published.",
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "values": {
+          "$ref": "#/$defs/values"
+        },
+        "published": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/publication"
+            },
+            {
+              "$ref": "#/$defs/outside_publication"
+            }
+          ]
+        },
+        "resolved": {
+          "$ref": "#/$defs/resolved"
+        },
+        "areas": {
+          "$ref": "#/$defs/areas"
+        }
+      }
+    },
+    "more": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "drafts",
+        "publications"
+      ],
+      "description": "Whether each list of history.list goes on past the page answered.",
+      "properties": {
+        "drafts": {
+          "type": "boolean"
+        },
+        "publications": {
+          "type": "boolean"
+        }
+      }
+    },
+    "outside_publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "languages"
+      ],
+      "description": "A publication made outside the port (the host's own publication page, a schedule): it has no port id, so id is null; revision and languages say what is live and at when the host knows it (draft 3). published is null only for an element never published.",
+      "properties": {
+        "id": {
+          "type": "null"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "at": {
+          "$ref": "#/$defs/at"
+        },
+        "languages": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/language"
+          }
+        },
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300
+        }
+      }
+    },
+    "reach": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pages"
+      ],
+      "description": "1.1.0, optional in an answer of document.open-level: how many pages show the opened level's areas, so the editor warns «this change appears on N pages» before the person edits a shared part (coordinator decision 2026-12-16). A host that cannot count leaves it out; the editor then warns without a number.",
+      "properties": {
+        "pages": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The pages that inherit the area from the opened level, this one included."
+        }
+      }
+    },
+    "port_handle": {
+      "type": "object",
+      "required": [
+        "id",
+        "capabilities"
+      ],
+      "description": "1.1.0: the document port document.open-level gives for the opened level, the same object a host hands the editor at connect-port: {id: \"simai.document-port\", capabilities, send(intent, payload)}. In a transport-neutral host the client side makes it from the binding it answers; the editor sees a port. send is a function, so the object is not JSON.",
+      "properties": {
+        "id": {
+          "const": "simai.document-port"
+        },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 442,
-    "translated": 442,
+    "words": 448,
+    "translated": 448,
     "share": 100
   },
   "words": {
@@ -70,6 +70,7 @@
       "sf.composition.layout_region.placement.end": "في النهاية",
       "sf.composition.layout_region.label": "الاسم",
       "sf.composition.layout_region.label_help": "اسم المنطقة لقارئات الشاشة",
+      "sf.composition.layout_region.label_recommended": "يُنصح به: من دون اسم سيحمل جزآن الاسم نفسه",
       "sf.composition.layout_region.landmark": "المَعلم",
       "sf.composition.layout_region.landmark_help": "دور المنطقة في بنية الصفحة للتقنيات المساعدة",
       "sf.composition.layout_region.landmark.banner": "الترويسة",
@@ -79,6 +80,11 @@
       "sf.composition.layout_region.landmark.contentinfo": "التذييل",
       "sf.composition.layout_region.landmark.region": "منطقة",
       "sf.composition.layout_region.landmark.none": "بلا",
+      "sf.composition.region.part.banner": "الترويسة",
+      "sf.composition.region.part.navigation": "القائمة",
+      "sf.composition.region.part.main": "المحتوى",
+      "sf.composition.region.part.complementary": "الشريط الجانبي",
+      "sf.composition.region.part.contentinfo": "التذييل",
       "sf.composition.layout_region.sticky": "مثبّت",
       "sf.composition.layout_region.sticky_help": "تبقى المنطقة ظاهرة أثناء التمرير",
       "sf.composition.content_list.ordered": "مرقمة",
