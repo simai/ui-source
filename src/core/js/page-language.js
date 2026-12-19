@@ -489,6 +489,31 @@ export function pageWord(dictionary, key, node, {component, source = '', count, 
 }
 
 /**
+ * The words of the node's language that are still on their way (C177): asks
+ * for the parts that hold `components`' words (the node's own component when
+ * none is named) and answers a promise that settles once every pack of that
+ * language core is fetching has been taken -- fetched or failed, its words
+ * registered -- or null when nothing is on its way (English and any built-in
+ * language, a pack already here, core not started yet). A state drawn once,
+ * such as a reader's failure, waits for it so its first frame is in the page's
+ * language, not English for a frame until the pack lands (desk N3 of GB35:
+ * a frame reader whose core-data chunk failed said «The list could not be
+ * loaded» before «Не удалось загрузить список»). The fallbacks (English,
+ * Russian) are not waited for.
+ */
+export function wordsComing(node, components = []) {
+  const locale = pageLocale(node);
+  const order = chain(locale);
+  const own = order.filter((candidate) => !isFallback(candidate, order) && !isBuiltIn(candidate.split('-')[0]));
+  if (!own.length) return null;
+  const names = [].concat(components).filter(Boolean);
+  for (const component of names.length ? names : [componentOf(node)]) needPack(locale, component ?? undefined);
+  const coming = [...new Set(own.map((candidate) => PACKS.pending.get(candidate)).filter(Boolean))];
+  if (!coming.length) return null;
+  return Promise.all(coming).then(() => undefined, () => undefined);
+}
+
+/**
  * The word a product registered (SF.language.register, or a product pack)
  * under `key` for the node's language, its base language, English or Russian; the
  * words a component ships are not read. Undefined when none is registered.

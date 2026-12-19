@@ -22938,6 +22938,46 @@
       ],
       "manual": "Nothing to rewrite. A reader that declares loading and load-failed gets it through connectDeclared and followFor.",
       "source": "src/core/js/data/follow.mjs"
+    },
+    {
+      "recorded_on": "2026-12-16",
+      "stage": "compat",
+      "deprecated_on": "2026-12-16",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "kind": "behaviour",
+      "id": "behaviour-button-aria-disabled-click",
+      "summary": "sf-button 1.20.1 (desk N1 of GB35): a button that says aria-disabled=\"true\" -- on the host, or a link that is off -- does nothing when pressed. The host stops the click of a pointer, Enter or Space in capture, before the page's listeners on the host, the press and the cycle hear it, and prevents its default: a submit button sends no form. Tab still reaches it.",
+      "items": [
+        {
+          "component": "sf-button",
+          "from": "only sf-button-press was skipped; a click listener on the host (and on the page) still ran, and an aria-disabled submit button sent its form",
+          "to": "no click reaches a listener, no form is sent, as a natively disabled button"
+        }
+      ],
+      "manual": "Nothing to rewrite. A page that wants a press of a button that is off writes it without aria-disabled.",
+      "source": "src/smart/button/index.js"
+    },
+    {
+      "recorded_on": "2026-12-16",
+      "stage": "compat",
+      "deprecated_on": "2026-12-16",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "owner": "ui-source",
+      "kind": "behaviour",
+      "id": "behaviour-sf-data-failure-in-page-language",
+      "summary": "core.runtime 1.103.0 (desk N3 of GB35): a data-sf-source reader's failure is said in the page's language from its first frame. While that language's pack is on its way (core fetches it), the reader keeps its loading state and draws the failure once the words of the reader and of sf-empty-state are here, at most 2 s later. New: wordsComing(node, components) in core/js/page-language.js.",
+      "items": [
+        {
+          "component": "core.runtime (data-sf-source readers, core/js/data/follow.mjs)",
+          "from": "a failure drawn before the language pack landed said English for a frame or more («The list could not be loaded», then «Не удалось загрузить список»)",
+          "to": "the loading state holds until the pack lands (at most 2 s); the failure's first frame is in the page's language"
+        }
+      ],
+      "manual": "Nothing to rewrite.",
+      "source": "src/core/js/data/follow.mjs; src/core/js/page-language.js"
     }
   ]
 }

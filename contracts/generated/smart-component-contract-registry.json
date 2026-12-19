@@ -415,7 +415,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/button/smart.manifest.json",
-      "manifest_sha256": "a06f15a7de96b37b25d558f60b0c80faf9c352250ee8bbccf88d840c381477b5",
+      "manifest_sha256": "eb100d4661ce6eb15829c2618eb7095009a66300e07ab6bf903d0d4fcc7d488a",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
