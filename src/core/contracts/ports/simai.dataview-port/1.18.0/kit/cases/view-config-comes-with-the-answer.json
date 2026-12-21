@@ -1,0 +1,68 @@
+{
+  "id": "view-config-comes-with-the-answer",
+  "intent": "query.change",
+  "capability": null,
+  "summary": "A host may send the open view's simai.view-config/1 document with the answer: each display kind's settings, the head, the locked paths and its revision.",
+  "given": {
+    "records": [],
+    "view_config": {
+      "schema": "simai.view-config/1",
+      "id": "orders-all",
+      "name": "All orders",
+      "source": "orders",
+      "layout": "table",
+      "layouts": {
+        "table": {
+          "paging": "pages",
+          "density": "compact"
+        }
+      },
+      "head": {
+        "chrome": [
+          "search",
+          "filter",
+          "look"
+        ],
+        "look": [
+          "columns",
+          "density",
+          "paging"
+        ],
+        "menu": "tonal"
+      },
+      "fields": {
+        "visible": [
+          "title",
+          "status",
+          "total"
+        ]
+      },
+      "locked": [
+        "layouts.table.density"
+      ],
+      "revision": 7
+    }
+  },
+  "when": {
+    "intent": "query.change",
+    "payload": {
+      "sequence": 1,
+      "query": {
+        "search": "",
+        "filters": {},
+        "sort": [],
+        "page": 1,
+        "per_page": 20
+      }
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "data_must_include": [
+      "records",
+      "echo",
+      "view_config"
+    ],
+    "note": "data.view_config conforms to the port's view_config schema. The table pages by pages; the head shows search, the filter and the View menu with three rows, density drawn disabled (locked), and no page-size row in the footer. A host that sends no view_config leaves the view to its own defaults."
+  }
+}

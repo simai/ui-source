@@ -1,0 +1,36 @@
+{
+  "id": "saved-filters-without-the-capability-are-not-offered",
+  "intent": "filter.save",
+  "capability": "saved-filters",
+  "summary": "A host that neither announces saved-filters nor sends a list of saved filters is never asked to save one, and says so plainly if it is.",
+  "given": {
+    "capabilities": [
+      "saved-views"
+    ]
+  },
+  "when": {
+    "intent": "filter.save",
+    "payload": {
+      "filter": {
+        "name": "Status: New",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "new"
+          ]
+        },
+        "shared": false,
+        "default": false
+      }
+    }
+  },
+  "then": {
+    "answer": "unavailable",
+    "answer_must_include": [
+      "reason"
+    ],
+    "note": "reason is capability-not-provided. The head offers no Save filter, no Save into a saved filter and no list of saved filters; the filter window shows the fields alone."
+  }
+}

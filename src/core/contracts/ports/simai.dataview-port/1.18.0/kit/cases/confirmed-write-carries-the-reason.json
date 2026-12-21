@@ -1,0 +1,30 @@
+{
+  "id": "confirmed-write-carries-the-reason",
+  "intent": "node.move",
+  "capability": "tree-move",
+  "summary": "Raised again with the digest and the reason, the move is applied and the host records the reason with it.",
+  "given": {
+    "confirms": [
+      "node.move"
+    ],
+    "asks_reason": {
+      "required": true,
+      "max_length": 200
+    }
+  },
+  "when": {
+    "intent": "node.move",
+    "payload": {
+      "id": 7,
+      "parent": 3,
+      "index": 0,
+      "revision": "r7",
+      "confirm": "move-7-under-3",
+      "reason": "Перенос в архив по заявке склада"
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "note": "The reason is stored with the write as the person wrote it (trimmed). The same raise without reason is refused reason_required; with a reason over max_length, refused reason_invalid. A host on 1.16.0 that never offers a reason never receives one."
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "id": "saved-filters-come-with-the-answer",
+  "intent": "query.change",
+  "capability": "saved-filters",
+  "summary": "A host that keeps saved filters lists them with the answer to query.change: id, name, whose each is, the fields and conditions it was saved with.",
+  "given": {
+    "records": [],
+    "capabilities": [
+      "saved-filters"
+    ],
+    "saved_filters": [
+      {
+        "id": "f-new",
+        "name": "New orders",
+        "kind": "own",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "new"
+          ]
+        },
+        "revision": "f3",
+        "shared": false,
+        "default": true
+      },
+      {
+        "id": "f-mine",
+        "name": "My orders",
+        "kind": "own",
+        "fields": [
+          "manager",
+          "status"
+        ],
+        "filters": {
+          "manager": [
+            "me"
+          ]
+        },
+        "revision": "f1",
+        "shared": false,
+        "default": false
+      },
+      {
+        "id": "f-team",
+        "name": "Team backlog",
+        "kind": "shared",
+        "owner_name": "Anna",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "open"
+          ]
+        },
+        "shared": true
+      }
+    ]
+  },
+  "when": {
+    "intent": "query.change",
+    "payload": {
+      "sequence": 1,
+      "query": {
+        "search": "",
+        "filters": {},
+        "sort": [],
+        "page": 1,
+        "per_page": 20
+      }
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "data_must_include": [
+      "records",
+      "echo",
+      "saved_filters"
+    ],
+    "note": "data.saved_filters conforms to the port's saved_filters schema and holds the three filters in the host's order. f-new is the default; f-team is someone else's, so the head offers a copy of it and no rename, update or delete."
+  }
+}
