@@ -1,8 +1,8 @@
 {
-  "id": "saved-filters-list-reads-as-the-capability-until-2027-03-31",
+  "id": "saved-filters-list-reads-as-the-capability-until-2027-02-01",
   "intent": "query.change",
   "capability": null,
-  "summary": "Until 2027-03-31 a host that sends data.saved_filters, an empty list too, without announcing saved-filters is read as announcing it.",
+  "summary": "Until 2027-02-01 a host that sends data.saved_filters, an empty list too, without announcing saved-filters is read as announcing it.",
   "given": {
     "records": [],
     "capabilities": [
@@ -30,6 +30,6 @@
       "echo",
       "saved_filters"
     ],
-    "note": "The transition of compatibility.deprecated: the view offers saved filters and raises filter.* to this host, which then owes the filter.* cases of this kit. After 2027-03-31 only the capability counts, and such a host should announce saved-filters."
+    "note": "The transition of compatibility.deprecated: the view offers saved filters and raises filter.* to this host, which then owes the filter.* cases of this kit. After 2027-02-01 only the capability counts, and such a host should announce saved-filters."
   }
 }

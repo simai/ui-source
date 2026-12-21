@@ -3,7 +3,7 @@
   "port": "simai.dataview-port",
   "version": "1.18.0",
   "transport": "neutral",
-  "summary": "The 57 cases of 1.17.0's kit, unchanged, and thirteen more about the saved filters of the list head and the view document: saved-filters-come-with-the-answer, no-saved-filters-is-an-empty-list, filter-save-answers-with-the-list, filter-update-writes-the-conditions, filter-update-stale-revision-is-a-conflict, filter-rename-changes-the-name-only, filter-default-keeps-one, filter-share-may-be-refused, filter-delete-answers-with-what-is-left, saved-filter-is-echoed, saved-filters-without-the-capability-are-not-offered, saved-filters-list-reads-as-the-capability-until-2027-03-31, view-config-comes-with-the-answer.",
+  "summary": "The 57 cases of 1.17.0's kit, unchanged, and thirteen more about the saved filters of the list head and the view document: saved-filters-come-with-the-answer, no-saved-filters-is-an-empty-list, filter-save-answers-with-the-list, filter-update-writes-the-conditions, filter-update-stale-revision-is-a-conflict, filter-rename-changes-the-name-only, filter-default-keeps-one, filter-share-may-be-refused, filter-delete-answers-with-what-is-left, saved-filter-is-echoed, saved-filters-without-the-capability-are-not-offered, saved-filters-list-reads-as-the-capability-until-2027-02-01, view-config-comes-with-the-answer.",
   "answers": [
     "applied",
     "conflict",
@@ -79,7 +79,7 @@
     "filter-delete-answers-with-what-is-left",
     "saved-filter-is-echoed",
     "saved-filters-without-the-capability-are-not-offered",
-    "saved-filters-list-reads-as-the-capability-until-2027-03-31",
+    "saved-filters-list-reads-as-the-capability-until-2027-02-01",
     "view-config-comes-with-the-answer"
   ]
 }

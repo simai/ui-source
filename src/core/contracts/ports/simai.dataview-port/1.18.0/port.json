@@ -4,7 +4,7 @@
     "version": "1.18.0",
     "component": "smart.data-view-composite",
     "element": "sf-data-view",
-    "summary": "The host seam for a composed data view with toolbar, content and pagination slots, including scoped saved views, a write answered with the record it changed, and the filter fields a saved view was showing. Since 1.8.0 the list can be a tree: the host answers one level at a time, offers the places a node may move to, and may ask for a confirmation before a write. Since 1.9.0 a node names its own icon. Since 1.10.0 the answer is described here, and creating a record and saving personal column settings are capabilities a host announces: a host that does not handle them is not offered them. Since 1.12.0 the answer names the sequence it answers and what a conflict carries beside it, column settings are required only of a host that offers them, and the reasons the view knows are listed. Since 1.13.0 query.count names the event the pagination sends today, sf-pagination-count: the element renamed it in standard 1.3.8 and sends the dated sf-count-request from the shim until 2026-12-01. Since 1.14.0 bulk.apply_selected may be confirmed as the other writes are: a host refuses it with confirm_required and data.confirm, and the view raises it again with confirm set to the digest -- a bulk delete asks first. Since 1.15.0 a column may name its place in a list row, columns[].list -- status, title, supporting, fact or hidden -- so a list of resources (owner decision C31) draws a status dot, a title, a supporting line and facts from the host's own columns. Since 1.16.0 a saved view names its level in the words of owner decision C298 -- system, shared (for everyone) or personal -- where 1.0.0 to 1.15.0 said package for the system level: package is still read as system until 2027-01-01 (journal value-dataview-saved-view-level-package-to-system). A host that keeps a person's own view state on the server announces personal-preferences: the page size and whether the view zone is open (and the view last opened) come with the answer to query.change as data.preferences and are written back by preferences.save against their revision; a host that does not announce it -- a guest's page -- leaves them to the browser, as before. Since 1.17.0 a confirmation may ask for the reason of a write (data.confirm.reason: offered, required, max_length, hint): the view draws the field in its confirmation and raises the write again with `reason` beside `confirm` on node.move, record.mutate, record.set, record.reorder, bulk.apply_selected and bulk.apply_under_filter; a refusal reason_required or reason_invalid (approval_reason_invalid read as reason_invalid) keeps the confirmation open with the host's message under the field. record.open may name the picture the card showed (picture, picture_src; owner decision C443). Every addition is optional, so a 1.16.0 host is a 1.17.0 host that sends none of them. Since 1.18.0 (a minor; Larena order Z-032, desk note N4) the list head's saved filters are part of the port: a host that keeps them announces saved-filters, lists them in data.saved_filters (id, name, the filter fields and conditions each was saved with, whose it is, whether it is shared or the default; simai.view-config/1 section 2a, owner decision C414) and writes them by filter.save, filter.update, filter.rename, filter.default, filter.share and filter.delete, each answered with the list as it now is. The list head's query may name the saved filter it was opened from (saved_filter), and the echo may repeat it. Until 2027-03-31 a host that sends data.saved_filters -- an empty list too -- without announcing the capability is read as announcing it (compatibility.deprecated). An answer may carry data.view_config, the open view's simai.view-config/1 document: each display kind's settings, the head, the locked paths and the revision. Every addition is optional, so a 1.17.0 host is a 1.18.0 host that keeps no saved filters and sends no view document.",
+    "summary": "The host seam for a composed data view with toolbar, content and pagination slots, including scoped saved views, a write answered with the record it changed, and the filter fields a saved view was showing. Since 1.8.0 the list can be a tree: the host answers one level at a time, offers the places a node may move to, and may ask for a confirmation before a write. Since 1.9.0 a node names its own icon. Since 1.10.0 the answer is described here, and creating a record and saving personal column settings are capabilities a host announces: a host that does not handle them is not offered them. Since 1.12.0 the answer names the sequence it answers and what a conflict carries beside it, column settings are required only of a host that offers them, and the reasons the view knows are listed. Since 1.13.0 query.count names the event the pagination sends today, sf-pagination-count: the element renamed it in standard 1.3.8 and sends the dated sf-count-request from the shim until 2026-12-01. Since 1.14.0 bulk.apply_selected may be confirmed as the other writes are: a host refuses it with confirm_required and data.confirm, and the view raises it again with confirm set to the digest -- a bulk delete asks first. Since 1.15.0 a column may name its place in a list row, columns[].list -- status, title, supporting, fact or hidden -- so a list of resources (owner decision C31) draws a status dot, a title, a supporting line and facts from the host's own columns. Since 1.16.0 a saved view names its level in the words of owner decision C298 -- system, shared (for everyone) or personal -- where 1.0.0 to 1.15.0 said package for the system level: package is still read as system until 2027-01-01 (journal value-dataview-saved-view-level-package-to-system). A host that keeps a person's own view state on the server announces personal-preferences: the page size and whether the view zone is open (and the view last opened) come with the answer to query.change as data.preferences and are written back by preferences.save against their revision; a host that does not announce it -- a guest's page -- leaves them to the browser, as before. Since 1.17.0 a confirmation may ask for the reason of a write (data.confirm.reason: offered, required, max_length, hint): the view draws the field in its confirmation and raises the write again with `reason` beside `confirm` on node.move, record.mutate, record.set, record.reorder, bulk.apply_selected and bulk.apply_under_filter; a refusal reason_required or reason_invalid (approval_reason_invalid read as reason_invalid) keeps the confirmation open with the host's message under the field. record.open may name the picture the card showed (picture, picture_src; owner decision C443). Every addition is optional, so a 1.16.0 host is a 1.17.0 host that sends none of them. Since 1.18.0 (a minor; Larena order Z-032, desk note N4) the list head's saved filters are part of the port: a host that keeps them announces saved-filters, lists them in data.saved_filters (id, name, the filter fields and conditions each was saved with, whose it is, whether it is shared or the default; simai.view-config/1 section 2a, owner decision C414) and writes them by filter.save, filter.update, filter.rename, filter.default, filter.share and filter.delete, each answered with the list as it now is. The list head's query may name the saved filter it was opened from (saved_filter), and the echo may repeat it. Until 2027-02-01 a host that sends data.saved_filters -- an empty list too -- without announcing the capability is read as announcing it (compatibility.deprecated). An answer may carry data.view_config, the open view's simai.view-config/1 document: each display kind's settings, the head, the locked paths and the revision. Every addition is optional, so a 1.17.0 host is a 1.18.0 host that keeps no saved filters and sends no view document.",
     "capabilities": {
         "saved-views": {
             "summary": "Saved views: opening, saving and deleting a stored view.",
@@ -107,7 +107,7 @@
             ]
         },
         "saved-filters": {
-            "summary": "Since 1.18.0. The host keeps saved filters for this list (simai.view-config/1 section 2a, owner decision C414: a saved filter keeps what to show, a view how to show it). It lists them in data.saved_filters in its answers to query.change, the first one at least, and writes them by the six filter.* intents. Without it the list head offers no Save filter, no Save into the open saved filter and no list of saved filters, and raises no filter.* (answered unavailable, capability-not-provided, without reaching the host). Until 2027-03-31 a host that sends data.saved_filters, an empty list too, without announcing the capability is read as announcing it (compatibility.deprecated).",
+            "summary": "Since 1.18.0. The host keeps saved filters for this list (simai.view-config/1 section 2a, owner decision C414: a saved filter keeps what to show, a view how to show it). It lists them in data.saved_filters in its answers to query.change, the first one at least, and writes them by the six filter.* intents. Without it the list head offers no Save filter, no Save into the open saved filter and no list of saved filters, and raises no filter.* (answered unavailable, capability-not-provided, without reaching the host). Until 2027-02-01 a host that sends data.saved_filters, an empty list too, without announcing the capability is read as announcing it (compatibility.deprecated).",
             "intents": [
                 "filter.save",
                 "filter.update",
@@ -468,7 +468,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "Since 1.18.0, optional, with saved-filters: the saved filter the query was opened from (query.saved_filter, one of saved_filters[].id); null once the person left it. Absent: the view keeps its own."
+                        "description": "Since 1.18.0, optional, with saved-filters: the saved filter the query was opened from (query.saved_filter, one of saved_filters[].id); null once the person left it. Absent: the view keeps its own. Compared with saved_filters[].id as a string."
                     }
                 }
             }
@@ -1035,7 +1035,7 @@
                                 "integer"
                             ],
                             "minLength": 1,
-                            "description": "The saved filter's key: query.saved_filter and every filter.* name it."
+                            "description": "The saved filter's key: query.saved_filter and every filter.* name it. Compare ids as strings: the view may send a number the host gave it back as a string (filter.rename, query.saved_filter), so 7 and \"7\" name the same saved filter."
                         },
                         "name": {
                             "type": "string",
@@ -1191,7 +1191,7 @@
                     },
                     "query": {
                         "type": "object",
-                        "description": "Since 1.18.0 the list head's query may name saved_filter, the saved filter it was opened from (one of data.saved_filters[].id, or null when the person left it); a host that keeps no saved filters ignores it."
+                        "description": "Since 1.18.0 the list head's query may name saved_filter, the saved filter it was opened from (one of data.saved_filters[].id as a string, or null when the person left it); a host that keeps no saved filters ignores it."
                     },
                     "reason": {
                         "type": "string"
@@ -2235,7 +2235,8 @@
                             "string",
                             "integer"
                         ],
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "One of data.saved_filters[].id, compared as a string: the view may send a number back as a string."
                     },
                     "fields": {
                         "type": "array",
@@ -2291,7 +2292,8 @@
                             "string",
                             "integer"
                         ],
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "One of data.saved_filters[].id, compared as a string: the view may send a number back as a string."
                     },
                     "name": {
                         "type": "string",
@@ -2333,7 +2335,8 @@
                             "string",
                             "integer"
                         ],
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "One of data.saved_filters[].id, compared as a string: the view may send a number back as a string."
                     }
                 }
             },
@@ -2372,7 +2375,8 @@
                             "string",
                             "integer"
                         ],
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "One of data.saved_filters[].id, compared as a string: the view may send a number back as a string."
                     },
                     "shared": {
                         "type": "boolean"
@@ -2413,7 +2417,8 @@
                             "string",
                             "integer"
                         ],
-                        "minLength": 1
+                        "minLength": 1,
+                        "description": "One of data.saved_filters[].id, compared as a string: the view may send a number back as a string."
                     }
                 }
             },
@@ -2474,7 +2479,7 @@
     },
     "conformance": {
         "kit": "kit",
-        "sha256": "af0cb4484477582ab1787bc12f3436be8eb69d08a810e9a7e15b744e5dfcfe4d",
+        "sha256": "8ab068319d6148ba21dd14412608d9b8dadd7c1e0ca26198de4277685f716116",
         "cases": 70
     },
     "answer": {
@@ -2596,15 +2601,16 @@
             "a confirmation may ask a reason (data.confirm.reason); the view sends reason only on the raise with confirm and only when offered, and reason_required or reason_invalid keeps the confirmation open; a host on 1.16.0 that never offers it keeps working",
             "record.open may carry picture and picture_src; a host that reads neither opens the record as before",
             "with saved-filters the answers to query.change carry data.saved_filters (an empty list too), and filter.save, filter.update, filter.rename, filter.default, filter.share and filter.delete are answered with the list as it now is; a host that neither announces the capability nor sends the list is never raised filter.*",
-            "until 2027-03-31 a host that sends data.saved_filters without announcing saved-filters is read as announcing it; after that date only the capability counts",
+            "until 2027-02-01 a host that sends data.saved_filters without announcing saved-filters is read as announcing it; after that date only the capability counts",
             "filter.update against a stale revision of the saved filter is a conflict with current_revision",
             "the list head's query may name saved_filter and the echo may repeat it; a host on 1.17.0 that names none keeps working",
-            "an answer may carry data.view_config, the open view's simai.view-config/1 document; a host that sends none leaves the view to its own defaults"
+            "an answer may carry data.view_config, the open view's simai.view-config/1 document; a host that sends none leaves the view to its own defaults",
+            "saved filter ids are compared as strings: a host that lists id 7 accepts \"7\" in every filter.* and in query.saved_filter"
         ],
         "deprecated": {
             "data.saved_filters without the capability saved-filters": {
-                "read_until": "2027-03-31",
-                "instead": "A host that keeps saved filters announces saved-filters. Until then a host that sends data.saved_filters (an empty list too) without announcing it is read as announcing it: the list head offers saved filters and raises filter.* to it (sf-view 1.52.0, Larena order Z-032). After it only the capability counts."
+                "read_until": "2027-02-01",
+                "instead": "A host that keeps saved filters announces saved-filters. Until then a host that sends data.saved_filters (an empty list too) without announcing it is read as announcing it: the list head offers saved filters and raises filter.* to it (sf-view 1.52.0, Larena order Z-032). After it only the capability counts. Recorded in contracts/changes/journal.json (behaviour-dataview-saved-filters-list-as-capability)."
             }
         }
     }

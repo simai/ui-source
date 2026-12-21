@@ -3,9 +3,11 @@
 // document, named as sf-view 1.52.0 (view 1.28.1, Larena order Z-032) sends and
 // reads them. The capability saved-filters, data.saved_filters, the six filter.*
 // intents (raised through the port, no DOM event), echo.saved_filter and
-// data.view_config (simai.view-config/1). Until 2027-03-31 a host that sends
+// data.view_config (simai.view-config/1). Until 2027-02-01 a host that sends
 // data.saved_filters without announcing the capability is read as announcing it
-// (compatibility.deprecated; desk note N4).
+// (compatibility.deprecated; desk note N4): the first sweep day after
+// deprecated_on 2026-12-21 plus the policy's compat days, recorded in the change
+// journal. Saved filter ids are compared as strings (desk note N3).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -53,7 +55,9 @@ const PAYLOAD_KEYS = {
   'filter.share': ['id', 'shared'],
   'filter.delete': ['id'],
 };
-const UNTIL = '2027-03-31';
+const UNTIL = '2027-02-01';
+const RECORD = 'behaviour-dataview-saved-filters-list-as-capability';
+const DEPRECATED_ON = '2026-12-21';
 
 test('dataview-port 1.18.0 keeps 1.17.0 and adds only optional parts', () => {
   const before = edition('1.17.0');
@@ -114,7 +118,7 @@ test('dataview-port 1.18.0: the filter.* intents as sf-view 1.52.0 raises them',
   assert.match(after.data.view_config.summary, /simai\.view-config\/1/u);
 });
 
-test('dataview-port 1.18.0: the list reads as the capability until 2027-03-31', () => {
+test('dataview-port 1.18.0: the list reads as the capability until 2027-02-01', () => {
   const after = edition('1.18.0');
   const rule = after.compatibility.deprecated['data.saved_filters without the capability saved-filters'];
   assert.equal(rule.read_until, UNTIL);
@@ -159,10 +163,39 @@ test('dataview-port 1.18.0 kit: 1.17.0\'s cases byte for byte and thirteen more,
   const absent = kitCase('1.18.0', 'saved-filters-without-the-capability-are-not-offered');
   assert.equal(absent.then.answer, 'unavailable');
   assert.ok(!absent.given.capabilities.includes('saved-filters') && !('saved_filters' in absent.given));
-  const transition = kitCase('1.18.0', 'saved-filters-list-reads-as-the-capability-until-2027-03-31');
+  const transition = kitCase('1.18.0', 'saved-filters-list-reads-as-the-capability-until-2027-02-01');
   assert.ok(!transition.given.capabilities.includes('saved-filters'));
   assert.deepEqual(transition.given.saved_filters, []);
   const echoed = kitCase('1.18.0', 'saved-filter-is-echoed');
   assert.equal(echoed.when.payload.query.saved_filter, echoed.then.echo_must_include.saved_filter);
   assert.ok(kitCase('1.18.0', 'view-config-comes-with-the-answer').then.data_must_include.includes('view_config'));
+});
+
+test('dataview-port 1.18.0: the transition is a journal record dated by the lifecycle policy', () => {
+  const policy = JSON.parse(readFileSync(new URL('../contracts/lifecycle-policy.json', import.meta.url), 'utf8'));
+  const due = new Date(`${DEPRECATED_ON}T00:00:00Z`);
+  due.setUTCDate(due.getUTCDate() + policy.compat_days);
+  while (due.getUTCDate() !== policy.sweep_day_of_month) due.setUTCDate(due.getUTCDate() + 1);
+  assert.equal(due.toISOString().slice(0, 10), UNTIL, 'the first sweep day on or after deprecated_on + compat_days');
+  const journal = JSON.parse(readFileSync(new URL('../contracts/changes/journal.json', import.meta.url), 'utf8'));
+  const record = journal.records.find((one) => one.id === RECORD);
+  assert.ok(record, 'the journal records the transition');
+  assert.equal(record.stage, 'compat');
+  assert.equal(record.deprecated_on, DEPRECATED_ON);
+  assert.equal(record.remove_after, UNTIL);
+  assert.deepEqual(record.items.map(({component}) => component), ['simai.dataview-port']);
+  const after = edition('1.18.0');
+  assert.equal(after.compatibility.deprecated['data.saved_filters without the capability saved-filters'].read_until, record.remove_after);
+  assert.match(after.compatibility.deprecated['data.saved_filters without the capability saved-filters'].instead, new RegExp(RECORD, 'u'));
+  assert.doesNotMatch(JSON.stringify(after), /2027-03-31/u, 'no other end date is left');
+});
+
+test('dataview-port 1.18.0: saved filter ids are compared as strings', () => {
+  const after = edition('1.18.0');
+  assert.match(after.data.saved_filters.schema.items.properties.id.description, /Compare ids as strings/u);
+  for (const name of FILTER_INTENTS.filter((one) => one !== 'filter.save')) {
+    assert.match(after.intents[name].payload.properties.id.description, /compared as a string/u, name);
+  }
+  assert.match(after.data.echo.schema.properties.saved_filter.description, /as a string/u);
+  assert.ok(after.compatibility.recheck.some((line) => line.startsWith('saved filter ids are compared as strings')));
 });

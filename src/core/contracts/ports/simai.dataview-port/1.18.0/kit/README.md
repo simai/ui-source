@@ -14,12 +14,12 @@ list head (Larena order Z-032, desk note N4; simai.view-config/1 section 2a) and
 - `filter-delete-answers-with-what-is-left` -- Deleting an own saved filter answers with the saved filters that are left.
 - `saved-filter-is-echoed` -- A query opened from a saved filter names it, and the echo repeats it.
 - `saved-filters-without-the-capability-are-not-offered` -- A host that neither announces saved-filters nor sends a list of saved filters is never asked to save one, and says so plainly if it is.
-- `saved-filters-list-reads-as-the-capability-until-2027-03-31` -- Until 2027-03-31 a host that sends data.saved_filters, an empty list too, without announcing saved-filters is read as announcing it.
+- `saved-filters-list-reads-as-the-capability-until-2027-02-01` -- Until 2027-02-01 a host that sends data.saved_filters, an empty list too, without announcing saved-filters is read as announcing it.
 - `view-config-comes-with-the-answer` -- A host may send the open view's simai.view-config/1 document with the answer: each display kind's settings, the head, the locked paths and its revision.
 
 Every addition is optional, so a host that passes kit 1.17.0 passes this one: a host that keeps no saved
 filters announces no saved-filters, sends no data.saved_filters and is never raised filter.*; a host that
-sends no view_config leaves the view to its own defaults. Until 2027-03-31 a host that sends
+sends no view_config leaves the view to its own defaults. Until 2027-02-01 a host that sends
 data.saved_filters is read as announcing saved-filters and owes the filter.* cases.
 
 ## What kit 1.17.0 added

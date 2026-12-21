@@ -23031,6 +23031,27 @@
       "manual": "Nothing to rewrite for a 1.0.x host or editor: 1.1.0 only adds. sf-editor adds 1.1.0 to x-port.supports before a pair carries it (port edition gate); it then sends replace only to a host that announces origin-levels and offers «Edit <part>» on a part from another level only when that parent's rights.save is true. A host announces origin-levels after it implements levels and passes the 57 cases of the 1.1.0 kit; until then it stays on 1.0.3. Hosts name parts with the Framework's part words, not their own copies.",
       "owner": "ui-source",
       "source": "src/core/contracts/ports/simai.document-port/1.1.0"
+    },
+    {
+      "id": "behaviour-dataview-saved-filters-list-as-capability",
+      "recorded_on": "2026-12-21",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "simai.dataview-port 1.18.0 names the capability saved-filters (Larena order Z-032, desk note N4). sf-view 1.52.0 (view 1.28.1) offers saved filters to a host that announces it or sends data.saved_filters (an empty list too); the list without the capability is read as the capability until remove_after, then only the capability counts.",
+      "items": [
+        {
+          "component": "simai.dataview-port",
+          "attribute": "capabilities",
+          "from": "data.saved_filters sent without the capability saved-filters",
+          "to": "the capability saved-filters announced"
+        }
+      ],
+      "deprecated_on": "2026-12-21",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "A host that keeps saved filters adds saved-filters to the capabilities it announces and speaks simai.dataview-port 1.18.0; nothing changes in the list it sends. After remove_after a host that only sends the list is offered no saved filters.",
+      "owner": "ui-source",
+      "source": "src/core/contracts/ports/simai.dataview-port/1.18.0/port.json capabilities.saved-filters, compatibility.deprecated; tests/dataview-port-1-18.contract.test.mjs; ui-view view-48b890fab0ed package/src/smart/view/index.js offersSavedFilters"
     }
   ]
 }
