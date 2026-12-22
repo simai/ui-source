@@ -11,9 +11,10 @@
 // outside one, date, date-time and time typed with the keyboard: the answers in
 // value and in the submit event, back and next, the review, a reload; a draft
 // that holds the answer under the name attribute (GB38 wrote it so); a period;
-// a required field's name in the invalid event. Beside them the fields
-// that have one name (text, checkbox, radio, native controls) keep and return
-// what they did.
+// a required field's name in the invalid event; crossed names, a date with name
+// x and input-name i beside a text field named x: neither gets the other's
+// answer. Beside them the fields that have one name (text, textarea, checkbox,
+// switch, native controls) keep and return what they did.
 import {createServer} from 'node:http';
 import {existsSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extname, join, resolve} from 'node:path';
@@ -65,8 +66,18 @@ const must = `<sf-wizard id="w" heading="Обязательные"><sf-wizard-st
 <sf-input-date aria-label="Дата" required name="m" input-name="b"></sf-input-date><sf-input name="text" label="Текст" required></sf-input></form></sf-wizard-step>
 <sf-wizard-step name="end" label="Итог" type="review"></sf-wizard-step></sf-wizard>`;
 
+const crossed = (place) => `<sf-input-date id="${place}-date" aria-label="Дата" name="x" input-name="i"></sf-input-date><sf-input id="${place}-text" name="x" label="Текст"></sf-input>`;
+const cross = `<sf-wizard id="w" remember="cross" navigation="free" heading="Имена"><sf-wizard-step name="in" label="В форме" type="form"><form>${crossed('in')}</form></sf-wizard-step>
+<sf-wizard-step name="out" label="Без формы" type="form">${crossed('out')}</sf-wizard-step></sf-wizard>`;
+const rest = (place) => `<sf-input id="${place}-a" name="a" label="Текст"></sf-input><sf-input-textarea id="${place}-b" name="b" label="Текст"></sf-input-textarea>
+<sf-checkbox id="${place}-c" name="c" value="yes" label="Да"></sf-checkbox><sf-switch id="${place}-d" name="d" value="on" label="Да"></sf-switch>
+<input id="${place}-e" name="e" aria-label="e"><textarea id="${place}-f" name="f" aria-label="f"></textarea>
+<select id="${place}-g" name="g" aria-label="g"><option value="1">1</option><option value="2">2</option></select><input id="${place}-h" type="checkbox" name="h" value="yes" aria-label="h">`;
+const single = `<sf-wizard id="w" remember="single" navigation="free" heading="Поля"><sf-wizard-step name="in" label="В форме" type="form"><form>${rest('in')}</form></sf-wizard-step>
+<sf-wizard-step name="out" label="Без формы" type="form">${rest('out')}</sf-wizard-step></sf-wizard>`;
+
 const types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml'};
-const pages = {'/names': wizard, '/periods': periods, '/must': must};
+const pages = {'/names': wizard, '/periods': periods, '/must': must, '/cross': cross, '/single': single};
 const server = createServer((request, response) => {
   const path = decodeURIComponent(new URL(request.url, 'http://probe').pathname);
   if (pages[path]) {
@@ -107,7 +118,7 @@ for (const engine of engines) {
       const settle = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 60)))));
       const ready = async () => {
         await page.waitForFunction(() => customElements.get('sf-wizard') && document.querySelector('#w .sf-wizard')
-          && [...document.querySelectorAll('sf-input-date, sf-input, sf-checkbox')].every((node) => node.querySelector('input')));
+          && [...document.querySelectorAll('sf-input-date, sf-input, sf-input-textarea, sf-checkbox, sf-switch')].every((node) => node.querySelector('input, textarea')));
         await settle();
       };
       const open = async (path) => { await page.goto(`${base}${path}`, {waitUntil: 'load'}); await ready(); };
@@ -217,6 +228,66 @@ for (const engine of engines) {
       await page.waitForTimeout(600);
       await open('/periods');
       kept[`${engine} periods after a reload`] = await held(['in-rn', 'in-rb', 'out-rn', 'out-ri']);
+
+      // Crossed names.
+      const typeDate = async (id, typed) => {
+        const box = page.locator(`#${id} input`);
+        await box.click(); await box.press('ControlOrMeta+a'); await box.pressSequentially(typed); await box.press('Tab');
+        await page.keyboard.press('Escape'); await settle();
+      };
+      const pair = {i: '2026-12-15', x: 'Привет'};
+      const crossHeld = () => held(['in-date', 'in-text', 'out-date', 'out-text']);
+      const drawn = {'in-date': pair.i, 'in-text': pair.x, 'out-date': pair.i, 'out-text': pair.x};
+      const putDraft = (key, step1, step2) => page.evaluate(([name, a, b]) => {
+        const draft = JSON.parse(localStorage.getItem(name));
+        draft.value = {in: a, out: b};
+        localStorage.setItem(name, JSON.stringify(draft));
+      }, [key, step1, step2]);
+      await open('/cross');
+      for (const place of ['in', 'out']) { await step(place); await typeDate(`${place}-date`, '15.12.2026'); await page.locator(`#${place}-text input`).fill(pair.x); await settle(); }
+      const crossValue = await answers();
+      check('crossed names in a form', crossValue.in?.i === pair.i && crossValue.in?.x === pair.x, crossValue.in);
+      check('crossed names outside a form', crossValue.out?.i === pair.i && crossValue.out?.x === pair.x, crossValue.out);
+      await page.waitForTimeout(600);
+      await open('/cross');
+      let now = await crossHeld();
+      check('crossed names after a reload', same(now, drawn), now);
+      const CROSS = 'sf-pref:sf-wizard/cross';
+      // GB38 merged the two under x: neither can be told, neither is written.
+      await putDraft(CROSS, {x: [pair.i, pair.x]}, {x: [pair.i, pair.x]});
+      await open('/cross');
+      now = await crossHeld();
+      check('crossed names, a merged old draft', Object.values(now).every((one) => one === ''), now);
+      // An answer under x is the text field's, the date does not get it.
+      await putDraft(CROSS, {x: pair.x}, {x: pair.x});
+      await open('/cross');
+      now = await crossHeld();
+      check('crossed names, x goes to the text field alone', same(now, {'in-date': '', 'in-text': pair.x, 'out-date': '', 'out-text': pair.x}), now);
+
+      // The fields with one name; what a reload puts back is recorded.
+      await open('/single');
+      for (const place of ['in', 'out']) {
+        await step(place);
+        await page.locator(`#${place}-a input`).fill('a1'); await page.locator(`#${place}-b textarea`).first().fill('b1');
+        await page.locator(`#${place}-c input`).check({force: true}); await page.locator(`#${place}-d input`).check({force: true});
+        await page.locator(`#${place}-e`).fill('e1'); await page.locator(`#${place}-f`).fill('f1');
+        await page.locator(`#${place}-g`).selectOption('2'); await page.locator(`#${place}-h`).check(); await settle();
+      }
+      const singleValue = await answers();
+      const all = {a: 'a1', b: 'b1', c: 'yes', d: 'on', e: 'e1', f: 'f1', g: '2', h: 'yes'};
+      check('fields with one name in a form', Object.entries(all).every(([key, one]) => singleValue.in?.[key] === one), singleValue.in);
+      check('fields with one name outside a form', Object.entries(all).every(([key, one]) => singleValue.out?.[key] === one), singleValue.out);
+      await page.waitForTimeout(600);
+      await open('/single');
+      const back = await page.evaluate(() => Object.fromEntries(['in', 'out'].flatMap((place) => [...'abcdefgh'].map((key) => {
+        const node = document.getElementById(`${place}-${key}`);
+        return [`${place}-${key}`, 'cdh'.includes(key) ? node.checked === true : node.value];
+      }))));
+      kept[`${engine} fields with one name after a reload`] = back;
+      for (const place of ['in', 'out']) {
+        const got = ['a', 'b', 'e', 'f', 'g', 'h'].map((key) => back[`${place}-${key}`]);
+        check(`fields with one name after a reload: ${place}`, same(got, ['a1', 'b1', 'e1', 'f1', '2', true]), got);
+      }
 
       // The invalid event names the fields as they submit.
       await open('/must');
