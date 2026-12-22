@@ -1709,7 +1709,7 @@
       "kind": "composite",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/input-date/smart.manifest.json",
-      "manifest_sha256": "52fa9d4d6a8e76042f183cb9cc5c8cd4370a317211fbdcd61f64f91e3f98317e",
+      "manifest_sha256": "51943dcfaa046cc4d8a16c37c29060f96ab6c5e537fd977cc5025450f85bb795",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

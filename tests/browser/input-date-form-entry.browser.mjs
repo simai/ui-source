@@ -67,6 +67,9 @@ const shell = (body) => `<!doctype html><html lang="ru" class="theme-light"><hea
 ${body}
 </body></html>`;
 
+// The tag's former name, written on purpose: old pages still carry it.
+const FORMER = 'sf-datepicker';
+
 const NAMES = {
   name: {attrs: 'name="n"', gets: 'n'},
   input: {attrs: 'input-name="i"', gets: 'i'},
@@ -123,7 +126,7 @@ for (const engine of engines) {
       page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
       current = shell(body);
       await page.goto(`${base}/probe`, {waitUntil: 'load'});
-      await page.waitForFunction(() => [...document.querySelectorAll('sf-input-date, sf-datepicker')].every((node) => node.querySelector('input, .sf-datepicker-day')), null, {timeout: 60000});
+      await page.waitForFunction((former) => [...document.querySelectorAll(`sf-input-date, ${former}`)].every((node) => node.querySelector('input, .sf-datepicker-day')), FORMER, {timeout: 60000});
       const settle = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 30)))));
       await settle();
       const entries = (id) => page.evaluate((form) => [...new FormData(document.getElementById(form))], id);
@@ -238,7 +241,7 @@ for (const engine of engines) {
           <form id="f-off"><sf-input-date id="off" aria-label="Дата" date="2026-12-15" disabled ${n.attrs}></sf-input-date></form>
           <form id="f-set"><fieldset id="set" disabled><sf-input-date id="inset" aria-label="Дата" date="2026-12-15" ${n.attrs}></sf-input-date></fieldset></form>
           <form id="f-must" action="/sent"><sf-input-date id="must" aria-label="Дата" required min-date="2026-12-01" max-date="2026-12-31" ${n.attrs}></sf-input-date><button id="send">Отправить</button></form>
-          <form id="f-former"><sf-datepicker aria-label="Дата" date="2026-12-15" ${n.attrs}></sf-datepicker></form>
+          <form id="f-former"><${FORMER} aria-label="Дата" date="2026-12-15" ${n.attrs}></${FORMER}></form>
           <form id="f-away"></form><sf-input-date form="f-away" aria-label="Дата" date="2026-12-15" ${n.attrs}></sf-input-date>
           <form id="f-made"></form>`);
         const say = async (label, form, expect) => {

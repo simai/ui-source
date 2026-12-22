@@ -214,7 +214,7 @@
     {
       "tag": "sf-composition-scope",
       "package": "core",
-      "version": "1.106.0",
+      "version": "1.107.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -279,7 +279,7 @@
     {
       "tag": "sf-datepicker",
       "package": "smart",
-      "version": "1.18.2",
+      "version": "1.18.3",
       "loaded_by": "loader",
       "rule": "cl-input-date",
       "id": "smart.input-date",
@@ -381,7 +381,7 @@
     {
       "tag": "sf-fragment",
       "package": "core",
-      "version": "1.106.0",
+      "version": "1.107.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -510,7 +510,7 @@
     {
       "tag": "sf-input-date",
       "package": "smart",
-      "version": "1.18.2",
+      "version": "1.18.3",
       "loaded_by": "loader",
       "rule": "cl-input-date",
       "id": "smart.input-date"
@@ -660,7 +660,7 @@
     {
       "tag": "sf-page-host",
       "package": "core",
-      "version": "1.106.0",
+      "version": "1.107.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"

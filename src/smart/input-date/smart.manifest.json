@@ -789,7 +789,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-date/index.js",
-        "sha256": "3db2cf389ece5d8012c04811a9ae72f7c8d197c6e43458c7f91a52ff1878ac07"
+        "sha256": "b6844393b7c498fcaf790de91c4a8aa5add1e0cfbe67f158c0521ffeac10cfd5"
       },
       {
         "path": "src/smart/input-date/js/templates/default.js",
@@ -801,7 +801,7 @@
       },
       {
         "path": "src/smart/input-date/docs/smart-datepicker-guide.md",
-        "sha256": "58bcbf0858152f6952d53a728144f565355ca28c0cef5e632031a648bf0ddc37"
+        "sha256": "62ac03c0088ec8cc1506e11a681c3a429a3ec7752d2be511e8ec707996ce7577"
       }
     ],
     "generated_runtime": [
