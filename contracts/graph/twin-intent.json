@@ -1074,6 +1074,14 @@
       "reason": "fix/gb35-desk-followups: the element's own press guard -- a host listener in capture stops the click of a button that says aria-disabled=\"true\"; the class sheet has no script and draws aria-disabled as before, so the plain twin stays as it was",
       "decision": "C251 (owner 2026-11-16): a change meant for one side; coordinator brief 2026-12-16 from the desk's GB35 acceptance N1 (ui-control 3ae4a66b5)",
       "date": "2026-12-16"
+    },
+    {
+      "unit": "smart.input-date",
+      "version": "1.18.3",
+      "twin": "component.datepicker",
+      "reason": "fix/input-date-input-name: the element's own form entry -- input-name names the value the element gives its form (ElementInternals); the class datepicker is a sheet, its native input carries its own name, so the plain twin stays as it was",
+      "decision": "coordinator brief 2026-12-22, Larena's report on pair GB38 (ui-9a0a28ddd5c5)",
+      "date": "2026-12-22"
     }
   ]
 }

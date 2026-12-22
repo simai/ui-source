@@ -8,6 +8,7 @@ import {FormField, ShownValidity} from '../helpers/form-field';
 import {render} from 'lit';
 import {renderDatepickerTemplate} from './js/templates/default';
 import {renderDatepickerRibbon} from './js/templates/ribbon.js';
+import {formEntry} from './js/form-entry.js';
 import {formatPlaceholder, localeDateFormat, localeWeekStart, weekendDays} from './js/locale-calendar.js';
 import {anchorFloating} from '../../core/js/float-anchor.js';
 import {matchesBreakpoint} from '../../core/js/breakpoints.js';
@@ -1106,6 +1107,9 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
             const date = this.primaryDate;
             this.setState({year: date.getFullYear(), month: date.getMonth()});
         }
+        // A new form name holds at once, as a native control's does; the first
+        // names wait for the element to connect and draw.
+        if ((name === 'input-name' || name === 'name') && oldValue !== newValue && this._written) this.sfSyncForm();
     }
 
     get value() {
@@ -1287,6 +1291,17 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
         const {startValue, endValue} = this;
         if (startValue && endValue) return `${startValue}/${endValue}`;
         return startValue || '';
+    }
+
+    // The value under input-name when that is not the host's own name
+    // (js/form-entry.js). sfFormValue() stays the bare value.
+    sfSyncForm() {
+        if (!this.sfInternals) return;
+        try {
+            this.sfInternals.setFormValue(...formEntry(this.sfFormValue(), this.getAttribute('input-name') || '', this.getAttribute('name') || ''));
+        } catch (error) {
+            this.reportComponentError?.(error, 'form');
+        }
     }
 
     fieldValidity() {

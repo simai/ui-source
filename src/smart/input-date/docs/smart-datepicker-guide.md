@@ -68,6 +68,13 @@ The mask properties (`mask`, `mask-pattern`, `mask-lazy`,
 `mask-placeholder-char`, `mask-options`) reach the field only where it can be
 typed in, which is what they were always for.
 
+## The name in the form
+
+`name` is the form field name, as on every field. `input-name` is the same and
+wins when both are set: the form gets one entry, under `input-name`. (Until
+1.18.3 `input-name` alone sent nothing, and with both the form got `name`.)
+`form.elements` finds the field by its `name` or `id`, not by `input-name`.
+
 ## A period: one field, or two as a recipe
 
 A period is one field: `range` holds the start and the end, and the field
