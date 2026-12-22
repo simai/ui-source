@@ -23054,11 +23054,11 @@
       "source": "src/core/contracts/ports/simai.dataview-port/1.18.0/port.json capabilities.saved-filters, compatibility.deprecated; tests/dataview-port-1-18.contract.test.mjs; ui-view view-48b890fab0ed package/src/smart/view/index.js offersSavedFilters"
     },
     {
-      "id": "behaviour-input-date-input-name-form-entry",
+      "id": "behaviour-input-date-input-name-names-the-entry",
       "recorded_on": "2026-12-22",
       "stage": "compat",
       "kind": "behaviour",
-      "summary": "sf-input-date 1.18.3 (Larena on pair GB38, ui-9a0a28ddd5c5): input-name names the form entry of the value and wins over name, as documented. A field with input-name alone submits an entry where there was none; a field whose name and input-name differ submits its one entry under input-name instead of name. FormData and a real submit alike; the value is the same ISO value. A field with name alone, or with the same name twice, submits what it did. There is no switch back and nothing is removed on the sweep day.",
+      "summary": "sf-input-date 1.18.3 (Larena on pair GB38, ui-9a0a28ddd5c5): input-name names the form entry of the value and wins over name, as documented. A field with input-name alone submits an entry where there was none; a field whose name and input-name differ submits its one entry under input-name instead of name. FormData and a real submit alike; the value is the same ISO value. A field with name alone, or with the same name twice, submits what it did. sf-wizard 1.5.6 follows: its answers, the submit event and the kept draft hold the value under the same name, inside a form and outside one, and a draft an earlier version kept under name is put back into the field. There is no switch back and nothing is removed on the sweep day.",
       "items": [
         {
           "component": "sf-input-date",
@@ -23085,13 +23085,13 @@
       "deprecated_on": "2026-12-22",
       "remove_after": "2027-02-01",
       "rewrite": "manual",
-      "manual": "Look at every sf-input-date (or its former tag sf-datepicker) that has input-name (or gets the property inputName from a script). With input-name alone: the receiver now gets that field, empty too (at=); check that it accepts it, and drop a workaround (a hidden input under the same name, a script that adds the value), or the name arrives twice. With two different names: the receiver reads the input-name field, or remove input-name to keep submitting under name. With name alone, or the same name twice: nothing to do.",
+      "manual": "Look at every sf-input-date (or its former tag sf-datepicker) that has input-name (or gets the property inputName from a script). With input-name alone: the receiver now gets that field, empty too (at=); check that it accepts it, and drop a workaround (a hidden input under the same name, a script that adds the value), or the name arrives twice. With two different names: where the server, a script (an sf-wizard submit handler that reads values or value too) or a kept draft of the page's own reads the value under name, remove input-name; otherwise read it under input-name. The draft sf-wizard keeps itself needs nothing. With name alone, or the same name twice: nothing to do.",
       "examples": {
         "before": "<sf-input-date name=\"date\" input-name=\"at\"></sf-input-date> submitted date=2026-12-15",
         "after": "<sf-input-date name=\"date\"></sf-input-date> submits date=2026-12-15; with input-name=\"at\" it submits at=2026-12-15"
       },
       "owner": "ui-source",
-      "source": "src/smart/input-date/js/form-entry.js; src/smart/input-date/index.js sfSyncForm; tests/input-date-input-name.contract.test.mjs; tests/browser/input-date-form-entry.browser.mjs"
+      "source": "src/smart/input-date/index.js sfSyncForm; src/smart/input-date/js/form-entry.js; src/smart/wizard/js/fields.js; tests/input-date-input-name.contract.test.mjs; tests/browser/input-date-form-entry.browser.mjs"
     }
   ]
 }
