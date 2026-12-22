@@ -156,16 +156,36 @@
 // their own edges (a column in a section, a note in a column); a block's
 // inside (a note's own text) is the block's own. Specific enough (0,2,1) to
 // beat a component's own margin rule; an author's sf.overrides rule still
-// wins. Between the blocks the gap rules: in the flex column of the rhythm
-// (C212 (4): gap-y-*, no space-y-*) and in a grid alike, every block starts
-// where the gap ends, its own block margins cleared, a component's own rule
-// for them too (sf.components sits above sf.utilities).
+// wins. One pair of edges is left to the blocks: the outer edges of a Document
+// embedded in a host's page (below). Between the blocks the gap rules: in the
+// flex column of the rhythm (C212 (4): gap-y-*, no space-y-*) and in a grid
+// alike, every block starts where the gap ends, its own block margins cleared,
+// a component's own rule for them too (sf.components sits above sf.utilities).
+//
+// The outer edges of an embedded Document (Larena msg-32433831). A page drawn
+// inside a host's page (render options.embedded, data-sf-composition-landmark)
+// stands under the host's title and over the host's next block as plain text
+// does. When its first section has no padding and no fill, nothing else gives
+// the space there, so the first block of the first section keeps its own
+// block-start margin; the last block of the last section its block-end one.
+// The section is the one printed for padding_y 0 on every screen (p-y-0 and no
+// other p-y-*), without a background (bg-*) and without a frame (a framed
+// section's content part clears its blocks as before); an area at that edge
+// counts when it has no padding of its own (p-*). Left out, and so cleared as
+// before: the edges between stacked sections and areas, a main layout.region
+// (it carries the landmark too, but is a grid cell of the Document's own
+// layout) and a page in a layout's content.outlet. The exemption adds no
+// specificity (:where).
+$embedded-section: '[data-sf-composition-landmark="main"]:not(.sf-composition-region, [data-sf-outlet] > *) > section.p-y-0:not([class*=":p-y-"], [class^="bg-"], [class*=" bg-"], [class*=":bg-"])';
+$embedded-start: '#{$embedded-section}:first-child';
+$embedded-end: '#{$embedded-section}:last-child';
+$bare-area: '[data-sf-composition-area]:not([class^="p-"], [class*=" p-"], [class*=":p-"])';
 @layer sf.components {
-    :is([data-sf-composition-part="content"], section[data-sf-composition-id], [data-sf-composition-area], .sf-composition-column, :where([data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id]))) > :first-child {
+    :is([data-sf-composition-part="content"], section[data-sf-composition-id], [data-sf-composition-area], .sf-composition-column, :where([data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id]))):not(:where(#{$embedded-start}, #{$embedded-start} > #{$bare-area}:first-child)) > :first-child {
         margin-block-start: 0;
     }
 
-    :is([data-sf-composition-part="content"], section[data-sf-composition-id], [data-sf-composition-area], .sf-composition-column, :where([data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id]))) > :last-child {
+    :is([data-sf-composition-part="content"], section[data-sf-composition-id], [data-sf-composition-area], .sf-composition-column, :where([data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id]))):not(:where(#{$embedded-end}, #{$embedded-end} > #{$bare-area}:last-child)) > :last-child {
         margin-block-end: 0;
     }
 

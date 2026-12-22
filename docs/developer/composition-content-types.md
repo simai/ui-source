@@ -94,6 +94,18 @@ it (a paragraph, a note, code, a table, details, steps, a card, a divider)
 stands as after a paragraph. A host's own classes on the block (an editor's
 node and selection classes) do not change it.
 
+One pair of edges is left to the blocks (`core.styles` 1.31.0): the outer
+edges of a Document drawn embedded (`options.embedded`, below) in a host's
+page. When the first section has `padding_y: 0` on every screen, no
+background and no frame (`width: full`, no columns or gap), the first block of
+the Document keeps its own block-start margin, so it stands under the host's
+title as plain text does; the same section last, the last block keeps its
+block-end margin. An area at that edge counts when it has no `padding`. The
+edges between stacked sections and areas stay cleared, and so do those of a
+main `layout.region`, of a page in a `content.outlet` and of a page that is
+not embedded. An editor's canvas draws embedded, so it shows the same space.
+A block with no outer margin of its own (a table, code) still has none.
+
 No rendered HTML carries a `style` attribute: a `content.table` column aligned
 `center` or `end` puts the text-align utility class (`text-center`,
 `text-end`) on its cells, which the `table-frame` sheet honours from the first

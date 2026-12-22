@@ -81,3 +81,21 @@ test('layout.columns lists composition/layout and the core sheet carries it (#61
   assert.match(base, /@for \$columns from 2 through 12 \{\n {8}:where\(\.sf-composition-columns\[data-composition-columns="#\{\$columns\}"\]\) \{\n {12}grid-template-columns: repeat\(#\{\$columns\}, minmax\(0, 1fr\)\);/u);
   assert.match(base, /:where\(\.sf-composition-column\) \{\n {8}min-inline-size: 0;/u);
 });
+
+test('the outer edges of an embedded Document keep their blocks\' margins (Larena msg-32433831)', async () => {
+  const sheet = await readFile(new URL('../src/core/scss/_sf_css__composition.scss', import.meta.url), 'utf8');
+  // The markup the rule reads: the embedded page, the bare section, the area.
+  const section = (props) => ({ schema: 'simai.composition.document', schema_version: 1, id: 'd', profile: 'ui-layout', root: { id: 'r', type: 'layout.page', slots: { default: [
+    { id: 's', type: 'layout.section', props, slots: { default: [{ id: 'a', type: 'layout.area', slots: { default: [p('t', 'T')] } }] } },
+  ] } } });
+  const drawn = async (props) => (await render(section(props), { options: { embedded: true } })).html;
+  assert.equal(await drawn({ width: 'full', padding_y: 0 }), '<div data-sf-composition-landmark="main" data-sf-composition-id="r"><section class="p-y-0" data-sf-composition-id="s"><div data-sf-composition-area="" data-sf-composition-id="a"><p data-sf-composition-id="t">T</p></div></section></div>');
+  assert.match(await drawn({ width: 'full', padding_y: { xs: 0, lg: 4 } }), /<section class="p-y-0 lg:p-y-4"/u, 'padding on one screen is told by :p-y-');
+  assert.match(await drawn({ width: 'full', padding_y: 0, background: 'container' }), /<section class="bg-surface-container p-y-0"/u, 'a background is told by bg-');
+  // The exemption: outer edges only, the page only, and no specificity added.
+  assert.match(sheet, /\$embedded-section: '\[data-sf-composition-landmark="main"\]:not\(\.sf-composition-region, \[data-sf-outlet\] > \*\) > section\.p-y-0:not\(/u);
+  for (const [name, edge] of [['start', 'first'], ['end', 'last']]) {
+    assert.ok(sheet.includes(`$embedded-${name}: '#{$embedded-section}:${edge}-child';`));
+    assert.ok(sheet.includes(`:not(:where(#{$embedded-${name}}, #{$embedded-${name}} > #{$bare-area}:${edge}-child)) > :${edge}-child {`));
+  }
+});
