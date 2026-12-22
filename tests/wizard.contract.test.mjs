@@ -232,12 +232,20 @@ test('a kept answer goes to the field that submits under its name; an old draft\
   const both = field('sf-input-date', {name: 'date', 'input-name': 'at'});
   const plain = field('sf-input', {name: 'date'});
   const radios = [field('input', {name: 'kind'}), field('input', {name: 'kind'})];
-  assert.deepEqual(fieldsFor(stepWith(both), 'at', {at: '1'}), [both]);
-  assert.deepEqual(fieldsFor(stepWith(both), 'date', {date: '1'}), [both]); // kept by 1.5.5
-  assert.deepEqual(fieldsFor(stepWith(both), 'date', {date: '1', at: '2'}), []); // its own answer wins
-  assert.deepEqual(fieldsFor(stepWith(both, plain), 'date', {date: '1'}), [plain]); // the name is another field's
-  assert.deepEqual(fieldsFor(stepWith(...radios), 'kind', {kind: 'a'}), radios);
-  assert.deepEqual(fieldsFor(stepWith(both), 'none', {none: '1'}), []);
+  assert.deepEqual(fieldsFor(stepWith(both), 'at'), [both]);
+  assert.deepEqual(fieldsFor(stepWith(both), 'date'), []);
+  assert.deepEqual(fieldsFor(stepWith(both, plain), 'date'), [plain]);
+  assert.deepEqual(fieldsFor(stepWith(...radios), 'kind'), radios);
+  // A draft of 1.5.5 and earlier: by the name attribute.
+  assert.deepEqual(fieldsFor(stepWith(both), 'date', true), [both]);
+  assert.deepEqual(fieldsFor(stepWith(both, plain), 'date', true), []); // whose answer it is cannot be told
+  assert.deepEqual(fieldsFor(stepWith(...radios), 'kind', true), radios);
+  // Two dates with crossed names: each its own answer, new draft and old.
+  const ab = field('sf-input-date', {name: 'a', 'input-name': 'b'});
+  const ba = field('sf-input-date', {name: 'b', 'input-name': 'a'});
+  assert.deepEqual([fieldsFor(stepWith(ab, ba), 'a'), fieldsFor(stepWith(ab, ba), 'b')], [[ba], [ab]]);
+  assert.deepEqual([fieldsFor(stepWith(ab, ba), 'a', true), fieldsFor(stepWith(ab, ba), 'b', true)], [[ab], [ba]]);
+  assert.match(code, /const DRAFT_VERSION = 2;/u);
 });
 
 test('one lookup: the wizard reads no name attribute of a field by itself', () => {

@@ -67,6 +67,9 @@ const must = `<sf-wizard id="w" heading="Обязательные"><sf-wizard-st
 <sf-wizard-step name="end" label="Итог" type="review"></sf-wizard-step></sf-wizard>`;
 
 const crossed = (place) => `<sf-input-date id="${place}-date" aria-label="Дата" name="x" input-name="i"></sf-input-date><sf-input id="${place}-text" name="x" label="Текст"></sf-input>`;
+const swapped = (place) => `<sf-input-date id="${place}-ab" aria-label="Первая" name="a" input-name="b"></sf-input-date><sf-input-date id="${place}-ba" aria-label="Вторая" name="b" input-name="a"></sf-input-date>`;
+const swap = `<sf-wizard id="w" remember="swap" navigation="free" heading="Накрест"><sf-wizard-step name="in" label="В форме" type="form"><form>${swapped('in')}</form></sf-wizard-step>
+<sf-wizard-step name="out" label="Без формы" type="form">${swapped('out')}</sf-wizard-step></sf-wizard>`;
 const cross = `<sf-wizard id="w" remember="cross" navigation="free" heading="Имена"><sf-wizard-step name="in" label="В форме" type="form"><form>${crossed('in')}</form></sf-wizard-step>
 <sf-wizard-step name="out" label="Без формы" type="form">${crossed('out')}</sf-wizard-step></sf-wizard>`;
 const rest = (place) => `<sf-input id="${place}-a" name="a" label="Текст"></sf-input><sf-input-textarea id="${place}-b" name="b" label="Текст"></sf-input-textarea>
@@ -77,7 +80,7 @@ const single = `<sf-wizard id="w" remember="single" navigation="free" heading="�
 <sf-wizard-step name="out" label="Без формы" type="form">${rest('out')}</sf-wizard-step></sf-wizard>`;
 
 const types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml'};
-const pages = {'/names': wizard, '/periods': periods, '/must': must, '/cross': cross, '/single': single};
+const pages = {'/names': wizard, '/periods': periods, '/must': must, '/cross': cross, '/swap': swap, '/single': single};
 const server = createServer((request, response) => {
   const path = decodeURIComponent(new URL(request.url, 'http://probe').pathname);
   if (pages[path]) {
@@ -195,20 +198,13 @@ for (const engine of engines) {
       kept[engine] = Object.fromEntries(Object.entries(again.in ?? {}).filter(([key]) => /^(n-|s-|text|check|radio|note)/u.test(key)));
 
       // A draft GB38 wrote: the answer of a field with two names is under its name attribute.
-      const before = stored.replaceAll('"b-both-', '"m-both-');
+      const before = stored.replaceAll('"b-both-', '"m-both-').replace('"v":2', '"v":1');
       check('the old draft differs', before !== stored, '');
       await page.evaluate(([key, text]) => localStorage.setItem(key, text), [STORE, before]);
       await open('/names');
       await shown('a draft under the name attribute', true);
       const renewed = await answers();
       compare('a draft under the name attribute, value', renewed.in, inside, true);
-
-      // An answer under the field's own name wins over one under its name attribute.
-      const two = JSON.parse(JSON.stringify(stored).replace('\\"b-both-date\\":', '\\"m-both-date\\":\\"2020-01-01\\",\\"b-both-date\\":'));
-      await page.evaluate(([key, text]) => localStorage.setItem(key, text), [STORE, two]);
-      await open('/names');
-      const wins = await held(['in-both-date']);
-      check('its own answer wins over an old one', wins['in-both-date'] === '2026-12-15', wins);
 
       // Periods, picked with the mouse.
       await open('/periods');
@@ -238,11 +234,12 @@ for (const engine of engines) {
       const pair = {i: '2026-12-15', x: 'Привет'};
       const crossHeld = () => held(['in-date', 'in-text', 'out-date', 'out-text']);
       const drawn = {'in-date': pair.i, 'in-text': pair.x, 'out-date': pair.i, 'out-text': pair.x};
-      const putDraft = (key, step1, step2) => page.evaluate(([name, a, b]) => {
+      const putDraft = (key, step1, step2, v = 1) => page.evaluate(([name, a, b, version]) => {
         const draft = JSON.parse(localStorage.getItem(name));
         draft.value = {in: a, out: b};
+        draft.v = version;
         localStorage.setItem(name, JSON.stringify(draft));
-      }, [key, step1, step2]);
+      }, [key, step1, step2, v]);
       await open('/cross');
       for (const place of ['in', 'out']) { await step(place); await typeDate(`${place}-date`, '15.12.2026'); await page.locator(`#${place}-text input`).fill(pair.x); await settle(); }
       const crossValue = await answers();
@@ -259,10 +256,31 @@ for (const engine of engines) {
       now = await crossHeld();
       check('crossed names, a merged old draft', Object.values(now).every((one) => one === ''), now);
       // An answer under x is the text field's, the date does not get it.
-      await putDraft(CROSS, {x: pair.x}, {x: pair.x});
+      await putDraft(CROSS, {x: pair.x}, {x: pair.x}, 2);
       await open('/cross');
       now = await crossHeld();
       check('crossed names, x goes to the text field alone', same(now, {'in-date': '', 'in-text': pair.x, 'out-date': '', 'out-text': pair.x}), now);
+
+      // The same in an old draft (one of the two was disabled): whose it is cannot be told.
+      await putDraft(CROSS, {x: pair.x}, {x: pair.x});
+      await open('/cross');
+      now = await crossHeld();
+      check('crossed names, an old answer nobody can place', Object.values(now).every((one) => one === ''), now);
+
+      // Two dates whose names are crossed: never swapped, new draft or old.
+      await open('/swap');
+      for (const place of ['in', 'out']) { await step(place); await typeDate(`${place}-ab`, '15.12.2026'); await typeDate(`${place}-ba`, '20.12.2026'); }
+      const swapIds = ['in-ab', 'in-ba', 'out-ab', 'out-ba'];
+      const dates = {'in-ab': '2026-12-15', 'in-ba': '2026-12-20', 'out-ab': '2026-12-15', 'out-ba': '2026-12-20'};
+      await page.waitForTimeout(600);
+      await open('/swap');
+      now = await held(swapIds);
+      check('two dates crossed, after a reload', same(now, dates), now);
+      const byName = {a: '2026-12-15', b: '2026-12-20'};
+      await putDraft('sf-pref:sf-wizard/swap', byName, byName);
+      await open('/swap');
+      now = await held(swapIds);
+      check('two dates crossed, an old draft', same(now, dates), now);
 
       // The fields with one name; what a reload puts back is recorded.
       await open('/single');

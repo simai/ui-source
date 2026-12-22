@@ -507,7 +507,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/wizard/index.js",
-        "sha256": "994f94ed2a33d5530cc76b886a29c3564928fbd4d7ea6b132fb0552b45f81248"
+        "sha256": "45517f5ff3beffff22aaa0886f040f6c861e05f00e20f932ed74d46f5922f519"
       },
       {
         "path": "src/smart/wizard/js/templates/default.js",

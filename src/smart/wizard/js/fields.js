@@ -18,13 +18,14 @@ export function fieldName(control) {
 
 /**
  * The fields of root an answer kept under `name` belongs to. A draft of
- * sf-wizard 1.5.5 and earlier may hold the answer of a field with two names
- * under its `name` attribute: with no field that submits under it, the answer
- * goes to the fields that carry it, unless the draft has their own answer.
+ * sf-wizard 1.5.5 and earlier (old) kept every answer under the `name`
+ * attribute: it goes back to the field that carries it. Where fields that
+ * submit under different names share that attribute, nobody can tell whose
+ * answer it is, and it goes to none: no answer is better than another field's.
  */
-export function fieldsFor(root, name, answers = {}) {
+export function fieldsFor(root, name, old = false) {
   const fields = Array.from(root.querySelectorAll(NAMED));
-  const found = fields.filter((control) => fieldName(control) === name);
-  if (found.length) return found;
-  return fields.filter((control) => control.getAttribute('name') === name && !Object.hasOwn(answers, fieldName(control)));
+  if (!old) return fields.filter((control) => fieldName(control) === name);
+  const found = fields.filter((control) => control.getAttribute('name') === name);
+  return new Set(found.map(fieldName)).size > 1 ? [] : found;
 }

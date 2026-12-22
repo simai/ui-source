@@ -57,6 +57,9 @@ export const STAGES = {done: 'completed', skipped: 'skipped', running: 'running'
 const STORE = 'sf-wizard/';
 // The draft is kept this long after the last edit (C179 (6)).
 const DRAFT_DELAY = 400;
+// The draft's own version: 2 keeps an answer under the name its field submits
+// under, 1 (sf-wizard 1.5.5 and earlier) kept it under the name attribute.
+const DRAFT_VERSION = 2;
 const preferences = () => globalThis.SF?.Preferences || BundledPreferences;
 
 // One wizard id per instance, the same on every render (a first-paint
@@ -434,7 +437,7 @@ class SfWizard extends WizardElement {
     if (this._draftTimer) { clearTimeout(this._draftTimer); this._draftTimer = 0; }
     const key = this.storeKey;
     if (!key) return;
-    preferences()?.write(key, {v: 1, current: this.currentStep?.name ?? '', steps: this.stepStates, value: this.value});
+    preferences()?.write(key, {v: DRAFT_VERSION, current: this.currentStep?.name ?? '', steps: this.stepStates, value: this.value});
     const minute = (at) => Math.floor(at / 60000);
     const shown = this._savedAt;
     this._savedAt = Date.now();
@@ -479,7 +482,7 @@ class SfWizard extends WizardElement {
     }
     for (const [name, answers] of Object.entries(kept.value && typeof kept.value === 'object' ? kept.value : {})) {
       const step = steps.find((one) => one.name === name);
-      if (step) this.fill(step.element, answers);
+      if (step) this.fill(step.element, answers, !(kept.v >= DRAFT_VERSION));
     }
     if (kept.current && steps.some((step) => step.name === kept.current)) this.current = kept.current;
   }
@@ -487,9 +490,9 @@ class SfWizard extends WizardElement {
   // Answers written back into the step's fields, found by the name they submit
   // under (js/fields.js); a Framework field takes its through its own value, so
   // it draws it.
-  fill(root, answers) {
+  fill(root, answers, old = false) {
     for (const [name, value] of Object.entries(answers || {})) {
-      for (const control of fieldsFor(root, name, answers)) {
+      for (const control of fieldsFor(root, name, old)) {
         const field = control.localName.includes('-') ? control : control.closest(NAMED);
         const target = field ?? control;
         if (target.type === 'checkbox' || target.type === 'radio') {
