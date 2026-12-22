@@ -23058,7 +23058,7 @@
       "recorded_on": "2026-12-22",
       "stage": "compat",
       "kind": "behaviour",
-      "summary": "sf-input-date 1.18.3 (Larena on pair GB38, ui-9a0a28ddd5c5): input-name names the form entry of the value and wins over name, as documented. A field with input-name alone submits an entry where there was none; a field whose name and input-name differ submits its one entry under input-name instead of name. FormData and a real submit alike; the value is the same ISO value. A field with name alone, or with the same name twice, submits what it did. sf-wizard 1.5.6 follows: its answers, the submit event and the kept draft hold the value under the same name, inside a form and outside one, and a draft an earlier version kept under name is put back into the field. There is no switch back and nothing is removed on the sweep day.",
+      "summary": "sf-input-date 1.18.3 (Larena on pair GB38, ui-9a0a28ddd5c5): input-name names the form entry of the value and wins over name, as documented. A field with input-name alone submits an entry where there was none; a field whose name and input-name differ submits its one entry under input-name instead of name. FormData and a real submit alike; the value is the same ISO value. A field with name alone, or with the same name twice, submits what it did. sf-wizard 1.5.6 follows: its answers, the submit event and the kept draft hold the value under the same name, inside a form and outside one, and a draft an earlier version kept under name is put back into the field, unless another field of the step submits under that name: then the answer is that field's. There is no switch back and nothing is removed on the sweep day.",
       "items": [
         {
           "component": "sf-input-date",
@@ -23080,12 +23080,18 @@
           "from": "input-name written by a script or a template array: as the two above",
           "to": "one entry under input-name",
           "match": "['\"]input-name['\"]\\s*(?:=>|[,:])"
+        },
+        {
+          "component": "sf-wizard",
+          "attribute": "input-name",
+          "from": "an sf-input-date with two different names outside a form: its answer under name in value, values and the kept draft; one with input-name alone: no answer",
+          "to": "the answer under input-name, as inside a form; the fields of sf-wizard-invalid name it so too"
         }
       ],
       "deprecated_on": "2026-12-22",
       "remove_after": "2027-02-01",
       "rewrite": "manual",
-      "manual": "Look at every sf-input-date (or its former tag sf-datepicker) that has input-name (or gets the property inputName from a script). With input-name alone: the receiver now gets that field, empty too (at=); check that it accepts it, and drop a workaround (a hidden input under the same name, a script that adds the value), or the name arrives twice. With two different names: where the server, a script (an sf-wizard submit handler that reads values or value too) or a kept draft of the page's own reads the value under name, remove input-name; otherwise read it under input-name. The draft sf-wizard keeps itself needs nothing. With name alone, or the same name twice: nothing to do.",
+      "manual": "Look at every sf-input-date (or its former tag sf-datepicker) that has input-name (or gets the property inputName from a script). With input-name alone: the receiver now gets that field, empty too (at=); check that it accepts it, and drop a workaround (a hidden input under the same name, a script that adds the value), or the name arrives twice. With two different names: where the server, a script (an sf-wizard submit handler that reads values or value too) or a kept draft of the page's own reads the value under name, remove input-name; otherwise read it under input-name. The draft sf-wizard keeps itself needs nothing, but where another field of the step has the date's name, a date kept before the update is not put back (nor was it before). With name alone, or the same name twice: nothing to do.",
       "examples": {
         "before": "<sf-input-date name=\"date\" input-name=\"at\"></sf-input-date> submitted date=2026-12-15",
         "after": "<sf-input-date name=\"date\"></sf-input-date> submits date=2026-12-15; with input-name=\"at\" it submits at=2026-12-15"
