@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {NAMED, fieldName, fieldsFor} from '../src/smart/wizard/js/fields.js';
 
 // sf-wizard and sf-wizard-step 1.0.0 (owner decision 2026-11-06, ui-control
 // control/decisions/2026-11-06-sf-wizard.md), with sf-steps 1.2.0 (an item's
@@ -20,7 +21,7 @@ const code = source.split('\n').filter((line) => !line.trimStart().startsWith('/
 test('the manifest: places, navigation, progress, one value, seven events, four actions', () => {
   assert.equal(manifest.tag, 'sf-wizard');
   assert.equal(manifest.family, 'wizard');
-  assert.equal(manifest.version, '1.5.5'); // LF-6: the phone footer in every place // C210: the column takes the one bar // C208 patch // group build 7: the integrated number (the branch wrote 1.3.4) // group build 9: 1.4.4 moved on by the merged branches or a GB9 patch // C282: 1.4.7 moved on by the language-file patch (Russian is a language file) // group build 10: 1.5.1 moved on by the merged branches or a GB10 patch // group build 14: 1.5.4 moved on by the merged branches or the C278 language patch
+  assert.equal(manifest.version, '1.5.6'); // a field is found by the name it submits under // LF-6: the phone footer in every place // C210: the column takes the one bar // C208 patch // group build 7: the integrated number (the branch wrote 1.3.4) // group build 9: 1.4.4 moved on by the merged branches or a GB9 patch // C282: 1.4.7 moved on by the language-file patch (Russian is a language file) // group build 10: 1.5.1 moved on by the merged branches or a GB10 patch // group build 14: 1.5.4 moved on by the merged branches or the C278 language patch
   assert.deepEqual(manifest.settings.place.values, ['inline', 'modal', 'drawer', 'pages']);
   assert.deepEqual(manifest.settings.navigation.values, ['linear', 'free', 'visited']);
   assert.deepEqual(manifest.settings.progress.values, ['auto', 'row', 'count', 'column']);
@@ -209,4 +210,37 @@ test('progress auto: the row while it fits the wizard\'s own width, else the cou
   assert.match(sheet, /\.sf-wizard\[data-sf-progress-fit="count"\]:not\(\[data-sf-measure\]\) \.sf-wizard-steps > \.sf-steps \{\s*display: none;/u);
   assert.match(sheet, /\.sf-wizard\[data-sf-progress-fit="count"\] \.sf-wizard-compact \{\s*display: flex;/u);
   assert.match(sheet, /\.sf-wizard\[data-sf-measure\] \.sf-wizard-steps > \.sf-steps \{\s*display: block;/u);
+});
+
+// 1.5.6: the answers, the kept draft and the invalid event read a field's name
+// in one place. The browser side: tests/browser/wizard-field-names.browser.mjs.
+const field = (localName, attributes) => ({localName, getAttribute: (name) => attributes[name] ?? null});
+const stepWith = (...fields) => ({querySelectorAll: (selector) => { assert.equal(selector, NAMED); return fields; }});
+
+test('a field goes by the name it submits under: input-name, else name', () => {
+  assert.equal(fieldName(field('sf-input-date', {name: 'date'})), 'date');
+  assert.equal(fieldName(field('sf-input-date', {'input-name': 'at'})), 'at');
+  assert.equal(fieldName(field('sf-input-date', {name: 'at', 'input-name': 'at'})), 'at');
+  assert.equal(fieldName(field('sf-input-date', {name: 'date', 'input-name': 'at'})), 'at');
+  assert.equal(fieldName(field('sf-input-date', {name: 'date', 'input-name': ''})), 'date');
+  assert.equal(fieldName(field('input', {name: 'date', 'input-name': 'at'})), 'date'); // a native control submits under name
+  assert.equal(fieldName(field('sf-input', {})), '');
+  assert.equal(fieldName(null), '');
+});
+
+test('a kept answer goes to the field that submits under its name; an old draft\'s to the one that carries it', () => {
+  const both = field('sf-input-date', {name: 'date', 'input-name': 'at'});
+  const plain = field('sf-input', {name: 'date'});
+  const radios = [field('input', {name: 'kind'}), field('input', {name: 'kind'})];
+  assert.deepEqual(fieldsFor(stepWith(both), 'at', {at: '1'}), [both]);
+  assert.deepEqual(fieldsFor(stepWith(both), 'date', {date: '1'}), [both]); // kept by 1.5.5
+  assert.deepEqual(fieldsFor(stepWith(both), 'date', {date: '1', at: '2'}), []); // its own answer wins
+  assert.deepEqual(fieldsFor(stepWith(both, plain), 'date', {date: '1'}), [plain]); // the name is another field's
+  assert.deepEqual(fieldsFor(stepWith(...radios), 'kind', {kind: 'a'}), radios);
+  assert.deepEqual(fieldsFor(stepWith(both), 'none', {none: '1'}), []);
+});
+
+test('one lookup: the wizard reads no name attribute of a field by itself', () => {
+  assert.doesNotMatch(code, /querySelectorAll\('\[name\]'\)|closest\('\[name\]'\)/u);
+  assert.equal((code.match(/getAttribute\??\.?\('name'\)/gu) ?? []).length, 0);
 });

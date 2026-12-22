@@ -29,6 +29,7 @@
 import SfBaseElement from '../../core/js/smart-base';
 import {applied, refused, elementFromManifest} from '../../core/js/element-manifest';
 import {renderWizardTemplate} from './js/templates/default';
+import {NAMED, fieldName, fieldsFor} from './js/fields.js';
 import BundledPreferences from '../../core/js/preferences.js';
 import {breakpointMedia} from '../../core/js/breakpoints.js';
 import manifest from './component.json';
@@ -162,8 +163,8 @@ function hiddenWithin(node, root) {
 
 /** The named answers of a step, as its forms would post them: FormData of
  * each form (Framework fields are form-associated, a native control is
- * itself), then the named controls outside a form. A name given twice is a
- * list; a file is its name. */
+ * itself), then the named controls outside a form, under the same names
+ * (js/fields.js). A name given twice is a list; a file is its name. */
 export function answersOf(root) {
   if (!root) return {};
   const values = {};
@@ -178,22 +179,22 @@ export function answersOf(root) {
     for (const [name, value] of new FormData(form)) add(name, value);
   }
   // Named controls outside any form of the step.
-  for (const control of root.querySelectorAll('[name]')) {
+  for (const control of root.querySelectorAll(NAMED)) {
     if (control.closest('form') || control.disabled || hiddenWithin(control, root)) continue;
     const native = ['input', 'select', 'textarea'].includes(control.localName);
     if (!native && !control.constructor?.formAssociated) continue;
     // A native control drawn inside a Framework field is the field's, not an answer.
-    if (native && control.parentElement?.closest('[name]')?.constructor?.formAssociated) continue;
+    if (native && control.parentElement?.closest(NAMED)?.constructor?.formAssociated) continue;
     const type = (control.type || '').toLowerCase();
     if (['submit', 'button', 'reset', 'image'].includes(type)) continue;
-    if (type === 'file') { for (const file of control.files ?? []) add(control.getAttribute('name'), file); continue; }
+    if (type === 'file') { for (const file of control.files ?? []) add(fieldName(control), file); continue; }
     if ((type === 'checkbox' || type === 'radio') && !control.checked) continue;
     if (control.localName === 'select' && control.multiple) {
-      for (const option of control.selectedOptions) add(control.getAttribute('name'), option.value);
+      for (const option of control.selectedOptions) add(fieldName(control), option.value);
       continue;
     }
     if (!native && (control.checked === false)) continue;
-    add(control.getAttribute('name'), control.value ?? '');
+    add(fieldName(control), control.value ?? '');
   }
   return values;
 }
@@ -483,13 +484,13 @@ class SfWizard extends WizardElement {
     if (kept.current && steps.some((step) => step.name === kept.current)) this.current = kept.current;
   }
 
-  // Answers written back into a step's named controls (a Framework field
-  // through its own value, so it draws it).
+  // Answers written back into the step's fields, found by the name they submit
+  // under (js/fields.js); a Framework field takes its through its own value, so
+  // it draws it.
   fill(root, answers) {
     for (const [name, value] of Object.entries(answers || {})) {
-      const controls = Array.from(root.querySelectorAll('[name]')).filter((control) => control.getAttribute('name') === name);
-      for (const control of controls) {
-        const field = control.localName.includes('-') ? control : control.closest('[name]');
+      for (const control of fieldsFor(root, name, answers)) {
+        const field = control.localName.includes('-') ? control : control.closest(NAMED);
         const target = field ?? control;
         if (target.type === 'checkbox' || target.type === 'radio') {
           target.checked = [].concat(value).map(String).includes(String(target.value));
@@ -586,7 +587,7 @@ class SfWizard extends WizardElement {
     const first = invalid[0];
     first.focus?.({preventScroll: false});
     if (!this.fieldOf(first)) first.reportValidity?.();
-    this.sfEmit('invalid', {step: step.name, fields: invalid.map((control) => control.name || control.getAttribute?.('name') || '').filter(Boolean)});
+    this.sfEmit('invalid', {step: step.name, fields: invalid.map((control) => fieldName(control) || control.name || '').filter(Boolean)});
     return false;
   }
 
@@ -667,7 +668,7 @@ class SfWizard extends WizardElement {
         this._invalidSent = false;
         const first = Array.from(this._marked)[0];
         (first?.localName?.includes('-') ? first.querySelector('input, select, textarea, button') : first)?.focus?.();
-        this.sfEmit('invalid', {step: this.currentStep?.name ?? '', fields: Array.from(this._marked).map((node) => node.getAttribute('name') || '').filter(Boolean)});
+        this.sfEmit('invalid', {step: this.currentStep?.name ?? '', fields: Array.from(this._marked).map(fieldName).filter(Boolean)});
       });
     }
   }
