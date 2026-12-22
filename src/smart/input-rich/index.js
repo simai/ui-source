@@ -398,7 +398,9 @@ class SfRichText extends ShownRequired(FormField(RichTextElement)) {
   // overflow="more" (the default): the toolbar keeps one row and its groups
   // leave for ⋯ at its end when they do not fit -- whole, with their
   // separator, the highest data-sf-priority first (undo and redo, then the
-  // lists and the quote); the text levels and bold, italic, link stay. ⋯
+  // lists and the quote, then bold, italic and link); the text levels stay,
+  // and beside ⋯ alone in a field too narrow for their word they are shortened
+  // with an ellipsis, as a current tab is (C54). ⋯
   // lists the tools that left with their icons, names and shortcuts, a
   // pressed one checked (C155 (6)); ⋯ itself is never pressed.
   get overflowMore() {
@@ -427,11 +429,12 @@ class SfRichText extends ShownRequired(FormField(RichTextElement)) {
     if (!bar || !more) return;
     const groups = [...bar.querySelectorAll(':scope > .sf-rich-text-group')];
     const separators = [...bar.querySelectorAll(':scope > .sf-rich-text-separator:not(.sf-rich-text-more-separator)')];
-    const units = groups.map((element, at) => {
-      const rank = Number(element.dataset.sfPriority) || at + 1;
-      return {element, rank, pin: rank <= 1, group: at};
-    });
-    const {out} = layoutActionRow({
+    // Only the levels never leave: the second group of priority 1 was pinned
+    // too, so in a field narrower than both the row ran past the frame, ⋯ with
+    // it. The levels are measured at their whole word.
+    const units = groups.map((element, at) => ({element, rank: Number(element.dataset.sfPriority) || at + 1, pin: at === 0, group: at}));
+    bar.removeAttribute('data-sf-row-squeezed');
+    const {out, fits} = layoutActionRow({
       row: bar,
       units,
       more,
@@ -440,10 +443,22 @@ class SfRichText extends ShownRequired(FormField(RichTextElement)) {
       outClass: 'sf-rich-text-out',
     });
     this._toolsOut = out.flatMap((at) => [...groups[at].querySelectorAll('button.sf-rich-text-tool')].map((button) => button.dataset.sfTool));
+    bar.toggleAttribute('data-sf-row-squeezed', !fits);
     bar.setAttribute('data-sf-row-laid', '');
+    this._anchorLink();
     // The roving stop stays on a tool the row shows.
     const shown = this._tools();
     if (!shown.some((button) => button.dataset.sfTool === this._roving)) this._setRoving(shown[0]);
+  }
+
+  // The link editor hangs from the link button, and from ⋯ while the button's
+  // group is in it; the frame's resize with the editor open moves it.
+  _anchorLink() {
+    const popover = this._popover();
+    if (!popover) return null;
+    const more = this._toolsOut?.includes('link') ? this.querySelector('.sf-rich-text-toolbar > .sf-rich-text-more') : null;
+    if ((popover.anchor ?? null) !== more) popover.anchor = more;
+    return more ?? popover.querySelector('[data-sf-tool="link"]');
   }
 
   // A menu button of the toolbar (the levels, ⋯): the standard menu under it.
@@ -1257,7 +1272,7 @@ class SfRichText extends ShownRequired(FormField(RichTextElement)) {
     // The editor hangs from the side of the button with room for it: the
     // popover places, it does not move a surface back into the window.
     const popover = this._popover();
-    const button = popover?.querySelector('[data-sf-tool="link"]');
+    const button = this._anchorLink();
     const box = button?.getBoundingClientRect();
     const width = this.ownerDocument.documentElement.clientWidth;
     const surface = popover?.querySelector(':scope > [slot="content"]');

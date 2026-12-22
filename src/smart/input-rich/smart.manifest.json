@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input-rich",
-  "version": "1.11.3",
+  "version": "1.11.4",
   "title": "Rich text",
   "summary": "A form field for formatted text: paragraphs, headings 2 to 4, bold, italic, links, bulleted and numbered lists and quotes, with a toolbar, undo and redo. Its value is HTML of that subset and nothing else: the value it is given, every paste and drop and every edit are cleaned to it.",
   "kind": "smart",
@@ -349,11 +349,11 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-rich/index.js",
-        "sha256": "4e29cbc4c06f7016e0ed5aacbdc6fd0947bf9a06c5d990b494977c66eb337c8d"
+        "sha256": "816be66507163cbb0ea0814744f2ac6cb5f77c6d4c927450d14a0e21fbd3cbd3"
       },
       {
         "path": "src/smart/input-rich/js/templates/default.js",
-        "sha256": "212f5a17b2462439c63de29f869394927bfeae147b024458103d059e6989f298"
+        "sha256": "77aea119a7b8de9b30fccc117c10d3fb134fbec75f13a354610b505b2ef22c1f"
       },
       {
         "path": "src/smart/input-rich/js/rich-text-html.mjs",
@@ -365,7 +365,7 @@
       },
       {
         "path": "src/smart/input-rich/scss/_smart__rich_text.scss",
-        "sha256": "cb0843b56629bc353f62c6c43a1c45e0bc324634a7178aeef241e474f7316625"
+        "sha256": "748de440badd2283e532bff063709af5b4a69bac4199ea50440b22c82cc590fc"
       },
       {
         "path": "src/smart/input-rich/rule.js",
@@ -373,7 +373,7 @@
       },
       {
         "path": "src/smart/input-rich/docs.md",
-        "sha256": "288292a4c95cff1bbd1b7ba40f13e0cc004a7cb3461f7c1cccc024fd4aa47773"
+        "sha256": "c2d6fc170304fdcaeff172ae4dfec228af3f90bfb5330a4959bac6092b225d94"
       }
     ],
     "generated_runtime": []

@@ -136,7 +136,7 @@ export function renderRichTextTemplate(context) {
   // the lists and the quote (2), then undo and redo (3). What does not fit one
   // row leaves for ⋯ «Ещё» at its end -- everywhere, not only on a phone
   // (R233, owner decision C155): whole groups with their separator, the
-  // highest data-sf-priority first; the groups of priority 1 stay
+  // highest data-sf-priority first, the levels never
   // (core/js/overflow-row.js, laid out by the element). overflow="wrap" keeps
   // the row that wraps.
   const separator = html`<span class="sf-rich-text-separator" aria-hidden="true"></span>`;

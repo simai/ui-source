@@ -694,6 +694,35 @@
     display: none !important;
   }
 
+  /* The link editor's surface stands inside the link button's group: while that
+     group is in ⋯ and the editor is open, the group and the popover are no
+     boxes of the row (no place, no gap) and only the surface is drawn, in the
+     top layer beside ⋯. */
+  .sf-rich-text .sf-rich-text-toolbar > .sf-rich-text-out:has(> .sf-rich-text-link[open]),
+  .sf-rich-text .sf-rich-text-toolbar > .sf-rich-text-out > .sf-rich-text-link[open] {
+    display: contents !important;
+  }
+
+  .sf-rich-text .sf-rich-text-toolbar > .sf-rich-text-out > .sf-rich-text-tool,
+  .sf-rich-text .sf-rich-text-toolbar > .sf-rich-text-out > .sf-rich-text-link > .sf-rich-text-link-trigger {
+    display: none !important;
+  }
+
+  /* The levels and ⋯ alone wider than the frame: the level's word gives way
+     with an ellipsis (its name says it whole), ⋯ stays whole inside. */
+  .sf-rich-text .sf-rich-text-toolbar[data-sf-row-squeezed] > .sf-rich-text-group,
+  .sf-rich-text .sf-rich-text-toolbar[data-sf-row-squeezed] .sf-rich-text-levels {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+  }
+
+  .sf-rich-text .sf-rich-text-toolbar[data-sf-row-squeezed] .sf-rich-text-levels > .sf-button-text-container {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   /* (5) The text levels: one ghost menu button with the current level's word
      and ▾, on the toolbar's rung (the icon buttons' height); the word is the
      rung's text, the chevron the rung's icon. */
