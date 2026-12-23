@@ -88,7 +88,7 @@ test('component.buttons names GrayText for aria-disabled in forced colours, as i
   for (const path of ['src/component/buttons/docs/docs.md', 'src/component/icon-buttons/docs/docs.md']) {
     assert.match(read(path), /focus ring stays the\s+system's focus colour \(`Highlight`\) in Chromium/u, path);
   }
-  assert.equal(json('src/component/buttons/passport.json').version, '1.25.1');
+  assert.equal(json('src/component/buttons/passport.json').version, '1.25.2'); // 1.25.2: no false «needs aria-label» while the words come;
 });
 
 test('the docs describe it', () => {

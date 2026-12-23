@@ -124,6 +124,38 @@ function matches(element, selector) {
   }
 }
 
+// While the page language's words are on their way, a Smart element says none
+// in another language (core/js/page-language.js pageWord `wait`): a button it
+// draws with a glyph and a word -- sf-tabs' «Ещё» on an Arabic page -- stands
+// without the word until the language file comes, then draws again with it. It
+// is not a button the page left without a name, so it is asked again once the
+// wait is over. The waits are on the store every bundle shares; each holds for
+// SF_BOOT_CONFIG.languageWait (800 ms, 0 never waits) from its start, and a
+// step more for the words to be drawn.
+const AGAIN_MS = 100;
+
+function wordsAwaited() {
+  const waiting = globalThis.__sfPageLanguage?.waiting;
+  if (!(waiting instanceof Map) || !waiting.size) return false;
+  const configured = Number(globalThis.SF_BOOT_CONFIG?.languageWait);
+  const limit = Number.isFinite(configured) && configured >= 0 ? configured : 800;
+  const now = globalThis.performance?.now?.() ?? Date.now();
+  return [...waiting.values()].some((entry) => now - entry.since <= limit + AGAIN_MS);
+}
+
+let again = null;
+const unnamed = new Set();
+
+function askAgain(element) {
+  unnamed.add(element);
+  again ??= setTimeout(() => {
+    again = null;
+    const elements = [...unnamed];
+    unnamed.clear();
+    for (const one of elements) if (one.isConnected) checkButton(one, 'sf-button');
+  }, AGAIN_MS);
+}
+
 export function checkButton(element, block) {
   const kind = KINDS[block];
   if (!kind || !element?.classList?.contains(block)) return;
@@ -132,7 +164,8 @@ export function checkButton(element, block) {
     sayOnce(element, 'pressed', `[SIMAI Framework] ${block}: ${nameOf(element)} says aria-pressed, but the pressed look is drawn only on a toggle -- a filled button, outline or ghost in on-surface, or an icon button's toggle look (owner decisions C211, C309, C393); this button keeps its own look. A choice of one among several (a view, a width, a theme) is sf-segmented.`);
   }
   if (kind.iconOnly && matches(element, kind.iconOnly) && !hasName(element)) {
-    sayOnce(element, 'name', `[SIMAI Framework] ${block}: ${nameOf(element)} has an icon and no label; it is drawn square and needs aria-label (owner decision C211).`);
+    if (wordsAwaited()) askAgain(element);
+    else sayOnce(element, 'name', `[SIMAI Framework] ${block}: ${nameOf(element)} has an icon and no label; it is drawn square and needs aria-label (owner decision C211).`);
   }
   if (block === 'sf-button') {
     for (const [from, to] of Object.entries(BUTTON_CLASS_ALIASES)) {
