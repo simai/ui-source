@@ -301,6 +301,9 @@ export function anchorFloating(reference, floating, options = {}) {
   // width and inline place, the window, and the panel's own size changes.
   let natural = NaN;
   let measuredFor = '';
+  // The plan last written, and the fitted placement the panel keeps (below).
+  let planned = null;
+  let kept = null;
 
   const writeArrow = (box, panel) => {
     if (!settings.arrow) return;
@@ -321,6 +324,11 @@ export function anchorFloating(reference, floating, options = {}) {
   // (a row removed while its menu closes) has no sheet of its own any more,
   // and its rules are still released from the sheet that holds them.
   let nameSheet = null;
+  // Written only when it changes: a panel rewritten while the compositor
+  // scrolls is drawn off its anchor for a frame.
+  const put = (name, value) => {
+    if (style.getPropertyValue(name) !== value) style.setProperty(name, value);
+  };
   const holdAnchorName = () => {
     const entry = anchorName ? nameSheet : anchorSheet(anchorBox.getRootNode());
     if (!entry) return;
@@ -351,6 +359,7 @@ export function anchorFloating(reference, floating, options = {}) {
     anchorName = '';
     written_ = '';
     natural = NaN;
+    kept = null;
   };
 
   // The script: SF.Position.anchor(), which writes data-sf-side itself; the
@@ -438,6 +447,7 @@ export function anchorFloating(reference, floating, options = {}) {
     const maxHeight = settings.fitHeight && !across
       ? `min(${Number.isFinite(heightCap) ? `${heightCap}px` : '100vh'}, max(0px, ${height}px - 2 * ${padding}))` : '';
     const widthRule = settings.matchWidth ? `min(anchor-size(width), max(0px, ${crossRoom}))` : '';
+    planned = {tries, metrics};
     const signature = JSON.stringify([base, tries, metrics, maxWidth, maxHeight, widthRule, measure]);
     holdAnchorName();
     const entry = nameSheet;
@@ -448,16 +458,16 @@ export function anchorFloating(reference, floating, options = {}) {
       .map(([name, value]) => `${name}: ${value};`).join(' ')} }`);
     entry.rules.set(`${anchorName}|try`, rules.join('\n'));
     writeAnchorRules(entry);
-    style.position = 'fixed';
-    for (const [name, value] of placementDeclarations(base, metrics)) style.setProperty(name, value);
-    style.setProperty('position-anchor', anchorName);
-    style.setProperty('position-try-fallbacks', names.length ? names.join(', ') : 'none');
-    style.setProperty('position-try-order', 'normal');
-    style.maxWidth = maxWidth;
-    if (maxHeight) style.maxHeight = maxHeight;
+    put('position', 'fixed');
+    for (const [name, value] of placementDeclarations(base, metrics)) put(name, value);
+    put('position-anchor', anchorName);
+    put('position-try-fallbacks', names.length ? names.join(', ') : 'none');
+    put('position-try-order', 'normal');
+    put('max-width', maxWidth);
+    if (maxHeight) put('max-height', maxHeight);
     else style.removeProperty('max-height');
-    if (settings.matchWidth === 'min') style.minWidth = widthRule;
-    else if (settings.matchWidth) style.width = widthRule;
+    if (settings.matchWidth === 'min') put('min-width', widthRule);
+    else if (settings.matchWidth) put('width', widthRule);
   };
 
   // Measured, then written: the panel's natural width says whether it keeps
@@ -467,8 +477,7 @@ export function anchorFloating(reference, floating, options = {}) {
   // scrolled: a rewrite of an anchored panel while the compositor scrolls
   // draws it a scroll step off its anchor in Chrome (GB23 lag gate: the
   // end of each wheel step re-wrote it, and every popup was 20 px off).
-  const placeCss = () => {
-    const box = anchorBox.getBoundingClientRect();
+  const planCss = (box) => {
     const key = [box.left, box.right, box.height].map(Math.round).concat([document.documentElement.clientWidth, document.documentElement.clientHeight]).join(' ');
     if (!Number.isFinite(natural) || key !== measuredFor) {
       writeCss(box, NaN, true);
@@ -476,6 +485,54 @@ export function anchorFloating(reference, floating, options = {}) {
       measuredFor = key;
     }
     writeCss(box, natural);
+  };
+
+  // A panel fitted to its room keeps the tactic the browser chose as its own
+  // placement, the others its fallbacks as before. Left among the tries it was
+  // laid out after placements without a height cap, in which its rows need no
+  // scrollbar, and the rows lost their scroll on every layout: in WebKit
+  // always, in Chromium in rtl and whenever the panel was written again. The
+  // browser still places and moves the panel (C452).
+  //
+  // Kept while the choice would come out the same: the rows still overflow,
+  // the side is still the roomier one and the whole panel fits on neither. The
+  // whole height is the panel's and what its rows overflow by. The panel's
+  // height is not compared with its room: with that comparison Chrome wrote the
+  // panel again while the page scrolled.
+  const keepsFitted = (box) => {
+    const {area, side, width, place} = kept;
+    if (!area.isConnected || place !== placeOf(box) || area.scrollHeight <= area.clientHeight + 1) return false;
+    const panel = floating.getBoundingClientRect();
+    if (Math.abs(panel.width - width) > 0.5) return false;
+    const rooms = {top: box.top, bottom: document.documentElement.clientHeight - box.bottom};
+    const other = settings.flip ? rooms[OPPOSITE[side]] : -Infinity;
+    return rooms[side] >= other && Math.max(rooms[side], other) - lengthsNow().gap < panel.height + area.scrollHeight - area.clientHeight;
+  };
+  const placeOf = (box) => `${Math.round(box.left)} ${Math.round(box.right)} ${lengthsNow().key}`;
+  const placeCss = () => {
+    const box = anchorBox.getBoundingClientRect();
+    if (kept && keepsFitted(box)) return;
+    // The choice is the browser's again, for this task: the panel is laid out
+    // without a height cap, so where its rows stood is put back.
+    const scrolled = [floating, ...floating.querySelectorAll('*')].filter((one) => one.scrollTop || one.scrollLeft)
+      .map((one) => [one, one.scrollTop, one.scrollLeft]);
+    if (kept) {
+      kept = null;
+      written_ = '';
+    }
+    planCss(box);
+    const fitted = planned?.tries.find((one) => one.height === 'fit');
+    if (fitted && getComputedStyle(floating).maxHeight === planned.metrics.stretch) {
+      const area = [...floating.querySelectorAll('*')].find((one) => one.scrollHeight > one.clientHeight + 1
+        && /^(?:auto|scroll)$/u.test(getComputedStyle(one).overflowY));
+      if (area) {
+        for (const [name, value] of placementDeclarations(fitted, planned.metrics)) put(name, value);
+        kept = {area, side: fitted.side, width: floating.getBoundingClientRect().width, place: placeOf(box)};
+      }
+    }
+    for (const [one, top, left] of scrolled) {
+      if (one.scrollTop !== top || one.scrollLeft !== left) one.scrollTo({top, left, behavior: 'instant'});
+    }
   };
 
   // Where the browser put it: the side, the arrow, and whether it stayed in

@@ -812,6 +812,30 @@
       "date": "2026-12-23"
     },
     {
+      "unit": "smart.menu-context",
+      "version": "1.29.3",
+      "twin": "component.context-menu",
+      "reason": "fix/menu-level-scroll: which level the panel shows and where its list stands scrolled is the element's behaviour; the class context menu has no levels and no script, and no rule of its sheet moved",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; C157 (6)",
+      "date": "2026-12-23"
+    },
+    {
+      "unit": "smart.menu-context",
+      "version": "1.29.4",
+      "twin": "component.context-menu",
+      "reason": "fix/menu-level-scroll: finding an open level's row again among other entries is the element's behaviour; the class context menu has no levels, no entries and no script",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; C157 (6)",
+      "date": "2026-12-23"
+    },
+    {
+      "unit": "smart.menu-context",
+      "version": "1.29.6",
+      "twin": "component.context-menu",
+      "reason": "fix/menu-hover-pointer-moved: telling a moved pointer from a page that moved under it is the element's behaviour; the class context menu has no script",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side",
+      "date": "2026-12-23"
+    },
+    {
       "unit": "smart.button-close",
       "version": "1.4.8",
       "twin": "component.close",

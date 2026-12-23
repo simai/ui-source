@@ -364,6 +364,7 @@ class SfContextMenu extends ContextMenuElement {
     this.addEventListener("keydown", this.handleLinkRowKeyDown);
     this.addEventListener("click", this.handleEntryClick);
     this.addEventListener("pointerover", this.handleEntryHover);
+    this.addEventListener("pointermove", this.handleEntryHover);
     // A drilling row's cut value (TT-11): its tooltip, made on the first
     // hover or keyboard focus.
     this.addEventListener("pointerover", (event) => this.syncValueTooltip(event));
@@ -377,6 +378,10 @@ class SfContextMenu extends ContextMenuElement {
     // The way down a drilling panel: the paths of the rows it was opened
     // through, the last of them the level it shows. Empty is the top level.
     this._drill = [];
+    // What each open level was opened from, one record a level: `top`, where
+    // its list stood scrolled (1.29.3), and the row's `id` and `text`, by which
+    // it is found again among other entries (1.29.4).
+    this._levelFrom = [];
     this._afterRender = null;
     if (Object.prototype.hasOwnProperty.call(this, "search")) {
       const early = this.search;
@@ -445,11 +450,13 @@ class SfContextMenu extends ContextMenuElement {
     if (typeof callback === "function") return super.afterRender(callback);
     this._itemObserver.disconnect();
     this.syncMenuItems();
-    // What a drilling step asked to do once its level was drawn.
+    this.watchScrollbar();
+    // What a drilling step asked to do once its level was drawn. After the
+    // scrollbar's mark: the mark moves the area's padding, and Chromium may put
+    // an area scrolled before it back to its top.
     const run = this._afterRender;
     this._afterRender = null;
     run?.();
-    this.watchScrollbar();
     // An icon option names itself by the Framework's tooltip (C160 (1)):
     // the controller is a lazy plugin, asked for once a menu draws one.
     if (!this._tipsAsked && this.querySelector(".sf-context-menu-choice-option[data-tooltip]")) {
@@ -675,7 +682,43 @@ class SfContextMenu extends ContextMenuElement {
     // again from them, the next time a value row is asked for one.
     this._declared = null;
     this._rangeFrom = null;
+    if (this._drill?.length) this.followLevels();
     this.requestComponentUpdate("entries");
+  }
+
+  // The open levels among the entries just set. A level is known by its row's
+  // path, and a row put above it moves the path: the person was thrown to the
+  // top level, or shown another row's submenu (1.29.4). So the row is looked
+  // for by its id, inside the level before it. A row without an id, or one
+  // whose id was made anew under the same text, is the one at its old place;
+  // a row that is gone closes its level.
+  followLevels() {
+    const levels = [];
+    const from = [];
+    let was = "";
+    let now = "";
+    for (const [index, path] of this._drill.entries()) {
+      const {id, text, top} = this._levelFrom[index] ?? {};
+      const place = `${now}${path.slice(was.length)}`;
+      const there = entryAt(this.entries, place);
+      let found = place;
+      if (id != null && there?.id !== id) {
+        const list = now ? inside(entryAt(this.entries, now.slice(0, -1))) : this.entries;
+        found = pathOf(list, id, now) || (there && there.text === text ? place : "");
+      }
+      if (!found) break;
+      levels.push(found);
+      from.push(this.levelRecord(found, top));
+      was = `${path}/`;
+      now = `${found}/`;
+    }
+    this._drill = levels;
+    this._levelFrom = from;
+  }
+
+  levelRecord(path, top) {
+    const entry = entryAt(this.entries, path);
+    return {id: entry?.id, text: entry?.text, top};
   }
 
   // The entry a row was drawn from, found by the path in its markup.
@@ -827,13 +870,14 @@ class SfContextMenu extends ContextMenuElement {
     }
     const into = this.opensLevel(entry);
     if (into) stack.push(path);
+    // A row of the level already on show: the list moves only as far as the row
+    // needs.
+    const same = stack.join() === this._drill.join();
+    const top = same && !this.query ? this.scrollArea()?.scrollTop : undefined;
     this._drill = stack;
+    if (!same) this._levelFrom = stack.map((level) => this.levelRecord(level));
     this.clearQuery();
-    this._afterRender = into ? () => this.focusLevelStart() : () => {
-      this.syncMenuItems();
-      const row = this.menuItems().find((item) => item.dataset.sfEntry === path);
-      (row ?? this.availableMenuItems()[0])?.focus({preventScroll: true});
-    };
+    this._afterRender = into ? () => this.showLevelStart() : () => this.showLevelRow(path, {top});
     this.requestComponentUpdate("drill");
     return {outcome: "applied"};
   }
@@ -901,9 +945,13 @@ class SfContextMenu extends ContextMenuElement {
   drillInto(path, {focus = true} = {}) {
     const asked = typeof path === "string" ? path : path?.dataset?.sfEntry;
     if (!this.drill || !this.opensLevel(entryAt(this.entries, asked))) return false;
+    // Where the list stands, for the way back; one a search narrowed is drawn
+    // whole then, so its place says nothing.
+    const top = this.query ? undefined : this.scrollArea()?.scrollTop;
+    this._levelFrom = [...this._levelFrom.slice(0, this._drill.length), this.levelRecord(asked, top)];
     this._drill = [...this._drill, asked];
     this.clearQuery();
-    if (focus) this._afterRender = () => this.focusLevelStart();
+    this._afterRender = () => this.showLevelStart({focus});
     this.requestComponentUpdate("drill");
     return true;
   }
@@ -913,12 +961,10 @@ class SfContextMenu extends ContextMenuElement {
     if (!this._drill.length) return false;
     const from = this._drill[this._drill.length - 1];
     this._drill = this._drill.slice(0, -1);
+    const {top} = this._levelFrom[this._drill.length] ?? {};
+    this._levelFrom = this._levelFrom.slice(0, this._drill.length);
     this.clearQuery();
-    if (focus) this._afterRender = () => {
-      this.syncMenuItems();
-      const row = this.menuItems().find((item) => item.dataset.sfEntry === from);
-      (row ?? this.availableMenuItems()[0])?.focus({preventScroll: true});
-    };
+    this._afterRender = () => this.showLevelRow(from, {top, focus});
     this.requestComponentUpdate("drill");
     return true;
   }
@@ -929,6 +975,36 @@ class SfContextMenu extends ContextMenuElement {
     if (!this._query) return;
     this._query = "";
     this.requestComponentUpdate("query");
+  }
+
+  // The panel is one scroll area for every level, so a level drawn into it
+  // stood where the list before it was scrolled to: its title, the way back
+  // and the focused row above what is seen (1.29.3). Only a step between
+  // levels moves it; rows that arrive or change in an open level do not.
+  //
+  // A level just entered: from its top.
+  showLevelStart({focus = true} = {}) {
+    const area = this.scrollArea();
+    if (area) area.scrollTop = 0;
+    if (focus) this.focusLevelStart();
+  }
+
+  // A list come back to: where it stood, and the row the level was opened from
+  // in view whatever has changed meanwhile (its rows, the text's size, the
+  // screen). The menu's own area is moved, never the page.
+  showLevelRow(path, {top = 0, focus = true} = {}) {
+    this.syncMenuItems();
+    const area = this.scrollArea();
+    const row = this.menuItems().find((item) => item.dataset.sfEntry === path) ?? this.availableMenuItems()[0];
+    if (area) {
+      area.scrollTop = top;
+      if (row) {
+        const seen = area.getBoundingClientRect(), box = row.getBoundingClientRect();
+        if (box.top < seen.top) area.scrollTop -= seen.top - box.top;
+        else if (box.bottom > seen.bottom) area.scrollTop += box.bottom - seen.bottom;
+      }
+    }
+    if (focus) row?.focus({preventScroll: true});
   }
 
   focusLevelStart() {
@@ -1134,10 +1210,36 @@ class SfContextMenu extends ContextMenuElement {
     else globalThis.addEventListener?.("Tooltip:ready", handOver, {once: true});
   }
 
-  // A pointer resting on a row with a submenu opens it; resting on another
-  // row of this menu closes the one that was open.
+  // Whether the pointer itself moved. A browser also says pointerover when the
+  // page moved under a pointer at rest: a window resized, the page scrolled.
+  // Heard on the document before the rows hear it, for the pointer may last
+  // have moved over the submenu. A wheel over this menu is the person's own
+  // move along its rows, so the row it brings under the pointer counts.
+  // Returns what stops the watch.
+  watchPointer() {
+    const page = this.ownerDocument;
+    let at = "";
+    const onPointer = (event) => {
+      const now = `${event.clientX} ${event.clientY}`;
+      this._pointerMoved = now !== at;
+      at = now;
+    };
+    const onWheel = (event) => {
+      if (event.composedPath().includes(this)) at = "";
+    };
+    const kinds = ["pointerdown", "pointerover", "pointermove"];
+    for (const kind of kinds) page.addEventListener(kind, onPointer, {capture: true, passive: true});
+    page.addEventListener("wheel", onWheel, {capture: true, passive: true});
+    return () => {
+      for (const kind of kinds) page.removeEventListener(kind, onPointer, {capture: true});
+      page.removeEventListener("wheel", onWheel, {capture: true});
+    };
+  }
+
+  // A pointer moved to a row with a submenu and resting there opens it;
+  // resting on another row of this menu closes the one that was open.
   handleEntryHover(event) {
-    if (!this._owned || this.drill || event.pointerType === "touch") return;
+    if (!this._owned || this.drill || event.pointerType === "touch" || !this._pointerMoved) return;
     const row = event.target?.closest?.(".sf-context-menu-item");
     if (!row || !this.contains(row) || row === this._hoverRow) return;
     this._hoverRow = row;
@@ -1552,6 +1654,7 @@ class SfContextMenu extends ContextMenuElement {
     // A form on a phone is not anchored: it is a sheet at the bottom of the
     // screen (the sheet's rules are the class sheet's).
     const owned = this._owned;
+    owned.unwatchPointer = this.watchPointer();
     const placeAt = (asSheet) => {
       owned.position?.stop();
       owned.position = null;
@@ -1629,6 +1732,7 @@ class SfContextMenu extends ContextMenuElement {
     // levels down is a panel that remembers what the person left behind.
     if (this._drill.length) {
       this._drill = [];
+      this._levelFrom = [];
       this.requestComponentUpdate("drill");
     }
     // Cleared for the next opening, without telling a host-searched list:
@@ -1641,6 +1745,7 @@ class SfContextMenu extends ContextMenuElement {
     this._stopLayout?.();
     this._stopLayout = null;
     owned.position?.stop();
+    owned.unwatchPointer?.();
     if (owned.onResize) window.removeEventListener("resize", owned.onResize);
     for (const name of ["--sf-context-menu--min-inline-size", "--sf-context-menu--max-inline-size", "inline-size"]) {
       owned.sizedContent?.style.removeProperty(name);
@@ -1692,26 +1797,25 @@ class SfContextMenu extends ContextMenuElement {
   // on show with what was typed in its search, the focus where it was in it.
   foldSubmenus() {
     const levels = [];
+    const from = [];
     let prefix = "";
     let deepest = null;
     for (let child = this._submenu; child?._owned; child = child._submenu) {
       const path = `${prefix}${child._owned.anchor.dataset.sfEntry}`;
       levels.push(path);
+      from.push(this.levelRecord(path, (deepest ?? this).scrollArea()?.scrollTop));
       prefix = `${path}/`;
       deepest = child;
     }
     const active = deepest?.contains(deepActive()) ? deepActive() : null;
     const at = active?.dataset?.sfEntry ? `${prefix}${active.dataset.sfEntry}` : "";
     const query = deepest?.query ?? "";
+    const top = deepest?.scrollArea()?.scrollTop;
     if (!this.closeSubmenu({restoreFocus: false}) || !levels.length) return;
     this._drill = levels;
+    this._levelFrom = from;
     this._query = query;
-    this._afterRender = () => {
-      this.syncMenuItems();
-      const row = at && this.menuItems().find((item) => item.dataset.sfEntry === at);
-      if (row) row.focus({preventScroll: true});
-      else this.focusLevelStart();
-    };
+    this._afterRender = () => (at ? this.showLevelRow(at, {top}) : this.showLevelStart());
     this.requestComponentUpdate("drill");
   }
 
