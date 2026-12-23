@@ -9,6 +9,12 @@
 // a menu, its level with a search, a submenu beside its row, a menu at the
 // pointer, sf-dropdown; ltr and rtl, 100% and 200% text, mouse and touch.
 //
+// In Playwright's Firefox (build 1543) the script places these panels: the
+// kept placement and Firefox's own notice about scroll-linked positioning are
+// not judged there.
+// The trigger is 120 px wide: in Playwright's WebKit a point given in rtl is
+// off by the page's scrollbar (28 px at 200% text), past a narrow button.
+//
 //   rows    a wheel moves them (not with touch: scripted there), a relayout
 //           leaves them, scrollIntoView shows a row
 //   steps   the page scrolled, the window made smaller and back, the trigger
@@ -44,7 +50,7 @@ const page = ({dir, text, drill}) => `<!doctype html><html lang="en" dir="${dir}
 <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,">
 <script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false},theme:false,icons:{enabled:false}};</script>
 <link rel="stylesheet" href="/distr/core/css/core.css"><link rel="stylesheet" href="/distr/component/icons/css/icons.css"><script src="/distr/core/js/core.js"></script></head>
-<body style="margin:0;padding-inline:16px;min-block-size:3000px"><div id="pad" style="block-size:200px"></div><button id="more" type="button">Menu</button> <sf-dropdown id="drop" label="Pick" style="inline-size:240px"></sf-dropdown>
+<body style="margin:0;padding-inline:16px;min-block-size:3000px"><div id="pad" style="block-size:200px"></div><button id="more" type="button" style="inline-size:120px">Menu</button> <sf-dropdown id="drop" label="Pick" style="inline-size:240px"></sf-dropdown>
 <sf-menu-context id="menu" popup ${drill === '1' ? 'submenu="drill" ' : ''}aria-label="Actions"></sf-menu-context>
 <script>window.rows = ${rows.toString()};
 window.fresh = (count) => [{id: 'find', text: 'Search level', ...(${drill === '1'} ? {search: {placeholder: 'Find'}} : {}), submenu: rows('Found', 60)}, ...rows('Row', count)];
@@ -103,7 +109,7 @@ async function run(name, spec, {dir, text, touch, load}) {
   const tab = await context.newPage();
   const said = [];
   tab.on('pageerror', (error) => said.push(`pageerror ${error.message}`));
-  tab.on('console', (message) => { if (['error', 'warning'].includes(message.type()) && !/preload|downloadable font/u.test(message.text())) said.push(`${message.type()} ${message.text()}`); });
+  tab.on('console', (message) => { if (['error', 'warning'].includes(message.type()) && !/preload|downloadable font|scroll-linked positioning effect/u.test(message.text())) said.push(`${message.type()} ${message.text()}`); });
   const wait = (ms = 400) => tab.waitForTimeout(ms);
   const press = (selector) => { const one = tab.locator(selector).last(); return touch ? one.tap({timeout: 4000}) : one.click({timeout: 4000}); };
   const scroll = (top) => tab.evaluate((value) => { window.area().scrollTop = value; }, top);
@@ -152,8 +158,8 @@ async function run(name, spec, {dir, text, touch, load}) {
     if (name === 'menu') {
       await tab.evaluate(() => { document.getElementById('menu').entries = window.fresh(2); });
       await wait(500);
-      const few = await tab.evaluate(() => ({cap: window.panel().style.maxHeight, overflow: window.area().scrollHeight - window.area().clientHeight}));
-      check('rows that fit: the kept placement is off', few.cap === '' && few.overflow <= 0, few);
+      const few = await tab.evaluate(() => ({css: Boolean(window.panel().style.getPropertyValue('position-anchor')), cap: window.panel().style.maxHeight, overflow: window.area().scrollHeight - window.area().clientHeight}));
+      check('rows that fit: the kept placement is off', (!few.css || few.cap === '') && few.overflow <= 0, few);
       await tab.evaluate(() => { document.getElementById('menu').entries = window.fresh(60); });
       await wait(500);
       await scroll(150);
@@ -187,6 +193,8 @@ try {
   server.close();
 }
 
+// A run that measured nothing says nothing: it is a failure.
+if (!measured) failures.push({where: only || engine, name: 'nothing was measured', detail: null});
 const byName = {};
 for (const one of failures) byName[one.name] = (byName[one.name] ?? 0) + 1;
 const result = {status: failures.length ? 'FAIL' : 'PASS', engine, measured, failed: failures.length, byName, failures: failures.slice(0, 12)};
