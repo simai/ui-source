@@ -348,7 +348,9 @@ The button set's former words and the toggle (1.17.0, owner decisions C116
   empty one) is square, as `sf-icon-button` of the same size and height
   (size 1: 40 x 40 on desktop; it was 56 x 40): its side padding is its block
   padding, in the sheet, so the first frame is square. It needs `aria-label`;
-  without one the runtime says so once in the console.
+  without one the runtime says so once in the console. While the words of the
+  page's language are on their way (`SF_BOOT_CONFIG.languageWait`), a button a
+  Smart element drew without its word yet is asked again after them (1.25.2).
 
 **An open window's trigger (decision C440, remark R17).** A button whose
 window or menu is open -- `aria-expanded="true"` on the button, written by
