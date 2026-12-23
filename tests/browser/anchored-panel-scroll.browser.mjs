@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Usage: node this-file /absolute/path/to/output [--engine chromium|webkit|firefox]
 //        [--channel chrome] [--loads 3] [--quick] [--only <part of a case name>]
-//        [--json <file>]
+//        [--script] [--json <file>]
 //
 // The rows of a panel the browser places by CSS keep their scroll
 // (src/core/js/float-anchor.js: a fitted panel keeps the tactic the browser
@@ -12,6 +12,8 @@
 // In Playwright's Firefox (build 1543) the script places these panels: the
 // kept placement and Firefox's own notice about scroll-linked positioning are
 // not judged there.
+// --script has the script place the panels in any browser
+// (data-sf-position-engine).
 // The trigger is 120 px wide: in Playwright's WebKit a point given in rtl is
 // off by the page's scrollbar (28 px at 200% text), past a narrow button.
 //
@@ -46,7 +48,7 @@ const local = (path) => {
 if (!existsSync(local('smart/menu-context/js/menu-context.js'))) throw new Error(`sf-menu-context is not built under ${out}`);
 
 const rows = (prefix, count) => Array.from({length: count}, (unused, index) => ({id: `${prefix}-${index + 1}`, text: `${prefix} ${index + 1}`}));
-const page = ({dir, text, drill}) => `<!doctype html><html lang="en" dir="${dir}" class="theme-light"${text === '200' ? ' style="font-size:200%"' : ''}><head><meta charset="utf-8">
+const page = ({dir, text, drill}) => `<!doctype html><html lang="en" dir="${dir}" class="theme-light"${process.argv.includes('--script') ? ' data-sf-position-engine="script"' : ''}${text === '200' ? ' style="font-size:200%"' : ''}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,">
 <script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false},theme:false,icons:{enabled:false}};</script>
 <link rel="stylesheet" href="/distr/core/css/core.css"><link rel="stylesheet" href="/distr/component/icons/css/icons.css"><script src="/distr/core/js/core.js"></script></head>

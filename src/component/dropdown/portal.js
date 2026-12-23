@@ -141,7 +141,9 @@ export function positionDropdownPortal(root, list) {
       // as wide as the place it stands in (the filter window's condition).
       matchWidth: list.dataset.sfListWidth === 'trigger' ? true : field.classList.contains('sf-dropdown-field') ? 'min' : false,
       fitHeight: true,
-      autoUpdate: false,
+      // Where the script places it, the helper watches the trigger too: moved
+      // by the page's layout, with no scroll and no resize, it makes no event
+      // this module hears, and the list stayed behind and covered it.
       onPosition: ({side}) => {
         const up = side === 'block-start';
         list.dataset.placement = root.dataset.placement = up ? 'top' : 'bottom';

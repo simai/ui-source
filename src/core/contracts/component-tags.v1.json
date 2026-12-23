@@ -317,7 +317,7 @@
     {
       "tag": "sf-dropdown",
       "package": "smart",
-      "version": "1.26.0",
+      "version": "1.26.2",
       "loaded_by": "loader",
       "rule": "cl-dropdown",
       "id": "smart.dropdown"
