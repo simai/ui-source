@@ -91,7 +91,8 @@ element block (a button, an icon button, a badge, an icon, a submit button)
 keeps the text's block space below it, and the gap of one group of buttons
 (`--sf-space-1/3`, 8 px) before another element block: any other block after
 it (a paragraph, a note, code, a table, details, steps, a card, a divider)
-stands as after a paragraph. A host's own classes on the block (an editor's
+stands as after a paragraph. A table (`content.table`, both looks) keeps the
+same text block space below it there. A host's own classes on the block (an editor's
 node and selection classes) do not change it.
 
 One pair of edges is left to the blocks (`core.styles` 1.31.0): the outer
@@ -104,7 +105,7 @@ block-end margin. An area at that edge counts when it has no `padding`. The
 edges between stacked sections and areas stay cleared, and so do those of a
 main `layout.region`, of a page in a `content.outlet` and of a page that is
 not embedded. An editor's canvas draws embedded, so it shows the same space.
-A block with no outer margin of its own (a table, code) still has none.
+A block with no outer margin of its own (code) still has none.
 
 No rendered HTML carries a `style` attribute: a `content.table` column aligned
 `center` or `end` puts the text-align utility class (`text-center`,

@@ -55,8 +55,11 @@ const drawn = async (root, options = {embedded: true}) => {
   if (!result.html || result.diagnostics.length) throw new Error(`render: ${JSON.stringify(result.diagnostics)}`);
   return result.html;
 };
-// The same markup, out of every edge rule's reach.
-const unruled = (html) => html.replaceAll('data-sf-composition-', 'data-plain-');
+// The same markup, out of every edge rule's reach. A table's wrapper takes its
+// space from the composition sheet too, so there the plain table stands with
+// its own margin, as in the text a page held before.
+const unruled = (html) => html.replaceAll('data-sf-composition-', 'data-plain-')
+  .replace(/<div class="table-frame"( data-plain-id="[^"]*")><table class="table">([\s\S]*?)<\/table><\/div>/gu, '<table$1>$2</table>');
 
 const HOSTS = {
   // A site page: the article is a grid cell, the footer the next cell.

@@ -99,3 +99,15 @@ test('the outer edges of an embedded Document keep their blocks\' margins (Laren
     assert.ok(sheet.includes(`:not(:where(#{$embedded-${name}}, #{$embedded-${name}} > #{$bare-area}:${edge}-child)) > :${edge}-child {`));
   }
 });
+
+test('a table in the flow keeps the text\'s block space below it (Larena msg-2d3e8da5)', async () => {
+  const sheet = await readFile(new URL('../src/core/scss/_sf_css__composition.scss', import.meta.url), 'utf8');
+  const table = (look) => ({ schema: 'simai.composition.document', schema_version: 1, id: 'd', profile: 'ui-layout', root: { id: 'r', type: 'layout.page', slots: { default: [
+    { id: 't', type: 'content.table', data: { rows: [[[text('A')]], [[text('B')]]] }, ...(look ? { props: { look } } : {}) },
+  ] } } });
+  // The block the rule reads in both looks: a wrapper with the composition id, the table its child.
+  assert.match((await render(table())).html, /<div class="table-frame" data-sf-composition-id="t"><table class="table">/u);
+  assert.match((await render(table('stripe'))).html, /<div class="overflow-x-auto" data-sf-composition-id="t"><table class="table table-stripe m-0">/u);
+  // Below the utilities and the edge rule: in sf.base, with no specificity.
+  assert.match(sheet, /@layer sf\.base \{\n {4}:where\([^{]+\) > :where\(div\[data-sf-composition-id\]:is\(\.table-frame, \.overflow-x-auto:has\(> table\.table\)\)\) \{\n {8}margin-block-end: var\(--sf-text--space-bottom\);/u);
+});

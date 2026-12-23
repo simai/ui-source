@@ -1027,7 +1027,8 @@ function renderTable(node, marks = NO_MARKS) {
   const table = `${caption}${head}${body}`;
   // No frame, with stripes (owner 2026-12-12, Larena msg-30c0accb): the
   // look Docara gives its tables, in a block that scrolls sideways when the
-  // columns do not fit; the table's own margin is the flow's gap.
+  // columns do not fit. The table has no margin in either look; the space
+  // under the block is the composition sheet's, on this wrapper.
   if (stripe) return `<div class="overflow-x-auto"${id(node)}><table class="table table-stripe m-0"${marks.table('rows')}>${table}</table></div>`;
   return `<div class="table-frame"${id(node)}><table class="table"${marks.table('rows')}>${table}</table></div>`;
 }

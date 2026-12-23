@@ -246,6 +246,23 @@ $bare-area: '[data-sf-composition-area]:not([class^="p-"], [class*=" p-"], [clas
     }
 }
 
+// The space under a table (Larena msg-2d3e8da5). A content.table block is a
+// scroll wrapper around its table -- .table-frame, or .overflow-x-auto for the
+// stripe look -- and both looks clear the table's own margin, which a scroll
+// area would keep inside anyway. So the wrapper takes the text's block space
+// below it, as a paragraph does and as a plain table does; before, the next
+// block touched it. The same containers as the element block's rule above, the
+// block told by its composition id, so a wrapper an author's HTML brings, a
+// block of another type and a table outside a Document are not matched. In
+// sf.base: a utility on the block wins, the edge rule clears it at the
+// container's end, a heading's larger margin stands (margins collapse), and in
+// the flex or grid content part the gap rules.
+@layer sf.base {
+    :where([data-sf-composition-area], section[data-sf-composition-id], .sf-composition-column, [data-sf-composition-part="content"].grid > .min-w-0:not([data-sf-composition-id])) > :where(div[data-sf-composition-id]:is(.table-frame, .overflow-x-auto:has(> table.table))) {
+        margin-block-end: var(--sf-text--space-bottom);
+    }
+}
+
 // A block on the accent fill (the background parameter's accent, 1.1.0;
 // layout.section 1.3.0's accent variant, 2026-11-04): the primary role's own
 // fill with on-primary text, as the accepted prototype draws it. The text
