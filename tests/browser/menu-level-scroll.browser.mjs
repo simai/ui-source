@@ -44,8 +44,8 @@ if (!existsSync(local('smart/menu-context/js/menu-context.js'))) throw new Error
 const many = (prefix, count) => Array.from({length: count}, (unused, index) => ({id: `${prefix}-${index + 1}`, text: `${prefix} ${index + 1}`}));
 const page = ({theme, dir, drill, text}) => `<!doctype html><html lang="en" dir="${dir}" class="theme-${theme}"${text === '200' ? ' style="font-size:200%"' : ''}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,">
-<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false},theme:false};</script>
-<link rel="stylesheet" href="/distr/core/css/core.css"><script src="/distr/core/js/core.js"></script></head>
+<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false},theme:false,icons:{enabled:false}};</script>
+<link rel="stylesheet" href="/distr/core/css/core.css"><link rel="stylesheet" href="/distr/component/icons/css/icons.css"><script src="/distr/core/js/core.js"></script></head>
 <body style="margin:0;min-block-size:3000px"><table id="area"><tbody><tr id="r1"><td><button id="more" type="button" style="min-inline-size:44px;min-block-size:44px">⋯</button></td></tr></tbody></table>
 <sf-menu-context id="menu" popup for="area" ${drill === '1' ? 'submenu="drill" ' : ''}aria-label="Actions"></sf-menu-context>
 <script>
@@ -112,6 +112,9 @@ async function open(name, {width, height = 844, touch = false, drill = false, th
   const context = await browser.newContext({viewport: {width, height}, hasTouch: touch, ...(touch && engine !== 'firefox' ? {isMobile: true} : {})});
   const tab = await context.newPage();
   const said = [];
+  // The icons come from the build: the subset service is not part of this.
+  const asked = [];
+  tab.on('request', (request) => { if (!request.url().startsWith(origin) && /^https?:/u.test(request.url())) asked.push(request.url()); });
   tab.on('pageerror', (error) => said.push(`pageerror ${error.message}`));
   tab.on('console', (message) => { if (['error', 'warning'].includes(message.type())) said.push(`${message.type()} ${message.text()}`); });
   await tab.goto(`${origin}/?theme=${theme}&dir=${dir}&drill=${drill ? 1 : 0}&text=${text}`);
@@ -120,7 +123,7 @@ async function open(name, {width, height = 844, touch = false, drill = false, th
   const press = async (locator) => { await (touch ? locator.tap({timeout: 4000}) : locator.click({timeout: 4000})); await settle(tab); };
   await press(tab.locator('#more'));
   return {tab, press, shot: async (label) => { if (shots) await tab.screenshot({path: join(shots, `${name.replace(/\W+/gu, '-')}-${label}.png`)}); },
-    end: async () => { check('the console is clean', said.length === 0, said.slice(0, 4)); await context.close(); }};
+    end: async () => { check('nothing is asked outside the build', asked.length === 0, asked.slice(0, 3)); check('the console is clean', said.length === 0, said.slice(0, 4)); await context.close(); }};
 }
 
 // Into a level by a real press; where the list stood is read at the press.
