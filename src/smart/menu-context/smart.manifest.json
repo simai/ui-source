@@ -1035,7 +1035,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/menu-context/index.js",
-        "sha256": "7004a1100971c363d78db3dbffcfb0ce93c64f5c92252f57e268c28b735eaacf"
+        "sha256": "d7a6a3a0ac16afbf6bacc466c86a358d273ad2305c01683b6612436fd0889b66"
       },
       {
         "path": "src/smart/menu-context/js/templates/default.js",

@@ -449,11 +449,13 @@ class SfContextMenu extends ContextMenuElement {
     if (typeof callback === "function") return super.afterRender(callback);
     this._itemObserver.disconnect();
     this.syncMenuItems();
-    // What a drilling step asked to do once its level was drawn.
+    this.watchScrollbar();
+    // What a drilling step asked to do once its level was drawn. After the
+    // scrollbar's mark: the mark moves the area's padding, and Chromium may put
+    // an area scrolled before it back to its top.
     const run = this._afterRender;
     this._afterRender = null;
     run?.();
-    this.watchScrollbar();
     // An icon option names itself by the Framework's tooltip (C160 (1)):
     // the controller is a lazy plugin, asked for once a menu draws one.
     if (!this._tipsAsked && this.querySelector(".sf-context-menu-choice-option[data-tooltip]")) {
