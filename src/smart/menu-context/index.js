@@ -364,6 +364,7 @@ class SfContextMenu extends ContextMenuElement {
     this.addEventListener("keydown", this.handleLinkRowKeyDown);
     this.addEventListener("click", this.handleEntryClick);
     this.addEventListener("pointerover", this.handleEntryHover);
+    this.addEventListener("pointermove", this.handleEntryHover);
     // A drilling row's cut value (TT-11): its tooltip, made on the first
     // hover or keyboard focus.
     this.addEventListener("pointerover", (event) => this.syncValueTooltip(event));
@@ -1209,10 +1210,36 @@ class SfContextMenu extends ContextMenuElement {
     else globalThis.addEventListener?.("Tooltip:ready", handOver, {once: true});
   }
 
-  // A pointer resting on a row with a submenu opens it; resting on another
-  // row of this menu closes the one that was open.
+  // Whether the pointer itself moved. A browser also says pointerover when the
+  // page moved under a pointer at rest: a window resized, the page scrolled.
+  // Heard on the document before the rows hear it, for the pointer may last
+  // have moved over the submenu. A wheel over this menu is the person's own
+  // move along its rows, so the row it brings under the pointer counts.
+  // Returns what stops the watch.
+  watchPointer() {
+    const page = this.ownerDocument;
+    let at = "";
+    const onPointer = (event) => {
+      const now = `${event.clientX} ${event.clientY}`;
+      this._pointerMoved = now !== at;
+      at = now;
+    };
+    const onWheel = (event) => {
+      if (event.composedPath().includes(this)) at = "";
+    };
+    const kinds = ["pointerdown", "pointerover", "pointermove"];
+    for (const kind of kinds) page.addEventListener(kind, onPointer, {capture: true, passive: true});
+    page.addEventListener("wheel", onWheel, {capture: true, passive: true});
+    return () => {
+      for (const kind of kinds) page.removeEventListener(kind, onPointer, {capture: true});
+      page.removeEventListener("wheel", onWheel, {capture: true});
+    };
+  }
+
+  // A pointer moved to a row with a submenu and resting there opens it;
+  // resting on another row of this menu closes the one that was open.
   handleEntryHover(event) {
-    if (!this._owned || this.drill || event.pointerType === "touch") return;
+    if (!this._owned || this.drill || event.pointerType === "touch" || !this._pointerMoved) return;
     const row = event.target?.closest?.(".sf-context-menu-item");
     if (!row || !this.contains(row) || row === this._hoverRow) return;
     this._hoverRow = row;
@@ -1627,6 +1654,7 @@ class SfContextMenu extends ContextMenuElement {
     // A form on a phone is not anchored: it is a sheet at the bottom of the
     // screen (the sheet's rules are the class sheet's).
     const owned = this._owned;
+    owned.unwatchPointer = this.watchPointer();
     const placeAt = (asSheet) => {
       owned.position?.stop();
       owned.position = null;
@@ -1717,6 +1745,7 @@ class SfContextMenu extends ContextMenuElement {
     this._stopLayout?.();
     this._stopLayout = null;
     owned.position?.stop();
+    owned.unwatchPointer?.();
     if (owned.onResize) window.removeEventListener("resize", owned.onResize);
     for (const name of ["--sf-context-menu--min-inline-size", "--sf-context-menu--max-inline-size", "inline-size"]) {
       owned.sizedContent?.style.removeProperty(name);

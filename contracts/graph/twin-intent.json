@@ -828,6 +828,14 @@
       "date": "2026-12-23"
     },
     {
+      "unit": "smart.menu-context",
+      "version": "1.29.6",
+      "twin": "component.context-menu",
+      "reason": "fix/menu-hover-pointer-moved: telling a moved pointer from a page that moved under it is the element's behaviour; the class context menu has no script",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side",
+      "date": "2026-12-23"
+    },
+    {
       "unit": "smart.button-close",
       "version": "1.4.8",
       "twin": "component.close",

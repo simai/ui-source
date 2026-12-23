@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.menu-context",
-  "version": "1.29.4",
+  "version": "1.29.6",
   "title": "Context Menu",
   "summary": "The Framework's action menu and its settings panel: data entries with icon, caption, value, shortcut, check, submenu, separator and heading, and the value rows a setting needs (switch, range, choice, a group of rows or tiles) with one change event and the set-value, set-all, reset and show actions, opened by openFor() into the top layer, anchored, with keyboard, typeahead and focus return. A host may still render its own items and own the lifecycle.",
   "kind": "smart",
@@ -1035,7 +1035,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/menu-context/index.js",
-        "sha256": "d7a6a3a0ac16afbf6bacc466c86a358d273ad2305c01683b6612436fd0889b66"
+        "sha256": "03b373aceee07cdcb0a7afc43a4061ee8abe06ad7651069923ad8c7ee2c47dda"
       },
       {
         "path": "src/smart/menu-context/js/templates/default.js",
