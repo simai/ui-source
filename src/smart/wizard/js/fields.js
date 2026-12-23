@@ -32,9 +32,16 @@ export function fieldsFor(root, name, old = false) {
 
 const isOn = (value) => value !== null && value !== 'false';
 
-/** Whether a field is sf-input-date choosing a period (its range holds in date mode only). */
+// A Framework field is known by its traits, not by its tag: the page places
+// the fields, the wizard draws none of them.
+const isHost = (control) => Boolean(control?.localName?.includes('-'));
+
+/** A Framework field whose code has not come yet: its attributes are all there is. */
+const isWaiting = (control) => isHost(control) && Boolean(globalThis.customElements) && !globalThis.customElements.get(control.localName);
+
+/** Whether a field chooses a period: the setting range (sf-input-date), which holds in date mode only. */
 export function isPeriod(control) {
-  if (!['sf-input-date', 'sf-datepicker'].includes(control?.localName)) return false; // its former tag as well
+  if (!isHost(control)) return false;
   if (typeof control.range === 'boolean') return control.range;
   return isOn(control.getAttribute('range')) && ['', 'date'].includes(control.getAttribute('mode') || '');
 }
@@ -86,12 +93,10 @@ export function putAnswer(control, value) {
 // A box is a field whose answer is its mark: checked, it submits its value,
 // not checked, nothing at all. So the answers alone do not say that a person
 // took a mark off, and a box's value is never written: only its mark is.
-const BOXES = ['sf-checkbox', 'sf-switch', 'sf-radio'];
-const isHost = (control) => BOXES.includes(control?.localName);
-
-/** Whether a field is a box: a native checkbox or radio, or the Framework's. */
+/** Whether a field is a box: a native checkbox or radio, or a Framework field whose manifest says its form value is checked. */
 export function isBox(control) {
-  return isHost(control) || (control?.localName === 'input' && ['checkbox', 'radio'].includes(control.type));
+  if (isHost(control)) return control.constructor?.manifest?.form?.value === 'checked';
+  return control?.localName === 'input' && ['checkbox', 'radio'].includes(control.type);
 }
 
 /** A node inside a [hidden] element that stands within root (root's own hidden, a closed step, does not count). */
@@ -166,15 +171,40 @@ function putChecksByAnswer(boxes, value) {
 }
 
 /**
+ * The answers of a name put back into fields nothing says to be boxes or not
+ * (a draft without marks). One that still waits for its code takes the answer
+ * as its value; if it turns out to be a box, it gets its own value back and
+ * the mark instead.
+ */
+function putUnmarked(fields, value) {
+  for (const control of fields) if (!isBox(control) && !isWaiting(control)) putAnswer(control, value);
+  const waiting = fields.filter(isWaiting);
+  if (!waiting.length) { putChecksByAnswer(fields.filter(isBox), value); return; }
+  const own = waiting.map((control) => control.getAttribute('value'));
+  for (const control of waiting) putAnswer(control, value);
+  Promise.all(waiting.map((control) => globalThis.customElements.whenDefined(control.localName))).then(() => {
+    waiting.forEach((control, at) => {
+      if (!isBox(control)) return;
+      if (own[at] === null) control.removeAttribute('value');
+      else control.setAttribute('value', own[at]);
+    });
+    putChecksByAnswer(fields.filter(isBox), value);
+  });
+}
+
+/**
  * A step's draft put back into its fields: the answers, and the marks of the
- * boxes (checks). old: a draft that kept its answers under the name attribute.
+ * boxes (checks, whose names say which fields are boxes before their code
+ * comes). old: a draft that kept its answers under the name attribute.
  */
 export function putDraft(root, answers, checks, old = false) {
   const kept = checks && typeof checks === 'object' ? checks : {};
   for (const [name, value] of Object.entries(answers || {})) {
     const fields = fieldsFor(root, name, old);
-    for (const control of fields) if (!isBox(control)) putAnswer(control, value);
-    if (!Object.hasOwn(kept, name)) putChecksByAnswer(fields.filter(isBox), value);
+    if (!Array.isArray(kept[name])) putUnmarked(fields, value);
+    else for (const control of fields) if (!isBox(control) && !isWaiting(control)) putAnswer(control, value);
   }
-  for (const [name, marks] of Object.entries(kept)) putChecks(fieldsFor(root, name).filter(isBox), marks);
+  for (const [name, marks] of Object.entries(kept)) {
+    putChecks(fieldsFor(root, name).filter((control) => isBox(control) || isWaiting(control)), marks);
+  }
 }

@@ -285,7 +285,7 @@ test('a period is sf-input-date with range, in date mode, before its code came a
   assert.equal(isPeriod(element('sf-input-date', {range: 'false'})), false);
   assert.equal(isPeriod(element('sf-input-date', {range: '', mode: 'datetime'})), false);
   assert.equal(isPeriod(element('sf-input-date')), false);
-  assert.equal(isPeriod(element('sf-input', {range: ''})), false);
+  assert.equal(isPeriod(element('input', {range: ''})), false);
   assert.equal(isPeriod(element('sf-input-date', {}, {range: true})), true);
 });
 
@@ -332,11 +332,12 @@ test('outside a form a period answers start/end, as a form gets it; other fields
 });
 
 // Boxes: a host whose state is its attribute, drawn or not, and a native input.
+class Box { static manifest = {form: json('src/smart/checkbox/component.json').form}; }
 const box = (tag, name, attributes = {}, {drawn = true, disabled = false} = {}) => {
   const native = tag === 'input';
   const {checked, ...rest} = attributes;
   const held = element(tag, {name, ...rest, ...(!native && checked !== undefined ? {checked} : {})}, {
-    disabled, matches: () => disabled, closest: () => ({}), parentElement: null,
+    disabled, matches: () => disabled, closest: () => ({}), parentElement: null, ...(drawn ? {constructor: Box} : {}),
   });
   if (native) return Object.assign(held, {type: attributes.type ?? 'checkbox', value: attributes.value ?? 'on', checked: checked !== undefined});
   if (drawn) {
@@ -348,9 +349,40 @@ const box = (tag, name, attributes = {}, {drawn = true, disabled = false} = {}) 
 const isMarked = (one) => (one.localName === 'input' ? one.checked : one.hasAttribute('checked') && one.getAttribute('checked') !== 'false');
 const marks = (...boxes) => boxes.map(isMarked);
 
-test('a kept mark comes back, on and off, before the field\'s code came and after', () => {
+// The page's registry: the tags whose code came.
+const registry = (t, ...tags) => {
+  const come = [];
+  globalThis.customElements = {
+    get: (tag) => (tags.includes(tag) ? Box : undefined),
+    whenDefined: (tag) => new Promise((done) => { come.push([tag, done]); }),
+  };
+  t.after(() => { delete globalThis.customElements; });
+  return (tag) => { tags.push(tag); for (const [one, done] of come) if (one === tag) done(); };
+};
+
+test('a box is told by its manifest, and all three of the Framework say it', () => {
+  for (const name of ['checkbox', 'switch', 'radio']) assert.equal(json(`src/smart/${name}/component.json`).form.value, 'checked', name);
+  assert.notEqual(json('src/smart/input-date/component.json').form.value, 'checked');
+  assert.ok(json('src/smart/input-date/component.json').settings.range);
+});
+
+test('an old draft and a box whose code comes later: its own value stays, its mark comes with the code', async (t) => {
+  const arrive = registry(t);
+  const boxes = ['red', 'green', null].map((value) => box('sf-checkbox', 'colour', value ? {value} : {}, {drawn: false}));
+  const input = element('sf-input', {name: 'text'});
+  putDraft(stepWith(...boxes, input), {colour: 'red', text: 'hello'});
+  assert.equal(input.getAttribute('value'), 'hello'); // a field takes its answer at once
+  for (const one of boxes) one.constructor = Box;
+  arrive('sf-checkbox');
+  await new Promise((done) => { setImmediate(done); });
+  assert.deepEqual(boxes.map((one) => one.getAttribute('value')), ['red', 'green', null]);
+  assert.deepEqual(marks(...boxes), [true, false, false]);
+});
+
+test('a kept mark comes back, on and off, before the field\'s code came and after', (t) => {
   for (const tag of ['sf-checkbox', 'sf-switch', 'sf-radio', 'input']) {
     for (const drawn of [true, false]) {
+      registry(t, ...(drawn ? [tag] : []));
       // The page: a off, b on. The person: a on, b off.
       const kept = checksOf(stepWith(box(tag, 'a', {value: 'yes', checked: ''}), box(tag, 'b', {})));
       assert.deepEqual(kept, {a: [{value: 'yes', checked: true}], b: [{value: 'on', checked: false}]});
@@ -403,7 +435,7 @@ test('a draft that is not as expected breaks nothing', () => {
 });
 
 test('the marks: a disabled box is the page\'s, a dash goes with a press, an inherited switch keeps «no state of its own»', () => {
-  assert.deepEqual(checksOf(stepWith(box('sf-checkbox', 'a', {checked: ''}, {disabled: true}), box('sf-input', 'text'), box('sf-checkbox', ''))), {});
+  assert.deepEqual(checksOf(stepWith(box('sf-checkbox', 'a', {checked: ''}, {disabled: true}), element('sf-input', {name: 'text'}, {matches: () => false}), box('sf-checkbox', ''))), {});
   const dash = box('sf-checkbox', 'a', {indeterminate: ''});
   putDraft(stepWith(dash), {}, {a: [{value: 'on', checked: false}]});
   assert.equal(dash.hasAttribute('indeterminate'), true); // nobody pressed it
