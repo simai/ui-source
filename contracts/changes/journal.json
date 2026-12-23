@@ -23115,13 +23115,37 @@
       "deprecated_on": "2026-12-24",
       "remove_after": "2027-02-01",
       "rewrite": "manual",
-      "manual": "Look for a handler of the wizard's events, or a read of its value, that takes a period of a step without a form as a list (values.period[0]). Split the text instead: const [start, end = ''] = values.period.split('/'). A step whose fields stand in a form: nothing to do.",
+      "manual": "Look for a handler of the wizard's events, or a read of its value, that takes a period of a step without a form as a list (values.period[0]): it throws no error, period[0] of the text is its first character, \"2\". Split the text instead: const [start, end = ''] = values.period.split('/'). A step whose fields stand in a form: nothing to do.",
       "examples": {
-        "before": "event.detail.values.period is [\"2026-12-17\", \"2026-12-22\"]",
-        "after": "event.detail.values.period is \"2026-12-17/2026-12-22\""
+        "before": "wizard.addEventListener('sf-wizard-submit', (event) => { const {period} = event.detail.values; save(period[0], period[1]); }); // period is [\"2026-12-17\", \"2026-12-22\"]",
+        "after": "wizard.addEventListener('sf-wizard-submit', (event) => { const [start, end = ''] = event.detail.values.period.split('/'); save(start, end); }); // period is \"2026-12-17/2026-12-22\""
       },
       "owner": "ui-source",
       "source": "src/smart/wizard/js/fields.js answerOf; tests/wizard.contract.test.mjs; tests/browser/wizard-drafts.browser.mjs"
+    },
+    {
+      "id": "behaviour-wizard-draft-period-keeps-its-dates",
+      "recorded_on": "2026-12-24",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "sf-wizard 1.5.7: a period (sf-input-date with range) comes back from the wizard's kept draft with the dates it was kept with, inside a form and outside one. Before, no period came back: the field was empty, or showed the quick range the page gave it in preset. A field with a preset gives it up when a draft is put back, since a preset wins over the dates: the dates stay as they were kept and do not move with today, also when the person had chosen that quick range or had left the page's own. Without a draft the preset works as before. There is no switch back and nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "sf-wizard",
+          "from": "a period with preset after a reload with a kept draft: the quick range, counted from today",
+          "to": "the dates kept in the draft, no preset"
+        }
+      ],
+      "deprecated_on": "2026-12-24",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "Nothing to do for a wizard that wants the person's dates. A page that reads the attribute preset of a period in a wizard finds none after a draft was put back: read the dates. A page that wants a quick range to follow today in a new visit sets preset again itself once the wizard is drawn.",
+      "examples": {
+        "before": "preset=\"last-7-days\", the person picked 3-9 December, a reload on 24 December: 18-24 December",
+        "after": "the same reload: 3-9 December, the attribute preset is gone"
+      },
+      "owner": "ui-source",
+      "source": "src/smart/wizard/js/fields.js putAnswer; tests/wizard.contract.test.mjs; tests/browser/wizard-drafts.browser.mjs"
     }
   ]
 }
