@@ -1,15 +1,11 @@
 #!/usr/bin/env node
 // Usage: node this-file /absolute/path/to/output [--engine chromium|webkit|firefox]
-//        [--channel chrome] [--loads 3] [--quick] [--anchored-rtl] [--shots <dir>] [--json <file>]
+//        [--channel chrome] [--loads 3] [--quick] [--shots <dir>] [--json <file>]
 //
 // sf-menu-context 1.29.3 on the built bytes: where the list stands when a menu
 // steps between levels (desk note N1 on 1.29.2). The sheet of an object's menu
 // at 390 and the anchored submenu="drill" menu at 768 and 1440, at the page's
-// text and at 200%, light and dark, three loads; real presses. The sheet in ltr
-// and rtl. The anchored menu in ltr; --anchored-rtl adds rtl, which is RED in
-// Chromium with classic scrollbars for a reason older than 1.29.3: there an
-// anchored menu taller than the window does not keep any scroll (a wheel moves
-// it 0 px, every relayout puts it back to its top). Not repaired here.
+// text and at 200%, light and dark, ltr and rtl, three loads; real presses.
 //
 //   enter    a level opened far down a long list starts at its top in every
 //            painted frame: the title, the way back and the focused row in view
@@ -242,22 +238,18 @@ async function narrowed(name, options) {
 
 try {
   const looks = quick ? [['light', 'ltr']] : [['light', 'ltr'], ['dark', 'ltr'], ['light', 'rtl'], ['dark', 'rtl']];
-  const anchoredRtl = process.argv.includes('--anchored-rtl');
-  const skips = (dir, options) => dir === 'rtl' && options.width !== 390 && !anchoredRtl;
   for (let load = 1; load <= (quick ? 1 : loads); load += 1) {
     for (const [theme, dir] of looks) {
       for (const [label, options] of [
         ['sheet 390 touch', {width: 390, touch: true}], ['sheet 390 touch 200%', {width: 390, touch: true, text: '200'}],
         ['anchored 768', {width: 768, height: 700, drill: true}], ['anchored 1440', {width: 1440, height: 700, drill: true}], ['anchored 1440 200%', {width: 1440, height: 700, drill: true, text: '200'}],
       ]) {
-        if (skips(dir, options)) continue;
         await steps(`${label} ${theme} ${dir} load ${load}`, {...options, theme, dir}, load === 1).catch((error) => check('the steps run', false, String(error.message).split('\n')[0]));
       }
       for (const [label, options] of [['rows 390', {width: 390, touch: true}], ['rows 1440', {width: 1440, height: 700, drill: true}]]) {
-        if (skips(dir, options)) continue;
         await rows(`${label} ${theme} ${dir} load ${load}`, {...options, theme, dir}).catch((error) => check('the steps run', false, String(error.message).split('\n')[0]));
       }
-      if (!skips(dir, {})) await narrowed(`narrowed ${theme} ${dir} load ${load}`, {theme, dir}).catch((error) => check('the steps run', false, String(error.message).split('\n')[0]));
+      await narrowed(`narrowed ${theme} ${dir} load ${load}`, {theme, dir}).catch((error) => check('the steps run', false, String(error.message).split('\n')[0]));
     }
   }
 } finally {

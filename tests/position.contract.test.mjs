@@ -131,3 +131,16 @@ test('measuring the natural height puts back what was scrolled inside the panel 
   assert.match(position, /if \(element\.scrollTop !== top \|\| element\.scrollLeft !== left\) element\.scrollTo\(\{top, left, behavior: 'instant'\}\);/);
   assert.doesNotMatch(position, /element\.scrollTop = top;/);
 });
+
+test('a panel fitted to its room keeps the tactic the browser chose, and gives it up at rest', async () => {
+  // Measured by tests/browser/anchored-panel-scroll.browser.mjs.
+  const source = await readFile(new URL('../src/core/js/float-anchor.js', import.meta.url), 'utf8');
+  // Among the tries, the rows of a fitted panel lose their scroll on every layout.
+  assert.match(source, /if \(kept && keepsFitted\(box\)\) return;/);
+  assert.match(source, /for \(const \[name, value\] of placementDeclarations\(fitted, planned\.metrics\)\) put\(name, value\);/);
+  // Handed to the script, closed or become a sheet: nothing is kept.
+  const release = source.slice(source.indexOf('const releaseAnchorName ='), source.indexOf('// The script: SF.Position.anchor()'));
+  assert.match(release, /kept = null;/);
+  // A style is written only when it changes.
+  assert.match(source, /if \(style\.getPropertyValue\(name\) !== value\) style\.setProperty\(name, value\);/);
+});

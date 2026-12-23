@@ -47,7 +47,7 @@ test('the floating-surface engine: CSS anchor positioning in the top layer, SF.P
   assert.match(source, /script = Position\.anchor\(reference, floating, \{/u);
   // The tries are planned at rest (Chrome evaluates at most five) and carry the
   // gap (a margin) and the window padding (insets) to the other side.
-  assert.match(source, /style\.setProperty\('position-try-fallbacks', names\.length \? names\.join\(', '\) : 'none'\);/u);
+  assert.match(source, /put\('position-try-fallbacks', names\.length \? names\.join\(', '\) : 'none'\);/u);
   assert.match(source, /floating\.dataset\.sfSide = controller\.side;/u);
   assert.match(source, /'--sf-position-arrow-x'/u);
   // Anchor names are shared across bundles, not counted per bundle copy.
