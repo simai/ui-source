@@ -81,3 +81,11 @@ test('C157 (6): a menu that is a sheet opens its submenus as levels, by one answ
   // The setting is read in three places only: the answer, what a row opens and the look.
   assert.equal(source.split('this.submenu === "drill"').length - 1, 3);
 });
+
+test('C157 (6): a level starts at its top, and the way back returns the list to its place', () => {
+  // sf-menu-context 1.29.3; measured by tests/browser/menu-level-scroll.browser.mjs.
+  assert.match(source, /this\._afterRender = \(\) => this\.showLevelStart\(\{focus\}\);/);
+  assert.match(source, /this\._afterRender = \(\) => this\.showLevelRow\(from, \{top, focus\}\);/);
+  // The menu's own area is moved, never the page.
+  assert.doesNotMatch(source, /scrollIntoView/);
+});
