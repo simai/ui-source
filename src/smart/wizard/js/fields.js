@@ -72,9 +72,7 @@ export function answerOf(control) {
  * the draft holds. A list belongs to several fields and goes to none of them.
  */
 export function putAnswer(control, value) {
-  if (control.type === 'checkbox' || control.type === 'radio') {
-    control.checked = [].concat(value).map(String).includes(String(control.value));
-  } else if (isPeriod(control)) {
+  if (isPeriod(control)) {
     const period = periodOf(value);
     if (!period) return;
     control.removeAttribute('preset');
@@ -83,4 +81,100 @@ export function putAnswer(control, value) {
     if ('value' in control) control.value = value;
     else control.setAttribute('value', value);
   }
+}
+
+// A box is a field whose answer is its mark: checked, it submits its value,
+// not checked, nothing at all. So the answers alone do not say that a person
+// took a mark off, and a box's value is never written: only its mark is.
+const BOXES = ['sf-checkbox', 'sf-switch', 'sf-radio'];
+const isHost = (control) => BOXES.includes(control?.localName);
+
+/** Whether a field is a box: a native checkbox or radio, or the Framework's. */
+export function isBox(control) {
+  return isHost(control) || (control?.localName === 'input' && ['checkbox', 'radio'].includes(control.type));
+}
+
+/** A node inside a [hidden] element that stands within root (root's own hidden, a closed step, does not count). */
+export function hiddenWithin(node, root) {
+  const hidden = node.parentElement?.closest('[hidden]');
+  return Boolean(hidden && hidden !== root && root.contains(hidden));
+}
+
+/** What a box submits when it is checked; "on" without a value, as a native one. */
+function boxValue(box) {
+  return typeof box.value === 'string' ? box.value : box.getAttribute('value') ?? 'on';
+}
+
+// true, false, or null: a switch with an inherited value that has no state of
+// its own. The host's attribute is its state, before its code came and after.
+function markOf(box) {
+  if (!isHost(box)) return Boolean(box.checked);
+  if (box.getAttribute('inherited-value') && !box.hasAttribute('checked')) return null;
+  return typeof box.checked === 'boolean' ? box.checked : isOn(box.getAttribute('checked'));
+}
+
+function mark(box, state) {
+  if (!isHost(box)) { box.checked = state === true; return; }
+  if (markOf(box) === state) return;
+  if (state) box.setAttribute('checked', '');
+  else if (state === false && box.getAttribute('inherited-value')) box.setAttribute('checked', 'false');
+  else box.removeAttribute('checked');
+  box.removeAttribute('indeterminate'); // a press takes the dash off
+}
+
+/**
+ * The marks of a step's boxes, for the draft: {name: [{value, checked}]} in
+ * the page's order. A disabled box is the page's, not the person's, and a
+ * native box drawn inside a Framework field is that field's.
+ */
+export function checksOf(root) {
+  const checks = {};
+  for (const box of root.querySelectorAll(NAMED)) {
+    const name = fieldName(box);
+    if (!name || !isBox(box) || box.disabled || box.matches(':disabled')) continue;
+    if (!box.closest('form') && hiddenWithin(box, root)) continue;
+    if (!isHost(box) && box.parentElement?.closest(NAMED)?.constructor?.formAssociated) continue;
+    if (!Object.hasOwn(checks, name)) checks[name] = [];
+    checks[name].push({value: boxValue(box), checked: markOf(box)});
+  }
+  return checks;
+}
+
+/** Each box gets the mark kept for its value; boxes with one value, in the page's order. One nothing was kept for stays as the page gave it. */
+function putChecks(boxes, kept) {
+  if (!Array.isArray(kept)) return;
+  const left = kept.filter((one) => one && [true, false, null].includes(one.checked));
+  for (const box of boxes) {
+    const at = left.findIndex((one) => one.value === boxValue(box));
+    if (at >= 0) mark(box, left.splice(at, 1)[0].checked);
+  }
+}
+
+/**
+ * The marks by the answers alone, for a draft of 1.5.6 and earlier, which kept
+ * no others: a box is checked when its value is among them. Boxes with one
+ * value, some of them checked: which ones cannot be told, they stay.
+ */
+function putChecksByAnswer(boxes, value) {
+  const answers = [].concat(value).map(String);
+  const count = (list, one) => list.filter((other) => other === one).length;
+  const values = boxes.map(boxValue);
+  boxes.forEach((box, at) => {
+    const kept = count(answers, values[at]);
+    if (!kept || kept >= count(values, values[at])) mark(box, kept > 0);
+  });
+}
+
+/**
+ * A step's draft put back into its fields: the answers, and the marks of the
+ * boxes (checks). old: a draft that kept its answers under the name attribute.
+ */
+export function putDraft(root, answers, checks, old = false) {
+  const kept = checks && typeof checks === 'object' ? checks : {};
+  for (const [name, value] of Object.entries(answers || {})) {
+    const fields = fieldsFor(root, name, old);
+    for (const control of fields) if (!isBox(control)) putAnswer(control, value);
+    if (!Object.hasOwn(kept, name)) putChecksByAnswer(fields.filter(isBox), value);
+  }
+  for (const [name, marks] of Object.entries(kept)) putChecks(fieldsFor(root, name).filter(isBox), marks);
 }

@@ -29,7 +29,7 @@
 import SfBaseElement from '../../core/js/smart-base';
 import {applied, refused, elementFromManifest} from '../../core/js/element-manifest';
 import {renderWizardTemplate} from './js/templates/default';
-import {NAMED, fieldName, answerOf, fieldsFor, putAnswer} from './js/fields.js';
+import {NAMED, answerOf, checksOf, fieldName, hiddenWithin, putDraft} from './js/fields.js';
 import BundledPreferences from '../../core/js/preferences.js';
 import {breakpointMedia} from '../../core/js/breakpoints.js';
 import manifest from './component.json';
@@ -122,8 +122,6 @@ export function primaryOf(step, last) {
   return {action: 'next', word: 'next', text: step.type === 'action' ? '' : step.actionText};
 }
 
-// A node inside a [hidden] element that stands within root (root's own
-// hidden, a closed step, does not count).
 // A Framework field that draws its own errors (C153 (3), the ShownValidity
 // mixin of smart/helpers/form-field.js): it has the shown-message reader.
 function showsOwnErrors(field) {
@@ -157,11 +155,6 @@ function dropWords(control) {
   if (!control?.hasAttribute?.(OWN_WORDS)) return;
   control.removeAttribute(OWN_WORDS);
   control.setCustomValidity?.('');
-}
-
-function hiddenWithin(node, root) {
-  const hidden = node.parentElement?.closest('[hidden]');
-  return Boolean(hidden && hidden !== root && root.contains(hidden));
 }
 
 /** The named answers of a step, as its forms would post them: FormData of
@@ -332,6 +325,17 @@ class SfWizard extends WizardElement {
     // Read-only: the wizard collects it from the steps' fields.
   }
 
+  // The marks of the steps' checkboxes, switches and radios, by step and field,
+  // for the draft alone: value says what is checked, not what is not.
+  get checks() {
+    const checks = {};
+    for (const step of this.steps) {
+      const marks = checksOf(step.element);
+      if (Object.keys(marks).length) checks[step.name] = marks;
+    }
+    return checks;
+  }
+
   get stepStates() {
     return this.steps.map((step) => ({name: step.name, state: step.state}));
   }
@@ -437,7 +441,7 @@ class SfWizard extends WizardElement {
     if (this._draftTimer) { clearTimeout(this._draftTimer); this._draftTimer = 0; }
     const key = this.storeKey;
     if (!key) return;
-    preferences()?.write(key, {v: DRAFT_VERSION, current: this.currentStep?.name ?? '', steps: this.stepStates, value: this.value});
+    preferences()?.write(key, {v: DRAFT_VERSION, current: this.currentStep?.name ?? '', steps: this.stepStates, value: this.value, checks: this.checks});
     const minute = (at) => Math.floor(at / 60000);
     const shown = this._savedAt;
     this._savedAt = Date.now();
@@ -480,19 +484,12 @@ class SfWizard extends WizardElement {
       const step = steps.find((one) => one.name === name);
       if (step && STATES.includes(state) && state !== 'running' && !step.state) step.element.setAttribute('state', state);
     }
-    for (const [name, answers] of Object.entries(kept.value && typeof kept.value === 'object' ? kept.value : {})) {
-      const step = steps.find((one) => one.name === name);
-      if (step) this.fill(step.element, answers, !(kept.v >= DRAFT_VERSION));
+    // Written back into the step's fields (js/fields.js).
+    const {value, checks} = kept;
+    for (const {name, element} of steps) {
+      if (value?.[name] || checks?.[name]) putDraft(element, value?.[name], checks?.[name], !(kept.v >= DRAFT_VERSION));
     }
     if (kept.current && steps.some((step) => step.name === kept.current)) this.current = kept.current;
-  }
-
-  // Answers written back into the step's fields, found by the name they submit
-  // under (js/fields.js).
-  fill(root, answers, old = false) {
-    for (const [name, value] of Object.entries(answers || {})) {
-      for (const control of fieldsFor(root, name, old)) putAnswer(control, value);
-    }
   }
 
   // ------------------------------------------------------------ moves
