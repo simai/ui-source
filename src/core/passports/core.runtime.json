@@ -1120,7 +1120,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "57737ddfab98784538fab5cd8b599a7be27dc595060ea91220e1cf40e0d905d2",
+  "content_sha256": "0b89700657287e7f6741f83096392d0efeba774e95a59b7986526024c6faca4d",
   "dependencies": [
     {
       "id": "component.kbd",

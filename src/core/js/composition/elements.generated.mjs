@@ -775,7 +775,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.dropdown",
-    "version": "1.26.0"
+    "version": "1.26.2"
   },
   "sf-icon": {
     "inputs": {
