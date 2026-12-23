@@ -133,23 +133,19 @@ for (const engine of engines) {
         radio: document.querySelector(`#${at}-r1`).checked ? 'one' : document.querySelector(`#${at}-r2`).checked ? 'two' : '', note: document.getElementById(`${at}-note`).value,
       }), place);
       const expected = (list) => ({...Object.fromEntries(list.map((f) => [f.key, f.value])), ...OTHERS});
-      const compare = (label, got, list, reloaded = false) => {
+      const compare = (label, got, list) => {
         for (const f of list) check(`${label}: ${f.id}`, got?.[f.key] === f.value, {got: got?.[f.key] ?? null, value: f.value});
-        for (const [name, value] of Object.entries(OTHERS)) if (!reloaded || name !== 'check') check(`${label}: ${list[0].place} ${name}`, got?.[name] === value, got?.[name] ?? null);
+        for (const [name, value] of Object.entries(OTHERS)) check(`${label}: ${list[0].place} ${name}`, got?.[name] === value, got?.[name] ?? null);
         const known = Object.keys(expected(list));
         const extra = Object.keys(got ?? {}).filter((key) => !known.includes(key));
         check(`${label}: ${list[0].place} no other name`, extra.length === 0, extra);
       };
-      // A reload does not put a sf-checkbox or a period back, whatever their
-      // names (1.5.5 as well): recorded, not checked.
-      const shown = async (label, reloaded = false, due = (list) => list) => {
+      const shown = async (label, due = (list) => list) => {
         for (const list of [inside, outside].map(due)) {
           const values = await held(list.map((f) => f.id));
           for (const f of list) check(`${label}: ${f.id}`, values[f.id] === f.value, {got: values[f.id], value: f.value});
           const rest = await otherFields(list[0].place);
-          const others = reloaded ? {...OTHERS, check: rest.check} : OTHERS;
-          check(`${label}: ${list[0].place} the other fields`, same(rest, others), rest);
-          if (reloaded) kept[`${engine} sf-checkbox after a reload`] = rest.check;
+          check(`${label}: ${list[0].place} the other fields`, same(rest, OTHERS), rest);
         }
       };
 
@@ -190,26 +186,27 @@ for (const engine of engines) {
       const stored = await page.evaluate((key) => localStorage.getItem(key), STORE);
       check('the draft is kept', typeof stored === 'string', stored);
       await open('/names');
-      await shown('after a reload', true);
+      await shown('after a reload');
       const again = await answers();
       check('after a reload: the review step is open', await page.evaluate(() => document.getElementById('w').current) === 'check', '');
-      compare('after a reload, value', again.in, inside, true);
-      compare('after a reload, value', again.out, outside, true);
+      compare('after a reload, value', again.in, inside);
+      compare('after a reload, value', again.out, outside);
       kept[engine] = Object.fromEntries(Object.entries(again.in ?? {}).filter(([key]) => /^(n-|s-|text|check|radio|note)/u.test(key)));
 
       // A draft GB38 wrote: the answer of a field with two names is under its name attribute.
       // It never held one of a field with input-name alone (1.5.5 found no answer there), so that field stays empty.
       const old = JSON.parse(stored);
       old.v = 1;
+      delete old.checks; // 1.5.7
       for (const place of Object.keys(old.value)) old.value[place] = Object.fromEntries(Object.entries(old.value[place]).filter(([key]) => !key.startsWith('i-')).map(([key, one]) => [key.replace(/^b-both-/u, 'm-both-'), one]));
       const before = JSON.stringify(old);
       const dueOld = (list) => list.map((f) => (f.names === 'input' ? {...f, value: ''} : f));
       check('the old draft differs', before !== stored, '');
       await page.evaluate(([key, text]) => localStorage.setItem(key, text), [STORE, before]);
       await open('/names');
-      await shown('a draft under the name attribute', true, dueOld);
+      await shown('a draft under the name attribute', dueOld);
       const renewed = await answers();
-      compare('a draft under the name attribute, value', renewed.in, dueOld(inside), true);
+      compare('a draft under the name attribute, value', renewed.in, dueOld(inside));
 
       // Periods, picked with the mouse.
       await open('/periods');
@@ -224,11 +221,12 @@ for (const engine of engines) {
       const period = await answers();
       check('a period in a form, by name', period.in?.rn === '2026-12-17/2026-12-22', period.in);
       check('a period in a form, two names', period.in?.rb === '2026-12-17/2026-12-22', period.in);
-      check('a period outside a form, by name', same(period.out?.rn, ['2026-12-17', '2026-12-22']), period.out);
-      check('a period outside a form, input-name alone', same(period.out?.ri, ['2026-12-17', '2026-12-22']), period.out);
+      check('a period outside a form, by name', same(period.out?.rn, '2026-12-17/2026-12-22'), period.out);
+      check('a period outside a form, input-name alone', same(period.out?.ri, '2026-12-17/2026-12-22'), period.out);
       await page.waitForTimeout(600);
       await open('/periods');
-      kept[`${engine} periods after a reload`] = await held(['in-rn', 'in-rb', 'out-rn', 'out-ri']);
+      const periodsBack = await held(['in-rn', 'in-rb', 'out-rn', 'out-ri']);
+      check('periods after a reload', Object.values(periodsBack).every((one) => same(one, ['2026-12-17', '2026-12-22'])), periodsBack);
 
       // Crossed names.
       const typeDate = async (id, typed) => {
@@ -287,7 +285,7 @@ for (const engine of engines) {
       now = await held(swapIds);
       check('two dates crossed, an old draft', same(now, dates), now);
 
-      // The fields with one name; what a reload puts back is recorded.
+      // The fields with one name.
       await open('/single');
       for (const place of ['in', 'out']) {
         await step(place);
@@ -308,8 +306,8 @@ for (const engine of engines) {
       }))));
       kept[`${engine} fields with one name after a reload`] = back;
       for (const place of ['in', 'out']) {
-        const got = ['a', 'b', 'e', 'f', 'g', 'h'].map((key) => back[`${place}-${key}`]);
-        check(`fields with one name after a reload: ${place}`, same(got, ['a1', 'b1', 'e1', 'f1', '2', true]), got);
+        const got = [...'abcdefgh'].map((key) => back[`${place}-${key}`]);
+        check(`fields with one name after a reload: ${place}`, same(got, ['a1', 'b1', true, true, 'e1', 'f1', '2', true]), got);
       }
 
       // The invalid event names the fields as they submit.

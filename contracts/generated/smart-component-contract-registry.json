@@ -3725,7 +3725,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/wizard/smart.manifest.json",
-      "manifest_sha256": "c659aa5aef7718dd2c48939c1a38f1830dba49858cc75a47f58442f4eb4dd293",
+      "manifest_sha256": "4e7dbff8cf0c5a5270cb60f1a2fb9e93f726ac2d64a038a20618f2494551929d",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

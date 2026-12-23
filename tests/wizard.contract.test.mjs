@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {NAMED, fieldName, fieldsFor} from '../src/smart/wizard/js/fields.js';
+import {NAMED, answerOf, checksOf, fieldName, fieldsFor, isPeriod, periodOf, putAnswer, putDraft} from '../src/smart/wizard/js/fields.js';
 
 // sf-wizard and sf-wizard-step 1.0.0 (owner decision 2026-11-06, ui-control
 // control/decisions/2026-11-06-sf-wizard.md), with sf-steps 1.2.0 (an item's
@@ -21,7 +21,7 @@ const code = source.split('\n').filter((line) => !line.trimStart().startsWith('/
 test('the manifest: places, navigation, progress, one value, seven events, four actions', () => {
   assert.equal(manifest.tag, 'sf-wizard');
   assert.equal(manifest.family, 'wizard');
-  assert.equal(manifest.version, '1.5.6'); // a field is found by the name it submits under // LF-6: the phone footer in every place // C210: the column takes the one bar // C208 patch // group build 7: the integrated number (the branch wrote 1.3.4) // group build 9: 1.4.4 moved on by the merged branches or a GB9 patch // C282: 1.4.7 moved on by the language-file patch (Russian is a language file) // group build 10: 1.5.1 moved on by the merged branches or a GB10 patch // group build 14: 1.5.4 moved on by the merged branches or the C278 language patch
+  assert.equal(manifest.version, '1.5.7'); // drafts: periods and checkables // a field is found by the name it submits under // LF-6: the phone footer in every place // C210: the column takes the one bar // C208 patch // group build 7: the integrated number (the branch wrote 1.3.4) // group build 9: 1.4.4 moved on by the merged branches or a GB9 patch // C282: 1.4.7 moved on by the language-file patch (Russian is a language file) // group build 10: 1.5.1 moved on by the merged branches or a GB10 patch // group build 14: 1.5.4 moved on by the merged branches or the C278 language patch
   assert.deepEqual(manifest.settings.place.values, ['inline', 'modal', 'drawer', 'pages']);
   assert.deepEqual(manifest.settings.navigation.values, ['linear', 'free', 'visited']);
   assert.deepEqual(manifest.settings.progress.values, ['auto', 'row', 'count', 'column']);
@@ -251,4 +251,218 @@ test('a kept answer goes to the field that submits under its name; an old draft\
 test('one lookup: the wizard reads no name attribute of a field by itself', () => {
   assert.doesNotMatch(code, /querySelectorAll\('\[name\]'\)|closest\('\[name\]'\)/u);
   assert.equal((code.match(/getAttribute\??\.?\('name'\)/gu) ?? []).length, 0);
+});
+
+// 1.5.7: what the kept draft puts back. The browser side:
+// tests/browser/wizard-drafts.browser.mjs.
+const element = (localName, attributes = {}, properties = {}) => {
+  const held = new Map(Object.entries(attributes));
+  return Object.assign({
+    localName,
+    getAttribute: (name) => held.get(name) ?? null,
+    hasAttribute: (name) => held.has(name),
+    setAttribute: (name, value) => { held.set(name, String(value)); },
+    removeAttribute: (name) => { held.delete(name); },
+  }, properties);
+};
+
+test('a kept period is read as [start, end], whichever way it was kept', () => {
+  assert.deepEqual(periodOf('2026-12-17/2026-12-22'), ['2026-12-17', '2026-12-22']);
+  assert.deepEqual(periodOf('2026-12-17'), ['2026-12-17', '']); // no end chosen yet
+  assert.deepEqual(periodOf(''), ['', '']);
+  assert.deepEqual(periodOf(['2026-12-17', '2026-12-22']), ['2026-12-17', '2026-12-22']); // 1.5.6 outside a form
+  assert.deepEqual(periodOf(['2026-12-17', '']), ['2026-12-17', '']);
+  // The answers of several fields under one name are nobody's period.
+  assert.equal(periodOf(['2026-12-01/2026-12-02', '2026-12-17/2026-12-22']), null);
+  assert.equal(periodOf(['2026-12-01', '2026-12-02', '2026-12-17', '2026-12-22']), null);
+  assert.equal(periodOf('a/b/c'), null);
+  for (const odd of [null, undefined, 5, {start: 'a'}, [1, 2]]) assert.equal(periodOf(odd), null);
+});
+
+test('a period is sf-input-date with range, in date mode, before its code came and after', () => {
+  assert.equal(isPeriod(element('sf-input-date', {range: ''})), true);
+  assert.equal(isPeriod(element('sf-datepicker', {range: 'true', mode: 'date'})), true);
+  assert.equal(isPeriod(element('sf-input-date', {range: 'false'})), false);
+  assert.equal(isPeriod(element('sf-input-date', {range: '', mode: 'datetime'})), false);
+  assert.equal(isPeriod(element('sf-input-date')), false);
+  assert.equal(isPeriod(element('input', {range: ''})), false);
+  assert.equal(isPeriod(element('sf-input-date', {}, {range: true})), true);
+});
+
+test('a kept period goes back into the field as [start, end]; a preset gives way to it', () => {
+  for (const kept of ['2026-12-17/2026-12-22', ['2026-12-17', '2026-12-22']]) {
+    for (const properties of [{}, {range: true, value: ['', '']}]) {
+      const period = element('sf-input-date', {name: 'p', range: '', preset: 'last-7-days'}, properties);
+      putAnswer(period, kept);
+      assert.deepEqual(period.value, ['2026-12-17', '2026-12-22']);
+      assert.equal(period.hasAttribute('preset'), false);
+    }
+  }
+  // What cannot be read leaves the field as the page gave it.
+  const period = element('sf-input-date', {range: '', preset: 'last-7-days'}, {range: true, value: ['a', 'b']});
+  putAnswer(period, ['1/2', '3/4']);
+  assert.deepEqual(period.value, ['a', 'b']);
+  assert.equal(period.hasAttribute('preset'), true);
+  // The field reads a value set before its code came.
+  assert.match(read('src/smart/input-date/index.js'), /connectedCallback\(\) \{[\s\S]{0,500}this\.upgradeProperty\('value'\);/u);
+});
+
+test('any other field takes its answer as before; a list goes to none', () => {
+  const drawn = element('sf-input', {}, {value: ''});
+  putAnswer(drawn, 'text');
+  assert.equal(drawn.value, 'text');
+  const waiting = element('sf-input');
+  putAnswer(waiting, 'text');
+  assert.equal(waiting.getAttribute('value'), 'text');
+  putAnswer(drawn, ['a', 'b']);
+  assert.equal(drawn.value, 'text');
+});
+
+test('outside a form a period answers start/end, as a form gets it; other fields their value', () => {
+  const period = (value, form) => element('sf-input-date', {range: ''}, {range: true, value, sfFormValue: () => form});
+  assert.equal(answerOf(period(['2026-12-17', '2026-12-22'], '2026-12-17/2026-12-22')), '2026-12-17/2026-12-22');
+  assert.equal(answerOf(period(['2026-12-17', ''], '2026-12-17')), '2026-12-17');
+  assert.equal(answerOf(period(['', ''], '')), '');
+  assert.equal(answerOf(period(['', ''], null)), '');
+  assert.equal(answerOf(element('sf-input-date', {}, {range: false, value: '2026-12-17', sfFormValue: () => 'x'})), '2026-12-17');
+  // Another field's list stays what it was.
+  assert.deepEqual(answerOf(element('sf-dropdown', {}, {value: ['a', 'b'], sfFormValue: () => 'x'})), ['a', 'b']);
+  assert.equal(answerOf(element('sf-input', {}, {value: undefined})), '');
+  assert.match(code, /add\(fieldName\(control\), answerOf\(control\)\);/u);
+});
+
+// Boxes: a host whose state is its attribute, drawn or not, and a native input.
+class Box { static manifest = {form: json('src/smart/checkbox/component.json').form}; }
+const box = (tag, name, attributes = {}, {drawn = true, disabled = false} = {}) => {
+  const native = tag === 'input';
+  const {checked, ...rest} = attributes;
+  const held = element(tag, {name, ...rest, ...(!native && checked !== undefined ? {checked} : {})}, {
+    disabled, matches: () => disabled, closest: () => ({}), parentElement: null, ...(drawn ? {constructor: Box} : {}),
+  });
+  if (native) return Object.assign(held, {type: attributes.type ?? 'checkbox', value: attributes.value ?? 'on', checked: checked !== undefined});
+  if (drawn) {
+    Object.defineProperty(held, 'checked', {get: () => held.hasAttribute('checked') && held.getAttribute('checked') !== 'false'});
+    Object.defineProperty(held, 'value', {get: () => held.getAttribute('value') ?? 'on', set: () => assert.fail('a box keeps its own value')});
+  }
+  return held;
+};
+const isMarked = (one) => (one.localName === 'input' ? one.checked : one.hasAttribute('checked') && one.getAttribute('checked') !== 'false');
+const marks = (...boxes) => boxes.map(isMarked);
+
+// The page's registry: the tags whose code came.
+const registry = (t, ...tags) => {
+  const come = [];
+  globalThis.customElements = {
+    get: (tag) => (tags.includes(tag) ? Box : undefined),
+    whenDefined: (tag) => new Promise((done) => { come.push([tag, done]); }),
+  };
+  t.after(() => { delete globalThis.customElements; });
+  return (tag) => { tags.push(tag); for (const [one, done] of come) if (one === tag) done(); };
+};
+
+test('a box is told by its manifest, and all three of the Framework say it', () => {
+  for (const name of ['checkbox', 'switch', 'radio']) assert.equal(json(`src/smart/${name}/component.json`).form.value, 'checked', name);
+  assert.notEqual(json('src/smart/input-date/component.json').form.value, 'checked');
+  assert.ok(json('src/smart/input-date/component.json').settings.range);
+});
+
+test('an old draft and a box whose code comes later: its own value stays, its mark comes with the code', async (t) => {
+  const arrive = registry(t);
+  const boxes = ['red', 'green', null].map((value) => box('sf-checkbox', 'colour', value ? {value} : {}, {drawn: false}));
+  const input = element('sf-input', {name: 'text'});
+  putDraft(stepWith(...boxes, input), {colour: 'red', text: 'hello'});
+  assert.equal(input.getAttribute('value'), 'hello'); // a field takes its answer at once
+  for (const one of boxes) one.constructor = Box;
+  arrive('sf-checkbox');
+  await new Promise((done) => { setImmediate(done); });
+  assert.deepEqual(boxes.map((one) => one.getAttribute('value')), ['red', 'green', null]);
+  assert.deepEqual(marks(...boxes), [true, false, false]);
+});
+
+test('a kept mark comes back, on and off, before the field\'s code came and after', (t) => {
+  for (const tag of ['sf-checkbox', 'sf-switch', 'sf-radio', 'input']) {
+    for (const drawn of [true, false]) {
+      registry(t, ...(drawn ? [tag] : []));
+      // The page: a off, b on. The person: a on, b off.
+      const kept = checksOf(stepWith(box(tag, 'a', {value: 'yes', checked: ''}), box(tag, 'b', {})));
+      assert.deepEqual(kept, {a: [{value: 'yes', checked: true}], b: [{value: 'on', checked: false}]});
+      const [a, b, c] = [box(tag, 'a', {value: 'yes'}, {drawn}), box(tag, 'b', {checked: ''}, {drawn}), box(tag, 'c', {checked: ''}, {drawn})];
+      putDraft(stepWith(a, b, c), {a: 'yes'}, JSON.parse(JSON.stringify(kept)));
+      assert.deepEqual(marks(a, b, c), [true, false, true], `${tag} ${drawn}`); // c is new to the draft: as the page gave it
+    }
+  }
+});
+
+test('several boxes under one name each get their own mark, by value, then by place', () => {
+  for (const tag of ['sf-checkbox', 'input']) {
+    const filled = (...on) => ['red', 'green', 'blue'].map((value) => box(tag, 'colour', {value, ...(on.includes(value) ? {checked: ''} : {})}));
+    for (const on of [[], ['green'], ['red', 'blue'], ['red', 'green', 'blue']]) {
+      const fresh = filled('green').reverse(); // the page's order changed, green is on by default
+      putDraft(stepWith(...fresh), {colour: on}, checksOf(stepWith(...filled(...on))));
+      assert.deepEqual(fresh.filter(isMarked).map((one) => one.getAttribute('value')).sort(), [...on].sort());
+    }
+    // No values: three "on".
+    const kept = checksOf(stepWith(box(tag, 'x'), box(tag, 'x', {checked: ''}), box(tag, 'x')));
+    const fresh = [box(tag, 'x'), box(tag, 'x'), box(tag, 'x', {checked: ''})];
+    putDraft(stepWith(...fresh), {x: 'on'}, kept);
+    assert.deepEqual(marks(...fresh), [false, true, false]);
+  }
+});
+
+test('a draft of 1.5.6 and earlier has no marks: the answers of the name say them, no answer leaves the page\'s', () => {
+  const [a, b, c] = [box('sf-checkbox', 'a', {value: 'yes'}), box('sf-switch', 'b', {checked: ''}), box('sf-checkbox', 'c', {value: '1', checked: ''})];
+  putDraft(stepWith(a, b, c), {a: 'yes', c: '0'}, undefined, true);
+  assert.deepEqual(marks(a, b, c), [true, true, false]);
+  const colours = ['red', 'green', 'blue'].map((value) => box('sf-checkbox', 'colour', {value}));
+  putDraft(stepWith(...colours), {colour: ['red', 'blue']});
+  assert.deepEqual(marks(...colours), [true, false, true]);
+  // One of two boxes with the same value: which one cannot be told.
+  const twins = [box('sf-checkbox', 'x'), box('sf-checkbox', 'x')];
+  putDraft(stepWith(...twins), {x: 'on'});
+  assert.deepEqual(marks(...twins), [false, false]);
+  putDraft(stepWith(...twins), {x: ['on', 'on']});
+  assert.deepEqual(marks(...twins), [true, true]);
+});
+
+test('a draft that is not as expected breaks nothing', () => {
+  for (const checks of [null, 'text', 5, [], {a: 'yes'}, {a: null}, {a: [null, 5, {value: 'on'}, {value: 'on', checked: 'yes'}]}]) {
+    for (const answers of [undefined, null, {}, 'text']) {
+      const one = box('sf-checkbox', 'a', {checked: ''});
+      assert.doesNotThrow(() => putDraft(stepWith(one), answers, checks));
+      assert.equal(isMarked(one), true);
+    }
+  }
+});
+
+test('the marks: a disabled box is the page\'s, a dash goes with a press, an inherited switch keeps «no state of its own»', () => {
+  assert.deepEqual(checksOf(stepWith(box('sf-checkbox', 'a', {checked: ''}, {disabled: true}), element('sf-input', {name: 'text'}, {matches: () => false}), box('sf-checkbox', ''))), {});
+  const dash = box('sf-checkbox', 'a', {indeterminate: ''});
+  putDraft(stepWith(dash), {}, {a: [{value: 'on', checked: false}]});
+  assert.equal(dash.hasAttribute('indeterminate'), true); // nobody pressed it
+  putDraft(stepWith(dash), {}, {a: [{value: 'on', checked: true}]});
+  assert.equal(dash.hasAttribute('indeterminate'), false);
+  const inherited = (attributes = {}) => box('sf-switch', 's', {'inherited-value': 'on', ...attributes});
+  for (const [attributes, state] of [[{}, null], [{checked: 'false'}, false], [{checked: ''}, true]]) {
+    const kept = checksOf(stepWith(inherited(attributes)));
+    assert.equal(kept.s[0].checked, state);
+    for (const page of [{}, {checked: 'false'}, {checked: ''}]) {
+      const fresh = inherited(page);
+      putDraft(stepWith(fresh), {}, kept);
+      assert.equal(fresh.getAttribute('checked'), attributes.checked ?? null);
+    }
+  }
+});
+
+test('the draft keeps the marks beside the answers; value and the events do not carry them', () => {
+  assert.match(code, /value: this\.value, checks: this\.checks\}\);/u);
+  assert.match(code, /putDraft\(element, value\?\.\[name\], checks\?\.\[name\], !\(kept\.v >= DRAFT_VERSION\)\);/u);
+  assert.equal((code.match(/this\.checks/gu) ?? []).length, 1);
+  assert.equal(manifest.values.checks, undefined);
+});
+
+test('a file input keeps out of the draft: its name is no file, and writing it throws', () => {
+  const file = Object.defineProperty(element('input', {name: 'scan'}, {type: 'file'}), 'value', {get: () => '', set: () => { throw new Error('InvalidStateError'); }});
+  const after = element('sf-input', {name: 'text'}, {value: ''});
+  assert.doesNotThrow(() => putDraft(stepWith(file, after), {scan: 'scan.pdf', text: 'hello'}));
+  assert.equal(after.value, 'hello');
 });
