@@ -89,3 +89,9 @@ test('C157 (6): a level starts at its top, and the way back returns the list to 
   // The menu's own area is moved, never the page.
   assert.doesNotMatch(source, /scrollIntoView/);
 });
+
+test('an open level follows its row by id when other entries are set', () => {
+  // sf-menu-context 1.29.4; the "above" part of tests/browser/menu-level-scroll.browser.mjs.
+  assert.match(source, /if \(this\._drill\?\.length\) this\.followLevels\(\);/);
+  assert.match(source, /pathOf\(list, id, now\) \|\| \(there && there\.text === text \? place : ""\)/);
+});

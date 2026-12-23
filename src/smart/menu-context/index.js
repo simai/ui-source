@@ -378,7 +378,8 @@ class SfContextMenu extends ContextMenuElement {
     // through, the last of them the level it shows. Empty is the top level.
     this._drill = [];
     // What each open level was opened from, one record a level: `top`, where
-    // its list stood scrolled (1.29.3).
+    // its list stood scrolled (1.29.3), and the row's `id` and `text`, by which
+    // it is found again among other entries (1.29.4).
     this._levelFrom = [];
     this._afterRender = null;
     if (Object.prototype.hasOwnProperty.call(this, "search")) {
@@ -678,7 +679,43 @@ class SfContextMenu extends ContextMenuElement {
     // again from them, the next time a value row is asked for one.
     this._declared = null;
     this._rangeFrom = null;
+    if (this._drill?.length) this.followLevels();
     this.requestComponentUpdate("entries");
+  }
+
+  // The open levels among the entries just set. A level is known by its row's
+  // path, and a row put above it moves the path: the person was thrown to the
+  // top level, or shown another row's submenu (1.29.4). So the row is looked
+  // for by its id, inside the level before it. A row without an id, or one
+  // whose id was made anew under the same text, is the one at its old place;
+  // a row that is gone closes its level.
+  followLevels() {
+    const levels = [];
+    const from = [];
+    let was = "";
+    let now = "";
+    for (const [index, path] of this._drill.entries()) {
+      const {id, text, top} = this._levelFrom[index] ?? {};
+      const place = `${now}${path.slice(was.length)}`;
+      const there = entryAt(this.entries, place);
+      let found = place;
+      if (id != null && there?.id !== id) {
+        const list = now ? inside(entryAt(this.entries, now.slice(0, -1))) : this.entries;
+        found = pathOf(list, id, now) || (there && there.text === text ? place : "");
+      }
+      if (!found) break;
+      levels.push(found);
+      from.push(this.levelRecord(found, top));
+      was = `${path}/`;
+      now = `${found}/`;
+    }
+    this._drill = levels;
+    this._levelFrom = from;
+  }
+
+  levelRecord(path, top) {
+    const entry = entryAt(this.entries, path);
+    return {id: entry?.id, text: entry?.text, top};
   }
 
   // The entry a row was drawn from, found by the path in its markup.
@@ -835,7 +872,7 @@ class SfContextMenu extends ContextMenuElement {
     const same = stack.join() === this._drill.join();
     const top = same && !this.query ? this.scrollArea()?.scrollTop : undefined;
     this._drill = stack;
-    if (!same) this._levelFrom = stack.map(() => ({}));
+    if (!same) this._levelFrom = stack.map((level) => this.levelRecord(level));
     this.clearQuery();
     this._afterRender = into ? () => this.showLevelStart() : () => this.showLevelRow(path, {top});
     this.requestComponentUpdate("drill");
@@ -908,7 +945,7 @@ class SfContextMenu extends ContextMenuElement {
     // Where the list stands, for the way back; one a search narrowed is drawn
     // whole then, so its place says nothing.
     const top = this.query ? undefined : this.scrollArea()?.scrollTop;
-    this._levelFrom = [...this._levelFrom.slice(0, this._drill.length), {top}];
+    this._levelFrom = [...this._levelFrom.slice(0, this._drill.length), this.levelRecord(asked, top)];
     this._drill = [...this._drill, asked];
     this.clearQuery();
     this._afterRender = () => this.showLevelStart({focus});
@@ -1735,7 +1772,7 @@ class SfContextMenu extends ContextMenuElement {
     for (let child = this._submenu; child?._owned; child = child._submenu) {
       const path = `${prefix}${child._owned.anchor.dataset.sfEntry}`;
       levels.push(path);
-      from.push({top: (deepest ?? this).scrollArea()?.scrollTop});
+      from.push(this.levelRecord(path, (deepest ?? this).scrollArea()?.scrollTop));
       prefix = `${path}/`;
       deepest = child;
     }

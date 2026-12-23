@@ -100,7 +100,7 @@ test('link rows: a language with an address carries href and hreflang; without o
 });
 
 test('sf-menu-context 1.29.0: a link row is a menuitem with hreflang, aria-current on the current one', () => {
-  assert.equal(menu.version, '1.29.3');
+  assert.equal(menu.version, '1.29.4');
   assert.equal(menu.settings.entries.of.hreflang.type, 'string');
   const from = menuTemplate.indexOf('if (entry.href && !submenu && !entry.disabled) {');
   const link = menuTemplate.slice(from, menuTemplate.indexOf('return html`<button', from));

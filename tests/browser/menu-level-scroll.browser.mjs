@@ -12,6 +12,7 @@
 //   back     the list returns to its place, the opened row focused and in view
 //   search   the same with a level that has a search over its rows
 //   rows     rows that arrive or change in an open level do not move it
+//   above    a row put above an open level, or the opened row taken away
 //   narrowed panels beside each other that become levels keep their places
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
@@ -186,6 +187,28 @@ async function rows(name, options) {
   state = await look(tab);
   check('rows that change or are added do not move it', near(state.top, held) && state.title === 'Long level', {held, ...state});
   await leave(menu, 'Long level', at);
+
+  // A row put above the open level: the person stays in it.
+  const again = await enter(menu, 'Long level');
+  const still = await scrollTo(tab, 300);
+  await set("entries.unshift({id: 'new', text: 'New row'})");
+  state = await look(tab);
+  check('above: the level stays, where it stood', state.title === 'Long level' && near(state.top, still), {still, ...state});
+  await tab.keyboard.press('Escape');
+  await settle(tab);
+  state = await look(tab);
+  check('above: the way back finds the row', state.focus === 'Long level' && state.seen && !state.title, {again, ...state});
+  // The same list changed in place and set again.
+  await enter(menu, 'Long level');
+  await enter(menu, 'Deep level');
+  await tab.evaluate(() => { const one = document.getElementById('menu'), list = one.entries; list.unshift({id: 'newer', text: 'Newer row'}); list.find((entry) => entry.id === 'long').submenu.unshift({id: 'inner-new', text: 'Inner new'}); one.entries = list; });
+  await settle(tab);
+  state = await look(tab);
+  check('above: two levels stay when the list was changed in place', state.title === 'Deep level', state);
+  // Another submenu at the old place is never shown for the one that was open.
+  await set("entries.splice(29, 1, {id: 'other', text: 'Other level', submenu: many('Wrong', 5)})");
+  state = await look(tab);
+  check('the opened row taken away: the list, never another level', state.title === '' && state.surfaces === 1 && state.seen, state);
   await menu.end();
 }
 
