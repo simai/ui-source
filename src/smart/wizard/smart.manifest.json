@@ -507,7 +507,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/wizard/index.js",
-        "sha256": "b94d94621416f07ba46d39cff02c22b9ac7b33831822f525ec5ae835741eac92"
+        "sha256": "caec28a5a37202275264c5cffc2cc7ce83289d79700103f305b36f8565c544a8"
       },
       {
         "path": "src/smart/wizard/js/templates/default.js",
@@ -523,7 +523,7 @@
       },
       {
         "path": "src/smart/wizard/docs.md",
-        "sha256": "e1d9285b9e2c3a32c40a7015d8b6ae3ccbada099e5a51c5724940bc067f1ae27"
+        "sha256": "8e1bf24f64393907be14f1de0550bc549144eab74e382bb40550d0e81f8b4ee3"
       }
     ],
     "generated_runtime": []

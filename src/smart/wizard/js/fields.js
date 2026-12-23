@@ -55,6 +55,16 @@ export function periodOf(value) {
 }
 
 /**
+ * What a field outside any form answers: its value, a period as the start/end
+ * a form gets from it (its value is a list, and a list among the answers is a
+ * name given twice).
+ */
+export function answerOf(control) {
+  if (isPeriod(control) && typeof control.sfFormValue === 'function') return control.sfFormValue() ?? '';
+  return control.value ?? '';
+}
+
+/**
  * A kept answer put back into its field. A field takes it as its value, so it
  * draws it; one whose code has not come yet takes the attribute. A period is
  * [start, end], a property alone (sf-input-date reads one set before its code

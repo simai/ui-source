@@ -23098,6 +23098,30 @@
       },
       "owner": "ui-source",
       "source": "src/smart/input-date/index.js sfSyncForm; src/smart/input-date/js/form-entry.js; src/smart/wizard/js/fields.js; tests/input-date-input-name.contract.test.mjs; tests/browser/input-date-form-entry.browser.mjs"
+    },
+    {
+      "id": "behaviour-wizard-period-outside-a-form",
+      "recorded_on": "2026-12-24",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "sf-wizard 1.5.7: a period (sf-input-date with range) that stands outside a form answers the text start/end, as one inside a form always did; the start alone while no end is chosen, an empty text when nothing is. It was the list [start, end], although a list among the wizard's answers means a name given twice. The answers in value, in the values and value of sf-wizard-submit, in the value of sf-wizard-change, sf-wizard-close and sf-wizard-completed, and in the kept draft. A period inside a form, a single date and every other field are unchanged, and so is the field's own value property, [start, end]. A draft kept with the list is still read. There is no switch back and nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "sf-wizard",
+          "from": "a period outside a form: [\"2026-12-17\", \"2026-12-22\"]",
+          "to": "\"2026-12-17/2026-12-22\", as inside a form"
+        }
+      ],
+      "deprecated_on": "2026-12-24",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "Look for a handler of the wizard's events, or a read of its value, that takes a period of a step without a form as a list (values.period[0]). Split the text instead: const [start, end = ''] = values.period.split('/'). A step whose fields stand in a form: nothing to do.",
+      "examples": {
+        "before": "event.detail.values.period is [\"2026-12-17\", \"2026-12-22\"]",
+        "after": "event.detail.values.period is \"2026-12-17/2026-12-22\""
+      },
+      "owner": "ui-source",
+      "source": "src/smart/wizard/js/fields.js answerOf; tests/wizard.contract.test.mjs; tests/browser/wizard-drafts.browser.mjs"
     }
   ]
 }

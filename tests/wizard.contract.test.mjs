@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {NAMED, fieldName, fieldsFor, isPeriod, periodOf, putAnswer} from '../src/smart/wizard/js/fields.js';
+import {NAMED, answerOf, fieldName, fieldsFor, isPeriod, periodOf, putAnswer} from '../src/smart/wizard/js/fields.js';
 
 // sf-wizard and sf-wizard-step 1.0.0 (owner decision 2026-11-06, ui-control
 // control/decisions/2026-11-06-sf-wizard.md), with sf-steps 1.2.0 (an item's
@@ -317,4 +317,17 @@ test('any other field takes its answer as before; a list goes to none', () => {
   putAnswer(drawn, ['a', 'b']);
   assert.equal(drawn.value, 'text');
   assert.match(code, /for \(const control of fieldsFor\(root, name, old\)\) putAnswer\(control, value\);/u);
+});
+
+test('outside a form a period answers start/end, as a form gets it; other fields their value', () => {
+  const period = (value, form) => element('sf-input-date', {range: ''}, {range: true, value, sfFormValue: () => form});
+  assert.equal(answerOf(period(['2026-12-17', '2026-12-22'], '2026-12-17/2026-12-22')), '2026-12-17/2026-12-22');
+  assert.equal(answerOf(period(['2026-12-17', ''], '2026-12-17')), '2026-12-17');
+  assert.equal(answerOf(period(['', ''], '')), '');
+  assert.equal(answerOf(period(['', ''], null)), '');
+  assert.equal(answerOf(element('sf-input-date', {}, {range: false, value: '2026-12-17', sfFormValue: () => 'x'})), '2026-12-17');
+  // Another field's list stays what it was.
+  assert.deepEqual(answerOf(element('sf-dropdown', {}, {value: ['a', 'b'], sfFormValue: () => 'x'})), ['a', 'b']);
+  assert.equal(answerOf(element('sf-input', {}, {value: undefined})), '');
+  assert.match(code, /add\(fieldName\(control\), answerOf\(control\)\);/u);
 });

@@ -29,7 +29,7 @@
 import SfBaseElement from '../../core/js/smart-base';
 import {applied, refused, elementFromManifest} from '../../core/js/element-manifest';
 import {renderWizardTemplate} from './js/templates/default';
-import {NAMED, fieldName, fieldsFor, putAnswer} from './js/fields.js';
+import {NAMED, fieldName, answerOf, fieldsFor, putAnswer} from './js/fields.js';
 import BundledPreferences from '../../core/js/preferences.js';
 import {breakpointMedia} from '../../core/js/breakpoints.js';
 import manifest from './component.json';
@@ -197,7 +197,7 @@ export function answersOf(root) {
       continue;
     }
     if (!native && (control.checked === false)) continue;
-    add(fieldName(control), control.value ?? '');
+    add(fieldName(control), answerOf(control));
   }
   return values;
 }

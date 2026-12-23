@@ -224,8 +224,8 @@ for (const engine of engines) {
       const period = await answers();
       check('a period in a form, by name', period.in?.rn === '2026-12-17/2026-12-22', period.in);
       check('a period in a form, two names', period.in?.rb === '2026-12-17/2026-12-22', period.in);
-      check('a period outside a form, by name', same(period.out?.rn, ['2026-12-17', '2026-12-22']), period.out);
-      check('a period outside a form, input-name alone', same(period.out?.ri, ['2026-12-17', '2026-12-22']), period.out);
+      check('a period outside a form, by name', same(period.out?.rn, '2026-12-17/2026-12-22'), period.out);
+      check('a period outside a form, input-name alone', same(period.out?.ri, '2026-12-17/2026-12-22'), period.out);
       await page.waitForTimeout(600);
       await open('/periods');
       kept[`${engine} periods after a reload`] = await held(['in-rn', 'in-rb', 'out-rn', 'out-ri']);
