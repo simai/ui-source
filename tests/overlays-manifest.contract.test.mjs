@@ -111,7 +111,7 @@ test('sf-drawer: the panel from its manifest; drawer:* names follow with the old
     ['drawer:before-open', 'drawer:after-open', 'drawer:before-close', 'drawer:after-close', 'drawer:snap']);
   const source = read('src/smart/drawer/index.js');
   assert.doesNotMatch(source, /Math\.random/, 'no random ids (#41)');
-  assert.match(source, /const generated = partId\(instancePath\(this\)\);/);
+  assert.match(source, /let generated = partId\(instancePath\(this\)\);/);
   assert.match(source, /carryLayerOrigin\(portal, this, \{variables: DRAWER_VARIABLES, area: true, except: \['--sf-drawer-'\]\}\)/);
   assert.match(source, /this\.emitDrawerEvent\('close', true, \{reason, unsaved: Boolean\(this\.unsaved\)\}\)/);
   assert.match(source, /event\.key === 'Escape' && this\.closeOnEsc && this\.dismissible/);

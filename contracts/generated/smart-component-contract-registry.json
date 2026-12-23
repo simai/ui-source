@@ -856,7 +856,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/drawer/smart.manifest.json",
-      "manifest_sha256": "e88c2b6d2144976a9f54448b583d38e96a70ad6bedf06d7a6143f972d3d1f9d7",
+      "manifest_sha256": "3290bed844c5499e2b6023f785481f84b92b558a564d2e4e5847c99c00cac0dd",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

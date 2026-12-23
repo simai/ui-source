@@ -78,6 +78,10 @@ const AREA_SELECTORS = [['edge', '[data-sf-drawer-edge]'], ['footer', '[data-sf-
 const asksFor = (node, slot) => node.nodeType === 1 && node.getAttribute('slot') === slot;
 const asksForArea = (node) => DRAWER_AREAS.some((slot) => asksFor(node, slot));
 const PORTAL_ATTRIBUTE = 'data-sf-drawer-portal';
+// The drawers in the page, shadow roots included: whose ids are in use.
+const connectedDrawers = new Set();
+// A path id a drawer makes for itself (§7.1.1): sf-drawer-<n>.
+const PATH_ID = /^sf-drawer-\d+$/u;
 // A box that holds its own overlays (sf-drawer, sf-modal); the drawer's own
 // name came first and is read until the change journal retires it.
 const OVERLAY_CONTAINER = '[data-sf-overlay-container], [data-sf-drawer-container]';
@@ -495,6 +499,7 @@ class SfDrawer extends DrawerElement {
     // Static markup is a picture of the drawer, not its content (§5.4).
     if (!this._contentNodes) this._contentNodes = Array.from(this.childNodes).filter((node) => !node.hasAttribute?.('data-sf-static'));
     this.drawerId = this.resolveDrawerId();
+    connectedDrawers.add(this);
     super.connectedCallback();
     // What the page writes into the host from now on is the drawer's (Larena
     // LF-3): the content was taken once, when it connected.
@@ -519,6 +524,7 @@ class SfDrawer extends DrawerElement {
   }
 
   disconnectedCallback() {
+    connectedDrawers.delete(this);
     this._themeObserver?.disconnect();
     this._themeObserver = null;
     this._lateChildren?.disconnect();
@@ -912,7 +918,14 @@ class SfDrawer extends DrawerElement {
   }
 
   resolveDrawerId() {
-    const existing = this.id || this.getAttribute('drawer-id');
+    const written = this.id || this.getAttribute('drawer-id');
+    // The id names the portal, so two drawers of one id draw in one box. A path
+    // id is counted once, when the drawer connects, and kept: a drawer taken
+    // out of the page and put back (or a copy of its markup) came with the
+    // number another drawer had taken meanwhile. A path id in use is given up
+    // for the next free number; an id the page wrote is never changed.
+    const stale = !this.id && PATH_ID.test(written || '') && this.idInUse(written);
+    const existing = stale ? '' : written;
     if (existing) {
       // A drawer-id the page wrote is also the element's id, as it was; the
       // path id the drawer made for itself is not.
@@ -923,10 +936,17 @@ class SfDrawer extends DrawerElement {
     // (simai/ui-source#41). It names the portal and the title, not the element:
     // an id written on the element would change the order the next drawer
     // without one counts in, and two drawers would share a path.
-    const generated = partId(instancePath(this));
+    let generated = partId(instancePath(this));
+    for (let next = 1; this.idInUse(generated); next += 1) generated = `${DRAWER_SELECTOR}-${next}`;
     this._generatedDrawerId = generated;
     this.setAttribute('drawer-id', generated);
     return generated;
+  }
+
+  // Whether another drawer in the page goes by this id.
+  idInUse(id) {
+    for (const drawer of connectedDrawers) if (drawer !== this && drawer.drawerId === id) return true;
+    return false;
   }
 
   templateContext() {
@@ -941,8 +961,10 @@ class SfDrawer extends DrawerElement {
     const coveredWithoutClose = this._coversOpener && !this.showClose && !this._ownClose;
     return this.createTemplateContext({
       drawerId: this.drawerId || this.resolveDrawerId(),
-      // A path id (§7.1.1): <path>--title.
-      titleId: partId(instancePath(this), 'title'),
+      // A path id (§7.1.1): <path>--title. The path the drawer was given, not
+      // counted again: another drawer may stand at that number now.
+      titleId: this.drawerId && this.drawerId === this._generatedDrawerId
+        ? `${this.drawerId}--title` : partId(instancePath(this), 'title'),
       open: this.openState,
       placement: this.placement,
       overlay: this.overlay,
