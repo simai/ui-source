@@ -29,7 +29,7 @@
 import SfBaseElement from '../../core/js/smart-base';
 import {applied, refused, elementFromManifest} from '../../core/js/element-manifest';
 import {renderWizardTemplate} from './js/templates/default';
-import {NAMED, fieldName, fieldsFor} from './js/fields.js';
+import {NAMED, fieldName, fieldsFor, putAnswer} from './js/fields.js';
 import BundledPreferences from '../../core/js/preferences.js';
 import {breakpointMedia} from '../../core/js/breakpoints.js';
 import manifest from './component.json';
@@ -488,20 +488,10 @@ class SfWizard extends WizardElement {
   }
 
   // Answers written back into the step's fields, found by the name they submit
-  // under (js/fields.js); a Framework field takes its through its own value, so
-  // it draws it.
+  // under (js/fields.js).
   fill(root, answers, old = false) {
     for (const [name, value] of Object.entries(answers || {})) {
-      for (const control of fieldsFor(root, name, old)) {
-        const field = control.localName.includes('-') ? control : control.closest(NAMED);
-        const target = field ?? control;
-        if (target.type === 'checkbox' || target.type === 'radio') {
-          target.checked = [].concat(value).map(String).includes(String(target.value));
-        } else if (!Array.isArray(value)) {
-          if ('value' in target) target.value = value;
-          else target.setAttribute('value', value);
-        }
-      }
+      for (const control of fieldsFor(root, name, old)) putAnswer(control, value);
     }
   }
 

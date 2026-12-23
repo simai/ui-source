@@ -29,3 +29,48 @@ export function fieldsFor(root, name, old = false) {
   const found = fields.filter((control) => control.getAttribute('name') === name);
   return new Set(found.map(fieldName)).size > 1 ? [] : found;
 }
+
+const isOn = (value) => value !== null && value !== 'false';
+
+/** Whether a field is sf-input-date choosing a period (its range holds in date mode only). */
+export function isPeriod(control) {
+  if (!['sf-input-date', 'sf-datepicker'].includes(control?.localName)) return false; // its former tag as well
+  if (typeof control.range === 'boolean') return control.range;
+  return isOn(control.getAttribute('range')) && ['', 'date'].includes(control.getAttribute('mode') || '');
+}
+
+/**
+ * The [start, end] of a kept period, null when it is not one. A form keeps
+ * start/end, or the start alone while no end is chosen; outside a form
+ * sf-wizard 1.5.6 and earlier kept the list [start, end].
+ */
+export function periodOf(value) {
+  if (typeof value === 'string') {
+    const [start, end = '', ...more] = value.split('/');
+    return more.length ? null : [start, end];
+  }
+  if (!Array.isArray(value) || value.length !== 2) return null;
+  // Two fields' answers under one name are a list too, of whole periods.
+  return value.every((one) => typeof one === 'string' && !one.includes('/')) ? [...value] : null;
+}
+
+/**
+ * A kept answer put back into its field. A field takes it as its value, so it
+ * draws it; one whose code has not come yet takes the attribute. A period is
+ * [start, end], a property alone (sf-input-date reads one set before its code
+ * came); its preset gives way: it wins over the dates, and the dates are what
+ * the draft holds. A list belongs to several fields and goes to none of them.
+ */
+export function putAnswer(control, value) {
+  if (control.type === 'checkbox' || control.type === 'radio') {
+    control.checked = [].concat(value).map(String).includes(String(control.value));
+  } else if (isPeriod(control)) {
+    const period = periodOf(value);
+    if (!period) return;
+    control.removeAttribute('preset');
+    control.value = period;
+  } else if (!Array.isArray(value)) {
+    if ('value' in control) control.value = value;
+    else control.setAttribute('value', value);
+  }
+}

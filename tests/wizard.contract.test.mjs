@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {NAMED, fieldName, fieldsFor} from '../src/smart/wizard/js/fields.js';
+import {NAMED, fieldName, fieldsFor, isPeriod, periodOf, putAnswer} from '../src/smart/wizard/js/fields.js';
 
 // sf-wizard and sf-wizard-step 1.0.0 (owner decision 2026-11-06, ui-control
 // control/decisions/2026-11-06-sf-wizard.md), with sf-steps 1.2.0 (an item's
@@ -21,7 +21,7 @@ const code = source.split('\n').filter((line) => !line.trimStart().startsWith('/
 test('the manifest: places, navigation, progress, one value, seven events, four actions', () => {
   assert.equal(manifest.tag, 'sf-wizard');
   assert.equal(manifest.family, 'wizard');
-  assert.equal(manifest.version, '1.5.6'); // a field is found by the name it submits under // LF-6: the phone footer in every place // C210: the column takes the one bar // C208 patch // group build 7: the integrated number (the branch wrote 1.3.4) // group build 9: 1.4.4 moved on by the merged branches or a GB9 patch // C282: 1.4.7 moved on by the language-file patch (Russian is a language file) // group build 10: 1.5.1 moved on by the merged branches or a GB10 patch // group build 14: 1.5.4 moved on by the merged branches or the C278 language patch
+  assert.equal(manifest.version, '1.5.7'); // drafts: periods and checkables // a field is found by the name it submits under // LF-6: the phone footer in every place // C210: the column takes the one bar // C208 patch // group build 7: the integrated number (the branch wrote 1.3.4) // group build 9: 1.4.4 moved on by the merged branches or a GB9 patch // C282: 1.4.7 moved on by the language-file patch (Russian is a language file) // group build 10: 1.5.1 moved on by the merged branches or a GB10 patch // group build 14: 1.5.4 moved on by the merged branches or the C278 language patch
   assert.deepEqual(manifest.settings.place.values, ['inline', 'modal', 'drawer', 'pages']);
   assert.deepEqual(manifest.settings.navigation.values, ['linear', 'free', 'visited']);
   assert.deepEqual(manifest.settings.progress.values, ['auto', 'row', 'count', 'column']);
@@ -251,4 +251,70 @@ test('a kept answer goes to the field that submits under its name; an old draft\
 test('one lookup: the wizard reads no name attribute of a field by itself', () => {
   assert.doesNotMatch(code, /querySelectorAll\('\[name\]'\)|closest\('\[name\]'\)/u);
   assert.equal((code.match(/getAttribute\??\.?\('name'\)/gu) ?? []).length, 0);
+});
+
+// 1.5.7: what the kept draft puts back. The browser side:
+// tests/browser/wizard-drafts.browser.mjs.
+const element = (localName, attributes = {}, properties = {}) => {
+  const held = new Map(Object.entries(attributes));
+  return Object.assign({
+    localName,
+    getAttribute: (name) => held.get(name) ?? null,
+    hasAttribute: (name) => held.has(name),
+    setAttribute: (name, value) => { held.set(name, String(value)); },
+    removeAttribute: (name) => { held.delete(name); },
+  }, properties);
+};
+
+test('a kept period is read as [start, end], whichever way it was kept', () => {
+  assert.deepEqual(periodOf('2026-12-17/2026-12-22'), ['2026-12-17', '2026-12-22']);
+  assert.deepEqual(periodOf('2026-12-17'), ['2026-12-17', '']); // no end chosen yet
+  assert.deepEqual(periodOf(''), ['', '']);
+  assert.deepEqual(periodOf(['2026-12-17', '2026-12-22']), ['2026-12-17', '2026-12-22']); // 1.5.6 outside a form
+  assert.deepEqual(periodOf(['2026-12-17', '']), ['2026-12-17', '']);
+  // The answers of several fields under one name are nobody's period.
+  assert.equal(periodOf(['2026-12-01/2026-12-02', '2026-12-17/2026-12-22']), null);
+  assert.equal(periodOf(['2026-12-01', '2026-12-02', '2026-12-17', '2026-12-22']), null);
+  assert.equal(periodOf('a/b/c'), null);
+  for (const odd of [null, undefined, 5, {start: 'a'}, [1, 2]]) assert.equal(periodOf(odd), null);
+});
+
+test('a period is sf-input-date with range, in date mode, before its code came and after', () => {
+  assert.equal(isPeriod(element('sf-input-date', {range: ''})), true);
+  assert.equal(isPeriod(element('sf-datepicker', {range: 'true', mode: 'date'})), true);
+  assert.equal(isPeriod(element('sf-input-date', {range: 'false'})), false);
+  assert.equal(isPeriod(element('sf-input-date', {range: '', mode: 'datetime'})), false);
+  assert.equal(isPeriod(element('sf-input-date')), false);
+  assert.equal(isPeriod(element('sf-input', {range: ''})), false);
+  assert.equal(isPeriod(element('sf-input-date', {}, {range: true})), true);
+});
+
+test('a kept period goes back into the field as [start, end]; a preset gives way to it', () => {
+  for (const kept of ['2026-12-17/2026-12-22', ['2026-12-17', '2026-12-22']]) {
+    for (const properties of [{}, {range: true, value: ['', '']}]) {
+      const period = element('sf-input-date', {name: 'p', range: '', preset: 'last-7-days'}, properties);
+      putAnswer(period, kept);
+      assert.deepEqual(period.value, ['2026-12-17', '2026-12-22']);
+      assert.equal(period.hasAttribute('preset'), false);
+    }
+  }
+  // What cannot be read leaves the field as the page gave it.
+  const period = element('sf-input-date', {range: '', preset: 'last-7-days'}, {range: true, value: ['a', 'b']});
+  putAnswer(period, ['1/2', '3/4']);
+  assert.deepEqual(period.value, ['a', 'b']);
+  assert.equal(period.hasAttribute('preset'), true);
+  // The field reads a value set before its code came.
+  assert.match(read('src/smart/input-date/index.js'), /connectedCallback\(\) \{[\s\S]{0,500}this\.upgradeProperty\('value'\);/u);
+});
+
+test('any other field takes its answer as before; a list goes to none', () => {
+  const drawn = element('sf-input', {}, {value: ''});
+  putAnswer(drawn, 'text');
+  assert.equal(drawn.value, 'text');
+  const waiting = element('sf-input');
+  putAnswer(waiting, 'text');
+  assert.equal(waiting.getAttribute('value'), 'text');
+  putAnswer(drawn, ['a', 'b']);
+  assert.equal(drawn.value, 'text');
+  assert.match(code, /for \(const control of fieldsFor\(root, name, old\)\) putAnswer\(control, value\);/u);
 });
