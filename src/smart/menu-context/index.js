@@ -212,9 +212,6 @@ const submenuOf = (entry) => (Array.isArray(entry?.submenu) && entry.submenu.len
 const optionsOf = (entry) => (entry?.type === "choice" && entry.view === "drill"
   && Array.isArray(entry.options) && entry.options.length > 0 ? entry.options : null);
 
-// What a drilling panel opens one level into.
-const drillable = (entry) => Boolean(submenuOf(entry) || optionsOf(entry));
-
 // ─── value rows (1.5.0) ──────────────────────────────────────────────────────
 // A setting's value lives in its entry and nowhere else: a value with two homes
 // is a value that can disagree with itself. These three rows carry one.
@@ -826,9 +823,9 @@ class SfContextMenu extends ContextMenuElement {
     let walked = "";
     for (const [, step, at] of path.matchAll(/([/]?)(\d+)/gu)) {
       walked = walked ? `${walked}${step}${at}` : `${at}`;
-      if (walked !== path && drillable(entryAt(this.entries, walked))) stack.push(walked);
+      if (walked !== path && this.opensLevel(entryAt(this.entries, walked))) stack.push(walked);
     }
-    const into = drillable(entry);
+    const into = this.opensLevel(entry);
     if (into) stack.push(path);
     this._drill = stack;
     this.clearQuery();
@@ -846,8 +843,22 @@ class SfContextMenu extends ContextMenuElement {
   // a second panel beside it, so the width never grows with the depth -- the
   // complaint behind the 400px reader panel on ui.simai.io (owner, 2026-10-30).
   // The default stays flyout, so no shipped menu changes.
+  //
+  // The one answer to "does this menu drill now" (1.29.2): the setting, or the
+  // sheet a flyout menu became on a phone -- there is no side to open a panel
+  // at, so its levels open inside the same sheet with the way back in its head
+  // (owner decision C157 (6)) -- or a level already open: a sheet widened into
+  // an anchored menu keeps the level the person is on, and its way back.
+  // How the rows look is the setting's alone (templateContext).
   get drill() {
-    return this.submenu === "drill";
+    return this.submenu === "drill" || Boolean(this._owned?.sheet) || this._drill?.length > 0;
+  }
+
+  // Whether a row opens a level, a panel beside it or one deeper in place: a
+  // submenu always, a choice row's options where the setting drills (its row
+  // draws them in place otherwise).
+  opensLevel(entry) {
+    return Boolean(submenuOf(entry) || (this.submenu === "drill" && optionsOf(entry)));
   }
 
   // The level the panel shows: its entries, the path they are drawn under, how
@@ -864,7 +875,7 @@ class SfContextMenu extends ContextMenuElement {
     const kept = [];
     for (const path of this._drill) {
       const entry = entryAt(this.entries, path);
-      if (!drillable(entry)) break;
+      if (!this.opensLevel(entry)) break;
       kept.push(path);
       label = entry.text ?? "";
       prefix = `${path}/`;
@@ -889,7 +900,7 @@ class SfContextMenu extends ContextMenuElement {
   // once it is drawn.
   drillInto(path, {focus = true} = {}) {
     const asked = typeof path === "string" ? path : path?.dataset?.sfEntry;
-    if (!this.drill || !drillable(entryAt(this.entries, asked))) return false;
+    if (!this.drill || !this.opensLevel(entryAt(this.entries, asked))) return false;
     this._drill = [...this._drill, asked];
     this.clearQuery();
     if (focus) this._afterRender = () => this.focusLevelStart();
@@ -1017,7 +1028,7 @@ class SfContextMenu extends ContextMenuElement {
       if (chose && row.classList.contains("sf-context-menu-level-option")) this.drillBack();
       return;
     }
-    if (this.drill ? drillable(entry) : submenuOf(entry)) {
+    if (this.opensLevel(entry)) {
       event.preventDefault();
       if (this.drill) {
         // In place: the same panel, the same width, one level deeper. The
@@ -1126,7 +1137,7 @@ class SfContextMenu extends ContextMenuElement {
   // A pointer resting on a row with a submenu opens it; resting on another
   // row of this menu closes the one that was open.
   handleEntryHover(event) {
-    if (!this._owned || event.pointerType === "touch") return;
+    if (!this._owned || this.drill || event.pointerType === "touch") return;
     const row = event.target?.closest?.(".sf-context-menu-item");
     if (!row || !this.contains(row) || row === this._hoverRow) return;
     this._hoverRow = row;
@@ -1547,6 +1558,7 @@ class SfContextMenu extends ContextMenuElement {
       owned.sheet = asSheet;
       if (asSheet) {
         surface.setAttribute("data-sf-sheet", "");
+        this.foldSubmenus();
         return;
       }
       surface.removeAttribute("data-sf-sheet");
@@ -1675,7 +1687,39 @@ class SfContextMenu extends ContextMenuElement {
     return root.close({restoreFocus, reason});
   }
 
+  // An anchored menu that becomes the sheet with submenus open beside it (a
+  // window narrowed to a phone): they become the sheet's levels, the deepest
+  // on show with what was typed in its search, the focus where it was in it.
+  foldSubmenus() {
+    const levels = [];
+    let prefix = "";
+    let deepest = null;
+    for (let child = this._submenu; child?._owned; child = child._submenu) {
+      const path = `${prefix}${child._owned.anchor.dataset.sfEntry}`;
+      levels.push(path);
+      prefix = `${path}/`;
+      deepest = child;
+    }
+    const active = deepest?.contains(deepActive()) ? deepActive() : null;
+    const at = active?.dataset?.sfEntry ? `${prefix}${active.dataset.sfEntry}` : "";
+    const query = deepest?.query ?? "";
+    if (!this.closeSubmenu({restoreFocus: false}) || !levels.length) return;
+    this._drill = levels;
+    this._query = query;
+    this._afterRender = () => {
+      this.syncMenuItems();
+      const row = at && this.menuItems().find((item) => item.dataset.sfEntry === at);
+      if (row) row.focus({preventScroll: true});
+      else this.focusLevelStart();
+    };
+    this.requestComponentUpdate("drill");
+  }
+
   async openSubmenu(row, entry, {focus = "first"} = {}) {
+    if (this.drill) {
+      this.drillInto(row, {focus: focus !== "none"});
+      return this;
+    }
     if (this._submenu?._owned?.anchor === row) {
       if (focus !== "none") this._submenu.focus();
       return this._submenu;
@@ -1811,7 +1855,7 @@ class SfContextMenu extends ContextMenuElement {
       return;
     }
     const entry = this.entryOf(event.target);
-    if (event.key === inward && (this.drill ? drillable(entry) : submenuOf(entry)) && event.target.getAttribute?.("aria-disabled") !== "true") {
+    if (event.key === inward && this.opensLevel(entry) && event.target.getAttribute?.("aria-disabled") !== "true") {
       event.preventDefault();
       const row = event.target.closest(".sf-context-menu-item");
       if (this.drill) this.drillInto(row);
@@ -2016,7 +2060,10 @@ class SfContextMenu extends ContextMenuElement {
       // What a switch tile says it is set to, in the menu's language.
       onLabel: this.sfWord("on"),
       offLabel: this.sfWord("off"),
-      drill: this.drill,
+      // The look of a drilling panel (a fixed width, wrapped names, a value
+      // under its name) is the setting's: a flyout menu that is a sheet keeps
+      // its rows as they are, and only its levels open in place.
+      drill: this.submenu === "drill",
       // The ids of the icon options' name tooltips (C160 (1)): one prefix per menu.
       tipPrefix: this._tipPrefix ??= `sf-menu-tip-${++menuTips}`,
       level,

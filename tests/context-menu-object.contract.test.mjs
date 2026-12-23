@@ -72,3 +72,12 @@ test('C164 (6): the menu of an object is the one sheet on a phone, at size 1', (
   // The grab bar's row stands right on the content.
   assert.match(sheet, /@include sheet\.sheet-surface;\n\s*display: flex;\n\s*flex-direction: column;\n(?:\s*\/\*[\s\S]*?\*\/\n)?\s*gap: 0;/);
 });
+
+test('C157 (6): a menu that is a sheet opens its submenus as levels, by one answer', () => {
+  // sf-menu-context 1.29.2; measured by tests/browser/menu-phone-levels.browser.mjs.
+  assert.match(source, /get drill\(\) \{\n\s*return this\.submenu === "drill" \|\| Boolean\(this\._owned\?\.sheet\) \|\| this\._drill\?\.length > 0;/);
+  const inside = source.slice(source.indexOf('  async openSubmenu(row'), source.indexOf('  closeSubmenu('));
+  assert.match(inside, /if \(this\.drill\) \{\n\s*this\.drillInto\(row/, 'no panel is opened beside a sheet');
+  // The setting is read in three places only: the answer, what a row opens and the look.
+  assert.equal(source.split('this.submenu === "drill"').length - 1, 3);
+});

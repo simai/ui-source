@@ -804,6 +804,14 @@
       "date": "2026-12-08"
     },
     {
+      "unit": "smart.menu-context",
+      "version": "1.29.2",
+      "twin": "component.context-menu",
+      "reason": "fix/menu-phone-levels: a flyout menu that is the sheet on a phone opens its submenus as levels in the sheet; which entries the surface shows is the element's behaviour, drawn by classes the sheet already has (the drill head, the sheet), and the class context menu has no entries model, so it stays as it was",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; C157 (6), C164 (6)",
+      "date": "2026-12-23"
+    },
+    {
       "unit": "smart.button-close",
       "version": "1.4.8",
       "twin": "component.close",
