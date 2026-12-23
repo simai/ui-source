@@ -142,13 +142,13 @@ for (const engine of engines) {
       };
       // A reload does not put a sf-checkbox or a period back, whatever their
       // names (1.5.5 as well): recorded, not checked.
-      const shown = async (label, reloaded = false) => {
-        for (const list of [inside, outside]) {
+      const shown = async (label, reloaded = false, due = (list) => list) => {
+        for (const list of [inside, outside].map(due)) {
           const values = await held(list.map((f) => f.id));
           for (const f of list) check(`${label}: ${f.id}`, values[f.id] === f.value, {got: values[f.id], value: f.value});
           const rest = await otherFields(list[0].place);
-          const due = reloaded ? {...OTHERS, check: rest.check} : OTHERS;
-          check(`${label}: ${list[0].place} the other fields`, same(rest, due), rest);
+          const others = reloaded ? {...OTHERS, check: rest.check} : OTHERS;
+          check(`${label}: ${list[0].place} the other fields`, same(rest, others), rest);
           if (reloaded) kept[`${engine} sf-checkbox after a reload`] = rest.check;
         }
       };
@@ -198,13 +198,18 @@ for (const engine of engines) {
       kept[engine] = Object.fromEntries(Object.entries(again.in ?? {}).filter(([key]) => /^(n-|s-|text|check|radio|note)/u.test(key)));
 
       // A draft GB38 wrote: the answer of a field with two names is under its name attribute.
-      const before = stored.replaceAll('"b-both-', '"m-both-').replace('"v":2', '"v":1');
+      // It never held one of a field with input-name alone (1.5.5 found no answer there), so that field stays empty.
+      const old = JSON.parse(stored);
+      old.v = 1;
+      for (const place of Object.keys(old.value)) old.value[place] = Object.fromEntries(Object.entries(old.value[place]).filter(([key]) => !key.startsWith('i-')).map(([key, one]) => [key.replace(/^b-both-/u, 'm-both-'), one]));
+      const before = JSON.stringify(old);
+      const dueOld = (list) => list.map((f) => (f.names === 'input' ? {...f, value: ''} : f));
       check('the old draft differs', before !== stored, '');
       await page.evaluate(([key, text]) => localStorage.setItem(key, text), [STORE, before]);
       await open('/names');
-      await shown('a draft under the name attribute', true);
+      await shown('a draft under the name attribute', true, dueOld);
       const renewed = await answers();
-      compare('a draft under the name attribute, value', renewed.in, inside, true);
+      compare('a draft under the name attribute, value', renewed.in, dueOld(inside), true);
 
       // Periods, picked with the mouse.
       await open('/periods');
