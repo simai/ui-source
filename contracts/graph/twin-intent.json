@@ -1114,6 +1114,14 @@
       "reason": "fix/input-date-input-name: the element's own form entry -- input-name names the value the element gives its form (ElementInternals); the class datepicker is a sheet, its native input carries its own name, so the plain twin stays as it was",
       "decision": "coordinator brief 2026-12-22, Larena's report on pair GB38 (ui-9a0a28ddd5c5)",
       "date": "2026-12-22"
+    },
+    {
+      "unit": "component.buttons",
+      "version": "1.25.2",
+      "twin": "smart.button",
+      "reason": "fix/tabs-more-label: only the shared console check of a button's name (js/button-checks.js) changed -- while the words of the page's language are on their way it asks an icon-only button again instead of saying at once that it needs aria-label; the look and the behaviour of the button are as before, so sf-button has nothing to change",
+      "decision": "coordinator decision task-bcd8b997 2026-12-24",
+      "date": "2026-12-24"
     }
   ]
 }

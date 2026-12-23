@@ -214,7 +214,7 @@
     {
       "tag": "sf-composition-scope",
       "package": "core",
-      "version": "1.107.0",
+      "version": "1.108.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -381,7 +381,7 @@
     {
       "tag": "sf-fragment",
       "package": "core",
-      "version": "1.107.0",
+      "version": "1.108.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -660,7 +660,7 @@
     {
       "tag": "sf-page-host",
       "package": "core",
-      "version": "1.107.0",
+      "version": "1.108.0",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
