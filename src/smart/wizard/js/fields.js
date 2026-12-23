@@ -76,9 +76,11 @@ export function answerOf(control) {
  * draws it; one whose code has not come yet takes the attribute. A period is
  * [start, end], a property alone (sf-input-date reads one set before its code
  * came); its preset gives way: it wins over the dates, and the dates are what
- * the draft holds. A list belongs to several fields and goes to none of them.
+ * the draft holds. A list belongs to several fields and goes to none of them;
+ * the name of a file is no file, and the browser throws when it is written.
  */
 export function putAnswer(control, value) {
+  if (control.localName === 'input' && control.type === 'file') return;
   if (isPeriod(control)) {
     const period = periodOf(value);
     if (!period) return;

@@ -459,3 +459,10 @@ test('the draft keeps the marks beside the answers; value and the events do not 
   assert.equal((code.match(/this\.checks/gu) ?? []).length, 1);
   assert.equal(manifest.values.checks, undefined);
 });
+
+test('a file input keeps out of the draft: its name is no file, and writing it throws', () => {
+  const file = Object.defineProperty(element('input', {name: 'scan'}, {type: 'file'}), 'value', {get: () => '', set: () => { throw new Error('InvalidStateError'); }});
+  const after = element('sf-input', {name: 'text'}, {value: ''});
+  assert.doesNotThrow(() => putDraft(stepWith(file, after), {scan: 'scan.pdf', text: 'hello'}));
+  assert.equal(after.value, 'hello');
+});
