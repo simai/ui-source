@@ -209,6 +209,14 @@ Options:
 | `onChange` | | `({current, previous, total})` after each page |
 | `onClose` | | `({current, total})` after the focus went back |
 
+The viewer speaks the language of the place it was opened from: the nearest
+`[lang]` above the opener (above what the function returns), else the page's.
+A page without an `<sf-gallery>` needs no extra file or call: the words are
+fetched when the viewer opens. While they are on the way the counter and the
+buttons' names are empty, not English, for `SF_BOOT_CONFIG.languageWait` at
+most (800 ms); they are written when the words come, and again when the page's
+language changes. `label` and `labels` are the caller's words and stay as given.
+
 ### From sf-file-preview
 
 The file preview (C149) opens its files in this viewer; it does not import the
