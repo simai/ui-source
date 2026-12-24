@@ -389,7 +389,7 @@
     {
       "tag": "sf-gallery",
       "package": "smart",
-      "version": "1.6.0",
+      "version": "1.6.1",
       "loaded_by": "loader",
       "rule": "cl-gallery",
       "id": "smart.gallery"

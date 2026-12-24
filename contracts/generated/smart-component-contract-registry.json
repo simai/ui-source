@@ -1227,7 +1227,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/gallery/smart.manifest.json",
-      "manifest_sha256": "2eb5455e2a37a62228e224a76ec7823b5d215c54b77e0dc3c864722c373b3949",
+      "manifest_sha256": "9ce44068b0aa392f26a5c4b271b1839494d6ace9db17b09d361784e410d0529e",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

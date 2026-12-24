@@ -28,7 +28,7 @@
 // copy never draws a second viewer.
 
 import { html, nothing, render } from 'lit';
-import { pageWord } from '../../../core/js/page-language.js';
+import { followLanguage, language, pageWord } from '../../../core/js/page-language.js';
 // English built in; Russian and the rest from a language file (C282).
 import WORDS from '../lang/index.mjs';
 
@@ -45,9 +45,14 @@ const DOUBLE_TAP_SLOP = 24;
 // The zoom of a picture already shown at its own pixels or larger.
 const MIN_ZOOM_STEP = 2;
 
+// A page that opens the viewer without an sf-gallery on it (sf-file-preview,
+// SF.Gallery.view) asks for the gallery's words here for the first time, so
+// they come after the viewer is drawn: `wait` says nothing meanwhile instead
+// of English, for as long as a Smart element waits (C282), and the viewer
+// draws again when they are here (_sayAgain).
 function word(key, node, vars) {
   return pageWord(WORDS, key, node || globalThis.document?.documentElement, {
-    component: 'sf-gallery', source: 'ru', vars,
+    component: 'sf-gallery', source: 'ru', vars, wait: true,
   });
 }
 
@@ -88,12 +93,18 @@ class Viewer {
     this.pointers = new Map();
     this.gesture = null;
     this.lastTap = null;
+    // Where the viewer was opened from: whose language it speaks.
+    this.wordsNode = null;
+    this._sayAgain = this._sayAgain.bind(this);
     this._onKeyDown = this._onKeyDown.bind(this);
     this._onClose = this._onClose.bind(this);
     this._onCancel = this._onCancel.bind(this);
     this._onPointerDown = this._onPointerDown.bind(this);
     this._onPointerMove = this._onPointerMove.bind(this);
     this._onPointerUp = this._onPointerUp.bind(this);
+    // One viewer for the page's life, so nothing to end: words that came from
+    // a language file, or SF.language.use().
+    language.onChange(this._sayAgain);
   }
 
   get open() {
@@ -117,6 +128,8 @@ class Viewer {
     dialog.addEventListener('close', this._onClose);
     dialog.addEventListener('cancel', this._onCancel);
     document.body.append(dialog);
+    this._unfollowLanguage?.();
+    this._unfollowLanguage = followLanguage(dialog, this._sayAgain);
     this.dialog = dialog;
     return dialog;
   }
@@ -137,7 +150,8 @@ class Viewer {
     const start = Number.parseInt(String(options.start ?? 1), 10);
     this.index = clamp(Number.isFinite(start) ? start - 1 : 0, 0, list.length - 1);
     this._resetZoom();
-    dialog.setAttribute('aria-label', options.label || word('viewer-label', this.returnTo));
+    const from = typeof this.returnTo === 'function' ? this.returnTo(this.current) : this.returnTo;
+    this.wordsNode = from instanceof Node ? from : null;
     this._draw();
     if (!wasOpen) {
       dialog.showModal();
@@ -430,6 +444,11 @@ class Viewer {
   }
 
   // ── drawing ──
+  // The words again, in the picture, the zoom and the focus as they are.
+  _sayAgain() {
+    if (this.open) this._draw();
+  }
+
   _preload() {
     [this.index - 1, this.index + 1].forEach((at) => {
       const item = this.items[at];
@@ -443,21 +462,21 @@ class Viewer {
 
   _counter() {
     const vars = { n: this.current, total: this.items.length };
-    return this.options.counter === 'words' ? word('viewer-count-words', this.returnTo, vars) : word('viewer-count', this.returnTo, vars);
+    return word(this.options.counter === 'words' ? 'viewer-count-words' : 'viewer-count', this.wordsNode, vars);
   }
 
   _drawBar() {
     const bar = this.dialog?.querySelector('.sf-gallery-viewer-bar');
     if (!bar) return;
     const item = this.items[this.index] || {};
-    const node = this.returnTo instanceof Node ? this.returnTo : undefined;
+    const node = this.wordsNode;
     const zoomed = this.zoom.scale > 1;
     const named = Boolean(item.name);
     const downloadName = typeof item.download === 'string' ? item.download : '';
     render(html`
       <div class="sf-gallery-viewer-title">
         ${named ? html`<span class="sf-gallery-viewer-name">${item.name}</span>` : nothing}
-        <span class="sf-gallery-viewer-count" aria-live="polite">${item.meta ? `${item.meta} · ` : ''}${this._counter()}</span>
+        <span class="sf-gallery-viewer-count" aria-live="polite">${[item.meta, this._counter()].filter(Boolean).join(' · ')}</span>
       </div>
       <div class="sf-gallery-viewer-actions">
         ${this._canZoom() ? html`<sf-button-icon class="sf-gallery-viewer-control" data-sf-gallery-viewer-zoom appearance="ghost" scheme="on-surface"
@@ -481,7 +500,7 @@ class Viewer {
         aria-label=${item.alt || item.name || nothing}></video>`;
     }
     if (item.kind === 'pdf') {
-      return html`<iframe class="sf-gallery-viewer-frame" src=${item.src} title=${item.name || item.alt || word('viewer-document', this.returnTo)}></iframe>`;
+      return html`<iframe class="sf-gallery-viewer-frame" src=${item.src} title=${item.name || item.alt || word('viewer-document', this.wordsNode)}></iframe>`;
     }
     return html`<img src=${item.src} alt=${item.alt ?? ''} width=${item.width || nothing} height=${item.height || nothing}
       decoding="async" draggable="false">`;
@@ -491,12 +510,13 @@ class Viewer {
     const dialog = this.dialog;
     if (!dialog) return;
     const item = this.items[this.index];
-    const node = this.returnTo instanceof Node ? this.returnTo : undefined;
+    const node = this.wordsNode;
     const labels = this.options.labels || {};
     const many = this.items.length > 1;
     const loop = Boolean(this.options.loop);
     const first = !loop && this.index === 0;
     const last = !loop && this.index === this.items.length - 1;
+    dialog.setAttribute('aria-label', this.options.label || word('viewer-label', node));
     render(html`
       <div class="sf-gallery-viewer-bar"></div>
       <div class="sf-gallery-viewer-stage"
