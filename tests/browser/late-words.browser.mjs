@@ -36,7 +36,8 @@ const server = createServer(async (request, response) => {
 <script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};
 // What a word was, frame by frame, from the frame it is first there.
 window.watch=(get)=>{const seen=[];const from=performance.now();(function look(){const said=get();if(said!==undefined&&said!==null&&seen.at(-1)?.said!==said)seen.push({at:Math.round(performance.now()-from),said});requestAnimationFrame(look);})();return seen;};
-window.made=async(plugin,name,param)=>{await SF.Loader.ensure([plugin]);for(let i=0;i<100&&!SF.Loader.ComponentRegistry?.[name];i++)await new Promise((r)=>setTimeout(r,50));return new SF.Loader.ComponentRegistry[name]({param});};</script>
+// The class bundle by default; 'ensure' brings the element's bundle, which carries the same class.
+window.made=async(plugin,name,param,way='ensurePlugin')=>{if(way==='ensure')await SF.Loader.ensure([plugin]);else SF.Loader.ensurePlugin(plugin);for(let i=0;i<100&&!SF.Loader.ComponentRegistry?.[name];i++)await new Promise((r)=>setTimeout(r,50));return new SF.Loader.ComponentRegistry[name]({param});};</script>
 <link rel="stylesheet" href="/distr/core/css/core.css"><script src="/distr/core/js/core.js"></script></head>
 <body style="margin:0;padding:16px;background:var(--sf-surface-0)"><button id="opener" type="button">открыть</button>
 <section id="arabic" lang="ar" dir="rtl"><button id="arabic-opener" type="button">فتح</button><div id="arabic-place"></div></section><main id="place"></main></body></html>`);
@@ -73,6 +74,8 @@ const cases = {
     words: {name: ["document.querySelector('.sf-modal')?.getAttribute('aria-label')", 'modal', 'title']},
   },
   fab: {make: "place.append((await made('fab','Fab',{})).render())", words: {name: ["place.querySelector('.sf-fab')?.getAttribute('aria-label')", 'fab', 'top']}},
+  'spinner of the element\'s bundle': {make: "place.append((await made('spinner','Spinner',{delay:0},'ensure')).render())", words: {label: ["place.querySelector('.sf-loader-container')&&(place.querySelector('.sf-loader--text')?.textContent??'')", 'spinner', 'label']}},
+  'file upload of the element\'s bundle': {make: "place.append((await made('file-upload','FileUpload',{},'ensure')).render())", words: {link: ["place.querySelector('.sf-file-upload-link')?.textContent", 'file-upload', 'linkText'], drag: ["place.querySelector('.sf-file-upload-drag')?.textContent", 'file-upload', 'text']}},
   spinner: {make: "place.append((await made('spinner','Spinner',{delay:0})).render())", words: {label: ["place.querySelector('.sf-loader-container')&&(place.querySelector('.sf-loader--text')?.textContent??'')", 'spinner', 'label']}},
   quantity: {make: "place.append((await made('quantity','Quantity',{label:'Количество'})).render())", words: {less: ["place.querySelectorAll('.sf-quantity-count')[0]?.getAttribute('aria-label')", 'quantity', 'decrement'], more: ["place.querySelectorAll('.sf-quantity-count')[1]?.getAttribute('aria-label')", 'quantity', 'increment']}},
   'file upload': {make: "place.append((await made('file-upload','FileUpload',{})).render())", words: {link: ["place.querySelector('.sf-file-upload-link')?.textContent", 'file-upload', 'linkText'], drag: ["place.querySelector('.sf-file-upload-drag')?.textContent", 'file-upload', 'text']}},
@@ -138,7 +141,7 @@ try {
       const ru = lang('toast', 'ru').close;
       const close = "document.querySelector('.sf-notifications .sf-toast [data-close]')";
       await tab.evaluate("SF.notify({status:'error',title:'Ошибка'})");
-      await tab.waitForFunction(`Boolean(${close})`);
+      await tab.waitForFunction(`${close}?.checkVisibility({visibilityProperty:true})`);
       await tab.evaluate(`window.node=${close};window.node.focus()`);
       check('the notice speaks Russian', await until(tab, `${close}.getAttribute('aria-label')`, ru), '');
       check('the same button, the focus in it', await tab.evaluate(`document.activeElement===window.node&&window.node===${close}`), await tab.evaluate('document.activeElement?.outerHTML.slice(0,120)'));

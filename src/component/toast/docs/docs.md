@@ -178,6 +178,12 @@ handle.close();
 A string is the message's text: `SF.notify('Saved')`. With nothing to show the
 call returns `null` and warns in the console.
 
+A message may be said as soon as `core.js` has run, before the Loader is there:
+it waits, however long the Loader takes, and shows when the toast is loaded;
+several go in the order they were said, each once. The `sf-notification` event
+and the history have it at once. On a page with no Loader and no toast script
+nothing is drawn, and only the event and the history tell of it.
+
 - The area sits at one edge of the window in the top layer (bottom-end by
   default; `SF.notifications.configure({placement: 'top-end', max: 4})`), over
   every window: a modal dialog, a popover or a drawer opened after a message
