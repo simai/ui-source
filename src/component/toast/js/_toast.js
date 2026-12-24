@@ -1,7 +1,7 @@
 import { ComponentObserver } from '../../../core/js/ComponentObserver';
 import registerComponent from '../../register-helper';
 import { dismissToastElement } from '../dismiss';
-import { pageText } from '../../../core/js/page-language';
+import { keepWord, sayAgain } from '../../../core/js/late-words';
 // The words live in the component's language files (localization study LC-4):
 // one place for every language, as the Smart components keep them.
 import LANG_WORDS from '../lang/index.mjs';
@@ -305,7 +305,7 @@ function createToastElement(options = {}) {
     actions = null,
     link = null,
     closable = true,
-    closeLabel = pageText(TOAST_TEXT, 'close', document.documentElement, 'sf-toast'),
+    closeLabel,
     duration = 0,
     role = '',
     actionsLayout = 'auto',
@@ -416,7 +416,10 @@ function createToastElement(options = {}) {
       'flex',
       'items-cross-center',
     );
-    closeButton.setAttribute('aria-label', closeLabel);
+    // The first notice of a page is the first to ask for its word, which comes
+    // after it: written again then, in the language of the notice's place.
+    if (closeLabel === undefined) keepWord(closeButton, { words: TOAST_TEXT, key: 'close', component: 'sf-toast', attribute: 'aria-label' });
+    else closeButton.setAttribute('aria-label', closeLabel);
     closeButton.setAttribute('data-close', '');
     closeButton.setAttribute('data-toast-close', '');
 
@@ -538,6 +541,8 @@ const toastObserver = new MutationObserver((mutations) => {
       // it, and a binding now would keep it in the fit watch for good.
       if (!(node instanceof Element) || !node.isConnected) return;
       initToastTree(node);
+      // Placed later than made: the words of its place.
+      for (const toast of [node, ...node.querySelectorAll(TOAST_SELECTOR)]) if (toast.matches(TOAST_SELECTOR)) sayAgain(toast);
     });
   });
 });

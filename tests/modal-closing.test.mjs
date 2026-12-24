@@ -27,5 +27,5 @@ test('Ordinary default title names the dialog; custom headers use existing title
   const modal=await readFile(new URL('../src/component/modal/js/_modal.js',import.meta.url),'utf8');
   assert.match(modal,/root\.setAttribute\('aria-labelledby', title\.id\)/);
   // An untitled window takes the page language's word, not «Modal» (2026-10-13).
-  assert.match(modal,/root\.setAttribute\('aria-label', params\.title \|\| untitled\(root\)\)/);
+  assert.match(modal,/if \(params\.title\) root\.setAttribute\('aria-label', params\.title\);\s+else this\.say\(root, 'title', 'aria-label'\);/);
 });

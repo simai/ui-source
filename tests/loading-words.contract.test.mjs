@@ -61,11 +61,10 @@ test('both modals take the loading words from the page language, as a named stat
   assert.match(smart, /role="status"\s+aria-label=\$\{loading\}/u);
   assert.match(smart, /this\.sfWord\("load-failed"\)/u);
   assert.match(smart, /this\.sfWord\("frame-failed"\)/u);
-  assert.match(ordinary, /pageText\(UNTITLED, key, [^)]*'sf-modal'\)/u);
-  assert.match(ordinary, /const words = modalText\('loading', this\.template\);/u);
+  assert.match(ordinary, /keepWord\(element, \{ words: UNTITLED, key, component: 'sf-modal'/u);
   assert.match(ordinary, /setAttribute\('role', 'status'\)/u);
-  assert.match(ordinary, /setAttribute\('aria-label', words\)/u);
-  assert.match(ordinary, /text\.textContent = words;/u);
+  assert.match(ordinary, /this\.say\(loading, 'loading', 'aria-label'\);/u);
+  assert.match(ordinary, /this\.say\(text, 'loading'\);/u);
 });
 
 test('the spinner says the same English as the modals, with a true ellipsis', () => {

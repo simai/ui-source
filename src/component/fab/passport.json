@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.fab",
   "kind": "component",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "owner": "simai/ui-source",
   "files": [
     "src/component/fab/docs/docs.md",
@@ -28,7 +28,7 @@
     "src/component/fab/scss/_css_fab.scss",
     "src/component/fab/scss/index.scss"
   ],
-  "content_sha256": "d3b2e07c2c88c51247ed14d170f01a6f143b9e5487591ee46dbd39fb9e2eb879",
+  "content_sha256": "327c7d240044493f2a5ab046e7186d9c01ffd55a32d5148b448479ef6a576639",
   "dependencies": [
     {
       "id": "core.runtime",

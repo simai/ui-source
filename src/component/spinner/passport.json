@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.spinner",
   "kind": "component",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "owner": "simai/ui-source",
   "files": [
     "src/component/spinner/index.js",
@@ -28,7 +28,7 @@
     "src/component/spinner/scss/_var__spinner.scss",
     "src/component/spinner/scss/index.scss"
   ],
-  "content_sha256": "c53100e02a37f49a12d73034453be8676f88de27eef6ed51fcf68e22804dec6e",
+  "content_sha256": "4982d4e55d0f3df5c65259b630c00a1910fbc07649c7b6d5d27b0d9572727cc8",
   "dependencies": [
     {
       "id": "core.runtime",

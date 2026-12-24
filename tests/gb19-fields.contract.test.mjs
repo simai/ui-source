@@ -45,7 +45,7 @@ test('the content-actions rows of a window weigh nothing', () => {
   for (const [path, version] of [['src/smart/drawer/component.json', '1.22.8'], ['src/smart/drawer/smart.manifest.json', '1.22.8'], // GB21 return R1: 1.22.2
    
     ['src/smart/modal/component.json', '1.11.6'], ['src/smart/modal/smart.manifest.json', '1.11.6'], // C461: 1.11.6 // GB23 r1: 1.11.3 (C447 end buttons in a bar); GB24: 1.11.4 (the minimise in a bar) // GB26: sf-modal--positon-* removed
-    ['src/component/modal/passport.json', '1.9.3']]) {
+    ['src/component/modal/passport.json', '1.9.4']]) {
     assert.equal(json(path).version, version, path);
   }
 });

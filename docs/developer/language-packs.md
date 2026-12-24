@@ -234,6 +234,17 @@ a pack of a product named in `SF_BOOT_CONFIG.languages` before core.
 
 When `ru.js` came before core, nothing is pending and nothing waits.
 
+A part a script makes writes its word once: a notice's close button, an
+untitled class window's heading, the class Fab, Spinner, Quantity and
+FileUpload. On a page with nothing else of the kind it is the first to ask, so
+its words come after it. `core/js/late-words.js` holds the same rule for such
+parts: `keepWord(element, {words, key, component, attribute})` writes nothing
+while the words are on the way, for the same 800 ms at most and by a clock of
+its own (a close button is never without a name longer than that), and writes
+them when they come, when the page's language changes and when the part finds
+its place in a section with a `[lang]` of its own. Only the attribute or the
+text is written; a caller's own word is never touched.
+
 ### Outside a browser (server-side rendering, generators)
 
 A Node.js script that renders Russian runs the same file before it renders. It

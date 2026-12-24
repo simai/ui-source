@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "core.runtime",
   "kind": "core",
-  "version": "1.108.0",
+  "version": "1.108.1",
   "owner": "simai/ui-source",
   "summary": "The core runtime: the Loader, the Smart base, the composition runtime and the contracts it reads; everything under src/core that no token set, font, port or the core sheet claims.",
   "includes": [
@@ -356,6 +356,7 @@
     "src/core/js/lang/skip-link/ru.json",
     "src/core/js/lang/skip-link/zh-hans.json",
     "src/core/js/language-packs.js",
+    "src/core/js/late-words.js",
     "src/core/js/layer-stack.js",
     "src/core/js/loader.js",
     "src/core/js/locales.js",
@@ -1120,7 +1121,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "b51ca26132fbdb55d8280a70e24c4c875f8175a06007038cb63cec487ec69fe7",
+  "content_sha256": "24de1c36c3ea13c054297e22ff4ec4eabc83c7446824757405006b2332bf128d",
   "dependencies": [
     {
       "id": "component.kbd",

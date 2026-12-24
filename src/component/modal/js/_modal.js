@@ -1,5 +1,6 @@
 import { ComponentObserver } from '../../../core/js/ComponentObserver';
 import registerComponent from '../../register-helper';
+import { keepWord, sayAgain } from '../../../core/js/late-words';
 import { pageText } from '../../../core/js/page-language';
 import { focusModalInitial, trapModalFocus, windowFields } from './_focus';
 import { noteDeprecated } from '../../../core/js/deprecations.js';
@@ -109,7 +110,6 @@ const UNTITLED = LANG_WORDS;
 // The node the words are looked up from: the modal once it is on the page,
 // else the document, which is where a modal not yet attached will be.
 const modalText = (key, node) => pageText(UNTITLED, key, node?.isConnected ? node : document.documentElement, 'sf-modal');
-const untitled = (root) => pageText(UNTITLED, 'title', root, 'sf-modal');
 
 class Modal extends ComponentObserver {
   static componentName = 'Modal';
@@ -504,6 +504,21 @@ class Modal extends ComponentObserver {
     return this;
   }
 
+  // A word the caller did not give, written into `element` and kept: the
+  // window a script makes is the first to ask for its words, so they come
+  // after it (core/js/late-words.js).
+  say(element, key, attribute = '') {
+    return keepWord(element, { words: UNTITLED, key, component: 'sf-modal', attribute, from: () => this.wordsFrom() });
+  }
+
+  // Whose language the window speaks: the section it stands in, else the one
+  // it was opened from (a window stands in the body), else the page.
+  wordsFrom() {
+    const own = this.template?.closest('[lang]');
+    if (own && own !== document.documentElement) return this.template;
+    return this.openedFrom?.isConnected ? this.openedFrom : this.template ?? document.documentElement;
+  }
+
   buildTemplate(params) {
     const isInline = this.display === 'inline';
 
@@ -583,7 +598,8 @@ class Modal extends ComponentObserver {
     );
 
     if (Array.isArray(params.headerNodes) && params.headerNodes.length) {
-      root.setAttribute('aria-label', params.title || untitled(root));
+      if (params.title) root.setAttribute('aria-label', params.title);
+      else this.say(root, 'title', 'aria-label');
       params.headerNodes.forEach((node) => {
         if (node instanceof Node) {
           header.append(node);
@@ -594,7 +610,8 @@ class Modal extends ComponentObserver {
       title.id = `${this.modalId}-title`;
       root.setAttribute('aria-labelledby', title.id);
       title.className = 'sf-modal-header-content sf-modal-title m-0';
-      title.textContent = params.title || untitled(root);
+      if (params.title) title.textContent = params.title;
+      else this.say(title, 'title');
 
       header.append(title);
 
@@ -612,7 +629,7 @@ class Modal extends ComponentObserver {
         );
         // The page language's word, as the Smart window has; the glyph inside is
         // decoration and carries no name of its own.
-        closeButton.setAttribute('aria-label', pageText(UNTITLED, 'close', closeButton.isConnected ? closeButton : document.documentElement, 'sf-modal'));
+        this.say(closeButton, 'close', 'aria-label');
         closeButton.setAttribute('data-sf-modal-close', this.modalId);
         closeButton.innerHTML = '            <span\n' +
             '              class="sf-close sf-close--size-1/2 flex content-main-center items-center pointer-events-none"\n' +
@@ -730,12 +747,11 @@ class Modal extends ComponentObserver {
     loading.className =
       'sf-modal-loading flex flex-col gap-2 items-cross-center content-main-center p-4';
     loading.setAttribute('data-sf-modal-state', 'loading');
-    const words = modalText('loading', this.template);
     loading.setAttribute('role', 'status');
-    loading.setAttribute('aria-label', words);
+    this.say(loading, 'loading', 'aria-label');
     const text = document.createElement('p');
     text.className = 'm-0 text-2 color-on-surface-variant';
-    text.textContent = words;
+    this.say(text, 'loading');
     loading.append(text);
     // The Framework's one spinner, in the page's look (simai/ui-source#11);
     // the modal sheet draws its slot.
@@ -751,8 +767,9 @@ class Modal extends ComponentObserver {
     error.setAttribute('data-sf-modal-state', 'error');
     error.innerHTML = `
       <div class="sf-modal-error-icon text-4 color-error">⚠</div>
-      <p class="sf-modal-error-text m-0 text-2 color-error">${this.escapeHtml(message || modalText('loadFailed', this.template))}</p>
+      <p class="sf-modal-error-text m-0 text-2 color-error"></p>
     `;
+    this._sayError(error, message);
     container.append(error);
   }
 
@@ -864,7 +881,7 @@ class Modal extends ComponentObserver {
     iframe.addEventListener('error', () => {
       this._contentError = modalText('frameFailed', this.template);
       this._finishLoading();
-      this._showContentError();
+      this._showContentError('frameFailed');
     });
 
     bodyScroll.append(iframe);
@@ -900,7 +917,14 @@ class Modal extends ComponentObserver {
     bodyScroll.append(wrapper);
   }
 
-  _showContentError() {
+  // The reason the load gave, or the window's own word.
+  _sayError(error, reason, key = '') {
+    const text = error.querySelector('.sf-modal-error-text');
+    if (reason) text.textContent = String(reason);
+    else this.say(text, key || 'loadFailed');
+  }
+
+  _showContentError(key = '') {
     const bodyScroll = this.template?.querySelector(
       '[data-sf-modal-body-scroll]',
     );
@@ -915,8 +939,9 @@ class Modal extends ComponentObserver {
     error.setAttribute('data-sf-modal-state', 'error');
     error.innerHTML = `
       <div class="sf-modal-error-icon text-4 color-error">⚠</div>
-      <p class="sf-modal-error-text m-0 text-2 color-error">${this.escapeHtml(this._contentError || modalText('loadFailed', this.template))}</p>
+      <p class="sf-modal-error-text m-0 text-2 color-error"></p>
     `;
+    this._sayError(error, key ? '' : this._contentError, key);
     bodyScroll.append(error);
   }
 
@@ -1163,6 +1188,8 @@ class Modal extends ComponentObserver {
       this.lastActive = document.activeElement;
       this._focusReturnAncestors = captureModalFocusAncestors(this.lastActive);
       this.placeIn(this.overlayHomeFor(this.lastActive));
+      this.openedFrom = this.lastActive;
+      sayAgain(this.template);
     }
     this.cancelCloseTransition();
     // Where it stands now: a sheet or the whole screen on a phone (C159 (2)),

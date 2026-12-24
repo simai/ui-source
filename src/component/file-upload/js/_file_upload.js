@@ -1,6 +1,7 @@
 ﻿import { ComponentObserver } from '../../../core/js/ComponentObserver';
 import registerComponent from '../../register-helper';
 import { ladderSize } from '../../field-size';
+import { keepWord } from '../../../core/js/late-words';
 import { pageText, pageWord } from '../../../core/js/page-language';
 import { formatFileSize } from '../../../core/js/format-file-size.js';
 import { fileIcon } from '../../../core/js/composition/file-size.mjs';
@@ -1208,6 +1209,10 @@ class FileUpload extends ComponentObserver {
       size = '1', accept = '', multiple = false, disabled = false, icon = 'cloud_upload',
       linkText, text, supportingText = '', label = '',
     } = this.params || {};
+    const said = (node, own, key) => {
+      if (own === undefined || own === null) keepWord(node, { words: FILE_UPLOAD_ITEM_TEXT, key, component: 'sf-file-upload' });
+      else node.textContent = own;
+    };
     const step = normalizeSize(size);
     const wrapper = document.createElement('div');
     // The list keeps its distance from the area itself (FU-12), the same
@@ -1239,10 +1244,11 @@ class FileUpload extends ComponentObserver {
     blockText.className = 'sf-file-upload-block-text';
     const link = document.createElement('span');
     link.className = 'sf-file-upload-link';
-    link.textContent = linkText ?? pageText(FILE_UPLOAD_ITEM_TEXT, 'linkText', root, 'sf-file-upload');
+    // The page language's words may come after the area (C282).
+    said(link, linkText, 'linkText');
     const drag = document.createElement('span');
     drag.className = 'sf-file-upload-drag';
-    drag.textContent = text ?? pageText(FILE_UPLOAD_ITEM_TEXT, 'text', root, 'sf-file-upload');
+    said(drag, text, 'text');
     blockText.append(link, ' ', drag);
     block.append(blockText);
     bottom.append(block);

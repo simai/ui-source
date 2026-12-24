@@ -21,7 +21,7 @@
 // open; Escape closes the message in focus and moves the focus to the next.
 // The list of earlier pairs, every message whole with a gap, is a setting:
 // SF.notifications.configure({layout: 'list'}).
-import {pageText} from './page-language';
+import {keepWord} from './late-words.js';
 // English built in; the other languages from a language file (C282).
 import NOTIFY_TEXT from './lang/notify/index.mjs';
 import {closeLayer, hasLayer, openLayer, openLayers, raiseLayer} from './layer-stack';
@@ -211,7 +211,7 @@ function region() {
   const area = document.createElement('section');
   area.className = 'sf-notifications';
   area.dataset.placement = state.placement;
-  area.setAttribute('aria-label', pageText(NOTIFY_TEXT, 'region', document.documentElement, 'sf-notify'));
+  keepWord(area, {words: NOTIFY_TEXT, key: 'region', component: 'sf-notify', attribute: 'aria-label'});
   if (typeof area.showPopover === 'function') area.setAttribute('popover', 'manual');
   area.addEventListener('sf-toast-close', (event) => {
     const entry = state.shown.find((item) => item.toast === event.target);

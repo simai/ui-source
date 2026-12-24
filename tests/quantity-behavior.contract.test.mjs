@@ -125,8 +125,8 @@ test('composite pointer focus is quiet and keyboard focus restores the ring cont
 test('constructor bounds size and exposes native readonly plus localized button labels', () => {
   assert.match(source,/const normalizedSize = ladderSize\(size\);/);
   assert.match(source,/input\.readOnly = Boolean\(readonly\)/);
-  assert.match(source,/minus\.setAttribute\('aria-label', String\(decrementLabel\)\)/);
-  assert.match(source,/plus\.setAttribute\('aria-label', String\(incrementLabel\)\)/);
+  assert.match(source,/named\(minus, decrementLabel, 'decrement'\)/);
+  assert.match(source,/named\(plus, incrementLabel, 'increment'\)/);
 });
 
 test('localized formatted numbers round-trip through user input without changing magnitude', () => {
