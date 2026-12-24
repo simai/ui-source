@@ -29,8 +29,7 @@ const server = createServer(async (request, response) => {
   if (path === '/') {
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'});
     return response.end(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};window.told=[];window.order=[];document.addEventListener('sf-notification',(event)=>told.push(event.detail.title));
-new MutationObserver((list)=>{for(const one of list)for(const node of one.addedNodes)if(node.classList?.contains('sf-toast'))order.push(node.querySelector('.sf-toast-text')?.textContent);}).observe(document,{childList:true,subtree:true});</script>
+<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};</script>
 <link rel="stylesheet" href="/distr/core/css/core.css"><script src="/distr/core/js/core.js"></script>
 <script>window.loaderThen=typeof SF.Loader;${script}</script></head><body><p>Страница</p></body></html>`);
   }
@@ -68,6 +67,13 @@ try {
     script = code;
     const context = await browser.newContext({viewport: {width: 1440, height: 900}});
     const tab = await context.newPage();
+    // Not written in the page: the Loader reads the page for class names, and a
+    // toast's class in a script there brought the toast by itself.
+    await tab.addInitScript(() => {
+      window.told=[];window.order=[];
+      document.addEventListener('sf-notification',(event)=>told.push(event.detail.title));
+      new MutationObserver((list)=>{for(const one of list)for(const node of one.addedNodes)if(node.classList?.contains('sf-toast'))order.push(node.querySelector('.sf-toast-text')?.textContent);}).observe(document,{childList:true,subtree:true});
+    });
     const errors = [];
     tab.on('pageerror', (error) => errors.push(error.message));
     await tab.goto(`http://127.0.0.1:${server.address().port}/`, {waitUntil: 'commit'});
