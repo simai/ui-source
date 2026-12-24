@@ -152,6 +152,7 @@ const CASES = {
     ['under min', {min: '10'}, '5', '5', 5, '5.00', '5,00', ['rangeUnderflow']],
     ['on the step', {step: '0.5'}, '12,5', '12,5', 12.5, '12.50', '12,50'],
     ['off the step', {step: '0.5'}, '12,3', '12,3', 12.3, '12.30', '12,30', ['stepMismatch']],
+    ['off a step of 1 the page gave', {step: '1'}, '12,5', '12,5', 12.5, '12.50', '12,50', ['stepMismatch']],
     ['more digits than the field has', {}, '12,555', '12,555', 12.56, '12.56', '12,56'],
     ['a whole number', {precision: '0'}, '500', '500', 500, '500', '500'],
     ['three digits', {precision: '3'}, '1,125', '1,125', 1.125, '1.125', '1,125'],
@@ -181,9 +182,7 @@ for (const [how, answer] of Object.entries(HOSTS)) {
           it.leave();
           assert.equal(plain(it.box.text), left);
           assert.equal(it.host.value, number);
-          // A field with digits and no step counts in ones and calls 12,5 off the
-          // step: older than this fix and not its business, so not pinned here.
-          assert.deepEqual(it.flags.filter((flag) => settings.step || flag !== 'stepMismatch'), broken);
+          assert.deepEqual(it.flags, broken);
           assert.deepEqual(it.heard.change, [number], 'one change, on leaving');
         });
       }
@@ -313,5 +312,72 @@ test('a held + answered by the page on every step says one change', () => {
     for (let step = 0; step < 3; step += 1) { it.host.stepBy(1, 'button', {change: false}); it.settle(); }
     it.host.stopHold();
     assert.deepEqual(it.heard, {input: [8, 9, 10], change: [10]}, how);
+  }
+});
+
+// The default step is how far a press moves, not a rule for the value: only a
+// step the page gave is checked, and every place that asks gets one answer.
+const verdict = (it) => {
+  it.host.showRangeError();
+  return {flags: it.flags, word: it.host.rangeMessage, shown: it.host.shownInvalid, said: it.host._announcement};
+};
+const KEPT = {flags: [], word: '', shown: false, said: ''};
+const BROKEN = {flags: ['stepMismatch'], word: 'step-mismatch', shown: true, said: 'step-mismatch'};
+
+test('a field without a step of its own checks no multiple', () => {
+  for (const step of [undefined, '', '0', '-0.5', 'any', 'one']) {
+    for (const [keys, number] of [['12,5', 12.5], ['0,05', 0.05], ['1000,25', 1000.25]]) {
+      for (const min of [undefined, '0', '0.01']) {
+        const it = field({precision: '2', ...(step === undefined ? {} : {step}), ...(min ? {min} : {})}).focus().keys(keys).leave();
+        assert.equal(it.host.value, number);
+        assert.deepEqual(verdict(it), KEPT, `step ${step}, min ${min}, ${keys}`);
+      }
+    }
+  }
+});
+
+test('min, max and the digits are checked without a step as before', () => {
+  assert.deepEqual(verdict(field({precision: '2', max: '10'}).focus().keys('12,5').leave()).flags, ['rangeOverflow']);
+  assert.deepEqual(verdict(field({precision: '2', min: '1'}).focus().keys('0,05').leave()).flags, ['rangeUnderflow']);
+  assert.equal(field({precision: '2'}).focus().keys('12,555').leave().host.value, 12.56);
+  assert.equal(field().focus().keys('12,5').box.text, '125', 'no digits: the mark is not typed');
+});
+
+test('a step the page gave is checked, 1 too, counted from min', () => {
+  assert.deepEqual(verdict(field({precision: '2', step: '1'}).focus().keys('12,5').leave()), BROKEN);
+  assert.deepEqual(verdict(field({precision: '2', step: '0.5'}).focus().keys('12,3').leave()), BROKEN);
+  assert.deepEqual(verdict(field({precision: '2', step: '0.5'}).focus().keys('12,5').leave()), KEPT);
+  assert.deepEqual(verdict(field({precision: '2', step: '1', min: '0.5'}).focus().keys('12,5').leave()), KEPT);
+});
+
+test('a step given later is checked from then on, and no longer once removed', () => {
+  const it = field({precision: '2'}).focus().keys('12,5').leave();
+  assert.deepEqual(verdict(it), KEPT);
+  it.host.setAttribute('step', '1');
+  it.settle();
+  assert.deepEqual(verdict(it), BROKEN);
+  it.host.removeAttribute('step');
+  it.settle();
+  // The drawing alone takes the line away: nobody has to leave the field again.
+  assert.deepEqual({flags: it.flags, word: it.host.rangeMessage, shown: it.host.shownInvalid, said: it.host._announcement}, KEPT);
+});
+
+test('a value given at the start or put back by the reset to the inherited one is judged alike', () => {
+  const it = field({precision: '2', value: '12.5'});
+  assert.deepEqual(verdict(it), KEPT);
+  it.host.clearOwnValue();
+  assert.deepEqual(verdict(it), KEPT);
+  assert.deepEqual(verdict(field({precision: '2', value: '12.5', step: '1'})), BROKEN);
+});
+
+test('without a step the buttons and the keys move by 1, a page by 10', () => {
+  for (const step of [undefined, '0', 'any']) {
+    const it = field({precision: '2', value: '12.5', ...(step ? {step} : {})});
+    it.click(1); assert.equal(it.host.value, 13.5);
+    it.click(-1); assert.equal(it.host.value, 12.5);
+    it.press('ArrowUp'); assert.equal(it.host.value, 13.5);
+    it.press('PageUp'); assert.equal(it.host.value, 23.5);
+    it.press('PageDown'); assert.equal(it.host.value, 13.5);
+    it.press('ArrowDown'); assert.equal(it.host.value, 12.5);
   }
 });

@@ -26,7 +26,7 @@
 // Russian; the other of «.» and «,» is taken as one too unless the language
 // groups with it). The value is committed on Enter and when the field loses
 // focus: then it is rounded to the field's digits and written back in the
-// page's format. A number past a bound or off the step is kept as typed, not
+// page's format. A number past a bound or off a given step is kept as typed, not
 // clamped (QR-1): the field shows its error under the box -- the standard
 // invalid state, aria-invalid, the range word, said once by a polite status --
 // and the form will not submit it (§17.2: the invalid state is shown when the
@@ -230,10 +230,15 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
   get min() { return readNumber(this.getAttribute('min')); }
   get max() { return readNumber(this.getAttribute('max')); }
 
-  // A step is positive; anything else is the default, one.
-  get step() {
+  // The step the page gave: a positive number, or null when it gave none. Only
+  // a given one is a rule for the value; the default is how far a press moves.
+  get givenStep() {
     const step = readNumber(this.getAttribute('step'));
-    return step !== null && step > 0 ? step : 1;
+    return step !== null && step > 0 ? step : null;
+  }
+
+  get step() {
+    return this.givenStep ?? 1;
   }
 
   get pageStep() {
@@ -387,9 +392,9 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
     if (value === null) return own;
     if (this.min !== null && value < this.min) own.rangeUnderflow = this.sfWord('range-underflow', {vars: {min: formatNumber(this.min, this.numberOptions)}});
     if (this.max !== null && value > this.max) own.rangeOverflow = this.sfWord('range-overflow', {vars: {max: formatNumber(this.max, this.numberOptions)}});
-    const base = this.min ?? 0;
-    const steps = (value - base) / this.step;
-    if (Math.abs(steps - Math.round(steps)) > 1e-7) own.stepMismatch = this.sfWord('step-mismatch', {vars: {step: formatNumber(this.step, this.numberOptions)}});
+    const step = this.givenStep;
+    const steps = step === null ? 0 : (value - (this.min ?? 0)) / step;
+    if (Math.abs(steps - Math.round(steps)) > 1e-7) own.stepMismatch = this.sfWord('step-mismatch', {vars: {step: formatNumber(step, this.numberOptions)}});
     return own;
   }
 

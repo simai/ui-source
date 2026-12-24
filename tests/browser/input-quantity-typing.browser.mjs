@@ -138,6 +138,41 @@ for (const engine of engines) {
         const stepped = await page.evaluate((id) => document.getElementById(id).value, name);
         check('+ steps from the typed number', stepped === 500.01, stepped);
       }
+      // A native form: held for a number off a step the page gave, not for one
+      // off the default step.
+      await page.evaluate(() => {
+        window.submits = [];
+        for (const [name, step] of [['free', null], ['ones', '1']]) {
+          const form = document.createElement('form');
+          form.id = `form-${name}`;
+          const host = document.createElement('sf-input-quantity');
+          for (const [key, value] of Object.entries({id: name, name, label: name, precision: '2', ...(step ? {step} : {})})) host.setAttribute(key, value);
+          const send = document.createElement('button');
+          send.textContent = 'Send';
+          form.append(host, send);
+          form.addEventListener('submit', (event) => { event.preventDefault(); window.submits.push(Object.fromEntries(new FormData(form))); });
+          document.body.append(form);
+        }
+      });
+      for (const name of ['free', 'ones']) {
+        view = `${at} form ${name}`;
+        const box = page.locator(`#${name} .sf-quantity-wrap input[role="spinbutton"]`);
+        await box.click();
+        await page.keyboard.type(lang === 'en' ? '12.5' : '12,5', {delay});
+        const send = page.locator(`#form-${name} > button`);
+        // Off the step the line moves the button: left first there.
+        if (name === 'ones') await page.keyboard.press('Tab');
+        await page.waitForTimeout(100);
+        await send.click();
+        await page.waitForTimeout(150);
+        const got = await page.evaluate((id) => {
+          const host = document.getElementById(id);
+          return {submits: window.submits.filter((one) => id in one), valid: host.checkValidity(), mismatch: host.validity.stepMismatch, invalid: host.querySelector('input[role="spinbutton"]').getAttribute('aria-invalid') === 'true'};
+        }, name);
+        if (load === 1 && width === 1440) seen.push({view, ...got});
+        if (name === 'free') check('without a step the form sends 12.50', got.valid && !got.mismatch && !got.invalid && got.submits.length === 1 && got.submits[0].free === '12.50', got);
+        else check('with step 1 the form is held and the field says so', !got.valid && got.mismatch && got.invalid && !got.submits.length, got);
+      }
       await page.context().close();
 
       if (!card) continue;
@@ -175,12 +210,14 @@ for (const engine of engines) {
           check(`${key}: the text stays as typed`, typed[key] === keys, typed[key]);
         }
         if (shots && load === 1) await page.screenshot({path: join(shots, `card-${width}-${theme}-${lang}-${keys}.png`)});
-        // Left first: a range or step word under the last field moves Save.
-        await page.keyboard.press('Tab');
-        await page.waitForTimeout(200);
+        // Pressed straight from the field, once: a line that appears under the
+        // field as it is left moves Save away and the press is lost.
+        const refused = () => page.evaluate(() => [...document.querySelectorAll('[data-field] .sf-quantity-wrap input[aria-invalid="true"]')].map((node) => node.closest('[data-field]').dataset.field));
+        const before = await refused();
         await page.locator('[data-action="save"]:visible').last().click();
         await page.waitForTimeout(500);
         const sent = await page.evaluate(() => window.saves);
+        check('no field calls the number wrong', before.length === 0 && (await refused()).length === 0, before);
         if (load === 1 && width === 1440) seen.push({view, typed, sent});
         for (const key of Object.keys(typed)) {
           const said = JSON.stringify(sent);
