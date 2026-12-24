@@ -41,6 +41,15 @@
     "mark-count": {
       "other": "일정 {n}개"
     },
-    "mark-present": "일정 있음"
+    "mark-present": "일정 있음",
+    "date-format": "{format} 형식으로 날짜를 입력하세요.",
+    "date-too-early": "{min} 이후 날짜를 입력하세요.",
+    "date-too-late": "{max} 이전 날짜를 입력하세요.",
+    "datetime-format": "{format} 형식으로 날짜와 시간을 입력하세요.",
+    "no-such-date": "존재하지 않는 날짜입니다: {text}",
+    "time-format": "{format} 형식으로 시간을 입력하세요.",
+    "time-off-step": "분은 {step}분 단위로 입력하세요.",
+    "time-too-early": "{min} 이후 시간을 입력하세요.",
+    "time-too-late": "{max} 이전 시간을 입력하세요."
   }
 }

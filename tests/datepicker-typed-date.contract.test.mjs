@@ -28,19 +28,22 @@ test('the date field is read-only only where it has to be', async () => {
   assert.ok(!source.includes('readonly: !this.typed'));
 });
 
-test('typed text is read through the declared format, and a typo keeps the value', async () => {
+test('typed text is read through the declared format, and a typo keeps the value and the text', async () => {
   const source = await read('src/smart/input-date/index.js');
   const start = source.indexOf('handleInputChange(event) {');
   assert.ok(start > 0, 'the field must answer a change');
   const body = source.slice(start, source.indexOf('handleInputClick(event) {'));
   // The same parser the component reads its own value with, so an ISO date and
   // the declared format both land.
-  assert.ok(body.includes('parseDateValue(text, this.format)'));
-  // Out of the allowed range is not a date either.
-  assert.ok(body.includes('this.setMinDate()') && body.includes('this.setMaxDate()'));
-  assert.match(body, /if \(!date \|\| outOfRange\) \{\s*restore\(\);/u);
+  const judge = source.slice(source.indexOf('judgeTyped(text) {'), source.indexOf('get refusedNow() {'));
+  assert.ok(judge.includes('parseModeValue(text, format, mode, {typed: true})'));
+  // Out of the allowed range is not taken either.
+  assert.ok(judge.includes('this.readBound(this.minDate)') && judge.includes('this.readBound(this.maxDate)'));
+  // Refused text stays and says why (1.19.0); it was put back without a word.
+  // How that behaves: tests/input-date-refused-text.contract.test.mjs.
+  assert.match(body, /if \(flag\) \{\s*this\.refuseTyped\(text\);\s*return;/u);
   // An emptied field clears the value; a typo does not.
-  assert.match(body, /if \(!text\) \{[\s\S]*?this\.setState\(\{date: '', context: ''\}\);[\s\S]*?this\.emitChange\(\);/u);
+  assert.match(body, /if \(!read\) \{[\s\S]*?this\.setState\(\{date: '', context: ''\}\);[\s\S]*?this\.emitChange\(\);/u);
   // A date that parses moves the state and says so once.
   assert.match(body, /date: value,[\s\S]*?this\.emitChange\(\);/u);
 });
@@ -52,7 +55,7 @@ test('typed text is read through the declared format, and a typo keeps the value
 test('the field keeps its native change and input to itself', async () => {
   const source = await read('src/smart/input-date/index.js');
   assert.match(source, /if \(event\?\.type === 'change'\) event\.stopPropagation\(\);/u);
-  assert.match(source, /handleInputInput\(event\) \{\s*if \(this\.typed\) event\?\.stopPropagation\?\.\(\);/u);
+  assert.match(source, /handleInputInput\(event\) \{\s*if \(!this\.typed\) return;\s*event\?\.stopPropagation\?\.\(\);/u);
   // The change a host listens for is still the component's own, said once.
   assert.ok(source.includes('this.emitChange();'));
 });

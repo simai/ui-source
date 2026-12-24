@@ -279,7 +279,7 @@
     {
       "tag": "sf-datepicker",
       "package": "smart",
-      "version": "1.18.3",
+      "version": "1.19.0",
       "loaded_by": "loader",
       "rule": "cl-input-date",
       "id": "smart.input-date",
@@ -510,7 +510,7 @@
     {
       "tag": "sf-input-date",
       "package": "smart",
-      "version": "1.18.3",
+      "version": "1.19.0",
       "loaded_by": "loader",
       "rule": "cl-input-date",
       "id": "smart.input-date"

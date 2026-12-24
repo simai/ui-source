@@ -43,6 +43,15 @@
       "many": "{n} événements",
       "other": "{n} événements"
     },
-    "mark-present": "a des événements"
+    "mark-present": "a des événements",
+    "date-format": "Saisissez une date au format {format}.",
+    "date-too-early": "Pas avant le {min}.",
+    "date-too-late": "Pas après le {max}.",
+    "datetime-format": "Saisissez une date et une heure au format {format}.",
+    "no-such-date": "Cette date n’existe pas : {text}.",
+    "time-format": "Saisissez une heure au format {format}.",
+    "time-off-step": "Minutes par pas de {step}.",
+    "time-too-early": "Pas avant {min}.",
+    "time-too-late": "Pas après {max}."
   }
 }

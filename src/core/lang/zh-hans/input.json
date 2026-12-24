@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 544,
-    "translated": 544,
+    "words": 553,
+    "translated": 553,
     "share": 100
   },
   "words": {
@@ -386,6 +386,10 @@
       "choose-year": "选择年份",
       "close": "关闭",
       "custom-range": "自定义范围",
+      "date-format": "请按 {format} 格式输入日期。",
+      "date-too-early": "日期不能早于 {min}。",
+      "date-too-late": "日期不能晚于 {max}。",
+      "datetime-format": "请按 {format} 格式输入日期和时间。",
       "day-off": "休息日",
       "done": "完成",
       "earlier-hour": "上一小时",
@@ -401,6 +405,7 @@
       "minutes": "分",
       "next-month": "下个月",
       "next-years": "后几年",
+      "no-such-date": "没有这个日期：{text}",
       "period": "时间段",
       "preset-last-month": "上个月",
       "preset-last-week": "上周",
@@ -418,7 +423,11 @@
       "previous-month": "上个月",
       "previous-years": "前几年",
       "time": "时间",
+      "time-format": "请按 {format} 格式输入时间。",
       "time-not-set": "未设置",
+      "time-off-step": "分钟须以 {step} 为步长。",
+      "time-too-early": "时间不能早于 {min}。",
+      "time-too-late": "时间不能晚于 {max}。",
       "value-missing": "请选择日期。",
       "value-missing-datetime": "请选择日期和时间。",
       "value-missing-time": "请选择时间。"

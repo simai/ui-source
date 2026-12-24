@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 544,
-    "translated": 544,
+    "words": 553,
+    "translated": 553,
     "share": 100
   },
   "words": {
@@ -386,6 +386,10 @@
       "choose-year": "Elegir un año",
       "close": "Cerrar",
       "custom-range": "Periodo personalizado",
+      "date-format": "Introduce una fecha con el formato {format}.",
+      "date-too-early": "No antes del {min}.",
+      "date-too-late": "No después del {max}.",
+      "datetime-format": "Introduce una fecha y una hora con el formato {format}.",
       "day-off": "día festivo",
       "done": "Listo",
       "earlier-hour": "Hora anterior",
@@ -403,6 +407,7 @@
       "minutes": "Minutos",
       "next-month": "Mes siguiente",
       "next-years": "Años siguientes",
+      "no-such-date": "Esta fecha no existe: {text}.",
       "period": "Periodo",
       "preset-last-month": "Mes pasado",
       "preset-last-week": "La semana pasada",
@@ -420,7 +425,11 @@
       "previous-month": "Mes anterior",
       "previous-years": "Años anteriores",
       "time": "Hora",
+      "time-format": "Introduce una hora con el formato {format}.",
       "time-not-set": "Sin definir",
+      "time-off-step": "Minutos en pasos de {step}.",
+      "time-too-early": "No antes de las {min}.",
+      "time-too-late": "No después de las {max}.",
       "value-missing": "Elige una fecha.",
       "value-missing-datetime": "Elige una fecha y una hora.",
       "value-missing-time": "Elige una hora."

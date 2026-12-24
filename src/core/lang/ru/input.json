@@ -9,8 +9,8 @@
   "status": "reviewed",
   "review": "The language the Framework's words are written in (C177); a language file since C282.",
   "coverage": {
-    "words": 544,
-    "translated": 544,
+    "words": 553,
+    "translated": 553,
     "share": 100
   },
   "words": {
@@ -386,6 +386,10 @@
       "choose-year": "Выберите год",
       "close": "Закрыть",
       "custom-range": "Свой период",
+      "date-format": "Введите дату в виде {format}.",
+      "date-too-early": "Дата не раньше {min}.",
+      "date-too-late": "Дата не позже {max}.",
+      "datetime-format": "Введите дату и время в виде {format}.",
       "day-off": "выходной",
       "done": "Готово",
       "earlier-hour": "Предыдущий час",
@@ -404,6 +408,7 @@
       "minutes": "Минуты",
       "next-month": "Следующий месяц",
       "next-years": "Следующие годы",
+      "no-such-date": "Такой даты нет: {text}.",
       "period": "Период",
       "preset-last-month": "Прошлый месяц",
       "preset-last-week": "Прошлая неделя",
@@ -421,7 +426,11 @@
       "previous-month": "Предыдущий месяц",
       "previous-years": "Предыдущие годы",
       "time": "Время",
+      "time-format": "Введите время в виде {format}.",
       "time-not-set": "Не задано",
+      "time-off-step": "Минуты — с шагом {step}.",
+      "time-too-early": "Время не раньше {min}.",
+      "time-too-late": "Время не позже {max}.",
       "value-missing": "Выберите дату.",
       "value-missing-datetime": "Выберите дату и время.",
       "value-missing-time": "Выберите время."

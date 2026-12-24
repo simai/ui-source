@@ -43,6 +43,15 @@
       "many": "{n} eventos",
       "other": "{n} eventos"
     },
-    "mark-present": "tem eventos"
+    "mark-present": "tem eventos",
+    "date-format": "Digite uma data no formato {format}.",
+    "date-too-early": "Não antes de {min}.",
+    "date-too-late": "Não depois de {max}.",
+    "datetime-format": "Digite uma data e um horário no formato {format}.",
+    "no-such-date": "Esta data não existe: {text}.",
+    "time-format": "Digite um horário no formato {format}.",
+    "time-off-step": "Minutos em passos de {step}.",
+    "time-too-early": "Não antes das {min}.",
+    "time-too-late": "Não depois das {max}."
   }
 }

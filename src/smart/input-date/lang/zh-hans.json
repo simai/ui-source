@@ -41,6 +41,15 @@
     "mark-count": {
       "other": "{n} 个事件"
     },
-    "mark-present": "有事件"
+    "mark-present": "有事件",
+    "date-format": "请按 {format} 格式输入日期。",
+    "date-too-early": "日期不能早于 {min}。",
+    "date-too-late": "日期不能晚于 {max}。",
+    "datetime-format": "请按 {format} 格式输入日期和时间。",
+    "no-such-date": "没有这个日期：{text}",
+    "time-format": "请按 {format} 格式输入时间。",
+    "time-off-step": "分钟须以 {step} 为步长。",
+    "time-too-early": "时间不能早于 {min}。",
+    "time-too-late": "时间不能晚于 {max}。"
   }
 }

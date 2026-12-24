@@ -4,7 +4,7 @@ import {noteDeprecated} from '../../core/js/deprecations.js';
 import {FIELD_APPEARANCES, FIELD_APPEARANCE_DEFAULT, sayFieldAppearanceFormer} from '../helpers/field-appearance.js';
 import {instancePath, partId} from '../../core/js/instance-path';
 import {ladderSize} from '../../component/field-size';
-import {FormField, ShownValidity} from '../helpers/form-field';
+import {FormField, ShownValidity, afterPress, syncFieldValidity} from '../helpers/form-field';
 import {render} from 'lit';
 import {renderDatepickerTemplate} from './js/templates/default';
 import {renderDatepickerRibbon} from './js/templates/ribbon.js';
@@ -283,6 +283,21 @@ function parseModeValue(value, format, mode = 'date', {typed = false} = {}) {
     return day ? {day, minutes} : null;
 }
 
+// Typed text that is written as the format (or the ISO form) asks and still
+// names no day of the calendar: 31.02.2027, the 13th month. It has its own
+// word; any other text that is not a value is told the format.
+function namesNoDay(text, format, mode) {
+    if (mode === 'time') return false;
+    const iso = text.match(mode === 'date' ? ISO_DATE_RE : ISO_DATE_TIME_RE);
+    if (iso) return !parseDate(mode === 'date' ? text : iso[1]);
+    const pattern = formatPattern(format, mode);
+    const match = pattern ? text.match(pattern.re) : null;
+    if (!match) return false;
+    const values = Object.fromEntries(pattern.tokens.map((token, index) => [token, Number(match[index + 1])]));
+    if (mode === 'datetime' && minutesOf(values.HH, values.mm) === null) return false;
+    return !calendarDate(values.YYYY ?? values.YY + 2000, values.MM, values.DD);
+}
+
 function normalizeMonth(value, fallback = 0) {
     const month = toNumber(value, fallback);
 
@@ -547,6 +562,8 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
         this._viewportHandler = this.positionPanel.bind(this);
         this._focusCalendarOnOpen = false;
         this._focusDateAfterRender = false;
+        // The typed text the field refused, null for none (refuseTyped()).
+        this._refused = null;
 
         this.state = {
             openAbove: false,
@@ -1041,6 +1058,9 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
         // The grid's month written by the component itself (a date chosen, an
         // arrow, the month list), not by a host: the next opening may move it.
         if (has('year') || has('month')) this._gridMoved = true;
+        // A value written -- a day chosen, a host's property -- takes the
+        // place of a refused text, also when it is the value held before.
+        if (has('date')) this.dropRefused();
         return this;
     }
 
@@ -1101,6 +1121,7 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
 
     attributeChangedCallback(name, oldValue, newValue) {
         super.attributeChangedCallback(name, oldValue, newValue);
+        if ((name === 'value' || name === 'date') && oldValue !== newValue) this.dropRefused();
         // A host that changes the value attribute moves the grid to it: an
         // inline calendar is never opened, so opening cannot do it there.
         if (name === 'value' && oldValue !== null && oldValue !== newValue && this.primaryDate) {
@@ -1284,9 +1305,12 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
     }
 
     // What the form gets (§17.1): the ISO date, never the display text; a
-    // range as start/end (an ISO 8601 interval); nothing while disabled.
+    // range as start/end (an ISO 8601 interval); nothing while disabled. A
+    // refused text sends nothing, never the value held before it.
     sfFormValue() {
         if (this.disabled) return null;
+        const typed = this.refusedNow;
+        if (typed) return typed.read ? this.isoOf(typed.read) : (typed.flag ? null : '');
         if (!this.range) return this.date || '';
         const {startValue, endValue} = this;
         if (startValue && endValue) return `${startValue}/${endValue}`;
@@ -1305,7 +1329,8 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
     }
 
     fieldValidity() {
-        const empty = this.range ? !this.startValue : !this.date;
+        const typed = this.refusedNow;
+        const empty = this.range ? !this.startValue : typed ? !typed.read && !typed.flag : !this.date;
         return {
             valueMissing: this.required && !this.disabled && empty,
             message: this.sfWord(this.hasTime ? `value-missing-${this.mode}` : 'value-missing'),
@@ -1313,8 +1338,19 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
         };
     }
 
+    // A refused text breaks what a native date field would say of it: bad
+    // input, the bounds, the step. The words are the component's own, with the
+    // bound as the field writes it; they are not under the words' shared keys
+    // (range-overflow, ...), which read min and max as numbers.
+    sfSyncValidity() {
+        const typed = this.refusedNow;
+        if (typed?.flag && !this.disabled) syncFieldValidity(this, this._input, {[typed.flag]: typed.message});
+        else super.sfSyncValidity();
+    }
+
     // form.reset(): the value as written, without events (§17.1 item 4).
     fieldReset() {
+        this.dropRefused();
         for (const [name, value] of Object.entries(this._written || {})) {
             if (value === null) this.removeAttribute(name);
             else this.setAttribute(name, value);
@@ -2430,11 +2466,80 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
         render(renderDatepickerRibbon(this.ribbonContext()), this._sheetBody);
     }
 
+    // What typed text is: {read} a value the field takes, {flag, message} what
+    // a native date field would call it and the words, {} for an empty one. A
+    // mask with nothing typed into it («__.__.____») is empty.
+    judgeTyped(text) {
+        if (!text || (this.mask && !/\p{Nd}/u.test(text))) return {};
+        const {format, mode} = this;
+        const read = parseModeValue(text, format, mode, {typed: true});
+        if (!read) {
+            if (namesNoDay(text, format, mode)) return {flag: 'badInput', message: this.sfWord('no-such-date', {vars: {text}})};
+            return {flag: 'badInput', message: this.sfWord(`${mode}-format`, {vars: {format: formatPlaceholder(format, this.locale)}})};
+        }
+        // The value the field holds already is no new entry, even where the host
+        // wrote it past its own bounds: Enter on an untouched field refuses nothing.
+        if (this.isoOf(read) === this.isoOf(this.selectedValue)) return {read};
+        if (read.day) {
+            const min = this.readBound(this.minDate);
+            const max = this.readBound(this.maxDate);
+            // A bound that carries no time is written without one.
+            const words = ({day, minutes}) => formatDateValue(day, minutes === null ? format.replace(/\s*HH\W*mm\s*/u, ' ').trim() : format, minutes);
+            if (min && compareDates(read.day, min.day) < 0) return {flag: 'rangeUnderflow', message: this.sfWord('date-too-early', {vars: {min: words(min)}})};
+            if (max && compareDates(read.day, max.day) > 0) return {flag: 'rangeOverflow', message: this.sfWord('date-too-late', {vars: {max: words(max)}})};
+        }
+        if (this.hasTime && !this.timeAllowed(read.minutes, read.day)) {
+            const {lo, hi} = this.timeWindow(read.day);
+            if (read.minutes < lo) return {flag: 'rangeUnderflow', message: this.sfWord('time-too-early', {vars: {min: formatIsoTime(lo)}})};
+            if (read.minutes > hi) return {flag: 'rangeOverflow', message: this.sfWord('time-too-late', {vars: {max: formatIsoTime(hi)}})};
+            return {flag: 'stepMismatch', message: this.sfWord('time-off-step', {vars: {step: this.minuteStep}})};
+        }
+        return {read};
+    }
+
+    // The refused text as it is judged now, or null. It is judged on every
+    // reading, so a bound the host moves and the page's language count at once.
+    // A field that takes no typing holds none; a disabled one keeps the text.
+    get refusedNow() {
+        return this._refused && !this.readonly ? this.judgeTyped(this._refused.text) : null;
+    }
+
+    // What the text box shows: the refused text, or the value.
+    get fieldText() {
+        return this._refused && !this.readonly ? this._refused.shown : this.displayValue;
+    }
+
+    // Text the field cannot take stays as typed, is marked with what is wrong
+    // and keeps the form from submitting; `value` stays the last one taken and
+    // no change is said. It was put back to that value without a word, and the
+    // form went without the date (Larena, msg-5ca1b463). The form's validity
+    // holds at once; the line under the field waits for a press to end (FO-4),
+    // so the button under the pointer does not move.
+    refuseTyped(text) {
+        this._refused = {text, shown: text};
+        this.sfSyncFormState();
+        this.requestComponentUpdate('validity');
+        afterPress(() => {
+            if (!this.isConnected || !this.refusedNow?.flag) return;
+            // The record ShownValidity keeps: the error goes, and changes its
+            // words, by its rules from here.
+            this.__sfErrorShown = true;
+            this.requestComponentUpdate('validity');
+        });
+    }
+
+    dropRefused() {
+        if (!this._refused) return;
+        this._refused = null;
+        this.sfSyncFormState();
+        this.requestComponentUpdate('value');
+    }
+
     // What is typed is read through the declared format, so «14.10.2026» and
-    // «2026-10-14» both land. Text that is not a date, or a date outside the
-    // allowed range, puts the field back to the value it held: a half-typed date
-    // must not clear a stored one. An emptied field clears the value, because
-    // deleting the text is how a person says there is no date.
+    // «2026-10-14» both land; a date and a time, or a time, the same way, the
+    // whole text one value. Text that is not one, or one outside the bounds or
+    // off the minute step, is refused (refuseTyped). An emptied field clears
+    // the value, because deleting the text is how a person says there is no date.
     handleInputChange(event) {
         if (!this.typed) return;
         // The field's own change belongs to the component, not to the page: it
@@ -2444,70 +2549,31 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
         if (event?.type === 'change') event.stopPropagation();
         const field = event?.target;
         const text = String(field?.value ?? '').trim();
-        const restore = () => {
-            const input = field?.querySelector?.('input') || field;
-            if (input && 'value' in input) input.value = this.displayValue;
-        };
+        const {read, flag} = this.judgeTyped(text);
+        if (flag) {
+            this.refuseTyped(text);
+            return;
+        }
 
-        if (!text) {
-            if (!this.date) return;
+        if (!read) {
+            if (!this.date) {
+                this.dropRefused();
+                return;
+            }
             this._draftMinutes = null;
             this.setState({date: '', context: ''});
             this.emitChange();
             return;
         }
 
-        if (this.hasTime) {
-            this.commitTypedTime(text, restore);
-            return;
-        }
-
-        const date = parseDateValue(text, this.format);
-        const minDate = this.setMinDate();
-        const maxDate = this.setMaxDate();
-        const outOfRange = Boolean(date)
-            && ((minDate && compareDates(date, minDate) < 0)
-                || (maxDate && compareDates(date, maxDate) > 0));
-
-        if (!date || outOfRange) {
-            restore();
-            return;
-        }
-
-        const value = formatIsoDate(date);
-        if (value === this.date) {
-            restore();
-            return;
-        }
-
-        this.setState({
-            year: date.getFullYear(),
-            month: date.getMonth(),
-            date: value,
-            context: '',
-        });
-        this.set({activeDate: value});
-        this.emitChange();
-    }
-
-    // A date and a time, or a time, typed: the whole text in the format (or the
-    // ISO form), inside the bounds, the time inside min-time/max-time and on
-    // the minute step. Anything else puts the field back, as for a date.
-    commitTypedTime(text, restore) {
-        const read = parseModeValue(text, this.format, this.mode, {typed: true});
-        const minDate = this.setMinDate();
-        const maxDate = this.setMaxDate();
-        const dayOut = Boolean(read?.day) && ((minDate && compareDates(read.day, minDate) < 0)
-            || (maxDate && compareDates(read.day, maxDate) > 0));
-        if (!read || dayOut || !this.timeAllowed(read.minutes, read.day)) {
-            restore();
-            return;
-        }
         const value = this.isoOf(read);
         if (value === this.isoOf(this.selectedValue)) {
-            restore();
+            this.dropRefused();
+            const input = field?.querySelector?.('input') || field;
+            if (input && 'value' in input) input.value = this.displayValue;
             return;
         }
+
         this._draftMinutes = null;
         this.setState({
             ...(read.day ? {year: read.day.getFullYear(), month: read.day.getMonth()} : {}),
@@ -2519,9 +2585,14 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
     }
 
     // Typing is not a change: the value is read when the field says it changed,
-    // so the keystrokes stay inside the component too.
+    // so the keystrokes stay inside the component too. A refused text is judged
+    // as it is corrected: its error goes the moment it is right.
     handleInputInput(event) {
-        if (this.typed) event?.stopPropagation?.();
+        if (!this.typed) return;
+        event?.stopPropagation?.();
+        if (!this._refused) return;
+        this._refused.text = String(event?.target?.value ?? '').trim();
+        this.sfSyncFormState();
     }
 
     handleInputClick(event) {
@@ -3096,7 +3167,7 @@ class SfDatepicker extends ShownValidity(FormField(DatepickerElement)) {
             component: this,
             date: this.date,
             formattedValue: this.formattedValue,
-            displayValue: this.displayValue,
+            displayValue: this.fieldText,
             startValue: this.startValue,
             formattedStartValue: this.formattedStartValue,
             endValue: this.endValue,

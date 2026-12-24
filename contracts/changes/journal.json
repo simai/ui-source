@@ -23227,6 +23227,30 @@
       },
       "owner": "ui-source",
       "source": "src/smart/input-rich/js/templates/default.js; tests/rich-text.contract.test.mjs; tests/browser/input-rich-narrow-more.browser.mjs"
+    },
+    {
+      "id": "behaviour-input-date-refused-text-stays",
+      "recorded_on": "2026-12-24",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "Forms that used to let a wrong date through as empty will now stop until it is corrected. sf-input-date 1.19.0: typed text the field cannot take (no date, a day that does not exist, a date or a time outside its bounds, minutes off the step) stays as typed, is marked invalid with what is wrong, and keeps its form from submitting; the form's data has no entry for the field meanwhile. Before, the field went back to its former value, or to empty, without a word, and the form went with that. value, date and change are as before: the last value taken, no event for a refused text. Owner decision q-4b40e91cbd (2026-12-26). There is no switch back and nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "sf-input-date",
+          "from": "refused text is replaced by the former value, the field valid",
+          "to": "refused text stays, the field invalid (badInput, rangeUnderflow, rangeOverflow, stepMismatch)"
+        }
+      ],
+      "deprecated_on": "2026-12-24",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "A page that submits a form: nothing to do. A page that reads value and saves by itself, and a form with novalidate, ask checkValidity() first: value is still the last date taken, not what the person sees in the field.",
+      "examples": {
+        "before": "save.onclick = () => post({until: field.value}); // max-date 2027-12-31, 01.01.2030 typed: the former date goes, unseen",
+        "after": "save.onclick = () => { if (field.reportValidity()) post({until: field.value}); }; // the field says «Дата не позже 31.12.2027.», nothing goes"
+      },
+      "owner": "ui-source",
+      "source": "src/smart/input-date/index.js judgeTyped, refuseTyped; tests/input-date-refused-text.contract.test.mjs; tests/browser/input-date-refused-text.browser.mjs"
     }
   ]
 }
