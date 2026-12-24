@@ -247,6 +247,9 @@ function watchDensity(doc, run) {
  * matchWidth: true makes the panel exactly as wide as the reference; "min"
  * makes it at least as wide (a list at a field, decision C32: it may grow with
  * its longest option up to its own cap, never narrower than the field).
+ * autoUpdate: true follows the scroll, the resizes and a reference the layout
+ * moved; "move" only the last, for a component that hears the others itself
+ * (sf-dropdown); false nothing.
  * topLayer (default true) lifts the floating element into the top layer while
  * it is anchored (see liftToTopLayer); false keeps it where it stands.
  * Returns {update(): Promise, stop(), side}.
@@ -493,7 +496,10 @@ export function anchor(reference, floating, options = {}) {
       request(false);
     });
   };
-  const cleanups = settings.autoUpdate ? [
+  const onlyMove = settings.autoUpdate === 'move';
+  const cleanups = onlyMove ? [
+    autoUpdate(measured, floating, follow, {ancestorScroll: false, ancestorResize: false, elementResize: false}),
+  ] : settings.autoUpdate ? [
     // Resize of the window or an overflow ancestor, and of the panel or its
     // reference: a full fit (also the first one).
     autoUpdate(measured, floating, controller.update, {ancestorScroll: false, layoutShift: false}),
@@ -515,7 +521,7 @@ export function anchor(reference, floating, options = {}) {
       else floating.style.removeProperty(name);
     }
   };
-  if (!settings.autoUpdate) controller.update();
+  if (!settings.autoUpdate || onlyMove) controller.update();
   return controller;
 }
 
