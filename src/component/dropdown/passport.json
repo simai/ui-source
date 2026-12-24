@@ -19,7 +19,7 @@
     "src/component/dropdown/scss/_css__list.scss",
     "src/component/dropdown/scss/index.scss"
   ],
-  "content_sha256": "76967c772f77279033e334c0c78c8f3957d3263e8c6709512ff843129d2b6e2d",
+  "content_sha256": "3224498fa7b987bdc7a49948e4e631dda8a14a96b3e5727526f558bc0222582b",
   "dependencies": [
     {
       "id": "component.context-menu",

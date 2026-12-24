@@ -114,6 +114,7 @@ test('the list follows a trigger moved without a scroll, and is let go when it c
   assert.equal(openDropdownPortal(root, list), true);
   await settle();
   assert.equal(list.style.top, '240px');
+  assert.ok([...watched].every(({options}) => options.elementResize === false && options.ancestorScroll === false), 'sizes and scroll are heard by the dropdown itself');
   shift(420);
   await settle();
   assert.equal(list.style.top, '460px', 'the list went down with its trigger');
