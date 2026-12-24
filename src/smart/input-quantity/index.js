@@ -94,6 +94,7 @@ const REMOVE_MODE = Object.freeze({
 // so none sends an event, as a native field's stepUp() does not.
 const actions = {
   clear() {
+    this.dropTyping();
     this.setValue(null);
   },
   'step-up'({count} = {}) {
@@ -165,6 +166,11 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
     // change: a commit that only reformats the text fires neither.
     this._reported = undefined;
     this._committed = undefined;
+    // While a page writes the number back as it is typed or stepped: whether the
+    // text in the box is that number (`_echoed`), and the number the next
+    // `change` is measured from (`_changeFrom`; undefined: the committed one).
+    this._echoed = false;
+    this._changeFrom = undefined;
     this._hold = null;
     // A press that began on the trash (C122): only such a press removes, never
     // the click that ends a held «−» run reaching the bound.
@@ -183,12 +189,37 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
 
   attributeChangedCallback(name, previous, next) {
     if (name === 'value' && previous !== next) {
+      // The attribute has moved already: what followed it held the previous one.
+      const former = this.readValue(previous);
+      this.takeWritten(this.readValue(next), {
+        held: this._value === undefined ? former : this._value,
+        committed: this._committed === undefined ? former : this._committed,
+      });
       this._value = undefined;
-      this._draft = null;
       this._reported = undefined;
       this._committed = undefined;
     }
     super.attributeChangedCallback(name, previous, next);
+  }
+
+  // A number the page writes. One the field holds already is the page writing
+  // back what `input` told it (a view that redraws the field on every key): the
+  // text being typed stays as it is, «12,» is not made «12,00» under the caret,
+  // and `change` is still owed. Any other number is the page's own and takes
+  // the place of the text.
+  takeWritten(next, {held, committed}) {
+    if (next === held) {
+      if (this._draft !== null) this._echoed = true;
+      if (this._changeFrom === undefined && committed !== held) this._changeFrom = committed;
+      return;
+    }
+    this.dropTyping();
+  }
+
+  dropTyping() {
+    this._draft = null;
+    this._echoed = false;
+    this._changeFrom = undefined;
   }
 
   get size() { return ladderSize(this.getAttribute('size')); }
@@ -322,8 +353,9 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
   }
 
   setValue(next) {
-    this._value = this.readValue(next);
-    this._draft = null;
+    const value = this.readValue(next);
+    this.takeWritten(value, {held: this.value, committed: this._committedValue()});
+    this._value = value;
     this._reported = this._value;
     this._committed = this._value;
     this.requestComponentUpdate('value');
@@ -544,7 +576,9 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
 
   commitChange(source) {
     const value = this.value;
-    if (value === this._committedValue()) return false;
+    const from = this._changeFrom === undefined ? this._committedValue() : this._changeFrom;
+    this._changeFrom = undefined;
+    if (value === from) return false;
     this._committed = value;
     this._emit('change', source);
     return true;
@@ -602,6 +636,7 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
     event.stopPropagation();
     const input = event.target;
     this._draft = input.value;
+    this._echoed = false;
     const typed = parseNumber(this._draft, this.numberOptions);
     const value = typed === null ? null : Number.isFinite(typed) ? roundTo(typed, this.precision) : undefined;
     // Text that is not a number yet («-», «1,») keeps the last value.
@@ -678,24 +713,27 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
         // Refused: the «0» goes the ordinary way, kept with its error (QR-1).
         // Either way no implicit submit of the form.
         event.preventDefault();
-        if (this.requestRemove('typing', 0)) this.revertDraft();
+        if (this.requestRemove('typing', 0)) this.revertDraft(this._changeFrom);
         else this.commitDraft('commit');
         return;
       }
       this.commitDraft('commit');
       return;
     }
-    if (event.key === 'Escape' && this._draft !== null) {
+    // Text the page has taken as its own number is not the field's to take
+    // back: the field would show one number and the page hold another.
+    if (event.key === 'Escape' && this._draft !== null && !this._echoed) {
       event.preventDefault();
       event.stopPropagation();
       this.revertDraft();
     }
   }
 
-  // The typing taken back to the committed value.
-  revertDraft() {
-    this._draft = null;
-    this._value = this._committedValue();
+  // The typing taken back to the committed value (a page that writes the number
+  // back has committed it), or to the number given.
+  revertDraft(to = this._committedValue()) {
+    this.dropTyping();
+    this._value = to;
     this._reported = this._value;
     this.syncInputText(true);
     this.syncControlState();
@@ -840,7 +878,7 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
       // A form reset puts the attribute's value back, without events.
       this._releaseReset = input ? bindFormReset(input, () => {
         this._value = undefined;
-        this._draft = null;
+        this.dropTyping();
         this._rangeShown = false;
         this._announcement = '';
         this._reported = undefined;

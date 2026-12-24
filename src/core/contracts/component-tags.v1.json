@@ -534,7 +534,7 @@
     {
       "tag": "sf-input-quantity",
       "package": "smart",
-      "version": "1.13.3",
+      "version": "1.13.4",
       "loaded_by": "loader",
       "rule": "cl-input-quantity",
       "id": "smart.input-quantity"
@@ -732,7 +732,7 @@
     {
       "tag": "sf-quantity",
       "package": "smart",
-      "version": "1.13.3",
+      "version": "1.13.4",
       "loaded_by": "loader",
       "rule": "cl-input-quantity",
       "id": "smart.input-quantity",
