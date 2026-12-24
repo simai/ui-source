@@ -146,7 +146,7 @@ export function positionDropdownPortal(root, list) {
       // this module hears, and the list stayed behind and covered it. Scroll
       // and sizes are heard here; the helper's own watch of the sizes on top
       // of it resized the list inside the notice (a ResizeObserver loop error
-      // in WebKit).
+      // in WebKit). 'move' is internal to the Framework, not a public setting.
       autoUpdate: 'move',
       onPosition: ({side}) => {
         const up = side === 'block-start';
