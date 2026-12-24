@@ -23146,6 +23146,31 @@
       },
       "owner": "ui-source",
       "source": "src/smart/wizard/js/fields.js putAnswer; tests/wizard.contract.test.mjs; tests/browser/wizard-drafts.browser.mjs"
+    },
+    {
+      "id": "behaviour-input-quantity-default-step-is-no-rule",
+      "recorded_on": "2026-12-24",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "sf-input-quantity 1.13.4: a field without its own positive step no longer refuses a fraction. The default step of 1 is only how far the buttons and the arrow keys move the value; it was also taken for a rule, so with precision=\"2\" and no step 12.50 was invalid (step mismatch) and the form was held. The same for a step that is empty, 0, negative or no number. A step the page gives, step=\"1\" too, is checked as before, counted from min or from 0; min, max, required and the number of digits are as they were. There is no switch back and nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "sf-input-quantity",
+          "attribute": "step",
+          "from": "no positive step of its own: a number off the step of 1 is invalid and the form does not submit it",
+          "to": "such a number is valid and is submitted; step=\"1\" makes it invalid again"
+        }
+      ],
+      "deprecated_on": "2026-12-24",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "Look at every sf-input-quantity (or its former tag sf-quantity) with precision above 0 or a min that is no whole number, and without a positive step. Where the page relied on the field to refuse a number off the step of 1, write step=\"1\" on it. Where fractions are wanted, nothing to do; a step written only to let them through may stay. A field without precision still rounds what is typed to a whole number.",
+      "examples": {
+        "before": "<sf-input-quantity name=\"amount\" precision=\"2\"></sf-input-quantity> refused 12.50",
+        "after": "<sf-input-quantity name=\"amount\" precision=\"2\" step=\"1\"></sf-input-quantity> refuses 12.50; without step it submits amount=12.50"
+      },
+      "owner": "ui-source",
+      "source": "src/smart/input-quantity/index.js givenStep, ownValidity; tests/input-quantity-typing.contract.test.mjs; tests/browser/input-quantity-typing.browser.mjs"
     }
   ]
 }
