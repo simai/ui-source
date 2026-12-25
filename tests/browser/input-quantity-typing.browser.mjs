@@ -71,10 +71,19 @@ const plain = (text) => String(text).replace(/[\u00a0\u202f]/gu, ' ').replace(/\
 
 const failures = [];
 const seen = [];
+const views = [];
 let checks = 0;
 let view = '';
 let asksFields = null;
 const check = (label, ok, got) => { checks += 1; if (!ok) failures.push({view, label, got}); };
+
+// The pointer left on a button names it in a tooltip over the next line, and a
+// press there waited until the time ran out. As a person does: the pointer
+// goes to the empty edge of the page, and the tooltip goes with it.
+const moveAway = async (page) => {
+  await page.mouse.move(1, 1);
+  await page.waitForFunction(() => ![...document.querySelectorAll('.sf-tooltip, [role="tooltip"]')].some((tip) => tip.checkVisibility({opacityProperty: true, visibilityProperty: true})));
+};
 
 for (const engine of engines) {
   const browser = await playwright[engine].launch({headless: true, ...(engine === 'chromium' ? {channel: process.env.PROBE_CHANNEL || undefined, ignoreDefaultArgs: ['--hide-scrollbars']} : {})});
@@ -129,7 +138,8 @@ for (const engine of engines) {
     };
   };
   try {
-    for (const [width, height, theme, lang] of [[1440, 900, 'light', 'ru'], [768, 1024, 'dark', 'ru'], [390, 844, 'light', 'ru'], [390, 844, 'dark', 'ru'], [1440, 900, 'dark', 'en']]) for (let load = 1; load <= loads; load += 1) {
+    // A view that stops is red, and the others are still looked at.
+    const lookAt = async (width, height, theme, lang, load) => {
       look = {theme, lang};
       const at = `${engine} ${width} ${theme} ${lang} #${load}`;
       view = `${at} field`;
@@ -188,6 +198,7 @@ for (const engine of engines) {
         await page.keyboard.type('500', {delay});
         await page.locator(`#${name} .sf-quantity-count`).last().click();
         await page.waitForTimeout(60);
+        await moveAway(page);
         const stepped = await page.evaluate((id) => document.getElementById(id).value, name);
         check('+ steps from the typed number', stepped === 500.01, stepped);
       }
@@ -258,7 +269,7 @@ for (const engine of engines) {
         await page.context().close();
       }
 
-      if (!card) continue;
+      if (!card) return;
       for (const how of ways) {
         view = `${at} card press ${how}`;
         page = await open(width, height, how === 'touch');
@@ -342,6 +353,18 @@ for (const engine of engines) {
         }
         await page.context().close();
       }
+    };
+    for (const [width, height, theme, lang] of [[1440, 900, 'light', 'ru'], [768, 1024, 'dark', 'ru'], [390, 844, 'light', 'ru'], [390, 844, 'dark', 'ru'], [1440, 900, 'dark', 'en']]) for (let load = 1; load <= loads; load += 1) {
+      const [done, red] = [checks, failures.length];
+      let stopped = false;
+      try {
+        await lookAt(width, height, theme, lang, load);
+      } catch (error) {
+        stopped = true;
+        failures.push({view, label: 'the view stopped', got: String(error?.stack || error).slice(0, 900)});
+      }
+      for (const context of browser.contexts()) await context.close();
+      views.push({view: `${engine} ${width} ${theme} ${lang} #${load}`, checks: checks - done, failed: failures.length - red, stopped});
     }
   } catch (error) {
     failures.push({view, label: 'the probe stopped', got: String(error?.stack || error).slice(0, 900)});
@@ -350,9 +373,9 @@ for (const engine of engines) {
   }
 }
 server.close();
-if (record) writeFileSync(record, `${JSON.stringify({engines, loads, card, checks, failures, seen}, null, 1)}\n`);
+if (record) writeFileSync(record, `${JSON.stringify({engines, loads, card, checks, views, failures, seen}, null, 1)}\n`);
 if (failures.length) {
-  console.error(JSON.stringify({checks, failed: failures.length, failures: failures.slice(0, 40)}, null, 1));
+  console.error(JSON.stringify({checks, failed: failures.length, views, failures: failures.slice(0, 40)}, null, 1));
   process.exit(1);
 }
 console.log(`INPUT_QUANTITY_TYPING_OK ${checks} checks, ${engines.join(', ')}, ${loads} loads, record card ${card ? 'checked' : 'SKIPPED: no View package in the output'}${asksFields === false ? '; the focus after a refused save SKIPPED: this View does not ask its fields' : ''}`);

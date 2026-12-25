@@ -51,17 +51,27 @@ await new Promise((settle) => { server.once('listening', settle); });
 const PAGES = ['alone', 'attribute', 'property', 'frame'];
 const failures = [];
 const seen = [];
+const views = [];
 let checks = 0;
 let view = '';
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const check = (label, got, want) => { checks += 1; if (!same(got, want)) failures.push({view, label, got, want}); };
 
+// The pointer left on a button names it in a tooltip over the next line, and a
+// press there waited until the time ran out. As a person does: the pointer
+// goes to the empty edge of the page, and the tooltip goes with it.
+const moveAway = async (page) => {
+  await page.mouse.move(1, 1);
+  await page.waitForFunction(() => ![...document.querySelectorAll('.sf-tooltip, [role="tooltip"]')].some((tip) => tip.checkVisibility({opacityProperty: true, visibilityProperty: true})));
+};
+
 for (const engine of engines) {
   const browser = await playwright[engine].launch({headless: true, ...(engine === 'chromium' ? {channel: process.env.PROBE_CHANNEL || undefined, ignoreDefaultArgs: ['--hide-scrollbars']} : {})});
   try {
-    for (const [width, height, look] of [[1440, 900, 'light'], [768, 1024, 'dark'], [390, 844, 'light'], [390, 844, 'dark']]) for (let load = 1; load <= loads; load += 1) {
-      theme = look;
-      const at = `${engine} ${width} ${look} #${load}`;
+    // A view that stops is red, and the others are still looked at.
+    const look = async (width, height, tone, load) => {
+      theme = tone;
+      const at = `${engine} ${width} ${tone} #${load}`;
       view = at;
       const context = await browser.newContext({viewport: {width, height}});
       const page = await context.newPage();
@@ -104,7 +114,7 @@ for (const engine of engines) {
         }
         await window.SF?.Loader?.ensure?.(['sf-input-quantity']);
       }, PAGES);
-      check('the view is drawn in its theme', await page.evaluate(() => document.documentElement.classList.contains('theme-dark')), look === 'dark');
+      check('the view is drawn in its theme', await page.evaluate(() => document.documentElement.classList.contains('theme-dark')), tone === 'dark');
       const box = (id) => page.locator(`#${id} input[role="spinbutton"]`);
       const type = async (id, keys) => {
         await box(id).focus();
@@ -139,6 +149,7 @@ for (const engine of engines) {
         check('no: leaving the field says nothing', (await state(id)).log, kept.log);
         await page.locator(`#${id} .sf-quantity-count`).last().click();
         await page.waitForTimeout(80);
+        await moveAway(page);
         const stepped = await state(id);
         check('no: + goes on from 5', [stepped.text, stepped.value, stepped.held, stepped.log.filter((one) => one.startsWith('change'))], ['6', 6, 6, ['change 6']]);
         await type(id, '8');
@@ -160,6 +171,7 @@ for (const engine of engines) {
           await type(id, keys);
           await page.locator(`#${id} .sf-quantity-count`).first().click();
           await page.waitForTimeout(80);
+          await moveAway(page);
           check('the trash over typed text: the line is gone and nothing is said after the request', await state(id), {gone: true, log});
         }
 
@@ -181,7 +193,18 @@ for (const engine of engines) {
       }
       view = at;
       check('Enter on the 0 sends no form', await page.evaluate(() => window.submits), []);
-      await context.close();
+    };
+    for (const [width, height, tone] of [[1440, 900, 'light'], [768, 1024, 'dark'], [390, 844, 'light'], [390, 844, 'dark']]) for (let load = 1; load <= loads; load += 1) {
+      const [done, red] = [checks, failures.length];
+      let stopped = false;
+      try {
+        await look(width, height, tone, load);
+      } catch (error) {
+        stopped = true;
+        failures.push({view, label: 'the view stopped', got: String(error?.stack || error).slice(0, 900)});
+      }
+      for (const context of browser.contexts()) await context.close();
+      views.push({view: `${engine} ${width} ${tone} #${load}`, checks: checks - done, failed: failures.length - red, stopped});
     }
   } catch (error) {
     failures.push({view, label: 'the probe stopped', got: String(error?.stack || error).slice(0, 900)});
@@ -190,9 +213,9 @@ for (const engine of engines) {
   }
 }
 server.close();
-if (record) writeFileSync(record, `${JSON.stringify({engines, loads, checks, seen, failures}, null, 1)}\n`);
+if (record) writeFileSync(record, `${JSON.stringify({engines, loads, checks, views, seen, failures}, null, 1)}\n`);
 if (failures.length) {
-  console.error(JSON.stringify({checks, failed: failures.length, failures: failures.slice(0, 40)}, null, 1));
+  console.error(JSON.stringify({checks, failed: failures.length, views, failures: failures.slice(0, 40)}, null, 1));
   process.exit(1);
 }
 console.log(`INPUT_QUANTITY_REMOVE_NO_OK ${checks} checks, ${engines.join(', ')}, ${loads} loads`);
