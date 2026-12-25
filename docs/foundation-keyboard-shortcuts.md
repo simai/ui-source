@@ -112,6 +112,21 @@ menu key stay in the editor (rule 1).
 - sf-input-rich and the composition inline editor still read their own keys
   by `event.key` in their handlers (undo, redo, bold, italic, link); they
   move to the registry with their own work.
+- The menus' Cmd/Ctrl+B (`src/core/js/menu-view.js`: `isMenuShortcut`,
+  `registerMenuShortcut`) opens and folds a menu from a document listener of
+  its own. The code names no reason; it has rules the registry does not: one
+  menu of the page takes the key, by priority, then the first in the page
+  (the registry takes the later entry), a menu inside a drawer or a window
+  does not, a field in focus keeps the key for bold (rule 7 lets a command
+  through), and Control works beside Cmd on a Mac.
+- The composition editor's overlay (`src/core/js/composition/overlay.mjs`:
+  `shortcutMatches`, `runShortcut`) hears the `shortcut` of each action the
+  host gives it (`⌥↑`, `⌘D`, `⌫`, or the notation) in its own listeners. It
+  reads through the one parser, so the layout rule holds. The code names no
+  reason; it differs from the registry in that `mod` is Cmd or Control on
+  every platform, `⌫` is Delete too, of several overlays the one clicked last
+  takes the key, and the keys of the canvas's frame are heard in the frame's
+  document, where the registry has no listener.
 - sf-search keeps a listener of its own for its `shortcut`; it reads through
   the one parser, so the layout rule holds, but its keys are not yet entries
   of the registry and the help sheet does not list them.
