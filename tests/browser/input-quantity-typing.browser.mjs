@@ -36,7 +36,7 @@ const server = createServer((request, response) => {
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'});
     return response.end(`<!doctype html><html lang="${look.lang}" class="theme-${look.theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>number typing</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/distr/core/css/core.css">
-<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false},packages:{view:{base:'/distr/smart/'}}};</script>
+<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}${card ? ",packages:{view:{base:'/distr/smart/'}}" : ''}};</script>
 <script src="/distr/core/js/core.js"></script></head>
 <body style="margin:0;padding:16px;background:var(--sf-surface-0)"></body></html>`);
   }
@@ -96,6 +96,9 @@ for (const engine of engines) {
           for (const type of ['input', 'change']) host.addEventListener(type, (event) => { window.heard[name][type].push(event.detail?.value); answer?.(host, event.detail?.value); });
           document.body.append(host);
         }
+        // Somewhere for Tab to go: from the last field of a page Firefox does not
+        // leave, and neither a plain input nor the element says `change`.
+        document.body.append(Object.assign(document.createElement('button'), {type: 'button', textContent: 'after'}));
         await window.SF?.Loader?.ensure?.(['sf-input-quantity']);
       });
       for (const name of ['alone', 'attribute', 'property', 'frame']) {
