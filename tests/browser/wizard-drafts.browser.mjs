@@ -188,7 +188,16 @@ for (const engine of engines) {
           await settle();
         }
         await pick(`${place}-preset`, OWN);
-        for (const id of ['on', 'off', 'son', 'soff', 'red', 'green', 'blue', 'r2']) { await page.locator(`#${place}-${id} input`).first().click({force: true}); await settle(); }
+        for (const id of ['on', 'off', 'son', 'soff', 'red', 'green', 'blue', 'r2']) {
+          // A forced press asks nobody what lies over the box: the phone's bar of the wizard took it. The box goes to the middle of the window first, and the press has to land in it.
+          const box = page.locator(`#${place}-${id} input`).first();
+          await box.evaluate((node) => node.scrollIntoView({block: 'center', behavior: 'instant'}));
+          await settle();
+          const over = await box.evaluate((node, field) => { const b = node.getBoundingClientRect(); const top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return top?.closest(field) ? '' : String(top?.className || top?.localName); }, `#${place}-${id}`);
+          if (over) throw new Error(`#${place}-${id} lies under ${over}`);
+          await box.click({force: true});
+          await settle();
+        }
         await page.locator(`#${place}-noff`).click();
         await page.locator(`#${place}-file`).setInputFiles({name: 'scan.txt', mimeType: 'text/plain', buffer: Buffer.from('scan')});
         await page.locator(`#${place}-text input`).fill('Привет');
