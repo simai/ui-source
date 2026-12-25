@@ -33,7 +33,7 @@ const server = createServer((request, response) => {
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'});
     return response.end(`<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cart</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/distr/core/css/core.css">
-<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};</script>
+<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={theme:false,preloader:{enabled:false}};</script>
 <script src="/distr/core/js/core.js"></script></head>
 <body style="margin:0;padding:16px;background:var(--sf-surface-0)"></body></html>`);
   }
@@ -99,6 +99,7 @@ for (const engine of engines) {
         }
         await window.SF?.Loader?.ensure?.(['sf-input-quantity']);
       }, PAGES);
+      check('the view is drawn in its theme', await page.evaluate(() => document.documentElement.classList.contains('theme-dark')), look === 'dark');
       const box = (id) => page.locator(`#${id} input[role="spinbutton"]`);
       const type = async (id, keys) => {
         await box(id).focus();
