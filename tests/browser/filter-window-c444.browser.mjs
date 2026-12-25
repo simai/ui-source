@@ -198,7 +198,8 @@ for (const width of WIDTHS) {
         await tab.waitForFunction(() => {
           const host = document.querySelector('[data-sf-filter-window]');
           const scope = host?.localName === 'sf-drawer' ? host.getDrawerRoot?.() ?? host : host;
-          return Boolean(scope?.querySelector('.sf-filter-window-fields'));
+          // The page's first window also fetches the dropdown of its band: 210 to 350 ms, on the released pair too.
+          return Boolean(scope?.querySelector('.sf-filter-window-fields')) && [...scope.querySelectorAll('sf-dropdown')].every((node) => node.querySelector('.sf-dropdown-field'));
         }, null, {timeout: 10_000}).catch(() => {});
         await tab.waitForTimeout(phone ? 450 : 250);
       };
