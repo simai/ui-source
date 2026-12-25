@@ -67,11 +67,10 @@ const server = createServer(async (request, response) => {
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'});
     return response.end(`<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false},icons:{enabled:false}};
-customElements.whenDefined('sf-wizard').then(()=>{window.fieldsCameLater=!customElements.get('sf-checkbox')&&!customElements.get('sf-input-date');return fetch('/wizard-is-here');});</script>
+customElements.whenDefined('sf-wizard').then(()=>{window.fieldsCameLater=!customElements.get('sf-checkbox')&&!customElements.get('sf-input-date');window.wizardIsHere=true;});</script>
 <link rel="stylesheet" href="/distr/core/css/core.css"><script src="/distr/core/lang/ru.js"></script><script src="/distr/core/js/core.js"></script></head>
 <body style="margin:0;padding:16px;background:var(--sf-surface-0)">${wizard}</body></html>`);
   }
-  if (path === '/wizard-is-here') { for (const go of waiting.splice(0)) go(); late = false; response.writeHead(204); return response.end(); }
   if (late && LATE.test(path)) await new Promise((done) => { waiting.push(done); setTimeout(done, 20000); });
   const match = path.match(/^\/distr\/([^/]+)\/(.+)$/u);
   const file = match && parts[match[1]] ? join(parts[match[1]], match[2]) : '';
@@ -122,7 +121,13 @@ for (const engine of engines) {
         requestAnimationFrame(frame);
       }));
       const open = async () => {
-        await page.goto(`${base}/drafts`, {waitUntil: 'load'});
+        // The probe looks for the wizard itself and lets the files held back go. A word
+        // sent by the page waited behind those files in Firefox, and the next page cut it off.
+        await page.goto(`${base}/drafts`, {waitUntil: 'commit'});
+        await page.waitForFunction(() => window.wizardIsHere === true);
+        late = false;
+        for (const go of waiting.splice(0)) go();
+        await page.waitForLoadState('load');
         await page.waitForFunction(() => customElements.get('sf-wizard') && document.querySelector('#w .sf-wizard')
           && [...document.querySelectorAll('sf-input-date, sf-checkbox, sf-switch, sf-radio, sf-input')].every((node) => node.querySelector('input')));
         await settle();
