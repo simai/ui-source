@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input-quantity",
-  "version": "1.13.4",
+  "version": "1.13.5",
   "title": "Quantity",
   "summary": "A number field with «−» and «+»: a WAI-ARIA spinbutton with bounds, a step and digits, strict typing in the page's language, ArrowUp/ArrowDown, PageUp/PageDown and Home/End, a held stepper repeats; label, help, error, required, disabled, read-only, the three field sizes and the inherited value as every field has them.",
   "kind": "smart",
@@ -495,7 +495,7 @@
       "canonical": true
     },
     "sf-input-quantity-remove": {
-      "summary": "Owner decision C122. A request to remove the line the field counts, in the remove mode: the trash was pressed, or «0» was typed and committed with Enter. The field changes nothing itself; the page removes the line. Not cancelled after a typed «0», the typing is taken back; cancelled, the «0» is committed as any number past the bound (kept, with its error).",
+      "summary": "Owner decision C122. A request to remove the line the field counts, in the remove mode: the trash was pressed, or «0» was typed and committed with Enter. The field changes nothing itself; the page removes the line. Not cancelled after a typed «0», the typing is taken back, and a page that wrote the 0 down as it was typed gets input with the number that is back, while the line stays; cancelled, the «0» is committed as any number past the bound (kept, with its error).",
       "payload": {
         "type": "object",
         "required": [
@@ -683,7 +683,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-quantity/index.js",
-        "sha256": "72fdba03a5637477967afb8f86750e1ff70d83ef4e1611dc5d19d93a4e7a2fda"
+        "sha256": "b298ad6769118a69ad61c926128cad81b35d4df03bdfae951dc53815eb47c871"
       },
       {
         "path": "src/smart/input-quantity/value.mjs",
@@ -699,7 +699,7 @@
       },
       {
         "path": "src/smart/input-quantity/docs.md",
-        "sha256": "4c29251267a25a9eb825949ee9a36088e4a9e80b6df76dbb7a8851f102b08eb8"
+        "sha256": "308252f463b94ab4ba8275755e719c28c8182216d1969419856c4a625690c65d"
       }
     ],
     "generated_runtime": []

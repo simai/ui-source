@@ -1130,6 +1130,14 @@
       "reason": "fix/input-quantity-typing: the element's own script (index.js) -- the text being typed stays when the page writes the same number back, and only a step the page gave is a rule for the value; the class quantity works on the page's own input, redraws nothing when its value is written and checks no multiple of the step (it only moves the buttons), so component.quantity stays as it was",
       "decision": "coordinator decision task-bcd8b997 2026-12-24",
       "date": "2026-12-24"
+    },
+    {
+      "unit": "smart.input-quantity",
+      "version": "1.13.5",
+      "twin": "component.quantity",
+      "reason": "fix/input-quantity-remove-no: the element's own script (index.js) -- in the remove mode a page that wrote the typed 0 back is told the number the field came back to; the class quantity has no remove request on a typed 0 and writes nothing back, so component.quantity stays as it was",
+      "decision": "coordinator decision task-bcd8b997 2026-12-25",
+      "date": "2026-12-25"
     }
   ]
 }
