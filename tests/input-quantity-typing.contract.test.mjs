@@ -5,13 +5,17 @@
 // own class runs here over a small stand-in for the element base and a text box
 // with a caret; the real element is the browser probe's
 // (tests/browser/input-quantity-typing.browser.mjs).
+// 1.13.5: a press that leaves the field holds its error line until the release.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import * as fields from '../src/smart/helpers/form-field.js';
 import * as numbers from '../src/smart/input-quantity/value.mjs';
 
-/* global EventTarget, URL, process */
+/* global Event, EventTarget, URL, document, process, setTimeout */
+
+// The page the pointer is pressed on: the family's press record listens to it.
+globalThis.document = new EventTarget();
 
 const source = readFileSync(process.env.SF_QUANTITY_SOURCE || new URL('../src/smart/input-quantity/index.js', import.meta.url), 'utf8');
 
@@ -65,8 +69,8 @@ class Base extends EventTarget {
   syncInheritedState() {}
   get grouping() { return this.getAttribute('grouping') !== 'false'; }
   get removable() { return this.hasAttribute('removable'); }
-  get disabled() { return false; }
-  get readonly() { return false; }
+  get disabled() { return this.hasAttribute('disabled'); }
+  get readonly() { return this.hasAttribute('readonly'); }
   get name() { return this.getAttribute('name') ?? ''; }
   static define() {}
 }
@@ -74,8 +78,8 @@ class Base extends EventTarget {
 const given = {
   SfBaseElement: Base, elementFromManifest: () => Base, InheritedValueField: () => Base, manifest: {}, aliases: {}, languageFiles: {},
   camelName: (name) => name, pageLocale: () => 'ru', createFieldContract: () => ({}), ladderSize: (size) => size,
-  bindFormReset: () => () => {}, renderQuantityTemplate() {}, innerControlName: () => '',
-  FormField: fields.FormField, ShownValidity: fields.ShownValidity, syncFieldValidity: fields.syncFieldValidity, ...numbers,
+  bindFormReset: (input, sync) => { input.reset = sync; return () => {}; }, renderQuantityTemplate() {}, innerControlName: () => '',
+  FormField: fields.FormField, ShownValidity: fields.ShownValidity, afterPress: fields.afterPress, syncFieldValidity: fields.syncFieldValidity, ...numbers,
 };
 const {SfQuantity, actions} = new Function(...Object.keys(given), `${source
   .replace(/^import [\s\S]*?;$/gmu, '').replace(/^export .*$/gmu, '')}\nreturn {SfQuantity, actions};`)(...Object.values(given));
@@ -415,3 +419,140 @@ for (const [how, answer] of Object.entries(HOSTS)) {
     assert.deepEqual(it.log, ['input 0', 'remove 0', 'change 0']);
   });
 }
+
+// A press straight from the field, in the browser's order: the pointer goes down
+// on the button, the box says change and blur, the pointer goes up, the button
+// gets its click, and a task later the field draws what is wrong.
+const pointer = (type) => document.dispatchEvent(new Event(type));
+const task = () => new Promise((done) => { setTimeout(done, 5); });
+const wrong = (answer, settings = {}) => field({value: '5', max: '100', step: '1', ...settings}, answer).focus().keys('500');
+const blur = (it) => { it.leave(); it.host.commitDraft('commit'); it.host.dispatchEvent(new Event('focusout')); it.settle(); };
+const shown = (it) => ({shown: it.host.shownInvalid, said: it.host._announcement});
+const NO_LINE = {shown: false, said: ''};
+const LINE = {shown: true, said: 'range-overflow'};
+
+for (const [how, answer] of Object.entries(HOSTS)) {
+  test(`${how}: a press from the field draws the error after the release, the rest at once`, async () => {
+    const it = wrong(answer);
+    pointer('pointerdown');
+    pointer('mousedown');
+    blur(it);
+    await task();
+    assert.deepEqual(shown(it), NO_LINE, 'the button is still under the pointer');
+    assert.deepEqual([it.host.value, it.sent, it.flags, it.heard.change], [500, '500', ['rangeOverflow'], [500]]);
+    pointer('pointerup');
+    pointer('mouseup');
+    assert.deepEqual(shown(it), NO_LINE, 'the click comes first');
+    await task();
+    assert.deepEqual(shown(it), LINE);
+  });
+
+  test(`${how}: Tab, Enter and a blur from script show the error at once`, () => {
+    const left = wrong(answer);
+    blur(left);
+    assert.deepEqual(shown(left), LINE);
+    const entered = wrong(answer);
+    entered.press('Enter');
+    assert.deepEqual(shown(entered), LINE);
+  });
+}
+
+test('a touch: the box is left by the mousedown the browser makes after the finger is up', async () => {
+  const it = wrong(HOSTS['attribute at once']);
+  pointer('pointerdown');
+  pointer('pointerup');
+  pointer('mousedown');
+  blur(it);
+  await Promise.resolve();
+  assert.deepEqual(shown(it), NO_LINE);
+  pointer('mouseup');
+  assert.deepEqual(shown(it), NO_LINE);
+  await task();
+  assert.deepEqual(shown(it), LINE);
+});
+
+test('a press the browser takes away shows the error too', async () => {
+  for (const end of ['pointercancel', 'dragend', 'mouseup']) {
+    const it = wrong(null);
+    pointer('pointerdown');
+    blur(it);
+    pointer(end);
+    await task();
+    assert.deepEqual(shown(it), LINE, end);
+  }
+});
+
+test('a release the page never hears shows the error after the hold', async (t) => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const it = wrong(null);
+  pointer('pointerdown');
+  blur(it);
+  t.mock.timers.tick(3999);
+  assert.deepEqual(shown(it), NO_LINE);
+  t.mock.timers.tick(1);
+  t.mock.timers.tick(1);
+  assert.deepEqual(shown(it), LINE);
+});
+
+test('pressed again at once: the error waits for the last release and comes once', async () => {
+  const it = wrong(null);
+  pointer('pointerdown');
+  blur(it);
+  pointer('pointerup');
+  pointer('pointerdown');
+  await task();
+  assert.deepEqual(shown(it), NO_LINE);
+  pointer('pointerup');
+  await task();
+  assert.deepEqual(shown(it), LINE);
+});
+
+test('what the press did is read at the release', async () => {
+  const during = async (act, settings) => {
+    const it = wrong(null, settings);
+    pointer('pointerdown');
+    blur(it);
+    act(it);
+    it.settle();
+    pointer('pointerup');
+    await task();
+    it.settle();
+    return it;
+  };
+  assert.equal((await during((it) => { it.host.isConnected = false; })).host._rangeShown, false, 'taken off the page');
+  assert.equal((await during((it) => it.host.setAttribute('disabled', ''))).host._rangeShown, false, 'switched off');
+  assert.equal((await during((it) => it.host.setAttribute('readonly', ''))).host._rangeShown, false, 'made read only');
+  assert.deepEqual(shown(await during((it) => it.host.setValue(50))), NO_LINE, 'the page wrote a right number');
+  assert.deepEqual(shown(await during((it) => it.host.setAttribute('max', '1000'))), NO_LINE, 'the bound moved');
+  assert.deepEqual(shown(await during((it) => it.focus().keys('7'))), NO_LINE, 'typed in again');
+  assert.deepEqual(shown(await during(() => {})), LINE);
+});
+
+test('a reset pressed from the field leaves no error', async () => {
+  const it = wrong(null);
+  pointer('pointerdown');
+  blur(it);
+  pointer('pointerup');
+  // The form's reset is told a task after the click.
+  setTimeout(() => { it.box.reset(); it.host.formResetCallback(); }, 0);
+  await task();
+  it.settle();
+  assert.deepEqual(shown(it), NO_LINE);
+  assert.equal(it.host.value, 5);
+});
+
+test('the field\'s own − and + pressed over a wrong number: the step from the bound, no error on the way', async () => {
+  const press = async (settings, keys, direction) => {
+    const it = field({value: '5', min: '1', max: '100', step: '1', ...settings}).focus().keys(keys);
+    const button = {disabled: false};
+    pointer('pointerdown');
+    it.host.onStepPointerDown({button: 0, currentTarget: button}, direction);
+    const held = it.host._rangeShown;
+    it.host.stopHold();
+    pointer('pointerup');
+    await task();
+    return [held, it.host.value, it.host._rangeShown, it.heard.change.at(-1)];
+  };
+  assert.deepEqual(await press({}, '500', -1), [false, 100, false, 100]);
+  assert.deepEqual(await press({}, '50', 1), [false, 51, false, 51]);
+});

@@ -683,7 +683,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-quantity/index.js",
-        "sha256": "b298ad6769118a69ad61c926128cad81b35d4df03bdfae951dc53815eb47c871"
+        "sha256": "db00d5b8f194887becc505b7243e2a297c9c01a48648ace4f7d7ef7c34d844a1"
       },
       {
         "path": "src/smart/input-quantity/value.mjs",
@@ -699,7 +699,7 @@
       },
       {
         "path": "src/smart/input-quantity/docs.md",
-        "sha256": "308252f463b94ab4ba8275755e719c28c8182216d1969419856c4a625690c65d"
+        "sha256": "febd61e38a75d67bd2d4435ce81d029207c336fc33ae4e2af9c66d38233fa86c"
       }
     ],
     "generated_runtime": []

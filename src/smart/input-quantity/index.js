@@ -50,7 +50,7 @@ import {createFieldContract} from '../../component/field-contract';
 import {ladderSize} from '../../component/field-size';
 import {bindFormReset} from '../../component/form-reset-helper';
 import {InheritedValueField} from '../helpers/inherited-value';
-import {FormField, ShownValidity, innerControlName, syncFieldValidity} from '../helpers/form-field';
+import {FormField, ShownValidity, afterPress, innerControlName, syncFieldValidity} from '../helpers/form-field';
 import {renderQuantityTemplate} from './js/templates/default';
 import manifest from './component.json';
 import aliases from './aliases.json';
@@ -620,7 +620,12 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
   }
 
   // The typed text, made the value: rounded and written back, kept as typed
-  // past a bound (QR-1); the error shows instead of a silent clamp.
+  // past a bound (QR-1); the error shows instead of a silent clamp. A press that
+  // left the field holds the error line until it is over, as the family's own
+  // check on leaving does (FO-4): drawn at once, it moved the button away from
+  // the pointer and the click was lost. The number and its events do not wait.
+  // What the press did meanwhile is read then: the field removed or switched
+  // off, another number, new typing.
   commitDraft(source = 'commit') {
     if (this._draft === null) return false;
     const typed = parseNumber(this._draft, this.numberOptions);
@@ -628,7 +633,9 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
       ? (typed === null ? null : this.value)
       : roundTo(typed, this.precision);
     this.writeValue(next, source);
-    this.showRangeError();
+    afterPress(() => {
+      if (this.isConnected && this.interactive && this._draft === null) this.showRangeError();
+    });
     return true;
   }
 
