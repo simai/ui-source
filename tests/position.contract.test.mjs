@@ -144,3 +144,67 @@ test('a panel fitted to its room keeps the tactic the browser chose, and gives i
   // A style is written only when it changes.
   assert.match(source, /if \(style\.getPropertyValue\(name\) !== value\) style\.setProperty\(name, value\);/);
 });
+
+// A panel of plain objects: a part has a size, what it holds, its overflow and where it stands scrolled.
+const part = (clientHeight, scrollHeight, overflowY = 'auto') => ({isConnected: true, clientHeight, scrollHeight, overflowY, scrollTop: 0, scrollLeft: 0, calls: 0,
+  scrollTo({top, left}) { this.calls += 1; this.scrollTop = top; this.scrollLeft = left; }});
+const panelOf = (...parts) => ({...part(500, 500, 'visible'), querySelectorAll: () => parts});
+const withStyles = async (work) => {
+  const former = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = (one) => ({overflowY: one.overflowY});
+  try { return await work(await import('../src/core/js/float-anchor.js')); } finally {
+    if (former) globalThis.getComputedStyle = former;
+    else delete globalThis.getComputedStyle;
+  }
+};
+
+test('a fitted panel follows its rows to the part that scrolls now, there and back', () => withStyles(({followRows}) => {
+  const content = part(460, 2000), list = part(0, 0);
+  const panel = panelOf(content, list);
+  const kept = {area: content};
+  assert.equal(followRows(kept, panel), true);
+  assert.equal(kept.area, content);
+  // A level with a search: its list scrolls, the content around it does not.
+  Object.assign(content, {scrollHeight: 460}); Object.assign(list, {clientHeight: 400, scrollHeight: 2000});
+  assert.equal(followRows(kept, panel), true);
+  assert.equal(kept.area, list);
+  // Back on the first level, whose list is only hidden, or taken out.
+  Object.assign(content, {scrollHeight: 2000}); Object.assign(list, {clientHeight: 0, scrollHeight: 0, isConnected: false});
+  assert.equal(followRows(kept, panel), true);
+  assert.equal(kept.area, content);
+}));
+
+test('a fitted panel is given up when nothing in it scrolls any more', () => withStyles(({followRows}) => {
+  const content = part(460, 2000), clipped = part(100, 300, 'hidden');
+  const panel = panelOf(content, clipped);
+  const kept = {area: content};
+  Object.assign(content, {scrollHeight: 460});
+  assert.equal(followRows(kept, panel), false);
+  // The rows are many again: found again.
+  Object.assign(content, {scrollHeight: 2000});
+  assert.equal(followRows(kept, panel), true);
+}));
+
+test('what was scrolled in a panel is put back after its height cap was off, and nothing else is written', () => withStyles(({holdScroll}) => {
+  const list = part(400, 2000), still = part(100, 300);
+  const panel = panelOf(list, still);
+  list.scrollTop = 150;
+  const putBack = holdScroll(panel);
+  list.scrollTop = 0;
+  putBack();
+  assert.equal(list.scrollTop, 150);
+  assert.equal(still.calls, 0);
+  putBack();
+  assert.equal(list.calls, 1, 'rows that stand where they stood are not scrolled again');
+}));
+
+test('the rows keep their scroll where a panel is handed to the script and back', async () => {
+  // Measured by tests/browser/anchored-panel-scroll.browser.mjs.
+  const source = await readFile(new URL('../src/core/js/float-anchor.js', import.meta.url), 'utf8');
+  assert.match(source, /const toScript = \(putBack = holdScroll\(floating\)\) => \{\s*restore\(written\);\s*releaseAnchorName\(\);\s*startScript\(putBack\);/);
+  // Once, at the script's first placement: later the person scrolls the rows.
+  assert.match(source, /onPosition: \(position\) => \{[^}]*?putBack\?\.\(\);\s*putBack = null;/);
+  // Read before the script takes its cap off.
+  assert.match(source, /const putBack = holdScroll\(floating\);\s*stopScript\(\);/);
+  assert.match(source, /if \(read\.bad\) toScript\(putBack\);\s*else \{\s*putBack\(\);/);
+});

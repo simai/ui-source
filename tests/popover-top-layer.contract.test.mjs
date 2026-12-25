@@ -33,7 +33,7 @@ test('the floating-surface engine: CSS anchor positioning in the top layer, SF.P
   assert.match(source, /!inTopLayer\(floating\)\) return 'script';/u);
   // No CSS area keeps it inside the window, or the browser slid it back over
   // its own trigger (390, start/end, S1 acceptance D2): SF.Position shifts it.
-  assert.match(source, /releaseAnchorName\(\);\s*startScript\(\);/u);
+  assert.match(source, /releaseAnchorName\(\);\s*startScript\(putBack\);/u);
   assert.match(source, /const covers = Math\.min\(panel\.right, box\.right\) - Math\.max\(panel\.left, box\.left\) > 0\.5\s*&& Math\.min\(panel\.bottom, box\.bottom\) - Math\.max\(panel\.top, box\.top\) > 0\.5;/u);
   assert.match(source, /bad: \(out \|\| covers\) && visible/u);
   // R42 (C452): nothing is read while the page scrolls, a bad read of a placed

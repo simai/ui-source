@@ -57,6 +57,9 @@ const START = '2026-12-10';
 const types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml'};
 const LATE = /^\/distr\/smart\/(?:checkbox|switch|radio|input-date|input)\//u;
 let late = false;
+// Late fields: their code is held until the page says its wizard is defined (a
+// fixed 1200 ms was shorter than a loaded machine needs for the wizard).
+let waiting = [];
 let theme = 'light';
 const server = createServer(async (request, response) => {
   const path = decodeURIComponent(new URL(request.url, 'http://probe').pathname);
@@ -64,11 +67,12 @@ const server = createServer(async (request, response) => {
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'});
     return response.end(`<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false},icons:{enabled:false}};
-customElements.whenDefined('sf-wizard').then(()=>{window.fieldsCameLater=!customElements.get('sf-checkbox')&&!customElements.get('sf-input-date');});</script>
+customElements.whenDefined('sf-wizard').then(()=>{window.fieldsCameLater=!customElements.get('sf-checkbox')&&!customElements.get('sf-input-date');return fetch('/wizard-is-here');});</script>
 <link rel="stylesheet" href="/distr/core/css/core.css"><script src="/distr/core/lang/ru.js"></script><script src="/distr/core/js/core.js"></script></head>
 <body style="margin:0;padding:16px;background:var(--sf-surface-0)">${wizard}</body></html>`);
   }
-  if (late && LATE.test(path)) await new Promise((done) => { setTimeout(done, 1200); });
+  if (path === '/wizard-is-here') { for (const go of waiting.splice(0)) go(); late = false; response.writeHead(204); return response.end(); }
+  if (late && LATE.test(path)) await new Promise((done) => { waiting.push(done); setTimeout(done, 20000); });
   const match = path.match(/^\/distr\/([^/]+)\/(.+)$/u);
   const file = match && parts[match[1]] ? join(parts[match[1]], match[2]) : '';
   if (!file || !existsSync(file) || statSync(file).isDirectory()) { response.writeHead(path === '/favicon.ico' ? 204 : 404); return response.end(); }
@@ -99,7 +103,24 @@ for (const engine of engines) {
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-      const settle = () => page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 60))); }));
+      // At rest: the page does not scroll, no calendar opens, closes or moves.
+      // Pressed sooner, a day of a sheet still closing was found, and a click on
+      // a moving field made Playwright scroll the page itself (known apart: a
+      // calendar opened while the page glides is drawn off its field, GB38 too).
+      const settle = () => page.evaluate(() => new Promise((done) => {
+        const from = performance.now();
+        const look = () => JSON.stringify([scrollX, scrollY, [...document.querySelectorAll('.sf-datepicker')].filter((node) => node.checkVisibility())
+          .map((node) => { const box = node.getBoundingClientRect(); return [box.x, box.y, box.width, box.height, getComputedStyle(node).opacity]; })]);
+        const moving = () => document.getAnimations().some((one) => one.playState === 'running' && Number.isFinite(one.effect?.getComputedTiming().endTime));
+        let last = ''; let still = 0;
+        const frame = () => {
+          const now = look();
+          still = now === last && !moving() ? still + 1 : 0;
+          last = now;
+          if (still >= 6 || performance.now() - from > 10000) done(); else requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      }));
       const open = async () => {
         await page.goto(`${base}/drafts`, {waitUntil: 'load'});
         await page.waitForFunction(() => customElements.get('sf-wizard') && document.querySelector('#w .sf-wizard')
