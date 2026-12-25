@@ -6,7 +6,7 @@
 // The rows of a panel the browser places by CSS keep their scroll
 // (src/core/js/float-anchor.js: a fitted panel keeps the tactic the browser
 // chose). Panels taller than their room, at 1200x700 with classic scrollbars:
-// a menu, its level with a search, a submenu beside its row, a menu at the
+// a menu, one opened on a scrolled page, its level with a search, a submenu beside its row, a menu at the
 // pointer, sf-dropdown; ltr and rtl, 100% and 200% text, mouse and touch.
 //
 // In Playwright's Firefox (build 1543) the script places these panels: the
@@ -91,7 +91,7 @@ const browser = await playwright[engine].launch(engine === 'chromium' ? {channel
 const only = option('only');
 
 const CASES = {
-  menu: {trigger: '#more'}, 'search level': {trigger: '#more', drill: true, level: true}, 'submenu beside': {trigger: '#more', level: true, beside: true},
+  menu: {trigger: '#more'}, 'opened on a scrolled page': {trigger: '#more', from: 60}, 'search level': {trigger: '#more', drill: true, level: true}, 'submenu beside': {trigger: '#more', level: true, beside: true},
   'at the pointer': {point: true}, dropdown: {trigger: '#drop button, #drop [role=combobox]'},
 };
 const read = (tab, {trigger, point, beside}) => tab.evaluate(({trigger, point, beside}) => {
@@ -129,6 +129,7 @@ async function run(name, spec, {dir, text, touch, load}) {
     await tab.goto(`${origin}/?dir=${dir}&text=${text}&drill=${spec.drill ? 1 : 0}`);
     await tab.waitForFunction(() => window.ready && document.querySelector('#menu .sf-context-menu-item'), null, {timeout: 30000});
     await wait();
+    if (spec.from) { await tab.evaluate((top) => window.scrollTo({top, behavior: 'instant'}), spec.from); await wait(); }
     if (spec.point) await tab.evaluate(() => document.getElementById('menu').openAt({x: 600, y: 300}));
     else await press(spec.trigger);
     await wait(600);
@@ -146,12 +147,17 @@ async function run(name, spec, {dir, text, touch, load}) {
     check('a relayout leaves them', kept[0] === 150 && kept[1] === 150 && kept[2] === 150, kept);
     const shown = await tab.evaluate(async () => { const list = window.area(), all = list.querySelectorAll('[role^=menuitem], [role=option], .sf-context-menu-item'); const row = all[45]; row.scrollIntoView({block: 'nearest', behavior: 'instant'}); await new Promise((done) => setTimeout(done, 200)); const r = row.getBoundingClientRect(), a = list.getBoundingClientRect(); return {rows: all.length, seen: r.top >= a.top - 1 && r.bottom <= a.bottom + 1}; });
     check('scrollIntoView shows a row', shown.seen, shown);
-    await tab.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
+    await tab.evaluate((top) => window.scrollTo({top, behavior: 'instant'}), spec.from ?? 0);
     await scroll(150);
     await wait();
     if (!spec.point) {
       await step('the page scrolled', () => tab.evaluate(() => window.scrollBy({top: 60, behavior: 'instant'})));
-      await step('the page scrolled back', () => tab.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'})));
+      await step('the page scrolled back', () => tab.evaluate((top) => window.scrollTo({top, behavior: 'instant'}), spec.from ?? 0));
+      // Less room below than it opened with: handed to the script, and back.
+      if (spec.from) {
+        await step('the page scrolled to its top', () => tab.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'})));
+        await step('the page scrolled down again', () => tab.evaluate((top) => window.scrollTo({top, behavior: 'instant'}), spec.from));
+      }
       await step('the trigger moved', () => tab.evaluate(() => { document.getElementById('pad').style.blockSize = '420px'; }));
       await step('the trigger moved back', () => tab.evaluate(() => { document.getElementById('pad').style.blockSize = '200px'; }));
     }
