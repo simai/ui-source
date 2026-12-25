@@ -48,7 +48,7 @@ const FIELDS = {
 const form = (id, inner) => `<form id="f-${id}" action="/sent" style="display:flex;flex-direction:column;align-items:flex-start;gap:16px;max-width:320px;margin-bottom:24px">${inner}
 <sf-button id="s-${id}" native-type="submit" text="Сохранить"></sf-button></form>`;
 const body = (theme) => `<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};</script>
+<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={theme:false,preloader:{enabled:false}};</script>
 <link rel="stylesheet" href="/distr/core/css/core.css"><script src="/distr/core/lang/ru.js"></script><script src="/distr/core/js/core.js"></script></head>
 <body style="margin:0;padding:16px;background:var(--sf-surface-0)">
 ${Object.entries(FIELDS).flatMap(([id, one]) => ['', 'held'].map((kind) => form(`${id}${kind}`, `<sf-input-date id="${id}${kind}" name="until" label="Срок" ${one.attrs} ${kind ? `value="${one.held}"` : ''}></sf-input-date>`))).join('\n')}
@@ -94,12 +94,14 @@ for (const engine of engines) {
       const page = await context.newPage();
       page.setDefaultTimeout(20000);
       const said = [];
-      page.on('console', (message) => { if (['warning', 'error'].includes(message.type())) said.push(message.text()); });
+      // The Loader's note that the icon service was slow is of the network, not of the field.
+      page.on('console', (message) => { if (['warning', 'error'].includes(message.type()) && !message.text().startsWith('SFLoader icon subset font fallback')) said.push(message.text()); });
       page.on('pageerror', (error) => said.push(error.message));
       await page.goto(`http://127.0.0.1:${server.address().port}/`, {waitUntil: 'load'});
       await page.waitForFunction(() => [...document.querySelectorAll('sf-input-date')].every((node) => node.querySelector('input')) && [...document.querySelectorAll('sf-button')].every((node) => node.querySelector('button')));
       const settle = () => page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 60))); }));
       await settle();
+      check('the view is drawn in its theme', await page.evaluate(() => document.documentElement.classList.contains('theme-dark')), look === 'dark');
       const box = (id) => page.locator(`#${id} input`);
       const type = async (id, text) => {
         await box(id).focus();
@@ -110,8 +112,9 @@ for (const engine of engines) {
       const state = (id) => page.evaluate((name) => {
         const host = document.getElementById(name);
         const input = host.querySelector('input');
-        const described = (input.getAttribute('aria-describedby') || '').split(/\s+/u).map((one) => document.getElementById(one)).filter((one) => one?.checkVisibility()).map((one) => one.textContent.trim()).join(' ');
-        const told = document.getElementById(input.getAttribute('aria-errormessage') || '')?.textContent.trim() ?? '';
+        const described = (input.getAttribute('aria-describedby') || '').split(/\s+/u).filter(Boolean).map((one) => document.getElementById(one)).filter((one) => one?.checkVisibility()).map((one) => one.textContent.trim()).join(' ');
+        const message = input.getAttribute('aria-errormessage');
+        const told = message ? document.getElementById(message)?.textContent.trim() ?? '' : '';
         const label = [...(input.labels ?? [])].map((one) => one.textContent.trim()).join(' ') || input.getAttribute('aria-label') || '';
         return {told, label, entries: [...new FormData(host.closest('form'))], text: input.value, wrong: input.getAttribute('aria-invalid') === 'true', line: described, value: host.value, valid: host.checkValidity === undefined ? null : host.validity.valid,
           sent: [...new FormData(host.closest('form'))].map(([, value]) => value), changes: window.changes.filter(([at]) => at === name).map(([, value]) => value)};
