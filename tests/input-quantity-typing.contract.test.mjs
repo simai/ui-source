@@ -381,3 +381,37 @@ test('without a step the buttons and the keys move by 1, a page by 10', () => {
     it.press('ArrowDown'); assert.equal(it.host.value, 12.5);
   }
 });
+
+// «0» and Enter in the remove mode: the page is asked, the number before the
+// typing comes back. A page that wrote the 0 down is told that number, or it
+// would hold 0 beside a field that shows 5 when the person says no.
+for (const [how, answer] of Object.entries(HOSTS)) {
+  const cart = (cancel = false) => {
+    const it = field({locale: 'ru', precision: '0', value: '5', min: '1', 'remove-label': 'Удалить'}, answer);
+    it.log = [];
+    for (const type of ['input', 'change']) it.host.addEventListener(type, (event) => it.log.push(`${type} ${event.detail.value}`));
+    Object.defineProperty(it.host, 'removeModeOn', {value: true});
+    it.host.sfEmit = (type, detail) => { it.log.push(`${type} ${detail.value}`); return !cancel; };
+    return it;
+  };
+
+  test(`${how}: 0 and Enter asks for removal and comes back to 5, in the field and in the page`, () => {
+    const it = cart().focus().keys('0');
+    assert.equal(it.press('Enter'), true, 'no submit');
+    assert.equal(it.box.text, '5');
+    assert.equal(it.host.value, 5);
+    assert.deepEqual(it.log, answer ? ['input 0', 'remove 0', 'input 5'] : ['input 0', 'remove 0']);
+    assert.equal(it.host.getAttribute('value') ?? '5', '5', 'the number the page wrote last');
+    it.leave();
+    assert.equal(it.heard.change.length, 0, 'nothing was changed');
+    it.focus().keys('8').leave();
+    assert.deepEqual(it.heard.change, [8]);
+  });
+
+  test(`${how}: a refused removal keeps the 0`, () => {
+    const it = cart(true).focus().keys('0');
+    it.press('Enter');
+    assert.equal(it.host.value, 0);
+    assert.deepEqual(it.log, ['input 0', 'remove 0', 'change 0']);
+  });
+}

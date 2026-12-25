@@ -718,7 +718,18 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
         // Refused: the «0» goes the ordinary way, kept with its error (QR-1).
         // Either way no implicit submit of the form.
         event.preventDefault();
-        if (this.requestRemove('typing', 0)) this.revertDraft(this._changeFrom);
+        // A page that wrote the 0 down as it was typed is told the number that is
+        // back: it would keep 0 beside a field that shows 5 if the line stays.
+        const from = this._changeFrom === undefined ? this._committedValue() : this._changeFrom;
+        const written = this._echoed;
+        if (this.requestRemove('typing', 0)) {
+          this.revertDraft(from);
+          // A line removed at once has nobody to tell.
+          if (written && this.isConnected) {
+            this._committed = from;
+            this._emit('input', 'typing');
+          }
+        }
         else this.commitDraft('commit');
         return;
       }
