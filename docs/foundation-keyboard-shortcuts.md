@@ -29,8 +29,11 @@ is [developer/keyboard-shortcuts.md](developer/keyboard-shortcuts.md).
    `shift+mod+z`, `escape`, `?`), several combinations for one action
    separated by spaces (`? mod+/`), the first one drawn. `mod` is Cmd on a
    Mac and Ctrl elsewhere; write `ctrl` or `meta` only for a key that is the
-   same physical key on every platform. The label is the action's name as a
-   menu says it.
+   same physical key on every platform. A combination is exact: a modifier
+   held that it does not name makes it another combination (`backspace` is
+   not heard with Shift held, `mod+z` not with Control on a Mac); only a
+   punctuation key does not mind Shift, which many layouts need to type it
+   (`?`). The label is the action's name as a menu says it.
 3. **Displayed from one source** (owner 2026-12-10, C04). A menu entry, a
    tooltip, an sf-button and a `<kbd data-sf-shortcut>` take an action's id
    for their `shortcut` and draw the keys the registry holds, in the
@@ -91,17 +94,24 @@ The help sheet's spacing, from the spacing roles
 | 10, H3 | `--sf-space-1/4` | a group's heading and rows | 4 | 4 | 4 |
 | 10, H2 | `--sf-space-1/2` | an action's name and its keys | 12 | 8 | 8 |
 
-## Pending
+## Released
 
-On ui-source `feat/sf-shortcuts`, not in a released pair: the whole page
-(core.runtime 1.82.0, component.kbd 1.8.0, sf-button 1.19.0, sf-search
-1.13.1).
+The whole page, since core.runtime 1.82.0, component.kbd 1.8.0, sf-button
+1.19.0 and sf-search 1.13.1; the pair `ui-ed1ebcc48f9f` (core.runtime 1.98.0)
+carries it.
+
+sf-editor (its own package) has its actions in the registry since 1.17.0:
+fourteen entries `editor.<action>` in the `component` scope of its element.
+Text being typed would take undo before the document's listener hears it, so
+the editor hands such a key to `SF.shortcuts.handle(event)` on its way in; the
+registry still decides which entry runs. Arrows alone, Enter, Escape and the
+menu key stay in the editor (rule 1).
 
 ## Known gaps
 
-- sf-editor, sf-input-rich and the composition inline editor still read
-  their own keys by `event.key` in their handlers (undo, redo, bold, italic,
-  link, block moves); they move to the registry with their own work.
+- sf-input-rich and the composition inline editor still read their own keys
+  by `event.key` in their handlers (undo, redo, bold, italic, link); they
+  move to the registry with their own work.
 - sf-search keeps a listener of its own for its `shortcut`; it reads through
   the one parser, so the layout rule holds, but its keys are not yet entries
   of the registry and the help sheet does not list them.
