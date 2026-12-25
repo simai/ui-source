@@ -9,6 +9,14 @@
 // number is read from the save the card sends. The card needs an output the View
 // package is laid into; without it that half is skipped and said, or fails
 // with --card required. Russian and English, 1440, 768 and 390, light and dark.
+//
+// 1.13.5: 500 typed over max 100 and a button below pressed straight from the
+// field, in a plain form (alone, and with a page that writes the number back)
+// and in the card: the button does not move under the held pointer, its click
+// arrives, the error comes after the release and the focus is in the field. By
+// mouse everywhere, by touch at 390. The card gives the focus back only with a
+// View that asks its fields before a save; with an older one that check is
+// skipped and said.
 import {createServer} from 'node:http';
 import {existsSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extname, join, resolve} from 'node:path';
@@ -36,7 +44,7 @@ const server = createServer((request, response) => {
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'});
     return response.end(`<!doctype html><html lang="${look.lang}" class="theme-${look.theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>number typing</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/distr/core/css/core.css">
-<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}${card ? ",packages:{view:{base:'/distr/smart/'}}" : ''}};</script>
+<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={theme:false,preloader:{enabled:false}${card ? ",packages:{view:{base:'/distr/smart/'}}" : ''}};</script>
 <script src="/distr/core/js/core.js"></script></head>
 <body style="margin:0;padding:16px;background:var(--sf-surface-0)"></body></html>`);
   }
@@ -65,18 +73,60 @@ const failures = [];
 const seen = [];
 let checks = 0;
 let view = '';
+let asksFields = null;
 const check = (label, ok, got) => { checks += 1; if (!ok) failures.push({view, label, got}); };
 
 for (const engine of engines) {
   const browser = await playwright[engine].launch({headless: true, ...(engine === 'chromium' ? {channel: process.env.PROBE_CHANNEL || undefined, ignoreDefaultArgs: ['--hide-scrollbars']} : {})});
-  const open = async (width, height) => {
-    const context = await browser.newContext({viewport: {width, height}});
+  const open = async (width, height, hasTouch = false) => {
+    const context = await browser.newContext({viewport: {width, height}, hasTouch});
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on('pageerror', (error) => failures.push({view, label: 'page error', got: error.message}));
     page.on('console', (message) => { if (message.type() === 'error') failures.push({view, label: 'console error', got: message.text()}); });
     await page.goto(`http://127.0.0.1:${server.address().port}/`, {waitUntil: 'load'});
+    // The Framework's own theme is off: it took theme-dark away from the page.
+    const dark = await page.evaluate(() => document.documentElement.classList.contains('theme-dark'));
+    check('the view is drawn in its theme', dark === (look.theme === 'dark'), dark);
     return page;
+  };
+  // 500 typed into `box`, then `button` pressed straight from it.
+  const pressFrom = async (page, box, button, how) => {
+    await box.click();
+    await box.selectText();
+    await page.keyboard.type('500', {delay});
+    await page.waitForTimeout(60);
+    await button.scrollIntoViewIfNeeded();
+    await button.evaluate((node) => {
+      window.clicks = 0;
+      node.addEventListener('click', () => { window.clicks += 1; }, true);
+    });
+    const place = () => button.boundingBox();
+    const wrong = () => box.evaluate((node) => node.getAttribute('aria-invalid') === 'true');
+    const before = await place();
+    const [x, y] = [before.x + before.width / 2, before.y + before.height / 2];
+    let held = before;
+    let early = false;
+    if (how === 'touch') await page.touchscreen.tap(x, y);
+    else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.waitForTimeout(150);
+      held = await place();
+      early = await wrong();
+      // A press taken away from the button is no click, and the error still comes.
+      if (how === 'away') await page.mouse.move(1, 1);
+      await page.mouse.up();
+    }
+    await page.waitForTimeout(500);
+    return {
+      moved: Math.round((held.y - before.y) * 100) / 100,
+      early,
+      wrong: await wrong(),
+      text: await box.inputValue(),
+      focused: await box.evaluate((node) => document.activeElement === node),
+      clicks: await page.evaluate(() => window.clicks),
+    };
   };
   try {
     for (const [width, height, theme, lang] of [[1440, 900, 'light', 'ru'], [768, 1024, 'dark', 'ru'], [390, 844, 'light', 'ru'], [390, 844, 'dark', 'ru'], [1440, 900, 'dark', 'en']]) for (let load = 1; load <= loads; load += 1) {
@@ -163,8 +213,6 @@ for (const engine of engines) {
         await box.click();
         await page.keyboard.type(lang === 'en' ? '12.5' : '12,5', {delay});
         const send = page.locator(`#form-${name} > button`);
-        // Off the step the line moves the button: left first there.
-        if (name === 'ones') await page.keyboard.press('Tab');
         await page.waitForTimeout(100);
         await send.click();
         await page.waitForTimeout(150);
@@ -178,7 +226,73 @@ for (const engine of engines) {
       }
       await page.context().close();
 
+      const ways = width === 390 ? ['mouse', 'away', 'touch'] : ['mouse', 'away'];
+      for (const how of ways) for (const answer of ['alone', 'attribute', 'property', 'frame']) {
+        view = `${at} form press ${how} ${answer}`;
+        page = await open(width, height, how === 'touch');
+        await page.evaluate(async (answer) => {
+          const answers = {attribute: (host, value) => host.setAttribute('value', value ?? ''), property: (host, value) => { host.value = value; },
+            frame: (host, value) => { requestAnimationFrame(() => host.setAttribute('value', value ?? '')); }};
+          window.submits = 0;
+          const form = document.createElement('form');
+          const host = document.createElement('sf-input-quantity');
+          for (const [key, value] of Object.entries({id: 'many', name: 'many', label: 'Number', value: '5', max: '100', step: '1'})) host.setAttribute(key, value);
+          host.addEventListener('input', (event) => answers[answer]?.(host, event.detail.value));
+          const send = Object.assign(document.createElement('button'), {textContent: 'Send'});
+          // Native text height: any line drawn above moves it out of the pointer.
+          send.style.cssText = 'display:block;height:20px';
+          form.append(host, send);
+          form.addEventListener('submit', (event) => { event.preventDefault(); window.submits += 1; });
+          document.body.append(form);
+          await window.SF?.Loader?.ensure?.(['sf-input-quantity']);
+        }, answer);
+        const box = page.locator('#many input[role="spinbutton"]');
+        await box.waitFor();
+        const got = await pressFrom(page, box, page.locator('form > button'), how);
+        got.submits = await page.evaluate(() => window.submits);
+        if (load === 1 && width === 1440) seen.push({view, ...got});
+        check('the button stays under the held pointer', Math.abs(got.moved) < 0.5 && !got.early, got);
+        check('the click arrives, a press taken away is none', got.clicks === (how === 'away' ? 0 : 1), got);
+        check('the text stays, the error is shown, nothing is sent', got.text === '500' && got.wrong && got.submits === 0, got);
+        if (how !== 'away') check('the focus is in the field', got.focused, got);
+        await page.context().close();
+      }
+
       if (!card) continue;
+      for (const how of ways) {
+        view = `${at} card press ${how}`;
+        page = await open(width, height, how === 'touch');
+        await page.evaluate(async () => {
+          await window.SF?.Loader?.ensure?.(['sf-view-properties', 'sf-input-quantity']);
+          await customElements.whenDefined('sf-view-properties');
+          const host = document.createElement('sf-view-properties');
+          for (const [name, value] of Object.entries({'record-id': 'r1', collection: 'c', mode: 'edit'})) host.setAttribute(name, value);
+          host.style.display = 'block';
+          document.body.append(host);
+          const fields = [{key: 'many', label: 'Number', propertyType: 'number', variant: 'stepper', step: 1, decimals: 0, max: 100, value: 5}];
+          const held = {record_id: 'r1', revision: '1', actions: ['record.edit'], sections: [{key: 'm', label: 'Main', groups: [{key: 'g', label: 'Group', columns: 1, fields}]}]};
+          window.saves = 0;
+          host.setHostPort({version: '1.23.0', capabilities: [], async raise(intent) {
+            if (intent === 'record.load') return {answer: 'applied', record: held};
+            if (/save/u.test(intent)) { window.saves += 1; return {answer: 'refused', message: 'The probe saves nothing'}; }
+            return {answer: 'applied', items: []};
+          }});
+        });
+        const box = page.locator('[data-field="many"] .sf-quantity-wrap input').first();
+        await box.waitFor();
+        const asks = await page.evaluate(() => typeof document.querySelector('sf-view-properties')._askFields === 'function');
+        asksFields = asks;
+        const got = await pressFrom(page, box, page.locator('[data-action="save"]:visible').last(), how);
+        got.saves = await page.evaluate(() => window.saves);
+        if (load === 1 && width === 1440) seen.push({view, asks, ...got});
+        if (shots && load === 1) await page.screenshot({path: join(shots, `press-${width}-${theme}-${lang}-${how}.png`)});
+        check('the button stays under the held pointer', Math.abs(got.moved) < 0.5 && !got.early, got);
+        check('the click arrives, a press taken away is none', got.clicks === (how === 'away' ? 0 : 1), got);
+        check('the text stays and the error is shown', got.text === '500' && got.wrong, got);
+        if (asks) check('nothing is saved', got.saves === 0, got);
+        if (asks && how !== 'away') check('the focus is in the field', got.focused, got);
+        await page.context().close();
+      }
       for (const [keys, number] of TYPED[lang].filter(([typed]) => !typed.startsWith('-'))) {
         view = `${at} card ${keys}`;
         page = await open(width, height);
@@ -241,4 +355,4 @@ if (failures.length) {
   console.error(JSON.stringify({checks, failed: failures.length, failures: failures.slice(0, 40)}, null, 1));
   process.exit(1);
 }
-console.log(`INPUT_QUANTITY_TYPING_OK ${checks} checks, ${engines.join(', ')}, ${loads} loads, record card ${card ? 'checked' : 'SKIPPED: no View package in the output'}`);
+console.log(`INPUT_QUANTITY_TYPING_OK ${checks} checks, ${engines.join(', ')}, ${loads} loads, record card ${card ? 'checked' : 'SKIPPED: no View package in the output'}${asksFields === false ? '; the focus after a refused save SKIPPED: this View does not ask its fields' : ''}`);

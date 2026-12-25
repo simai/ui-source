@@ -23171,6 +23171,37 @@
       },
       "owner": "ui-source",
       "source": "src/smart/input-quantity/index.js givenStep, ownValidity; tests/input-quantity-typing.contract.test.mjs; tests/browser/input-quantity-typing.browser.mjs"
+    },
+    {
+      "id": "behaviour-input-quantity-remove-no-and-press",
+      "recorded_on": "2026-12-25",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "sf-input-quantity 1.13.5, two repairs. 1. A press straight from the field: a number past its bound or off its step shows its error once the pointer is released, not while it is down; the line used to move the button away and the click was lost. The number, input, change and the form validity do not wait, and Enter, Tab and a blur from script show the error at once. 2. The remove mode (removable): after «0» and Enter a page that writes value back on every input gets one more input, with the number the field came back to, once the request for removal was not cancelled and the line is still there. Before, the field showed 5 again and such a page went on holding 0. A page that only listens hears the same events as before; there is no change event. There is no switch back and nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "sf-input-quantity",
+          "attribute": "removable",
+          "from": "0 typed, Enter: input 0, sf-input-quantity-remove 0",
+          "to": "input 0, sf-input-quantity-remove 0, input 5 for a page that wrote the 0 back"
+        },
+        {
+          "component": "sf-input-quantity",
+          "attribute": "max",
+          "from": "500 typed over max=\"100\", a button pressed: the error line appears under the held pointer and the button moves",
+          "to": "the button stays, the click arrives, the error line appears after the release"
+        }
+      ],
+      "deprecated_on": "2026-12-25",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "Nothing to do for the press; a script that reads aria-invalid of the box between pointerdown and pointerup reads it after the release, or reads validity. Nothing to do for a page that keeps the number of input. A page that restored the number itself when the person answers no may drop that. A page that removes the line on input 0 instead of on sf-input-quantity-remove should listen to the request.",
+      "examples": {
+        "before": "the person answers no: the field shows 5, the page's own state says 0",
+        "after": "the page got input with 5 and both say 5"
+      },
+      "owner": "ui-source",
+      "source": "src/smart/input-quantity/index.js commitDraft, onKeyDown; tests/input-quantity-typing.contract.test.mjs; tests/browser/input-quantity-remove-no.browser.mjs; tests/browser/input-quantity-typing.browser.mjs"
     }
   ]
 }
