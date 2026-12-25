@@ -175,6 +175,8 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
     // A press that began on the trash (C122): only such a press removes, never
     // the click that ends a held «−» run reaching the bound.
     this._removePress = false;
+    // The request for removal is being answered (requestRemove).
+    this._asking = false;
     // The range or step error a commit showed (QR-1), and what the status
     // says: shown until the value is valid again or the form is reset.
     this._rangeShown = false;
@@ -532,8 +534,38 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
 
   // The field never removes itself: it asks, and the page removes the line and
   // offers «Вернуть» (C25). Cancelable; answers whether nobody refused.
+  // While the page answers, a blur commits nothing: Chromium says it to a box
+  // taken out with its line, any browser when the page opens a question, and
+  // the typed 0 went out as a change after the request. The answer decides
+  // what becomes of the text.
   requestRemove(source, value = this.value) {
-    return this.sfEmit(REMOVE_MODE.event, {value, name: this.name, source}, {cancelable: true});
+    this._asking = true;
+    try {
+      return this.sfEmit(REMOVE_MODE.event, {value, name: this.name, source}, {cancelable: true});
+    } finally {
+      this._asking = false;
+    }
+  }
+
+  // The typed 0, asked with Enter or the trash. Not refused: the typing is
+  // taken back -- the page removes the line. Refused: the «0» goes the ordinary
+  // way, kept with its error (QR-1).
+  requestTypedRemove(source) {
+    // A page that wrote the 0 down as it was typed is told the number that is
+    // back: it would keep 0 beside a field that shows 5 if the line stays.
+    const from = this._changeFrom === undefined ? this._committedValue() : this._changeFrom;
+    const written = this._echoed;
+    if (!this.requestRemove(source, 0)) {
+      this.commitDraft('commit');
+      return;
+    }
+    // A number the page wrote in its answer has taken the place of the text.
+    if (this._draft === null) return;
+    this.revertDraft(from);
+    // A line removed at once has nobody to tell.
+    if (!written || !this.isConnected) return;
+    this._committed = from;
+    this._emit('input', 'typing');
   }
 
   // ---- The inherited-value seam -------------------------------------------
@@ -627,7 +659,7 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
   // What the press did meanwhile is read then: the field removed or switched
   // off, another number, new typing.
   commitDraft(source = 'commit') {
-    if (this._draft === null) return false;
+    if (this._draft === null || this._asking) return false;
     const typed = parseNumber(this._draft, this.numberOptions);
     const next = typed === null || !Number.isFinite(typed)
       ? (typed === null ? null : this.value)
@@ -721,23 +753,9 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
     }
     if (event.key === 'Enter') {
       if (this.typedRemove()) {
-        // Not refused: the typing is taken back -- the page removes the line.
-        // Refused: the «0» goes the ordinary way, kept with its error (QR-1).
-        // Either way no implicit submit of the form.
+        // Whatever the answer, no implicit submit of the form.
         event.preventDefault();
-        // A page that wrote the 0 down as it was typed is told the number that is
-        // back: it would keep 0 beside a field that shows 5 if the line stays.
-        const from = this._changeFrom === undefined ? this._committedValue() : this._changeFrom;
-        const written = this._echoed;
-        if (this.requestRemove('typing', 0)) {
-          this.revertDraft(from);
-          // A line removed at once has nobody to tell.
-          if (written && this.isConnected) {
-            this._committed = from;
-            this._emit('input', 'typing');
-          }
-        }
-        else this.commitDraft('commit');
+        this.requestTypedRemove('typing');
         return;
       }
       this.commitDraft('commit');
@@ -815,7 +833,14 @@ class SfQuantity extends ShownValidity(FormField(QuantityElement)) {
       // reached the bound began on the minus and removes nothing.
       const asked = this._removePress || event.detail === 0;
       this._removePress = false;
-      if (asked) this.requestRemove('button');
+      if (!asked) return;
+      if (this.typedRemove()) this.requestTypedRemove('button');
+      else {
+        // The bound itself typed: a number like any other, said before the
+        // request and not after it, from a line that is gone.
+        this.commitDraft('commit');
+        this.requestRemove('button');
+      }
       return;
     }
     if (event.detail > 0) return;

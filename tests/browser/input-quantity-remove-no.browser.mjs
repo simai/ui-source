@@ -9,7 +9,10 @@
 // write the attribute, the property, or the attribute at the next frame:
 // - no: the field, the page, FormData and the buttons all say 5, no change, no
 //   form is sent, and the next number typed is one change;
-// - yes, the line removed at once: nothing is said after the request;
+// - yes, the line removed at once: nothing is said after the request; the same
+//   for the trash pressed over a typed 0, and over the bound typed, whose change
+//   comes before the request;
+// - the page answers with a question that takes the focus: no change of 0;
 // - the request cancelled: the 0 stays with its error.
 import {createServer} from 'node:http';
 import {existsSync, readFileSync, statSync, writeFileSync} from 'node:fs';
@@ -75,7 +78,8 @@ for (const engine of engines) {
         };
         window.cart = {};
         window.submits = [];
-        for (const how of pages) for (const answer of ['no', 'yes', 'cancel']) {
+        document.body.append(Object.assign(document.createElement('button'), {id: 'question', type: 'button', textContent: 'Нет'}));
+        for (const how of pages) for (const answer of ['no', 'yes', 'yes-trash', 'yes-bound', 'ask', 'cancel']) {
           const form = document.createElement('form');
           form.addEventListener('submit', (event) => { event.preventDefault(); window.submits.push(event.target.dataset.line); });
           const host = document.createElement('sf-input-quantity');
@@ -91,7 +95,8 @@ for (const engine of engines) {
           });
           host.addEventListener('sf-input-quantity-remove', (event) => {
             line.log.push(`remove ${event.detail.value} ${event.detail.source}`);
-            if (answer === 'yes') form.remove();
+            if (answer.startsWith('yes')) form.remove();
+            if (answer === 'ask') document.getElementById('question').focus();
             if (answer === 'cancel') event.preventDefault();
           });
           form.append(host);
@@ -148,6 +153,23 @@ for (const engine of engines) {
         await page.keyboard.press('Enter');
         await page.waitForTimeout(80);
         check('yes: the line is gone and nothing is said after the request', await state(id), {gone: true, log: ['input 0', 'remove 0 typing']});
+
+        for (const [name, keys, log] of [['yes-trash', '0', ['input 0', 'remove 0 button']], ['yes-bound', '1', ['input 1', 'change 1', 'remove 1 button']]]) {
+          id = `${how}-${name}`;
+          view = `${at} ${id}`;
+          await type(id, keys);
+          await page.locator(`#${id} .sf-quantity-count`).first().click();
+          await page.waitForTimeout(80);
+          check('the trash over typed text: the line is gone and nothing is said after the request', await state(id), {gone: true, log});
+        }
+
+        id = `${how}-ask`;
+        view = `${at} ${id}`;
+        await type(id, '0');
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(80);
+        const asked = await state(id);
+        check('a question takes the focus: the field is back to 5 and no change is said', [asked.text, asked.value, asked.held, asked.log], ['5', 5, writes ? 5 : 0, ['input 0', 'remove 0 typing', ...(writes ? ['input 5'] : [])]]);
 
         id = `${how}-cancel`;
         view = `${at} ${id}`;

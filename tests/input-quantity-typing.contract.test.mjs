@@ -55,6 +55,7 @@ class Base extends EventTarget {
     if (before !== null) this.attributeChangedCallback(name, before, null);
   }
   attributeChangedCallback() { this.stale = true; }
+  onDisconnected() {}
   requestComponentUpdate() { this.stale = true; }
   // The element's next frame.
   draw() { if (this.stale) { this.stale = false; this.afterRender(); } }
@@ -417,6 +418,102 @@ for (const [how, answer] of Object.entries(HOSTS)) {
     it.press('Enter');
     assert.equal(it.host.value, 0);
     assert.deepEqual(it.log, ['input 0', 'remove 0', 'change 0']);
+  });
+}
+
+// The page answers the request while it is being said. Chromium says change and
+// blur to the box of a line taken out there; the line is gone by then.
+const leaveBox = (it) => { it.host.onNativeChange({target: it.box, currentTarget: it.box, stopPropagation() {}}); it.host.commitDraft('commit'); };
+const asking = (page, reply, settings = {}) => {
+  const it = field({locale: 'ru', precision: '0', value: '5', min: '1', ...settings}, page);
+  it.log = [];
+  it.asks = 0;
+  for (const type of ['input', 'change']) it.host.addEventListener(type, (event) => it.log.push(`${type} ${event.detail.value}`));
+  Object.defineProperty(it.host, 'removeModeOn', {value: true});
+  it.host.sfEmit = (type, detail) => { it.asks += 1; it.log.push(`remove ${detail.value} ${detail.source}`); return reply(it, it.asks) !== false; };
+  // A press on the trash: its click ends a press that began on it.
+  it.trash = () => {
+    it.host.onStepPointerDown({button: 0, currentTarget: {disabled: false}}, -1);
+    it.host.onStepClick({detail: 1, preventDefault() {}}, -1);
+    it.settle();
+    return it;
+  };
+  return it;
+};
+const takeOut = (it) => { it.host.isConnected = false; leaveBox(it); };
+const ENTER = (it) => { it.press('Enter'); return it; };
+const TRASH = (it) => it.trash();
+
+for (const [how, page] of Object.entries(HOSTS)) {
+  for (const [way, act, source] of [['Enter', ENTER, 'typing'], ['the trash', TRASH, 'button']]) {
+    const request = ['input 0', `remove 0 ${source}`];
+
+    test(`${how}, 0 and ${way}: a line taken out in the answer says nothing more`, () => {
+      const it = act(asking(page, takeOut).focus().keys('0'));
+      leaveBox(it);
+      it.host.onDisconnected();
+      assert.deepEqual(it.log, request);
+    });
+
+    test(`${how}, 0 and ${way}: a line taken out later, or never, says nothing more than the number that is back`, () => {
+      const back = page ? ['input 5'] : [];
+      const it = act(asking(page, () => {}).focus().keys('0'));
+      assert.equal(it.box.text, '5');
+      it.press('Enter');
+      takeOut(it);
+      assert.deepEqual(it.log, [...request, ...back]);
+    });
+
+    test(`${how}, 0 and ${way}: a question that takes the focus, answered no; then 0 again, then 8`, () => {
+      const it = act(asking(page, leaveBox).focus().keys('0'));
+      assert.deepEqual([it.box.text, it.host.value, it.heard.change], ['5', 5, []]);
+      act(it.focus().keys('0'));
+      assert.deepEqual([it.asks, it.box.text, it.heard.change], [2, '5', []], 'asked again, once');
+      it.focus().keys('8').leave();
+      assert.deepEqual(it.heard.change, [8]);
+    });
+
+    test(`${how}, 0 and ${way}: refused after the focus was taken, the 0 is one change with its error`, () => {
+      const it = act(asking(page, (line) => { leaveBox(line); return false; }).focus().keys('0'));
+      assert.deepEqual(it.log, [...request, 'change 0']);
+      assert.deepEqual([it.box.text, it.host.shownInvalid], ['0', true]);
+    });
+
+    test(`${how}, 0 and ${way}: a number the page writes in its answer stays`, () => {
+      const it = act(asking(page, (line) => { line.host.setAttribute('value', '3'); }).focus().keys('0'));
+      it.leave();
+      assert.deepEqual([it.box.text, it.host.value, it.log], ['3', 3, request]);
+    });
+  }
+
+  test(`${how}: a line moved to another place in the answer goes on`, () => {
+    const it = ENTER(asking(page, (line) => { takeOut(line); line.host.isConnected = true; }).focus().keys('0'));
+    assert.deepEqual([it.box.text, it.host.value, it.heard.change], ['5', 5, []]);
+    it.focus().keys('7').leave();
+    assert.deepEqual(it.heard.change, [7]);
+  });
+
+  test(`${how}: the bound typed, then the trash: the change comes before the request, never after`, () => {
+    const it = TRASH(asking(page, takeOut).focus().keys('1'));
+    leaveBox(it);
+    assert.deepEqual(it.log, ['input 1', 'change 1', 'remove 1 button']);
+  });
+
+  test(`${how}: − down to the bound, then the trash: the line goes, nothing after`, () => {
+    const it = asking(page, takeOut, {value: '2'}).click(-1);
+    assert.deepEqual(it.log, ['input 1', 'change 1']);
+    TRASH(it);
+    leaveBox(it);
+    assert.deepEqual(it.log, ['input 1', 'change 1', 'remove 1 button']);
+  });
+
+  test(`${how}: a number begun is committed when the field is left or taken out with no request`, () => {
+    for (const settings of [{}, {min: '1'}]) {
+      const it = field({precision: '0', value: '5', ...settings}, page).focus().keys('8');
+      it.host.isConnected = false;
+      leaveBox(it);
+      assert.deepEqual(it.heard.change, [8]);
+    }
   });
 }
 
