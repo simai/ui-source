@@ -61,14 +61,19 @@ let late = false;
 // fixed 1200 ms was shorter than a loaded machine needs for the wizard).
 let waiting = [];
 let theme = 'light';
+// Every page has its files at addresses of its own: WebKit takes a script it has
+// run before from its memory, no-store or not, and nothing could be held back.
+let pages = 0;
 const server = createServer(async (request, response) => {
-  const path = decodeURIComponent(new URL(request.url, 'http://probe').pathname);
+  const path = decodeURIComponent(new URL(request.url, 'http://probe').pathname).replace(/^\/page-\d+\//u, '/');
   if (path === '/drafts') {
+    pages += 1;
+    const own = `/page-${pages}/distr/`;
     response.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'});
     return response.end(`<!doctype html><html lang="ru" class="theme-${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false},icons:{enabled:false}};
+<script>window.sfPath='${own}';window.sfSmartPath='${own}';window.SF_BOOT_CONFIG={preloader:{enabled:false},icons:{enabled:false}};
 customElements.whenDefined('sf-wizard').then(()=>{window.fieldsCameLater=!customElements.get('sf-checkbox')&&!customElements.get('sf-input-date');window.wizardIsHere=true;});</script>
-<link rel="stylesheet" href="/distr/core/css/core.css"><script src="/distr/core/lang/ru.js"></script><script src="/distr/core/js/core.js"></script></head>
+<link rel="stylesheet" href="${own}core/css/core.css"><script src="${own}core/lang/ru.js"></script><script src="${own}core/js/core.js"></script></head>
 <body style="margin:0;padding:16px;background:var(--sf-surface-0)">${wizard}</body></html>`);
   }
   if (late && LATE.test(path)) await new Promise((done) => { waiting.push(done); setTimeout(done, 20000); });
