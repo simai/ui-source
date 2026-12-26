@@ -23227,6 +23227,27 @@
       },
       "owner": "ui-source",
       "source": "src/smart/input-rich/js/templates/default.js; tests/rich-text.contract.test.mjs; tests/browser/input-rich-narrow-more.browser.mjs"
+    },
+    {
+      "id": "behaviour-dataview-filter-default-may-clear",
+      "recorded_on": "2026-12-26",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "simai.dataview-port 1.19.0 (Larena, 2026-12-26): filter.default may carry default; false takes the default mark off the named saved filter and gives it to no other. Absent or true is the intent of 1.18.0. A component sends the key only to a host that declares 1.19.0 or later. Nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "simai.dataview-port",
+          "attribute": "filter.default payload",
+          "from": "{id}: always makes the filter the default",
+          "to": "{id, default?}: default false takes the mark off"
+        }
+      ],
+      "deprecated_on": "2026-12-26",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "A host that stays on 1.18.0 changes nothing: it is never sent the key. A host that declares 1.19.0 and keeps saved filters reads default before it does: one that ignored it would make the filter the default it was asked to clear.",
+      "owner": "ui-source",
+      "source": "src/core/contracts/ports/simai.dataview-port/1.19.0/port.json intents[\"filter.default\"]; tests/dataview-port-1-19.contract.test.mjs"
     }
   ]
 }

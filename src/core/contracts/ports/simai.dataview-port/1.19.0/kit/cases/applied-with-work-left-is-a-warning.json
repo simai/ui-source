@@ -1,0 +1,40 @@
+{
+  "id": "applied-with-work-left-is-a-warning",
+  "intent": "record.mutate",
+  "capability": "row-actions",
+  "summary": "A write that is done and leaves something to do is applied, with the words and the status warning.",
+  "given": {
+    "records": [
+      {
+        "id": 7,
+        "revision": "r1",
+        "actions": [
+          "view",
+          "publish"
+        ],
+        "status": "draft"
+      }
+    ],
+    "work_left": "Доступ к файлам страниц не обновлён. Обновите его командой: php artisan larena:pages:access"
+  },
+  "when": {
+    "intent": "record.mutate",
+    "payload": {
+      "action_id": "publish",
+      "record_ids": [
+        7
+      ],
+      "revisions": {
+        "7": "r1"
+      }
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "answer_must_include": [
+      "message",
+      "message_status"
+    ],
+    "note": "message is the work left in plain text and message_status is \"warning\". The record is written, so the answer is applied and not refused. The component shows the words as a warning that stays until a person closes it. A host whose writes leave nothing to do passes the case by never sending the field."
+  }
+}

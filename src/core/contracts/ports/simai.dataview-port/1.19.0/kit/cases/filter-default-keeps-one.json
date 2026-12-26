@@ -1,0 +1,74 @@
+{
+  "id": "filter-default-keeps-one",
+  "intent": "filter.default",
+  "capability": "saved-filters",
+  "summary": "Making a saved filter the default takes the mark from the one that had it.",
+  "given": {
+    "capabilities": [
+      "saved-filters"
+    ],
+    "saved_filters": [
+      {
+        "id": "f-new",
+        "name": "New orders",
+        "kind": "own",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "new"
+          ]
+        },
+        "revision": "f3",
+        "shared": false,
+        "default": true
+      },
+      {
+        "id": "f-mine",
+        "name": "My orders",
+        "kind": "own",
+        "fields": [
+          "manager",
+          "status"
+        ],
+        "filters": {
+          "manager": [
+            "me"
+          ]
+        },
+        "revision": "f1",
+        "shared": false,
+        "default": false
+      },
+      {
+        "id": "f-team",
+        "name": "Team backlog",
+        "kind": "shared",
+        "owner_name": "Anna",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "open"
+          ]
+        },
+        "shared": true
+      }
+    ]
+  },
+  "when": {
+    "intent": "filter.default",
+    "payload": {
+      "id": "f-team"
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "data_must_include": [
+      "saved_filters"
+    ],
+    "note": "f-team is the default and f-new no longer is: at most one saved filter carries it for this person and list."
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "filter-update-stale-revision-is-a-conflict",
+  "intent": "filter.update",
+  "capability": "saved-filters",
+  "summary": "Writing into a saved filter someone changed since it was listed is a conflict.",
+  "given": {
+    "capabilities": [
+      "saved-filters"
+    ],
+    "saved_filters": [
+      {
+        "id": "f-mine",
+        "name": "My orders",
+        "kind": "own",
+        "fields": [
+          "manager",
+          "status"
+        ],
+        "filters": {
+          "manager": [
+            "me"
+          ]
+        },
+        "revision": "f2",
+        "shared": false,
+        "default": false
+      }
+    ]
+  },
+  "when": {
+    "intent": "filter.update",
+    "payload": {
+      "id": "f-mine",
+      "fields": [
+        "manager"
+      ],
+      "filters": {
+        "manager": [
+          "me"
+        ]
+      },
+      "revision": "f1"
+    }
+  },
+  "then": {
+    "answer": "conflict",
+    "answer_must_include": [
+      "current_revision"
+    ],
+    "note": "current_revision is f2. Nothing is written."
+  }
+}

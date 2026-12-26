@@ -1,0 +1,63 @@
+{
+  "id": "filter-share-may-be-refused",
+  "intent": "filter.share",
+  "capability": "saved-filters",
+  "summary": "Sharing an own saved filter needs the right to share; a person without it is refused.",
+  "given": {
+    "capabilities": [
+      "saved-filters"
+    ],
+    "saved_filters": [
+      {
+        "id": "f-new",
+        "name": "New orders",
+        "kind": "own",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "new"
+          ]
+        },
+        "revision": "f3",
+        "shared": false,
+        "default": true
+      },
+      {
+        "id": "f-mine",
+        "name": "My orders",
+        "kind": "own",
+        "fields": [
+          "manager",
+          "status"
+        ],
+        "filters": {
+          "manager": [
+            "me"
+          ]
+        },
+        "revision": "f1",
+        "shared": false,
+        "default": false
+      }
+    ],
+    "permissions": {
+      "share_filters": false
+    }
+  },
+  "when": {
+    "intent": "filter.share",
+    "payload": {
+      "id": "f-mine",
+      "shared": true
+    }
+  },
+  "then": {
+    "answer": "refused",
+    "answer_must_include": [
+      "reason"
+    ],
+    "note": "reason is forbidden; f-mine stays personal. With the right the same intent is applied and answered with the list, f-mine shared."
+  }
+}

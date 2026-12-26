@@ -1,0 +1,32 @@
+{
+  "id": "record-open-names-the-picture",
+  "intent": "record.open",
+  "capability": "row-actions",
+  "summary": "A card pressed on its picture opens the record naming which picture it showed (picture, picture_src); a host that reads neither opens the record as before.",
+  "given": {
+    "records": [
+      {
+        "id": 5,
+        "revision": "r5",
+        "actions": [
+          "view"
+        ]
+      }
+    ]
+  },
+  "when": {
+    "intent": "record.open",
+    "payload": {
+      "action_id": "view",
+      "record_ids": [
+        5
+      ],
+      "picture": 2,
+      "picture_src": "/upload/items/5-3.jpg"
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "note": "The host may open the record at the third picture. The same payload without picture and picture_src is answered the same way."
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "id": "filter-default-false-clears-the-mark",
+  "intent": "filter.default",
+  "capability": "saved-filters",
+  "summary": "A person takes the default mark off the saved filter their list opens with; no other gets it.",
+  "given": {
+    "capabilities": [
+      "saved-filters"
+    ],
+    "saved_filters": [
+      {
+        "id": "f-new",
+        "name": "New orders",
+        "kind": "own",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "new"
+          ]
+        },
+        "revision": "f3",
+        "shared": false,
+        "default": false
+      },
+      {
+        "id": "f-mine",
+        "name": "My orders",
+        "kind": "own",
+        "fields": [
+          "manager",
+          "status"
+        ],
+        "filters": {
+          "manager": [
+            "me"
+          ]
+        },
+        "revision": "f1",
+        "shared": false,
+        "default": true
+      },
+      {
+        "id": "f-team",
+        "name": "Team backlog",
+        "kind": "shared",
+        "owner_name": "Anna",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "open"
+          ]
+        },
+        "shared": true
+      }
+    ]
+  },
+  "when": {
+    "intent": "filter.default",
+    "payload": {
+      "id": "f-mine",
+      "default": false
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "data_must_include": [
+      "saved_filters"
+    ],
+    "note": "No saved filter of the answer carries default for this person and list: the list opens without one. The filter itself, its name, fields, conditions and sharing are as they were."
+  }
+}

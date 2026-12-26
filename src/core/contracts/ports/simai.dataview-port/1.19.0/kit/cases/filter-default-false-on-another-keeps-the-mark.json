@@ -1,0 +1,75 @@
+{
+  "id": "filter-default-false-on-another-keeps-the-mark",
+  "intent": "filter.default",
+  "capability": "saved-filters",
+  "summary": "Taking the mark off a saved filter that does not carry it changes nothing.",
+  "given": {
+    "capabilities": [
+      "saved-filters"
+    ],
+    "saved_filters": [
+      {
+        "id": "f-new",
+        "name": "New orders",
+        "kind": "own",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "new"
+          ]
+        },
+        "revision": "f3",
+        "shared": false,
+        "default": true
+      },
+      {
+        "id": "f-mine",
+        "name": "My orders",
+        "kind": "own",
+        "fields": [
+          "manager",
+          "status"
+        ],
+        "filters": {
+          "manager": [
+            "me"
+          ]
+        },
+        "revision": "f1",
+        "shared": false,
+        "default": false
+      },
+      {
+        "id": "f-team",
+        "name": "Team backlog",
+        "kind": "shared",
+        "owner_name": "Anna",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "open"
+          ]
+        },
+        "shared": true
+      }
+    ]
+  },
+  "when": {
+    "intent": "filter.default",
+    "payload": {
+      "id": "f-mine",
+      "default": false
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "data_must_include": [
+      "saved_filters"
+    ],
+    "note": "applied, and f-new is still the default: false takes the mark off the named filter alone."
+  }
+}
