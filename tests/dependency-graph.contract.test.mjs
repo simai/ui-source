@@ -117,14 +117,16 @@ test('C251: the twins are declared, and a new divergence or a fixed one is red',
 
 test('C251: one twin changed without the other is red unless marked intended', () => {
   const twin = graph.checks.twins.find((t) => t.plain === 'component.quantity');
+  // The marks of the repository are left out: a release may mark this very pair.
+  const unmarked = {...contracts, twinIntent: {marks: []}};
   const changes = {from: {release: 'ui-000000000000', revision: '0'.repeat(40)}, to: {}, added: [], removed: [], dependencies_changed: [], violations: [],
     changed: [{id: twin.plain, from_version: '0.0.1', to_version: byId.get(twin.plain).version, step: 'major'}]};
-  const red = checkGraph(graph, contracts, {changes}).problems;
+  const red = checkGraph(graph, unmarked, {changes}).problems;
   assert.ok(red.some((p) => p.code === 'twin-one-sided-change' && p.id === twin.plain && p.message.includes(twin.smart)), JSON.stringify(red));
   const marked = {...contracts, twinIntent: {marks: [{unit: twin.plain, version: byId.get(twin.plain).version, twin: twin.smart, reason: 'test', decision: 'C251'}]}};
   assert.deepEqual(checkGraph(graph, marked, {changes}).problems, []);
   const both = {...changes, changed: [...changes.changed, {id: twin.smart, from_version: '0.0.1', to_version: byId.get(twin.smart).version, step: 'major'}]};
-  assert.deepEqual(checkGraph(graph, contracts, {changes: both}).problems, []);
+  assert.deepEqual(checkGraph(graph, unmarked, {changes: both}).problems, []);
 });
 
 test('the impact list names the Smart components, the twin and the probes of a changed unit', () => {
