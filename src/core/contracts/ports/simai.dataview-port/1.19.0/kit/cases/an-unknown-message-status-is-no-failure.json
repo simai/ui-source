@@ -1,0 +1,40 @@
+{
+  "id": "an-unknown-message-status-is-no-failure",
+  "intent": "record.mutate",
+  "capability": "row-actions",
+  "summary": "A word the component does not know is read as if the field were absent.",
+  "given": {
+    "records": [
+      {
+        "id": 7,
+        "revision": "r1",
+        "actions": [
+          "view",
+          "publish"
+        ],
+        "status": "draft"
+      }
+    ],
+    "work_left": "Доступ к файлам страниц не обновлён. Обновите его командой: php artisan larena:pages:access"
+  },
+  "when": {
+    "intent": "record.mutate",
+    "payload": {
+      "action_id": "publish",
+      "record_ids": [
+        7
+      ],
+      "revisions": {
+        "7": "r1"
+      }
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "answer_must_include": [
+      "message",
+      "message_status"
+    ],
+    "note": "message_status is \"later\", a word no component knows. The write is done and read as applied; nothing is shown for the word and nothing fails. A host passes by sending no word but warning."
+  }
+}

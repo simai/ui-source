@@ -1,0 +1,46 @@
+{
+  "id": "reason-refusal-keeps-the-confirmation",
+  "intent": "record.mutate",
+  "capability": "row-actions",
+  "summary": "A reason the host does not accept is refused reason_invalid (or Larena's approval_reason_invalid) with a message; nothing is written and the view keeps the confirmation open with the message under the field.",
+  "given": {
+    "confirms": [
+      "record.mutate"
+    ],
+    "asks_reason": {
+      "required": true,
+      "max_length": 20
+    },
+    "records": [
+      {
+        "id": 1,
+        "revision": "r1",
+        "actions": [
+          "delete"
+        ]
+      }
+    ]
+  },
+  "when": {
+    "intent": "record.mutate",
+    "payload": {
+      "action_id": "delete",
+      "record_ids": [
+        1
+      ],
+      "revisions": {
+        "1": "r1"
+      },
+      "confirm": "delete-1",
+      "reason": "Слишком длинная причина удаления записи"
+    }
+  },
+  "then": {
+    "answer": "refused",
+    "answer_must_include": [
+      "reason",
+      "message"
+    ],
+    "note": "reason is reason_invalid or approval_reason_invalid (read the same); the record is still in the store. Without a reason the answer is refused reason_required."
+  }
+}

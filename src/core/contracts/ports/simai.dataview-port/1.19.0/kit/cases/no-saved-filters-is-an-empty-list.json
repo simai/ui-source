@@ -1,0 +1,35 @@
+{
+  "id": "no-saved-filters-is-an-empty-list",
+  "intent": "query.change",
+  "capability": "saved-filters",
+  "summary": "A host that keeps saved filters and holds none for this person sends an empty list, not nothing.",
+  "given": {
+    "records": [],
+    "capabilities": [
+      "saved-filters"
+    ],
+    "saved_filters": []
+  },
+  "when": {
+    "intent": "query.change",
+    "payload": {
+      "sequence": 1,
+      "query": {
+        "search": "",
+        "filters": {},
+        "sort": [],
+        "page": 1,
+        "per_page": 20
+      }
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "data_must_include": [
+      "records",
+      "echo",
+      "saved_filters"
+    ],
+    "note": "data.saved_filters is []. The head offers Save filter and an empty list of saved filters."
+  }
+}

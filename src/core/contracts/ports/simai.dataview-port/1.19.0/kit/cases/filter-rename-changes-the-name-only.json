@@ -1,0 +1,60 @@
+{
+  "id": "filter-rename-changes-the-name-only",
+  "intent": "filter.rename",
+  "capability": "saved-filters",
+  "summary": "Renaming an own saved filter changes its name and nothing else.",
+  "given": {
+    "capabilities": [
+      "saved-filters"
+    ],
+    "saved_filters": [
+      {
+        "id": "f-new",
+        "name": "New orders",
+        "kind": "own",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "new"
+          ]
+        },
+        "revision": "f3",
+        "shared": false,
+        "default": true
+      },
+      {
+        "id": "f-mine",
+        "name": "My orders",
+        "kind": "own",
+        "fields": [
+          "manager",
+          "status"
+        ],
+        "filters": {
+          "manager": [
+            "me"
+          ]
+        },
+        "revision": "f1",
+        "shared": false,
+        "default": false
+      }
+    ]
+  },
+  "when": {
+    "intent": "filter.rename",
+    "payload": {
+      "id": "f-mine",
+      "name": "Mine"
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "data_must_include": [
+      "saved_filters"
+    ],
+    "note": "f-mine is named Mine; its fields, conditions, sharing and default are unchanged."
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "id": "filter-update-writes-the-conditions",
+  "intent": "filter.update",
+  "capability": "saved-filters",
+  "summary": "Save beside the open own saved filter writes the fields and conditions on screen into it, against its revision.",
+  "given": {
+    "capabilities": [
+      "saved-filters"
+    ],
+    "saved_filters": [
+      {
+        "id": "f-new",
+        "name": "New orders",
+        "kind": "own",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "new"
+          ]
+        },
+        "revision": "f3",
+        "shared": false,
+        "default": true
+      },
+      {
+        "id": "f-mine",
+        "name": "My orders",
+        "kind": "own",
+        "fields": [
+          "manager",
+          "status"
+        ],
+        "filters": {
+          "manager": [
+            "me"
+          ]
+        },
+        "revision": "f1",
+        "shared": false,
+        "default": false
+      }
+    ]
+  },
+  "when": {
+    "intent": "filter.update",
+    "payload": {
+      "id": "f-mine",
+      "fields": [
+        "manager",
+        "status"
+      ],
+      "filters": {
+        "manager": [
+          "me"
+        ],
+        "status": [
+          "new"
+        ]
+      },
+      "revision": "f1"
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "data_must_include": [
+      "saved_filters"
+    ],
+    "note": "f-mine now carries both conditions and a new revision; its name, sharing and default are unchanged."
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "id": "saved-filter-is-echoed",
+  "intent": "query.change",
+  "capability": "saved-filters",
+  "summary": "A query opened from a saved filter names it, and the echo repeats it.",
+  "given": {
+    "records": [],
+    "capabilities": [
+      "saved-filters"
+    ],
+    "saved_filters": [
+      {
+        "id": "f-new",
+        "name": "New orders",
+        "kind": "own",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "new"
+          ]
+        },
+        "revision": "f3",
+        "shared": false,
+        "default": true
+      }
+    ],
+    "filters_supported": [
+      "status"
+    ]
+  },
+  "when": {
+    "intent": "query.change",
+    "payload": {
+      "sequence": 2,
+      "query": {
+        "search": "",
+        "filters": {
+          "status": [
+            "new"
+          ]
+        },
+        "sort": [],
+        "page": 1,
+        "per_page": 20,
+        "saved_filter": "f-new"
+      }
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "data_must_include": [
+      "records",
+      "echo"
+    ],
+    "echo_must_include": {
+      "saved_filter": "f-new",
+      "filters": {
+        "status": [
+          "new"
+        ]
+      }
+    },
+    "note": "A host that echoes no saved_filter is not wrong: the view keeps its own. null says the person left the saved filter."
+  }
+}

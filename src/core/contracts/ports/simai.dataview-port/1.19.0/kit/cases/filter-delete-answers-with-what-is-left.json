@@ -1,0 +1,59 @@
+{
+  "id": "filter-delete-answers-with-what-is-left",
+  "intent": "filter.delete",
+  "capability": "saved-filters",
+  "summary": "Deleting an own saved filter answers with the saved filters that are left.",
+  "given": {
+    "capabilities": [
+      "saved-filters"
+    ],
+    "saved_filters": [
+      {
+        "id": "f-new",
+        "name": "New orders",
+        "kind": "own",
+        "fields": [
+          "status"
+        ],
+        "filters": {
+          "status": [
+            "new"
+          ]
+        },
+        "revision": "f3",
+        "shared": false,
+        "default": true
+      },
+      {
+        "id": "f-mine",
+        "name": "My orders",
+        "kind": "own",
+        "fields": [
+          "manager",
+          "status"
+        ],
+        "filters": {
+          "manager": [
+            "me"
+          ]
+        },
+        "revision": "f1",
+        "shared": false,
+        "default": false
+      }
+    ]
+  },
+  "when": {
+    "intent": "filter.delete",
+    "payload": {
+      "id": "f-mine"
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "data_must_include": [
+      "saved_filters"
+    ],
+    "note": "data.saved_filters holds f-new alone. A query that named f-mine as saved_filter keeps its conditions."
+  }
+}

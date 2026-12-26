@@ -1,0 +1,27 @@
+{
+  "id": "client-key-is-32-lowercase-hex",
+  "intent": "record.create",
+  "summary": "A client key that is not 32 lowercase hex digits is refused record_invalid; nothing is written.",
+  "given": {
+    "capabilities": [
+      "client-key-replay"
+    ]
+  },
+  "when": {
+    "intent": "record.create",
+    "payload": {
+      "collection": "clients",
+      "values": {
+        "title": "ООО Ромашка"
+      },
+      "client_key": "abc"
+    }
+  },
+  "then": {
+    "answer": "refused",
+    "answer_must_include": [
+      "reason"
+    ],
+    "note": "reason is record_invalid. The component never sends such a value; the case holds the host to checking it."
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "an-applied-save-ends-the-client-key",
+  "intent": "group.save",
+  "summary": "After an applied answer the next save, even with the same values, carries a new client key and is compared against its revision as any save.",
+  "given": {
+    "capabilities": [
+      "client-key-replay"
+    ],
+    "earlier": {
+      "intent": "group.save",
+      "client_key": "3f9c2a7be41d4c0a8e5b6d1f02a7c9e4",
+      "answer": "applied",
+      "applied_revision": "42"
+    }
+  },
+  "when": {
+    "intent": "group.save",
+    "payload": {
+      "record_id": "client-12",
+      "collection": "clients",
+      "section": "main",
+      "group": "terms",
+      "values": {
+        "discount": "7"
+      },
+      "revision": "42",
+      "client_key": "c0a1b2d3e4f5061728394a5b6c7d8e9f"
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "answer_must_include": [
+      "revision"
+    ],
+    "note": "An answer that says what happened (applied, conflict, refused) ends the client key; a stale revision on a new client key is still a conflict."
+  }
+}
