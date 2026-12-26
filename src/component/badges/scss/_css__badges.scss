@@ -588,9 +588,18 @@
   border-start-start-radius: var(--sf-badge-radius, calc(var(--sf-badge--one-line) / 2));
   /* In a row that does not wrap the badge gives up its spare width but not a
      word: auto is a flex item's own least width, its longest word or the
-     room, whichever is less; never under the size's round minimum. */
+     room, whichever is less. */
   min-inline-size: auto;
-  min-inline-size: calc-size(auto, max(size, var(--sf-badge--min-size)));
+}
+
+/* The size's round minimum then stands on the text: what the minimum leaves
+   beside the side room, the text centred in it, so a badge of two thin
+   letters is as wide as without the class. Beside an icon the badge is wider
+   than the minimum anyway. Plain CSS, the same in every browser: calc-size()
+   on the root said it in one line, but only in Chromium. */
+.sf-badge.sf-badge--wrap:not(:has(> :is(.sf-badge-icon-container, .sf-badge-spinner))) > .sf-badge-text-container {
+  justify-content: center;
+  min-inline-size: max(var(--sf-a0), calc(var(--sf-badge--min-size) - max(var(--sf-badge--padding-inline-start), var(--sf-badge--border-inline-start-width)) - max(var(--sf-badge--padding-inline-end), var(--sf-badge--border-inline-end-width))));
 }
 
 .sf-badge.sf-badge--wrap .sf-badge-text {

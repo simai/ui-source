@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Usage: node this-file /absolute/path/to/output [--loads=3] [--channel=chrome]
-//        [--browser=chromium|webkit|firefox] [--shots=dir] [--mutant=<name>]
+//        [--browser=chromium|firefox|webkit|all] [--shots=dir] [--mutant=<name>]
 //
 // overflow="wrap" of sf-badge, sf-tag and sf-reference-link (owner decision
 // 2026-12-26, q-69d8f898b2, option B: a long value in a record's field wraps
@@ -8,7 +8,7 @@
 // built bytes through the loader at 1440, 768 and 390 and at 390 with the text
 // at 200 %, LTR and RTL, light and dark (the page's own theme), three loads:
 //   - a short badge or tag with overflow="wrap" is the one without it: the same
-//     box and the same pixels, every size, line and look;
+//     box and the same pixels, every size, line and look, two thin letters too;
 //   - a long one wraps inside its box: two lines or more, nothing outside, not
 //     wider than its place, its height the lines and the one-line rest;
 //   - a wrapped badge's corner is half the height of its one-line twin;
@@ -22,6 +22,9 @@
 //   - a record's fields wrap, the same values in a table's cells keep one line;
 //   - a wrapped tag or reference has no tooltip of a cut name;
 //   - the console stays clean.
+// Firefox and WebKit are held to the same boxes, corners and whole words; the
+// drawn hyphen is counted in Chromium alone, the one that gives it a rect of
+// its own, elsewhere the computed hyphens: auto is read.
 // Mutants, each must go red: circle (the old corner), step (a ladder corner),
 // nowrap (the sheet without the wrap), always (hyphens on every label),
 // anywhere (words broken at any letter).
@@ -37,7 +40,9 @@ const option = (name, fallback) => (process.argv.find((arg) => arg.startsWith(`-
 const loads = Number(option('loads', '3')) || 3;
 const channel = option('channel', '');
 const shots = option('shots', '');
-const engine = option('browser', 'chromium');
+const asked = option('browser', 'chromium');
+const engines = asked === 'all' ? ['chromium', 'firefox', 'webkit'] : [asked];
+if (!engines.every((name) => ['chromium', 'firefox', 'webkit'].includes(name))) throw new Error('--browser: chromium, firefox, webkit or all');
 const mutant = option('mutant', '');
 const MUTANTS = {
   circle: '.sf-badge.sf-badge--wrap { border-radius: var(--sf-radius-circle) !important; }',
@@ -62,6 +67,8 @@ const types = {'.js': 'text/javascript; charset=utf-8', '.css': 'text/css; chars
 const LONG = 'Согласование закупочной документации с региональным представительством и бухгалтерией';
 const WORD = 'Высокопревосходительствующему';
 const SHORT = 'Новый';
+// Two thin letters: narrower than a size's round minimum leaves for the text.
+const THIN = 'il';
 const esc = (text) => String(text).replace(/[&<>"]/gu, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const element = (tagName, attributes) => `<${tagName} ${Object.entries(attributes).map(([key, value]) => (value === true ? key : `${key}="${esc(value)}"`)).join(' ')}></${tagName}>`;
 
@@ -92,7 +99,7 @@ const wordsOf = (name) => (FORMS[name][0] === 'sf-reference-link' ? 'label' : 't
 const draw = (name, words, extra = {}) => element(FORMS[name][0], {...FORMS[name][1], [wordsOf(name)]: words, ...extra});
 
 const pageOf = (theme, dir, zoom) => {
-  const shorts = Object.keys(FORMS).map((name) => ['truncate', 'wrap'].map((overflow) => `<div class="page-cell" data-short="${name}" data-overflow="${overflow}">${draw(name, SHORT, overflow === 'wrap' ? {overflow} : {})}</div>`).join('')).join('');
+  const shorts = Object.keys(FORMS).flatMap((name) => [[name, SHORT], [`${name} thin`, THIN]].map(([key, words]) => ['truncate', 'wrap'].map((overflow) => `<div class="page-cell" data-short="${key}" data-overflow="${overflow}">${draw(name, words, overflow === 'wrap' ? {overflow} : {})}</div>`).join(''))).join('');
   const longs = Object.keys(FORMS).map((name) => [['long', LONG], ['word', WORD]].map(([kind, words]) => `<div class="page-place" data-form="${name}" data-kind="${kind}">${draw(name, words, {overflow: 'wrap'})}</div>`).join('')).join('');
   return `<!doctype html><html lang="ru" dir="${dir}" class="theme-${theme}" style="${zoom ? 'font-size: 200%' : ''}"><head><meta charset="utf-8">
 <link rel="icon" href="data:,">
@@ -230,12 +237,13 @@ const tools = () => {
 const failures = [];
 const report = {views: 0, checks: 0, forced: 0, signed: 0, dictionary: null, fieldsDrawn: {}};
 const near = (a, b, grain = 0.75) => Math.abs(a - b) <= grain;
-const browser = await playwright[engine].launch(engine === 'chromium' ? {...(channel ? {channel} : {}), ignoreDefaultArgs: ['--hide-scrollbars']} : {});
 if (shots) await mkdir(shots, {recursive: true});
 const VIEWS = [[1440, ''], [768, ''], [390, ''], [390, '-200']];
+for (const engine of engines) {
+const browser = await playwright[engine].launch(engine === 'chromium' ? {...(channel ? {channel} : {}), ignoreDefaultArgs: ['--hide-scrollbars']} : {});
 try {
   for (let load = 1; load <= loads; load += 1) for (const [width, zoom] of VIEWS) for (const theme of ['light', 'dark']) for (const dir of ['ltr', 'rtl']) {
-    const view = `${width}${zoom} ${theme} ${dir}`;
+    const view = `${engine} ${width}${zoom} ${theme} ${dir}`;
     const expect = (ok, check, detail) => {
       report.checks += 1;
       if (!ok) failures.push({where: `load ${load} ${view}`, check, detail});
@@ -272,7 +280,7 @@ try {
 
     // 1. A short value: with the request and without it, the same pixels.
     const twins = {};
-    for (const name of Object.keys(FORMS)) {
+    for (const name of Object.keys(FORMS).flatMap((form) => [form, `${form} thin`])) {
       const cell = (overflow) => page.locator(`[data-short="${name}"][data-overflow="${overflow}"]`);
       const [plain, asked] = [await cell('truncate').evaluate((one) => window.probeRead(one)), await cell('wrap').evaluate((one) => window.probeRead(one))];
       twins[name] = plain;
@@ -371,18 +379,19 @@ try {
       }
     }
 
-    if (shots && load === 1) await page.screenshot({path: join(shots, `${width}${zoom}-${theme}-${dir}.png`), fullPage: true});
+    if (shots && load === 1) await page.screenshot({path: join(shots, `${engine}-${width}${zoom}-${theme}-${dir}.png`), fullPage: true});
     expect(errors.length === 0, 'console clean', errors);
     await page.close();
   }
 } finally {
   await browser.close();
-  server.close();
 }
+}
+server.close();
 
 const byCheck = {};
 for (const failure of failures) byCheck[failure.check] = (byCheck[failure.check] ?? 0) + 1;
-console.log(JSON.stringify({browser: channel || engine, mutant: mutant || null, report, failure_count: failures.length, by_check: byCheck, failures: failures.slice(0, 30)}, null, 1));
+console.log(JSON.stringify({browser: channel || asked, mutant: mutant || null, report, failure_count: failures.length, by_check: byCheck, failures: failures.slice(0, 30)}, null, 1));
 if (failures.length) {
   console.error(`${failures.length} check(s) failed`);
   process.exit(1);

@@ -99,6 +99,13 @@ test('the corner of a wrapping badge is the round end of one line, and the publi
   assert.match(read('docs/foundation-radius-nesting.md'), /## The one exception: the round end of a line/u);
 });
 
+test('the wrap leans on no calc-size(): Firefox and Safari have none', () => {
+  const sheet = read('src/component/badges/scss/_css__badges.scss').replace(/\/\*[\s\S]*?\*\//gu, '');
+  assert.doesNotMatch(sheet, /calc-size/u);
+  assert.match(sheet, /\.sf-badge\.sf-badge--wrap \{[^}]*min-inline-size: auto;/u);
+  assert.match(sheet, /> \.sf-badge-text-container \{\s*justify-content: center;\s*min-inline-size: max\(var\(--sf-a0\), calc\(var\(--sf-badge--min-size\)/u, 'the round minimum stands on the text');
+});
+
 test('hyphens only under the measured class', () => {
   for (const [file, block] of [['badges/scss/_css__badges.scss', 'sf-badge'], ['tags/scss/_css__tags.scss', 'sf-tag'], ['reference-link/scss/_css__reference_link.scss', 'sf-reference-link']]) {
     const sheet = read(`src/component/${file}`).replace(/\/\*[\s\S]*?\*\//gu, '');
