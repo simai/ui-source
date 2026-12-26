@@ -566,6 +566,54 @@
 .sf-badge:is(.sf-badge--figure, [data-count]) {
   --sf-badge--side-room: var(--sf-space-1\/4);
 }
+
+/* A long value wraps inside its badge (owner decision 2026-12-26, option B:
+   a record's field on a phone); sf-badge writes the class for
+   overflow="wrap", never on a name and value pair (C317).
+
+   The corner is the round end of one line: half the height a one-line badge
+   has -- its text line and, at each edge, the block padding or the border in
+   its place. So a short badge stays the pill it is, to the pixel, and a
+   wrapped one keeps the same round end on its first and last line instead of
+   turning into an oval. It is no new step of the radius ladder and no page
+   takes it for one: the one exception to "sizes only from the ladders", it
+   is read from the badge's own line (written beside the rule in
+   docs/foundation-radius-nesting.md). At line="text", without padding and border, it is
+   calc(1lh / 2). */
+.sf-badge.sf-badge--wrap {
+  --sf-badge--one-line: calc(1lh + max(var(--sf-badge--padding-block), var(--sf-badge--border-top-width)) + max(var(--sf-badge--padding-block), var(--sf-badge--border-bottom-width)));
+  border-end-end-radius: var(--sf-badge-radius, calc(var(--sf-badge--one-line) / 2));
+  border-end-start-radius: var(--sf-badge-radius, calc(var(--sf-badge--one-line) / 2));
+  border-start-end-radius: var(--sf-badge-radius, calc(var(--sf-badge--one-line) / 2));
+  border-start-start-radius: var(--sf-badge-radius, calc(var(--sf-badge--one-line) / 2));
+  /* In a row that does not wrap the badge gives up its spare width but not a
+     word: auto is a flex item's own least width, its longest word or the
+     room, whichever is less; never under the size's round minimum. */
+  min-inline-size: auto;
+  min-inline-size: calc-size(auto, max(size, var(--sf-badge--min-size)));
+}
+
+.sf-badge.sf-badge--wrap .sf-badge-text {
+  overflow: visible;
+  overflow-wrap: break-word;
+  text-align: start;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* A word wider than the badge breaks with a hyphen, as in a button
+   (component.buttons 1.25.0): only while sf-badge measured such a word, so
+   ordinary words stay whole. The badge had all the room there is, and keeps
+   it: hyphens lower its least width, and a row would squeeze it to syllables. */
+.sf-badge.sf-badge--wrap.sf-badge--hyphens {
+  flex-shrink: 0;
+}
+
+.sf-badge.sf-badge--wrap.sf-badge--hyphens .sf-badge-text {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+}
 }
 
 @layer sf.states {

@@ -166,6 +166,21 @@
       "expect": {
         "copy": true
       }
+    },
+    {
+      "name": "wrap",
+      "title": "A long value on several lines",
+      "settings": {
+        "label": "Согласование закупочной документации с региональным представительством",
+        "href": "/contracts/1042",
+        "line": "1",
+        "appearance": "plain",
+        "icon": "",
+        "overflow": "wrap"
+      },
+      "expect": {
+        "overflow": "wrap"
+      }
     }
   ],
   "pages": [

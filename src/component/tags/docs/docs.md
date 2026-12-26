@@ -71,6 +71,12 @@ the status dot is 6 px at 1/3 and 1/2, 8 px at 1 and 2 and 12 px at 3.
   tags stand `gap-1/4` (4 px) apart, between their rows too (C105 H5, C58);
 - a long name ends in an ellipsis; a tag is at most 20rem and its container,
   and never shrinks to give its width to a neighbour (C58);
+- `sf-tag--wrap` (component.tags 1.11.0, owner decision 2026-12-26) lets the
+  label wrap inside the tag, for a place with free height, as a record's field
+  on a phone; the picture, the count and the cross stay centred, the corner and
+  the width cap stay. `sf-tag--hyphens` beside it breaks a word wider than the
+  tag with a hyphen; `sf-tag` measures the word and writes the class
+  (`overflow="wrap"`);
 - a colour from data is a palette step through `--sf-tag-background-color`,
   for example `var(--sf-teal-50--alfa-24)`: the step is translucent, so the
   label keeps its contrast in a light and in a dark theme; an author hex is

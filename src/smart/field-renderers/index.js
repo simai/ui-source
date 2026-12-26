@@ -4024,6 +4024,10 @@ function renderBooleanView(field, value, host) {
     return html`<span class="sf-field-view">${value ? words.yes : words.no}</span>`;
 }
 
+// A long value wraps inside its badge, its tag or its link in a record's
+// fields (owner decision 2026-12-26, option B): the card has the height for
+// it, and an ellipsis hid the end of the value on a phone, where no pointer
+// asks for the tooltip. A table's cells keep their one line and do not ask.
 function renderChoiceView(field, value) {
     const options = field.options || field.filter?.options || field.constraints?.options;
     const option = Array.isArray(options)
@@ -4039,6 +4043,7 @@ function renderChoiceView(field, value) {
     return html`
         <sf-badge
                 line=${VALUE_BADGE_LINE}
+                overflow="wrap"
                 root-style=${CELL_BADGE_ROOM}
                 appearance=${badgeAppearanceOf(field)}
                 scheme=${badge.scheme}
@@ -4074,10 +4079,10 @@ function renderChoicesView(field, value) {
     return html`
         <span class="sf-field-view flex flex-wrap items-cross-center gap-1/4 min-w-0">
             ${value.map((item) => {
-                if (!badges) return html`<sf-tag root-class="flex-none" inline size=${VIEW_LINE} kind="default" text=${label(item)}></sf-tag>`;
+                if (!badges) return html`<sf-tag root-class="flex-none" overflow="wrap" inline size=${VIEW_LINE} kind="default" text=${label(item)}></sf-tag>`;
                 const option = optionOf(item);
                 const badge = option ? optionBadgeLook(option) : null;
-                return html`<sf-badge line=${VALUE_BADGE_LINE} root-style=${CELL_BADGE_ROOM} appearance=${badgeAppearanceOf(field)}
+                return html`<sf-badge line=${VALUE_BADGE_LINE} overflow="wrap" root-style=${CELL_BADGE_ROOM} appearance=${badgeAppearanceOf(field)}
                         scheme=${badge?.scheme || nothing} hue=${badge?.hue || nothing} text=${label(item)}></sf-badge>`;
             })}
         </span>
@@ -4094,7 +4099,7 @@ function renderUserView(field, value) {
         <span class="sf-field-view flex items-cross-center gap-1/3">
             <sf-avatar line=${VIEW_LINE} text=${value.avatarText || ''} heading=${String(value.label)}></sf-avatar>
             ${value.href
-                ? html`<sf-reference-link appearance="plain" icon="" line=${VIEW_LINE}
+                ? html`<sf-reference-link appearance="plain" icon="" line=${VIEW_LINE} overflow="wrap"
                         label=${String(value.label)} href=${String(value.href)}></sf-reference-link>`
                 : html`<span>${String(value.label)}</span>`}
         </span>
@@ -4113,6 +4118,7 @@ function renderReferenceView(field, value) {
                 appearance="plain"
                 icon=""
                 line=${VIEW_LINE}
+                overflow="wrap"
                 label=${String(value.label)}
                 href=${value.href ? String(value.href) : nothing}
         ></sf-reference-link>
@@ -4129,7 +4135,7 @@ function renderLookupView(field, value) {
 
     return html`
         <span class="sf-field-view flex flex-wrap items-cross-center gap-1/3 min-w-0">
-            ${items.map((item) => html`<sf-tag root-class="flex-none" inline size=${VIEW_LINE} kind="default" text=${item.label}></sf-tag>`)}
+            ${items.map((item) => html`<sf-tag root-class="flex-none" overflow="wrap" inline size=${VIEW_LINE} kind="default" text=${item.label}></sf-tag>`)}
         </span>
     `;
 }

@@ -2,6 +2,7 @@ import SfBaseElement from '../../core/js/smart-base';
 import { elementFromManifest } from '../../core/js/element-manifest';
 import { noteDeprecated } from '../../core/js/deprecations.js';
 import { fieldSize } from '../../component/field-size';
+import { breaksWord, createHyphenWatch } from '../../core/js/word-break.js';
 import { renderTagTemplate } from './js/templates/default';
 import { preloadControlIcons } from '../helpers/cycle';
 import { instancePath, partId } from '../../core/js/instance-path.js';
@@ -364,6 +365,7 @@ class SfTag extends TagElement {
       ariaLabel: this.getAttribute('aria-label') || '',
       // A name cut with an ellipsis has its whole text as the tag's tooltip
       // (C58; TG-1), the Framework's plain tooltip.
+      hyphens: Boolean(this._sfHyphens?.on),
       cutTooltipId: this._sfCut ? partId(instancePath(this, {kind: 'sf-tag'}), 'name') : '',
       cutText: this._sfCut ? this.cutText() : '',
     });
@@ -400,10 +402,31 @@ class SfTag extends TagElement {
   // the font and the row decide it, not the length of the text.
   measureCut() {
     const label = this.querySelector(':scope > .sf-tag .sf-tag-container');
-    const cut = Boolean(label && label.scrollWidth - label.clientWidth > 0.5);
+    // A label that wraps is never cut.
+    const cut = Boolean(label && this.overflow !== 'wrap' && label.scrollWidth - label.clientWidth > 0.5);
     if (cut === Boolean(this._sfCut)) return;
     this._sfCut = cut;
     this.requestComponentUpdate('cut');
+  }
+
+  // ─── overflow="wrap" (1.14.0, owner decision 2026-12-26) ───────
+  // The drawn label while the tag wraps, else null: the tag's own, or that of
+  // the badge a plain status tag draws (C140 (6)).
+  wrappedText() {
+    return this.querySelector(':scope > .sf-tag--wrap .sf-tag-container, :scope > .sf-badge--wrap .sf-badge-text');
+  }
+
+  // A word wider than the tag breaks with a hyphen, by the button's
+  // measure (core/js/word-break.js). A tag that does not wrap
+  // is not measured.
+  watchHyphens() {
+    if (!this._sfHyphens && !this.wrappedText()) return;
+    this._sfHyphens ||= createHyphenWatch({
+      label: () => this.wrappedText(),
+      breaks: (label) => breaksWord(label),
+      changed: () => this.requestComponentUpdate('hyphens'),
+    });
+    this._sfHyphens.follow();
   }
 
   watchCut() {
@@ -420,6 +443,7 @@ class SfTag extends TagElement {
     const result = super.afterRender(changed);
     this.watchCut();
     this.measureCut();
+    this.watchHyphens();
     // The row the tag stands in shows what fits and «+N», and walks closable
     // tags in a field by keys (js/tag-row.js).
     if (!this.hasAttribute('data-sf-tag-more')) tagInRow(this);
@@ -435,6 +459,7 @@ class SfTag extends TagElement {
     this._sfCutObserver?.disconnect();
     this._sfCutObserver = null;
     this._sfCutLabel = null;
+    this._sfHyphens?.disconnect();
     tagLeftRow(this._sfRow);
     this._sfRow = null;
   }
@@ -478,6 +503,7 @@ class SfTag extends TagElement {
       spacing: this.spacing,
       inline: this.inline,
       line: this.line,
+      overflow: this.overflow,
       text: this.text,
       count: this.count,
       icon: this.icon,

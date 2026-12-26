@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.tag",
-  "version": "1.13.3",
+  "version": "1.14.0",
   "title": "Tags",
   "summary": "Compact static, selectable and removable labels with one explicit interaction owner.",
   "kind": "smart",
@@ -137,6 +137,15 @@
         "type": "boolean",
         "default": false,
         "description": "Sit on the text line of another control: no block padding, a flush label, and a remove button the height of the line. The host may publish --sf-tag--line."
+      },
+      "overflow": {
+        "type": "string",
+        "default": "truncate",
+        "description": "What a label longer than the tag may be does (owner decision 2026-12-26, option B; one name with sf-button's and sf-list-description's overflow, C301 (2)): truncate (the default) keeps it on one line, cuts it with an ellipsis and says it whole in a tooltip; wrap breaks it over as many lines as it takes, for a long value where the height is free, as a record's field on a phone. The picture, the count and the cross stay centred, the width cap stays. A word wider than the tag breaks with a hyphen where the browser has a dictionary for the page's language.",
+        "enum": [
+          "truncate",
+          "wrap"
+        ]
       },
       "text": {
         "type": "string",
@@ -438,7 +447,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/tag/index.js",
-        "sha256": "7ea903753edb25311fe314ef730a09d15ab7fb65faf6b12b4a2da67bedf0ed4e"
+        "sha256": "dd6ee6a82472874f5d1e05c9741ff49b44b8f71b79d1f277f02e773c083d02aa"
       }
     ],
     "generated_runtime": [

@@ -23227,6 +23227,48 @@
       },
       "owner": "ui-source",
       "source": "src/smart/input-rich/js/templates/default.js; tests/rich-text.contract.test.mjs; tests/browser/input-rich-narrow-more.browser.mjs"
+    },
+    {
+      "id": "behaviour-record-fields-long-value-wraps",
+      "recorded_on": "2026-12-26",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "Owner decision q-69d8f898b2 (option B): a long value in a record's field wraps inside its badge, tag or link instead of ending in an ellipsis. sf-badge 1.10.0, sf-tag 1.14.0 and sf-reference-link 1.4.0 take overflow=\"truncate | wrap\", truncate by default, so a page that writes nothing draws as before. The record view of the shared field renderers (1.33.0: a choice, several choices, a person, a reference, several values of a list) asks for wrap; the table's cells do not. The corner of a wrapped badge is the round end of one line, so a short badge is the same pill. Ordinary words stay whole; a word wider than the room breaks with a hyphen where the browser has a dictionary for the page's language. A name and value badge (C317) stays on one line. There is no switch back and nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "SF.fieldRenderers.renderViewField",
+          "from": "a long choice, tag or reference in a record's field ends in an ellipsis",
+          "to": "it is shown whole on several lines; the field grows in height"
+        },
+        {
+          "component": "sf-badge",
+          "attribute": "overflow",
+          "from": "one line with an ellipsis",
+          "to": "the same, or wrap on request"
+        },
+        {
+          "component": "sf-tag",
+          "attribute": "overflow",
+          "from": "one line with an ellipsis and a tooltip",
+          "to": "the same, or wrap on request"
+        },
+        {
+          "component": "sf-reference-link",
+          "attribute": "overflow",
+          "from": "one line (a card: two) with an ellipsis and a tooltip",
+          "to": "the same, or wrap on request"
+        }
+      ],
+      "deprecated_on": "2026-12-26",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "Nothing to rewrite. A host that gives a record's field a fixed height lets it grow. A host that draws its own record card or phone list writes overflow=\"wrap\" on its sf-badge, sf-tag and sf-reference-link where the height is free.",
+      "examples": {
+        "before": "<sf-badge line=\"text\" text=\"…\"></sf-badge>",
+        "after": "<sf-badge line=\"text\" overflow=\"wrap\" text=\"…\"></sf-badge>"
+      },
+      "owner": "ui-source",
+      "source": "src/smart/field-renderers/index.js renderChoiceView, renderChoicesView, renderUserView, renderReferenceView, renderLookupView; src/core/js/word-break.js; tests/overflow-wrap.contract.test.mjs; tests/browser/overflow-wrap.browser.mjs"
     }
   ]
 }

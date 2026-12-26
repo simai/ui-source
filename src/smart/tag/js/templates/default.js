@@ -129,6 +129,13 @@ function renderClose(context) {
         `;
 }
 
+// overflow="wrap" (1.14.0, owner decision 2026-12-26): the label wraps inside
+// the tag, and a word wider than it breaks with a hyphen, measured by the
+// element (watchHyphens). Without it nothing is written.
+const wrapClasses = (block, context) => (context.overflow === 'wrap'
+    ? [`${block}--wrap`, context.hyphens ? `${block}--hyphens` : '']
+    : []);
+
 // A status on a tag that is neither pressed nor removed is a badge (owner
 // decision C140 (6), badges study BG-6): the tag draws the tonal badge of the
 // same status -- the same container fill, the same hue -- in the badge's size
@@ -144,6 +151,7 @@ function renderStatusBadge(context, textContent) {
         `sf-badge--${context.status}`,
         `sf-badge--size-${BADGE_FOR_TAG[context.size] || '1/3'}`,
         context.line ? `sf-badge--line-${context.line}` : '',
+        ...wrapClasses('sf-badge', context),
         'sf-tag-badge',
         'inline-flex',
         'flex-row',
@@ -170,6 +178,7 @@ function renderLinkTag(context, textContent) {
         context.height && context.height !== 'default' ? `sf-tag--height-${context.height}` : '',
         context.inline ? 'sf-tag--inline' : '',
         context.line ? `sf-tag--line-${context.line}` : '',
+        ...wrapClasses('sf-tag', context),
         'sf-tag--link',
         'inline-flex',
         'flex-row',
@@ -224,6 +233,7 @@ export function renderTagTemplate(context) {
         context.height && context.height !== 'default' ? `sf-tag--height-${context.height}` : '',
         context.inline ? 'sf-tag--inline' : '',
         context.line ? `sf-tag--line-${context.line}` : '',
+        ...wrapClasses('sf-tag', context),
         'inline-flex',
         'flex-row',
         'flex-nowrap',

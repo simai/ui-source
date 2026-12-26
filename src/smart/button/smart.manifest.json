@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.button",
-  "version": "1.20.1",
+  "version": "1.20.2",
   "title": "Buttons",
   "summary": "A native button with Framework presentation: size, appearance, colour role or status, optional start and end icons, height and radius. loading sets aria-busy and disables it against repeated activation. Attributes it does not own go to the inner control; a `data-*` is moved there, not copied (the host is display: contents and has no box): select the inner button by it (`[data-action]`, `closest('sf-button')` for the host), and read what was written on the host with `element.dataAttributes`.",
   "kind": "smart",
@@ -766,7 +766,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/button/index.js",
-        "sha256": "5d53db1d0f77c1a4645dc2c1e5e89d6c6577f09d5b5f0eb5ab2f0e0ca3c2bb09"
+        "sha256": "25e9fc1240d49e19c654f5f2c7fee44a80c1c4e6889741af00d55afea29f4632"
       }
     ],
     "generated_runtime": [

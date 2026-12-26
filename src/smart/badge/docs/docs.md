@@ -31,6 +31,7 @@ Main attributes:
 - `activity`
 - `icon-only`
 - `line`
+- `overflow`
 - `text`
 - `value`
 - `value-label`
@@ -76,6 +77,26 @@ The three heights are 24 · 28 · 32 on the desktop and on the phone (C140 (5):
 a badge is a mark, it does not shrink with the phone ladder); the phone keeps
 its text size 12 · 12 · 14. A compact region on the desktop draws 24 · 24 · 28.
 The three computed sizes must remain increasing in every supported breakpoint.
+
+## A long value
+
+`overflow` says what a text longer than the badge may be does (owner decision
+2026-12-26; the name `sf-button` and `sf-list-description` use):
+
+- `truncate` — the default: one line, cut with an ellipsis;
+- `wrap` — the text wraps inside the badge, for a place with free height, as a
+  record's field on a phone. The corners keep the round end of one line, so a
+  short badge is drawn the same either way. Ordinary words stay whole; a word
+  wider than the badge breaks with a hyphen where the browser has a dictionary
+  for the page's language (`lang`).
+
+```html
+<sf-badge overflow="wrap" text="Согласование закупочной документации с региональным представительством"></sf-badge>
+```
+
+Ask for it in a record's fields, not in a table's cells: there the row keeps
+its one line. The record view of the shared field renderers asks for it
+itself. A badge with a `value`, an icon alone and a figure stay on one line.
 
 ## Variant contract
 

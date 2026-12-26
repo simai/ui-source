@@ -20,6 +20,7 @@ import {
 import { cycleState, hasCycle, parseCycle, preloadSwitchIcons, pressCycle, themeCycleFollow, warnCycleToggle } from "../helpers/cycle";
 import { unlinkNameTip } from "../../component/icon-buttons/js/_name-tooltip.js";
 import { forcesWord } from "../../component/buttons/js/label-hyphens.js";
+import { createHyphenWatch } from "../../core/js/word-break.js";
 import manifest from "./component.json";
 import aliases from "./aliases.json";
 import {files as languageFiles} from "./lang/index.mjs";
@@ -540,8 +541,8 @@ class SfButton extends ButtonElement {
       cutTooltipId: this._sfCut ? partId(instancePath(this, {kind: "sf-button"}), "tooltip") : "",
       cutText: this._sfCut ? this.cutText() : "",
       // A word wider than the button breaks with a hyphen (1.20.0, owner
-      // option B; component.buttons 1.25.0): measured, see measureHyphens.
-      hyphens: Boolean(this._sfHyphens),
+      // option B; component.buttons 1.25.0): measured, see watchHyphens.
+      hyphens: Boolean(this._sfHyphens?.on),
       component: this,
     });
   }
@@ -618,57 +619,15 @@ class SfButton extends ButtonElement {
   // button gives it, read from the drawn label: the width the page or the row
   // gives decides it, not the text. The browser's dictionary for the lang of
   // the button or the page sets the hyphens; without one the word breaks as
-  // before. A label that fits, on one or more lines, is left as it is.
-  // At most one change a frame: a second one asked in the same frame (the
-  // label's box moved again after the first) waits for the next frame, so the
-  // observer is never fed a write in the frame it delivers.
-  measureHyphens() {
-    const on = forcesWord(this.hyphenLabel());
-    if (on === Boolean(this._sfHyphens)) return;
-    if (this._sfHyphenChanged) {
-      if (!this._sfHyphenFrame) {
-        this._sfHyphenFrame = requestAnimationFrame(() => {
-          this._sfHyphenFrame = 0;
-          this.measureHyphens();
-        });
-      }
-      return;
-    }
-    this._sfHyphenChanged = true;
-    requestAnimationFrame(() => { this._sfHyphenChanged = false; });
-    this._sfHyphens = on;
-    this.requestComponentUpdate("hyphens");
-  }
-
+  // before. A label that fits, on one or more lines, is left as it is. The
+  // watch is core/js/word-break.js's, one for every element that breaks a word.
   watchHyphens() {
-    const label = this.hyphenLabel();
-    if (this._sfHyphenLabel === label) {
-      // The same label with other words may keep its box: read it again in
-      // the next frame, as the observer would.
-      const words = label?.textContent ?? "";
-      if (label && words !== this._sfHyphenWords && !this._sfHyphenFrame) {
-        this._sfHyphenFrame = requestAnimationFrame(() => {
-          this._sfHyphenFrame = 0;
-          this.measureHyphens();
-        });
-      }
-      this._sfHyphenWords = words;
-      return;
-    }
-    this._sfHyphenWords = label?.textContent ?? "";
-    if (!label && this._sfHyphens) {
-      // No label to hyphenate any more (cut, or an icon came beside it).
-      this._sfHyphens = false;
-      this.requestComponentUpdate("hyphens");
-    }
-    this._sfHyphenObserver?.disconnect();
-    this._sfHyphenObserver = null;
-    this._sfHyphenLabel = label;
-    if (!label || typeof ResizeObserver === "undefined") return;
-    // The label's box follows the width given, the font arriving and the
-    // words: each may make a word fit or not.
-    this._sfHyphenObserver = new ResizeObserver(() => this.measureHyphens());
-    this._sfHyphenObserver.observe(label);
+    this._sfHyphens ||= createHyphenWatch({
+      label: () => this.hyphenLabel(),
+      breaks: forcesWord,
+      changed: () => this.requestComponentUpdate("hyphens"),
+    });
+    this._sfHyphens.follow();
   }
 
   template() {
@@ -1010,11 +969,7 @@ class SfButton extends ButtonElement {
     this._sfCutObserver?.disconnect();
     this._sfCutObserver = null;
     this._sfCutLabel = null;
-    this._sfHyphenObserver?.disconnect();
-    this._sfHyphenObserver = null;
-    this._sfHyphenLabel = null;
-    if (this._sfHyphenFrame) cancelAnimationFrame(this._sfHyphenFrame);
-    this._sfHyphenFrame = 0;
+    this._sfHyphens?.disconnect();
     this.disconnectForwardedHostAttributes();
     this._attributeObserver = null;
     super.onDisconnected?.();

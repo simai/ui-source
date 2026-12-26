@@ -125,7 +125,12 @@ for (const folder of readdirSync(smartRoot, {withFileTypes: true}).filter((entry
   // a class (sf-list-item's color-class bg-tertiary) is a token too.
   const component = join(smartRoot, folder, 'component.json');
   if (existsSync(component)) {
-    for (const spec of Object.values(JSON.parse(readFileSync(component, 'utf8')).settings ?? {})) {
+    for (const [name, spec] of Object.entries(JSON.parse(readFileSync(component, 'utf8')).settings ?? {})) {
+      // overflow is truncate or wrap (C301 (2)): a value the element answers
+      // with a class of its own sheet, never the class truncate. Read as one
+      // it bound the text-overflow sheet to sf-badge, sf-tag and
+      // sf-reference-link, whose default it is (2026-12-26).
+      if (name === 'overflow') continue;
       if (typeof spec?.default === 'string') for (const token of tokensOf(spec.default)) tokens.add(token);
     }
   }

@@ -23,7 +23,7 @@ root preserves the ordinary BEM classes and applies `root-class`, author
 - in a group: `key` (the tag's id in `sf-tag-group`'s `selected` and
   `selected-ids`; empty: its text);
 - presentation: `kind`, `status`, `appearance`, `size`, `height`, `line`,
-  `inline`, `root-class`;
+  `inline`, `overflow`, `root-class`;
 - state: `active` (a value: the tag holds it and reports it), `disabled`,
   `closable` (absent: the kind decides), `interactive`;
 - accessible names: `aria-label` (a host attribute), `close-label` (when unset,
@@ -101,6 +101,11 @@ pressing shows what being chosen looks like.
 - a long name ends in an ellipsis (the tag is at most 20rem and its container)
   and its whole text is the tag's tooltip; the label stays whole in the markup
   for a screen reader (C58);
+- `overflow="wrap"` (1.14.0, owner decision 2026-12-26; `truncate` is the
+  default) wraps the label inside the tag instead, for a place with free
+  height, as a record's field on a phone: no ellipsis and no tooltip, the
+  picture and the cross centred, a word wider than the tag broken with a
+  hyphen where the browser has a dictionary for the page's language;
 - in a one-row container (a flex row that does not wrap: filters, a table
   cell, a card) the tags keep their width; those that do not fit leave the row
   and a plain count «+N» stands after the last one shown, its title naming

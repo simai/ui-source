@@ -1,6 +1,7 @@
 import SfBaseElement from '../../core/js/smart-base';
 import { elementFromManifest } from '../../core/js/element-manifest';
 import { fieldSize } from '../../component/field-size';
+import { breaksWord, createHyphenWatch } from '../../core/js/word-break.js';
 import {
   BADGE_MAIN_TONAL,
   BADGE_SCHEMES,
@@ -181,6 +182,38 @@ class SfBadge extends BadgeElement {
     super.iconEnd = value;
   }
 
+  // ─── overflow="wrap" (1.10.0, owner decision 2026-12-26) ───────
+  // The drawn text while the badge wraps, else null. A name and value badge
+  // never wraps (C317), nor an icon alone or a figure: the template leaves
+  // the class out there.
+  wrappedText() {
+    return this.querySelector(':scope > .sf-badge--wrap > .sf-badge-text-container > .sf-badge-text');
+  }
+
+  // A word wider than the badge breaks with a hyphen, by the button's
+  // measure (core/js/word-break.js). A badge that does not
+  // wrap is not measured.
+  watchHyphens() {
+    if (!this._sfHyphens && !this.wrappedText()) return;
+    this._sfHyphens ||= createHyphenWatch({
+      label: () => this.wrappedText(),
+      breaks: (text) => breaksWord(text),
+      changed: () => this.requestComponentUpdate('hyphens'),
+    });
+    this._sfHyphens.follow();
+  }
+
+  afterRender(changed) {
+    const result = super.afterRender(changed);
+    this.watchHyphens();
+    return result;
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._sfHyphens?.disconnect();
+  }
+
   templateContext() {
     this.noteRetiredMain();
     const props = this.getPropsContext();
@@ -203,6 +236,7 @@ class SfBadge extends BadgeElement {
       // attribute through the props context.
       valueText: props.value ?? '',
       valueLabel: props.valueLabel || this.sfWord('value-label'),
+      hyphens: Boolean(this._sfHyphens?.on),
       component: this,
     });
   }
@@ -224,6 +258,7 @@ class SfBadge extends BadgeElement {
       activity: this.activity,
       iconOnly: this.iconOnly,
       tight: this.tight,
+      overflow: this.overflow,
       text: this.text,
       icon: this.icon,
       iconLeft: this.iconStart ?? '',

@@ -134,6 +134,15 @@ const sfBadgeMeta = {
       "default": "false",
       "description": "Keeps a narrow side room, for dense places: a table, a counter, a chip in a row -- --sf-space-1/3, one space step under the default --sf-space-1/2 (8 · 4 compact · 8 phone; BG-9: the room is a space step, no longer the button's text inset)."
     },
+    "overflow": {
+      "kind": "enum",
+      "values": [
+        "truncate",
+        "wrap"
+      ],
+      "default": "truncate",
+      "description": "What a text longer than the badge may be does (owner decision 2026-12-26, option B; one name with sf-button's and sf-list-description's overflow, C301 (2)): truncate (the default) keeps it on one line and cuts it with an ellipsis; wrap breaks it over as many lines as it takes, for a long value where the height is free, as a record's field on a phone. A short badge is drawn the same either way; one that wraps keeps the round end of one line at its corners. A word wider than the badge breaks with a hyphen where the browser has a dictionary for the page's language. A badge with a value (value) stays on one line."
+    },
     "text": {
       "kind": "custom",
       "valueType": "string",

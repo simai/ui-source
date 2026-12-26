@@ -1,0 +1,161 @@
+// A word wider than its place breaks with a hyphen: the measure and its watch
+// (core.runtime 1.109.0). Moved here whole from component.buttons
+// js/label-hyphens.js, which read it for sf-button alone (1.25.0, owner
+// decision 2026-12-10, option B); sf-badge, sf-tag and sf-reference-link ask
+// the same question of a text with overflow="wrap" (owner decision
+// 2026-12-26). One measure, one watch, no copy in an element.
+//
+// hyphens: auto cannot be on for every text: it lowers the text's least width,
+// so a row that does not fit would break short words. An element therefore
+// measures and turns it on for a text whose widest word does not fit. The
+// dictionary is the browser's for the language of the element or the page;
+// without one the word breaks without the sign.
+//
+// Every bundle that breaks words carries its own copy of this module, so the
+// one ruler lives on the shared global.
+
+// The gaps a line may break at: white space, except the no-break spaces.
+const SPACES = /[^\S   ]+/u;
+// A word may also break after a hyphen, a soft hyphen or a dash it holds.
+const AFTER_HYPHEN = /(?<=[-­‐‒–])/u;
+
+// The properties that make a word's width.
+const FONT = [
+  'fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'fontStretch', 'fontVariant',
+  'fontFeatureSettings', 'fontVariationSettings', 'fontKerning', 'fontOpticalSizing',
+  'letterSpacing', 'textTransform', 'textRendering',
+];
+
+const GRAIN = 0.5;
+
+function ruler(doc) {
+  const root = globalThis.SF = globalThis.SF || {};
+  let span = root.__sfButtonRuler;
+  if (!span || span.ownerDocument !== doc || !span.isConnected) {
+    span = doc.createElement('span');
+    span.setAttribute('aria-hidden', 'true');
+    // Fixed and hidden: it neither paints nor adds to any scroll area.
+    span.style.cssText = 'position:fixed;inset-block-start:0;inset-inline-start:0;visibility:hidden;white-space:pre;pointer-events:none;contain:layout style';
+    (doc.body || doc.documentElement).append(span);
+    Object.defineProperty(root, '__sfButtonRuler', {value: span, configurable: true, writable: true});
+  }
+  return span;
+}
+
+/** The widest unbreakable piece of a label's words, in CSS pixels. */
+export function widestWord(label, style = getComputedStyle(label)) {
+  const words = String(label.textContent || '')
+    .split(SPACES)
+    .flatMap((word) => word.split(AFTER_HYPHEN))
+    .filter(Boolean);
+  if (!words.length) return 0;
+  const span = ruler(label.ownerDocument);
+  for (const name of FONT) span.style[name] = style[name];
+  span.lang = label.closest('[lang]')?.getAttribute('lang') || '';
+  let widest = 0;
+  for (const word of words) {
+    span.textContent = word;
+    widest = Math.max(widest, span.getBoundingClientRect().width);
+  }
+  span.textContent = '';
+  return widest;
+}
+
+const px = (value) => Number.parseFloat(value) || 0;
+
+/** The width the label's words have: its box less its own inset. */
+export function labelRoom(label, style = getComputedStyle(label)) {
+  return label.getBoundingClientRect().width
+    - px(style.paddingInlineStart) - px(style.paddingInlineEnd)
+    - px(style.borderInlineStartWidth) - px(style.borderInlineEndWidth);
+}
+
+/**
+ * Whether the widest word of a text is wider than the room its box has, so
+ * the line breaks inside the word. A text on one line breaks none. `words` is
+ * the element that holds the words when the box holds more than them (the
+ * new-tab sign of a reference).
+ */
+export function breaksWord(label, words = label) {
+  if (!label?.isConnected || !words) return false;
+  const style = getComputedStyle(label);
+  const line = px(style.lineHeight) || px(style.fontSize) * 1.2;
+  const height = label.getBoundingClientRect().height - px(style.paddingBlockStart) - px(style.paddingBlockEnd);
+  if (!line || height < line * 1.5) return false;
+  return widestWord(words, style) > labelRoom(label, style) + GRAIN;
+}
+
+/**
+ * Keeps the answer true while the label's box, font or words change:
+ *
+ *   label()        the drawn label to read now, or null when there is none;
+ *   breaks(label)  whether a word of it breaks (breaksWord);
+ *   changed()      asked when `on` changed: the element draws again.
+ *
+ * At most one change a frame: a second one asked in the same frame (the
+ * label's box moved again after the first) waits for the next frame, so the
+ * observer is never fed a write in the frame it delivers.
+ */
+export function createHyphenWatch({label, breaks, changed}) {
+  let watched = null;
+  let words = '';
+  let observer = null;
+  let frame = 0;
+  let written = false;
+  const measureNextFrame = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      watch.measure();
+    });
+  };
+  const watch = {
+    on: false,
+    measure() {
+      const on = Boolean(breaks(label()));
+      if (on === watch.on) return;
+      if (written) {
+        measureNextFrame();
+        return;
+      }
+      written = true;
+      requestAnimationFrame(() => { written = false; });
+      watch.on = on;
+      changed();
+    },
+    // After each drawing: the label may be another element, or the same one
+    // with other words, which may keep its box -- read then in the next
+    // frame, as the observer would.
+    follow() {
+      const now = label();
+      const text = now?.textContent ?? '';
+      if (watched === now) {
+        if (now && text !== words) measureNextFrame();
+        words = text;
+        return;
+      }
+      words = text;
+      if (!now && watch.on) {
+        // No label to hyphenate any more (cut, or an icon came beside it).
+        watch.on = false;
+        changed();
+      }
+      observer?.disconnect();
+      observer = null;
+      watched = now;
+      if (!now || typeof ResizeObserver === 'undefined') return;
+      // The label's box follows the width given, the font arriving and the
+      // words: each may make a word fit or not.
+      observer = new ResizeObserver(() => watch.measure());
+      observer.observe(now);
+    },
+    disconnect() {
+      observer?.disconnect();
+      observer = null;
+      watched = null;
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+    },
+  };
+  return watch;
+}
