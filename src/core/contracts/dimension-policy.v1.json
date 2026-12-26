@@ -450,6 +450,22 @@
       "contextPattern": "\\{blockSize: \\[`\\$\\{from\\}px`, `\\$\\{to\\}px`\\]\\}",
       "status": "accepted-runtime-geometry",
       "reason": "The accordion section's height motion (owner decision C154 (4)): the section moves from the height it stood at to the one it stands at now, both measured with getBoundingClientRect in CSS pixels at the press; the clock is the class sheet's (--sf-accordion--duration, --sf-ease-move)."
+    },
+    {
+      "id": "notice-place-over-open-layers",
+      "category": "runtime-review",
+      "filePattern": "^core/js/notice-place\\.js$",
+      "contextPattern": "(?:write\\(target, property, `|'scrollPaddingBlockEnd', `\\$\\{room \\+ |insetBlockEnd = lift === null)",
+      "status": "accepted-runtime-geometry",
+      "reason": "Where the notices stand over an open sheet or a side panel (owner decision q-edc17386ff): the distance from the window's bottom is measured from the panel's and its button row's boxes and the visual viewport, and the room the panel's end is given is the notices' rendered height with the gap and edge the area's sheet takes from the space scale (--sf-space-1/3, --sf-space-1), read computed; the browser reports them in CSS pixels, and they are kept exact and taken back when the layer closes."
+    },
+    {
+      "id": "header-site-cut-words-width",
+      "category": "runtime-review",
+      "filePattern": "^smart/header-site/js/tools-overflow\\.js$",
+      "contextPattern": "--sf-site-header--words-size', `\\$\\{width\\}px`",
+      "status": "accepted-runtime-geometry",
+      "reason": "A name among the tools of a collapsed sf-header-site bar is cut to the room the row has left (owner decision q-cc03c96cb8): the row's measured content box less the measured widths of what stays in it, never under the measured width of the name's own first letter and the ellipsis; in CSS pixels, kept exact so the bar is one line."
     }
   ]
 }
