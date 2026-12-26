@@ -186,6 +186,18 @@ call returns `null` and warns in the console.
   button answers once that dialog closes. At
   most four show at once and the rest wait their turn; the same message again
   counts up (`×2`) instead of stacking twice.
+- The messages do not cover the buttons of an open sheet or side panel (owner
+  decision q-edc17386ff, core.runtime 1.109.0). Over a bottom sheet -- a drawer
+  at the bottom, a window or a menu on a phone -- they stand on its top edge,
+  `--sf-space-1/3` above it. Where there is no room for them above the sheet,
+  and over a side panel at every width, they stand the same gap above its row
+  of buttons, and the content under them can be scrolled clear. A window in the
+  middle moves them only when its own buttons would be under them. Whichever
+  came first, they go there and back with the sheet, follow its height, and
+  with a phone's keyboard up do not stand behind it. There is nothing to set;
+  an area a page puts at the top stays at the top. The row of buttons is the
+  panel's own foot (`slot="footer"`) or the row the panel pins at the end of
+  its content; a page's own bar it draws elsewhere is not known to it.
 - The messages of the corner are a stack (core.runtime 1.55.0, owner decision
   C50): the newest in front, the two before it peeking out behind it by
   `--sf-space-1/2` (12; compact and phone 8), each 5 % narrower, their content
@@ -269,3 +281,12 @@ status colour does: an icon button inside the toast keeps its own glyph size
   room around the capitals instead of a half: the space under the action is
   the space above the status icon's ink, as on sf-alert (19 at 1440, 14.5
   compact and on a phone; 22.2 and 16.9 before).
+
+## Version notes (1.10.0, owner decision q-edc17386ff)
+
+- The notification area is put above an open sheet or above the buttons of a
+  sheet or a side panel (core/js/notice-place.js). The sheet of the toast gives
+  it the gap (the second value of the area's `gap`) and the move
+  (`inset-block-end`, none with reduced motion). A message that arrives while a
+  sheet is open fades in where it stands instead of coming from the window's
+  edge, which would take it across the buttons.

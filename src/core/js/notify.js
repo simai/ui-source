@@ -25,6 +25,8 @@ import {pageText} from './page-language';
 // English built in; the other languages from a language file (C282).
 import NOTIFY_TEXT from './lang/notify/index.mjs';
 import {closeLayer, hasLayer, openLayer, openLayers, raiseLayer} from './layer-stack';
+// Over a sheet or a panel's buttons, never on them (q-edc17386ff).
+import {createNoticePlace} from './notice-place.js';
 // The device's reduced motion or the site's «остановить движение» (C196).
 import {reducedMotion} from './motion.js';
 
@@ -64,6 +66,10 @@ const state = {
   // The area is being put back on top (LY-13), and the toggle watch is on.
   raising: false,
   watchingTopLayer: false,
+  // Where the area stands while a sheet or a side panel is open, and whether
+  // a message has been put there since the area was last empty.
+  place: createNoticePlace(),
+  placed: false,
 };
 
 
@@ -103,6 +109,7 @@ function layout() {
       timers(toast, 'stack', false);
       timers(toast, 'hidden', false);
     });
+    placeArea(area, toasts.length ? area.offsetHeight : 0);
     return;
   }
   const open = state.open;
@@ -111,6 +118,11 @@ function layout() {
   const gap = Number.parseFloat(globalThis.getComputedStyle(area).rowGap) || 0;
   const heights = toasts.map((toast) => toast.offsetHeight);
   const front = heights[0] ?? 0;
+  const layers = Math.min(toasts.length, STACK_LAYERS);
+  const closed = toasts.length ? front + gap * (layers - 1) : 0;
+  const size = open ? Math.max(0, heights.reduce((sum, height) => sum + height + gap, -gap)) : closed;
+  // The place first: a message coming in starts from it.
+  placeArea(area, closed, size);
   let reach = 0;
   toasts.forEach((toast, at) => {
     const layer = Math.min(at, STACK_LAYERS - 1);
@@ -127,7 +139,9 @@ function layout() {
     }
     // A message coming in starts outside the window's edge (C50): its own
     // height and the area's distance from that edge past where it will stand.
-    if (toast.dataset.stackEntering !== undefined) away = -(heights[at] + edgeDistance(area, top));
+    // Over a sheet or a row of buttons it fades in where it stands: on its way
+    // from the edge it would pass over the buttons.
+    if (toast.dataset.stackEntering !== undefined && state.place.lift === null) away = -(heights[at] + edgeDistance(area, top));
     toast.style.transform = `translateY(${top ? away : -away}px) scale(${scale})`;
     toast.style.clipPath = clip ? (top ? `inset(${clip}px 0 0 0)` : `inset(0 0 ${clip}px 0)`) : '';
     toast.style.zIndex = String(toasts.length - at);
@@ -137,9 +151,13 @@ function layout() {
     timers(toast, 'stack', open);
     timers(toast, 'hidden', hidden);
   });
-  const layers = Math.min(toasts.length, STACK_LAYERS);
-  const size = open ? Math.max(0, reach - gap) : (toasts.length ? front + gap * (layers - 1) : 0);
   area.style.blockSize = `${size}px`;
+}
+
+// The first message of an empty area is put in its place, not carried there.
+function placeArea(area, height, size = height) {
+  state.place.show({area, height, size, still: !state.placed});
+  if (height && state.shown.some((entry) => entry.settled)) state.placed = true;
 }
 
 // How far the area stands from the window edge it grows from.
@@ -318,6 +336,8 @@ function showRegion() {
     place: ({zIndex, index}) => {
       area.style.zIndex = String(zIndex);
       keepAbove(index);
+      // Called on every change of the stack: a sheet opened or closed.
+      state.place.watch();
     },
   });
 }
@@ -373,6 +393,8 @@ function hideRegionWhenEmpty() {
   if (!area || state.shown.length || state.waiting.length) return;
   if (typeof area.hidePopover === 'function' && area.matches(':popover-open')) area.hidePopover();
   closeLayer(area, {restoreFocus: false});
+  state.place.home();
+  state.placed = false;
   // An empty area is no longer under the pointer, in focus or tapped open.
   state.hover = false;
   state.focus = false;
@@ -662,7 +684,10 @@ function close(id) {
 export function configureNotifications({placement, max, layout: arrangement} = {}) {
   if (PLACEMENTS.has(placement)) {
     state.placement = placement;
-    if (state.region) state.region.dataset.placement = placement;
+    if (state.region) {
+      state.region.dataset.placement = placement;
+      layout();
+    }
   }
   if (Number.isInteger(max) && max > 0) state.max = max;
   if (LAYOUTS.has(arrangement) && arrangement !== state.layout) {
