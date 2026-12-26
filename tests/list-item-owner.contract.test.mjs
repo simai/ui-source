@@ -46,7 +46,9 @@ test('List Item source contract includes machine value and all visible labels up
   const component = JSON.parse(await read('src/smart/list-item/component.json'));
   assert.deepEqual(component.settings.value, {type: 'string', default: '', summary: component.settings.value.summary});
   assert.match(source, /elementFromManifest\(manifest/);
-  assert.match(source, /\.sf-list-item-container, \.sf-avatar-label-group-title, \.sf-tag-container/);
+  // 1.7.3: the template alone writes the label, in every kind of row
+  // (smart-patched-state.contract.test.mjs changes the text and reads it).
+  assert.doesNotMatch(source, /textNode\.textContent = |updateDom\(/);
   assert.equal(manifest.inputs.properties.value.type, 'string');
   assert.equal(manifest.item_contract.parent, 'smart.dropdown');
   assert.match(manifest.contracts.standalone.const, /Non-interactive/);

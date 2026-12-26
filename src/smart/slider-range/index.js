@@ -514,6 +514,14 @@ class SfRangeSlider extends RangeSliderElement {
     return requiresRerender ? 'lit' : 'dom';
   }
 
+  writeRootStyle(root) {
+    // The drawn root is the group (F3): the style goes where root-class does.
+    const group = root.closest('.sf-range-slider-group') || root;
+    const style = this.getRootStyle();
+    if (style) group.setAttribute('style', style);
+    else group.removeAttribute('style');
+  }
+
   updateDom(changedAttributes = []) {
     const root = this.getSliderRoot();
     if (!(root instanceof HTMLElement)) {
@@ -521,11 +529,10 @@ class SfRangeSlider extends RangeSliderElement {
     }
 
     if (changedAttributes.includes('style') || changedAttributes.includes('root-style')) {
-      // The drawn root is the group (F3): the style goes where root-class does.
-      const group = root.closest('.sf-range-slider-group') || root;
-      const style = this.getRootStyle();
-      if (style) group.setAttribute('style', style);
-      else group.removeAttribute('style');
+      this.writeRootStyle(root);
+      // Written past lit, which keeps the style it drew last: the next drawing
+      // writes it again (afterRender).
+      this._rootStylePatched = true;
     }
 
     if (
@@ -551,6 +558,10 @@ class SfRangeSlider extends RangeSliderElement {
 
     this._boundRoot = this.getSliderRoot();
     if (this._boundRoot) {
+      if (this._rootStylePatched) {
+        this._rootStylePatched = false;
+        if (this.hasBuiltInTemplate(this.componentTemplateName)) this.writeRootStyle(this._boundRoot);
+      }
       bindRangeSlider(this._boundRoot, this);
       this.addSliderListeners(this._boundRoot);
 

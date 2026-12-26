@@ -2,7 +2,7 @@ import SfBaseElement from '../../core/js/smart-base';
 import { elementFromManifest } from '../../core/js/element-manifest';
 import { renderIconButtonTemplate } from './js/templates/default';
 import { resolveControlSpacing } from '../../core/js/control-spacing';
-import { ANCHORED_BADGE_ATTRIBUTES, elementBadge, nameWithBadge } from '../helpers/anchored-badge';
+import { ANCHORED_BADGE_ATTRIBUTES, elementBadge } from '../helpers/anchored-badge';
 import { repeatsName } from '../../component/tooltip/js/_name-repeat.js';
 import { cycleState, hasCycle, parseCycle, preloadSwitchIcons, pressCycle, themeCycleFollow, warnCycleToggle } from '../helpers/cycle';
 import { noteDeprecated } from '../../core/js/deprecations';
@@ -149,7 +149,7 @@ class SfIconButton extends IconButtonElement {
   // aria-label is the host's (§3.1), not a setting, so the manifest makes no
   // attribute of it; it is watched here, or a name changed after the first
   // drawing never reached the button (sf-language's «Язык: Русский» stayed
-  // after a choice, 2026-11-06). updateDom patches it.
+  // after a choice, 2026-11-06). The template draws it.
   static get observedAttributes() {
     return [...new Set([...super.observedAttributes, 'aria-label', 'title'])];
   }
@@ -315,10 +315,13 @@ class SfIconButton extends IconButtonElement {
     return renderIconButtonTemplate(this.templateContext());
   }
 
+  // What the template writes is changed by the template alone: lit keeps the
+  // value it wrote last, so a disabled, a name or a glyph written past it was
+  // left standing by the next drawing that brought the old value back
+  // (1.15.1: disabled together with scheme drew a disabled host with a button
+  // that took the press). Only what no template writes is patched here.
   resolveUpdateMode(changedAttributes = []) {
-    // loading is drawn by the template, not patched: it puts the spinner in
-    // place of the icon (simai/ui-source#10).
-    const directPatchAttributes = ['disabled', 'focusable-disabled', 'aria-label', 'icon', 'title', 'tooltip'];
+    const directPatchAttributes = ['title', 'tooltip'];
     // A cycle's name and icon come from its item: drawn, not patched; a link
     // is drawn too (disabled takes its href away).
     if (this.cycleState() || this.hasAttribute('href')) return 'lit';
@@ -333,46 +336,9 @@ class SfIconButton extends IconButtonElement {
     return 'lit';
   }
 
-  updateDom(changedAttributes = []) {
+  updateDom() {
     const button = this.querySelector('.sf-icon-button');
     if (!button) return false;
-
-    if (changedAttributes.includes('disabled') || changedAttributes.includes('focusable-disabled')) {
-      // focusable-disabled (1.15.0): off, the button keeps its focus and says
-      // aria-disabled; the template writes the same.
-      const soft = this.softDisabled();
-      button.disabled = Boolean((this.disabled && !soft) || this.loading);
-      if (soft) button.setAttribute('aria-disabled', 'true');
-      else if (button.getAttribute('aria-disabled') === 'true' && this.getAttribute('aria-disabled') !== 'true') button.removeAttribute('aria-disabled');
-      // A loading one that is disabled as well wears the disabled look (C36
-      // follow-up); the template writes the same class.
-      if (this.loading) button.classList.toggle('disabled', Boolean(this.disabled));
-    }
-
-    if (changedAttributes.includes('aria-label')) {
-      // While a toggle with label-pressed is on, its pressed name stands.
-      const label = (this.pressed === true && this.labelPressed) || this.getAttribute('aria-label') || '';
-      if (label) {
-        button.setAttribute('aria-label', nameWithBadge(label, elementBadge(this).phrase));
-      } else {
-        button.removeAttribute('aria-label');
-      }
-    }
-
-    if (changedAttributes.includes('icon')) {
-      // The glyph is sf-icon's: its icon setting is changed, and it draws the
-      // name and asks the Loader for it. Writing the glyph's text here took
-      // lit's markers out of sf-icon's drawing and left its icon attribute on
-      // the old name; moved afterwards (sf-drawer taking its column under
-      // body), the icon drew again and threw "Cannot set properties of null
-      // (setting 'data')".
-      const iconElement = button.querySelector(':scope > sf-icon');
-      if (iconElement) {
-        iconElement.setAttribute('icon', this.icon);
-      } else if (!this.loading) {
-        return false;
-      }
-    }
 
     applyButtonAttributes(this, button);
     this.syncNameTooltip();

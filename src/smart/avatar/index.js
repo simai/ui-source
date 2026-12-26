@@ -272,38 +272,6 @@ class SfAvatar extends AvatarElement {
     return this.templateRenderer()(this.templateContext());
   }
 
-  resolveUpdateMode(changedAttributes = []) {
-    const directPatchAttributes = ["disabled"];
-
-    if (
-      changedAttributes.length > 0 &&
-      changedAttributes.every((attr) => directPatchAttributes.includes(attr))
-    ) {
-      return "dom";
-    }
-
-    return "lit";
-  }
-
-  updateDom(changedAttributes = []) {
-    const button = this.querySelector(".sf-avatar");
-
-    // Only a button takes disabled in place; a link or a picture draws again.
-    if (!button || button.localName !== "button") {
-      return false;
-    }
-
-    if (changedAttributes.includes("aria-label")) {
-      button.setAttribute("aria-label", this.spokenName);
-    }
-
-    if (changedAttributes.includes("disabled")) {
-      button.disabled = this.disabled;
-    }
-
-    return true;
-  }
-
   get value() {
     return {
       template: this.templateName,

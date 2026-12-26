@@ -97,5 +97,5 @@ test('versions: engine and class slider are majors, the carousel a minor on the 
   assert.equal(ranges(await passport('slider'))['component.swiper'], '^2.0.0');
   assert.equal(ranges(await passport('carousel'))['component.swiper'], '^2.0.0');
   assert.equal(ranges(await passport('carousel'))['component.slider'], '^2.0.0');
-  assert.equal(JSON.parse(await read('src/smart/slider/component.json')).version, '1.5.0');
+  assert.equal(JSON.parse(await read('src/smart/slider/component.json')).version, '1.5.1');
 });

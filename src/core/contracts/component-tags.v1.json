@@ -41,7 +41,7 @@
     {
       "tag": "sf-avatar",
       "package": "smart",
-      "version": "1.8.8",
+      "version": "1.8.9",
       "loaded_by": "loader",
       "rule": "cl-avatar",
       "id": "smart.avatar"
@@ -127,7 +127,7 @@
     {
       "tag": "sf-button-icon",
       "package": "smart",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "loaded_by": "loader",
       "rule": "cl-button-icon",
       "id": "smart.button-icon"
@@ -429,7 +429,7 @@
     {
       "tag": "sf-icon-button",
       "package": "smart",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "loaded_by": "loader",
       "rule": "cl-button-icon",
       "id": "smart.button-icon",
@@ -598,7 +598,7 @@
     {
       "tag": "sf-list-item",
       "package": "smart",
-      "version": "1.7.2",
+      "version": "1.7.3",
       "loaded_by": "loader",
       "rule": "cl-list-item",
       "id": "smart.list-item"
@@ -724,7 +724,7 @@
     {
       "tag": "sf-progress-scale",
       "package": "smart",
-      "version": "1.5.2",
+      "version": "1.5.3",
       "loaded_by": "loader",
       "rule": "cl-progress-scale",
       "id": "smart.progress-scale"
@@ -751,7 +751,7 @@
     {
       "tag": "sf-range-slider",
       "package": "smart",
-      "version": "1.8.1",
+      "version": "1.8.2",
       "loaded_by": "loader",
       "rule": "cl-slider-range",
       "id": "smart.slider-range",
@@ -832,7 +832,7 @@
     {
       "tag": "sf-slider",
       "package": "smart",
-      "version": "1.5.0",
+      "version": "1.5.1",
       "loaded_by": "loader",
       "rule": "cl-slider",
       "id": "smart.slider"
@@ -840,7 +840,7 @@
     {
       "tag": "sf-slider-range",
       "package": "smart",
-      "version": "1.8.1",
+      "version": "1.8.2",
       "loaded_by": "loader",
       "rule": "cl-slider-range",
       "id": "smart.slider-range"

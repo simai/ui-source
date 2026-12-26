@@ -23382,6 +23382,49 @@
       },
       "owner": "ui-source",
       "source": "src/smart/field-renderers/index.js renderChoiceView, renderChoicesView, renderUserView, renderReferenceView, renderLookupView; src/core/js/word-break.js; tests/overflow-wrap.contract.test.mjs; tests/browser/overflow-wrap.browser.mjs"
+    },
+    {
+      "id": "behaviour-smart-patched-state-is-drawn",
+      "recorded_on": "2026-12-26",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "sf-button-icon 1.15.1, sf-avatar 1.8.9, sf-list-item 1.7.3 and sf-progress-scale 1.5.3 draw every change of what their template writes; they wrote some of it into the drawn markup themselves, and a value that came back together with another setting stayed wrong (disabled and scheme: a disabled host whose button took the press). For these changes sf-updated and sf-props-change now say updateMode lit where they said dom, and sf-before-render and sf-after-render are sent too, as on sf-button. Markup, look, settings, values and keys are unchanged. There is no switch back and nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "sf-button-icon",
+          "attribute": "disabled, focusable-disabled, aria-label, icon",
+          "from": "written into the drawn markup, updateMode dom",
+          "to": "drawn by the template, updateMode lit"
+        },
+        {
+          "component": "sf-avatar",
+          "attribute": "disabled",
+          "from": "written into the drawn markup, updateMode dom",
+          "to": "drawn by the template, updateMode lit"
+        },
+        {
+          "component": "sf-list-item",
+          "attribute": "text, aria-label, disabled, selected, checked",
+          "from": "written into the drawn markup, updateMode dom",
+          "to": "drawn by the template, updateMode lit"
+        },
+        {
+          "component": "sf-progress-scale",
+          "attribute": "value, status, meter, label, value-text, warning-at, error-at, aria-label",
+          "from": "written into the drawn markup, updateMode dom",
+          "to": "drawn by the template, updateMode lit"
+        }
+      ],
+      "deprecated_on": "2026-12-26",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "Nothing to do on a page. A listener that told these changes by updateMode dom reads changedAttributes of the same event. A script that reads the inner markup right after a change waits for sf-updated.",
+      "examples": {
+        "before": "icon.addEventListener('sf-updated', (event) => { if (event.detail.updateMode === 'dom') refresh(); });",
+        "after": "icon.addEventListener('sf-updated', (event) => { if (event.detail.changedAttributes.includes('disabled')) refresh(); });"
+      },
+      "owner": "ui-source",
+      "source": "src/smart/button-icon/index.js, src/smart/avatar/index.js, src/smart/list-item/index.js, src/smart/progress-scale/index.js; tests/smart-patched-state.contract.test.mjs; tests/browser/smart-patched-state.browser.mjs"
     }
   ]
 }

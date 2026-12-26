@@ -1,4 +1,5 @@
 import { html, nothing } from "lit";
+import { live } from "lit/directives/live.js";
 import { nearestFieldSize } from "../../../../component/field-size";
 import { avatarPicture } from "../../../avatar/js/picture";
 
@@ -8,6 +9,10 @@ import { avatarPicture } from "../../../avatar/js/picture";
 // owner went on showing a tick, with the row's own highlight gone from under it.
 export function renderListItemTemplate(context) {
   const isOption = context.option === true;
+  // A general row's mark is held against the box itself, not against what was
+  // drawn last (live): the person's press moves the box between two drawings.
+  // An option's box is the list's (sf-dropdown), which answers the press.
+  const marked = Boolean(context.checked || context.selected);
   const textContent = context.component?.hasSlotContent?.("text")
     ? context.component.getSlotContent("text")
     : context.text;
@@ -94,7 +99,7 @@ export function renderListItemTemplate(context) {
         >
           <span class="sf-checkbox-box flex">
             <input
-              .checked=${Boolean(context.checked || context.selected)}
+              .checked=${isOption ? marked : live(marked)}
               ?disabled=${context.disabled}
               tabindex="-1"
               type="checkbox"

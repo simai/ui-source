@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.list-item",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "title": "List item",
   "summary": "A row: an option sf-dropdown captures, or the general list row -- a supporting line, a row a person acts on, an item of an sf-sortable list, a pinned row.",
   "kind": "smart",
@@ -355,7 +355,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/list-item/index.js",
-        "sha256": "b6332ce1223a3678e3e0cfc25fd9cecef1001c8ebabaadc33b0f063b03b653aa"
+        "sha256": "d354155a85126c74dda890018bcb8cfd40eb055e6ff0d9d292e50e237983a092"
       }
     ],
     "generated_runtime": [
