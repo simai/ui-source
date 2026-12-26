@@ -45,8 +45,8 @@ format: `YYYY` is four digits, `YY` two, the day and the month one or two, and
 between them any of `.` `/` `-` `,` or a space. The year is 1000 to 9999. Text
 that is not such a date -- two dates glued together by a paste
 (`20.11.202630.10.2026`), a five-digit year, a date with something after it, a
-day the month does not have -- or a date outside `min-date`/`max-date`, puts the
-field back to the value it held: a half-typed date must not clear a stored one,
+day the month does not have -- or a date outside `min-date`/`max-date` is refused
+(see "Text the field refuses"): a half-typed date must not clear a stored one,
 and nothing is ever read as a different date than the one typed. Emptying the field clears the value, because
 deleting the text is how a person says there is no date. Enter commits what is
 typed; ArrowDown still opens the calendar.
@@ -63,6 +63,31 @@ box takes no typing, paste, drop or deletion and opens no on-screen keyboard,
 but it is not `readonly`, so it keeps the field's edge and hover and a screen
 reader does not call it read-only. Its `start-value` and `end-value`
 are read with the same parser, so a value holding two dates is not a date.
+
+### Text the field refuses
+
+Text the field cannot take stays as typed (1.19.0; before, the field went back to
+its former value without a word). Nothing is marked while the person types.
+On Enter, or on leaving the field, it is drawn invalid and says what is wrong:
+the format, a day that does not exist, the bound (`Дата не позже 31.12.2027.`)
+or the minute step. The error goes while the text is corrected, the moment it
+is right; the value itself is taken on Enter or on leaving, as always.
+
+While the text is refused:
+
+| | |
+| --- | --- |
+| `value`, `date` | the last value the field took |
+| `change` | not sent; it comes with the next value taken |
+| `validity` | `badInput`, `rangeUnderflow`, `rangeOverflow` or `stepMismatch`; `checkValidity()` answers false |
+| the form | does not submit; `FormData` has no entry for the field, never the former value |
+
+A page without a form asks `checkValidity()` before it saves. The page's own
+`invalid` and `error-message`, and `setCustomValidity()`, win over the field's
+words and stay. A day chosen on the calendar, a value the page writes,
+`readonly` and `form.reset()` take the refused text away; `disabled` keeps the
+text and, as for any field, is not checked. A value the page itself wrote past
+its bounds is not refused.
 
 The mask properties (`mask`, `mask-pattern`, `mask-lazy`,
 `mask-placeholder-char`, `mask-options`) reach the field only where it can be
@@ -194,8 +219,8 @@ Bounds:
 - `minute-step` (1 to 60, default 1) is the minutes a step moves, counted from
   the hour: with 15 the minutes are 00, 15, 30 and 45.
 
-A typed time outside the bounds or off the step puts the field back to the
-value it held, as a date outside `min-date`/`max-date` does. `range` is a
+A typed time outside the bounds or off the step is refused, as a date outside
+`min-date`/`max-date` is. `range` is a
 range of dates and is read in date mode only.
 
 The `change` detail carries `mode` and, in datetime and time mode, `time`

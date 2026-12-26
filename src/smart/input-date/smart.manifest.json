@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.input-date",
-  "version": "1.18.3",
+  "version": "1.19.0",
   "title": "Datepicker",
   "summary": "Accessible date, date-and-time, time and date-range picker with popup and inline presentation, calendar and time navigation and host-owned values.",
   "kind": "composite",
@@ -789,7 +789,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/input-date/index.js",
-        "sha256": "b6844393b7c498fcaf790de91c4a8aa5add1e0cfbe67f158c0521ffeac10cfd5"
+        "sha256": "39e3d53422b6dd0796e6af05f249120f66f00475da2ecee7ee67b3ed17e58789"
       },
       {
         "path": "src/smart/input-date/js/templates/default.js",
@@ -801,7 +801,7 @@
       },
       {
         "path": "src/smart/input-date/docs/smart-datepicker-guide.md",
-        "sha256": "62ac03c0088ec8cc1506e11a681c3a429a3ec7752d2be511e8ec707996ce7577"
+        "sha256": "2fb7949f9c9f10b046d10d3e784da7b6dacf6804ae7677a2d0a1faf3c322def6"
       }
     ],
     "generated_runtime": [

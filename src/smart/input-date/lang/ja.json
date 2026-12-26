@@ -41,6 +41,15 @@
     "mark-count": {
       "other": "{n} 件の予定"
     },
-    "mark-present": "予定あり"
+    "mark-present": "予定あり",
+    "date-format": "{format} の形式で日付を入力してください。",
+    "date-too-early": "{min} 以降の日付を入力してください。",
+    "date-too-late": "{max} 以前の日付を入力してください。",
+    "datetime-format": "{format} の形式で日付と時刻を入力してください。",
+    "no-such-date": "存在しない日付です: {text}",
+    "time-format": "{format} の形式で時刻を入力してください。",
+    "time-off-step": "分は {step} 分刻みで入力してください。",
+    "time-too-early": "{min} 以降の時刻を入力してください。",
+    "time-too-late": "{max} 以前の時刻を入力してください。"
   }
 }

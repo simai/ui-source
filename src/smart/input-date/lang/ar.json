@@ -46,6 +46,15 @@
       "many": "{n} أحداث",
       "other": "{n} أحداث"
     },
-    "mark-present": "توجد أحداث"
+    "mark-present": "توجد أحداث",
+    "date-format": "أدخل التاريخ بالصيغة {format}.",
+    "date-too-early": "ليس قبل {min}.",
+    "date-too-late": "ليس بعد {max}.",
+    "datetime-format": "أدخل التاريخ والوقت بالصيغة {format}.",
+    "no-such-date": "لا يوجد تاريخ كهذا: {text}.",
+    "time-format": "أدخل الوقت بالصيغة {format}.",
+    "time-off-step": "الدقائق بخطوات من {step}.",
+    "time-too-early": "ليس قبل {min}.",
+    "time-too-late": "ليس بعد {max}."
   }
 }

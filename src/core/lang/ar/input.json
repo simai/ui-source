@@ -9,8 +9,8 @@
   "status": "draft",
   "review": "Machine translation by the Framework dispatcher (C278, 2026-11-18): every word, CLDR plural forms, country and language names from CLDR; not yet read by a native speaker.",
   "coverage": {
-    "words": 544,
-    "translated": 544,
+    "words": 553,
+    "translated": 553,
     "share": 100
   },
   "words": {
@@ -386,6 +386,10 @@
       "choose-year": "اختر سنة",
       "close": "إغلاق",
       "custom-range": "فترة مخصصة",
+      "date-format": "أدخل التاريخ بالصيغة {format}.",
+      "date-too-early": "ليس قبل {min}.",
+      "date-too-late": "ليس بعد {max}.",
+      "datetime-format": "أدخل التاريخ والوقت بالصيغة {format}.",
       "day-off": "يوم عطلة",
       "done": "تم",
       "earlier-hour": "الساعة السابقة",
@@ -406,6 +410,7 @@
       "minutes": "الدقائق",
       "next-month": "الشهر التالي",
       "next-years": "السنوات التالية",
+      "no-such-date": "لا يوجد تاريخ كهذا: {text}.",
       "period": "الفترة",
       "preset-last-month": "الشهر الماضي",
       "preset-last-week": "الأسبوع الماضي",
@@ -423,7 +428,11 @@
       "previous-month": "الشهر السابق",
       "previous-years": "السنوات السابقة",
       "time": "الوقت",
+      "time-format": "أدخل الوقت بالصيغة {format}.",
       "time-not-set": "غير محدد",
+      "time-off-step": "الدقائق بخطوات من {step}.",
+      "time-too-early": "ليس قبل {min}.",
+      "time-too-late": "ليس بعد {max}.",
       "value-missing": "اختر تاريخًا.",
       "value-missing-datetime": "اختر تاريخًا ووقتًا.",
       "value-missing-time": "اختر وقتًا."
