@@ -110,6 +110,15 @@ const sfTagMeta = {
       "default": "false",
       "description": "Sit on the text line of another control: no block padding, a flush label, and a remove button the height of the line. The host may publish --sf-tag--line."
     },
+    "overflow": {
+      "kind": "enum",
+      "values": [
+        "truncate",
+        "wrap"
+      ],
+      "default": "truncate",
+      "description": "What a label longer than the tag may be does (owner decision 2026-12-26, option B; one name with sf-button's and sf-list-description's overflow, C301 (2)): truncate (the default) keeps it on one line, cuts it with an ellipsis and says it whole in a tooltip; wrap breaks it over as many lines as it takes, for a long value where the height is free, as a record's field on a phone. The picture, the count and the cross stay centred, the width cap stays. A word wider than the tag breaks with a hyphen where the browser has a dictionary for the page's language."
+    },
     "text": {
       "kind": "custom",
       "valueType": "string",

@@ -55,6 +55,12 @@ export function renderBadgeTemplate(context) {
     && leftIconContent === nothing && rightIconContent === nothing
     && [...String(context.drawnText ?? '').trim()].length === 1;
 
+  const value = valuePart(context, hasAccessibleLabel);
+  // overflow="wrap" (owner decision 2026-12-26): the text wraps inside the
+  // badge. A name and value pair stays one line (C317), and an icon alone or
+  // a figure has no text to wrap.
+  const wraps = context.overflow === 'wrap' && value === nothing && hasTextContent && !isIconOnly && !isFigure;
+
   const classes = [
     'sf-badge',
     `sf-badge--${context.appearance ?? context.type}`,
@@ -72,6 +78,10 @@ export function renderBadgeTemplate(context) {
     isIconOnly ? 'sf-badge--icon-only sf-badge--compact' : '',
     context.tight ? 'sf-badge--tight' : '',
     isFigure ? 'sf-badge--figure' : '',
+    wraps ? 'sf-badge--wrap' : '',
+    // A word wider than the badge breaks with a hyphen, measured by the
+    // element (watchHyphens).
+    wraps && context.hyphens ? 'sf-badge--hyphens' : '',
     // Inline: a badge is as wide as its text. As a block-level flex box it
     // filled whatever held it -- every status in a table cell was a bar the
     // width of the column.
@@ -86,7 +96,6 @@ export function renderBadgeTemplate(context) {
   // Without a value the template is the one it always was, character for
   // character, so the drawn markup (Lit's part markers included) is
   // byte-identical to 1.6.x.
-  const value = valuePart(context, hasAccessibleLabel);
   if (value === nothing) return html`
     <span
       class=${classes.join(' ')}

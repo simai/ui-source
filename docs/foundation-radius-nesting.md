@@ -53,6 +53,22 @@ they are, `radius - inset` is zero or less at every step, so the formula gives
 the control corner for every inner block. The step keeps the inner corner
 visibly related to the outer one and stays on the ladder (C18).
 
+## The one exception: the round end of a line
+
+A corner is a step of the ladder or a role, never a number of a component's
+own (C18). One corner is neither: a badge that wraps
+(`.sf-badge.sf-badge--wrap`, owner decision 2026-12-26, option B) takes half
+the height of one of its lines, `calc(1lh / 2)` on the line of the text, plus
+half its block padding or border where its size has them.
+
+It is not a new step. A one-line badge is a pill, and a pill's corner is
+exactly half of its height; the wrapped badge keeps that round end on its first
+and last line, so the short badge beside it does not change by a pixel and a
+value that comes to need a second line does not change its corner. A ladder
+step would redraw the short badge, `--sf-radius-circle` turns three lines into
+an oval. The corner has no token and no other component takes it: a new use
+is a new owner decision. `--sf-badge-radius` still wins.
+
 ## The check
 
 `tests/nesting-ladders.contract.test.mjs` holds the rule against the ladders,

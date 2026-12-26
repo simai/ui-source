@@ -30,6 +30,8 @@ when `disabled` is set. Use ordinary Link when no secondary reference is needed.
   running text (C147); `plain` is the link alone inside something that is
   already a box (a field, a table cell)
 - `size`, `line` — a form size, or the text line of one (card and plain)
+- `overflow="truncate|wrap"` — a long name: cut with an ellipsis (the
+  default), or whole on as many lines as it takes
 - `state="missing|forbidden"` — the target is gone: no link, the broken-link
   icon, the words dimmed and the reason after the name («удалена»,
   «нет доступа»)
@@ -68,7 +70,10 @@ it.
 A long name: a card shows two lines, a sized reference or one on a line one;
 a cut name has its whole text in the Framework tooltip on hover and keyboard
 focus (the tooltip component's `data-tooltip` route). Text in a sentence is
-never cut.
+never cut. `overflow="wrap"` (1.4.0, owner decision 2026-12-26) shows the name
+whole in every form, for a place with free height, as a record's field on a
+phone; a word wider than the room breaks with a hyphen where the browser has a
+dictionary for the page's language. A table's cell does not ask for it.
 
 `copy` uses the clipboard component's `data-sf-copy` route (decision C48): the
 check and «Скопировано» for two seconds, the address in full.

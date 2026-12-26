@@ -90,6 +90,14 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
           ],
           "type": "string"
         },
+        "overflow": {
+          "default": "truncate",
+          "enum": [
+            "truncate",
+            "wrap"
+          ],
+          "type": "string"
+        },
         "scheme": {
           "default": "neutral",
           "enum": [
@@ -141,7 +149,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.badge",
-    "version": "1.9.2"
+    "version": "1.10.0"
   },
   "sf-button": {
     "inputs": {
@@ -362,7 +370,7 @@ export const PRINTED_ELEMENT_TABLE = Object.freeze({
     },
     "kind": "custom-element",
     "manifest": "smart.button",
-    "version": "1.20.1"
+    "version": "1.20.2"
   },
   "sf-button-icon": {
     "inputs": {

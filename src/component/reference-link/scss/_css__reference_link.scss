@@ -492,6 +492,38 @@
 }
 
 @layer sf.components {
+  /* The whole name, on as many lines as it takes (owner decision 2026-12-26,
+     option B: a record's field on a phone); sf-reference-link writes the
+     class for overflow="wrap". On a line the box is at least the line, not
+     exactly it; a card drops its two-line cut. The route keeps its one line.
+     Repeated class: it has to outrank the card's rules, which name every
+     form the card is not. */
+  .sf-reference-link.sf-reference-link--wrap[class*="sf-reference-link--line-"] {
+    block-size: auto;
+    min-block-size: var(--sf-reference-link--line-height);
+  }
+
+  .sf-reference-link.sf-reference-link--wrap.sf-reference-link--wrap.sf-reference-link--wrap
+    :where(.sf-reference-link__link, .sf-reference-link-left > a, .sf-reference-link-left > span:not(.sf-icon)) {
+    display: block;
+    overflow: visible;
+    overflow-wrap: break-word;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  /* A word wider than the room breaks with a hyphen, as in a button
+     (component.buttons 1.25.0), only while sf-reference-link measured such a
+     word. The name's words alone: the new-tab sign is a ligature. */
+  .sf-reference-link.sf-reference-link--wrap.sf-reference-link--hyphens
+    :where(.sf-reference-link__label, .sf-reference-link-left > span:not(.sf-icon)) {
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    hyphenate-limit-chars: 6 3 3;
+  }
+}
+
+@layer sf.components {
   /* A new tab (C147 (4), as C25 for a file opened to view): the sign after
      the words, H3 of C105 (--sf-space-1/4, 4) from them, the size of the
      line's icon; the words are for a screen reader only. Neither is

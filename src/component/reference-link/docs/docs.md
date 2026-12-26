@@ -59,4 +59,9 @@ Since component.reference-link 1.2.0 (owner decision C147, 2026-11-14):
   `--sf-space-1` above and below, one without it the size 3 control height.
   A sized reference keeps the route at the row's end.
 - **Long name** — the card's link shows two lines, then an ellipsis; the icon
-  stands on the first line.
+  stands on the first line. `sf-reference-link--wrap` (1.5.0, owner decision
+  2026-12-26) shows the name whole on as many lines as it takes, on a card, a
+  size and a line, for a place with free height, as a record's field on a
+  phone; the route keeps its one line. `sf-reference-link--hyphens` beside it
+  breaks a word wider than the room with a hyphen; `sf-reference-link`
+  measures the word and writes the class (`overflow="wrap"`).

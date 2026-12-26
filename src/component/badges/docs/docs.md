@@ -87,6 +87,16 @@ padding and `--sf-space-1/4` at the sides, so one figure is a circle the line
 high; it stands on the top of the line box, so it lies on the line with no
 offset, and a flex row centres it. The size class is not read for the height.
 
+A long value (component.badges 1.16.0, owner decision 2026-12-26):
+`sf-badge--wrap` on the root lets the text wrap inside the badge, for a place
+with free height, as a record's field on a phone; without it the text ends in
+an ellipsis as before. The corner is the round end of one line
+(`docs/foundation-radius-nesting.md`), so a short badge with the class is the
+same pill. Do not write it on a badge with a divider. `sf-badge--hyphens`
+beside it breaks a word wider than the badge with a hyphen; the Smart
+`sf-badge` measures the word and writes the class (`overflow="wrap"`), as
+`sf-button` does.
+
 Name and value (component.badges 1.13.0, owner decisions C317-C319): one
 badge holds a name and a value, «sf-wizard | 1.5.3». After the name's
 `.sf-badge-text-container` come `.sf-badge-divider` (one pixel wide, as high

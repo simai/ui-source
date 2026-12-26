@@ -181,6 +181,30 @@
     white-space: nowrap;
   }
 
+  /* A long label wraps inside its tag (owner decision 2026-12-26, option B);
+     sf-tag writes the class for overflow="wrap". The tag keeps its corner and
+     its width cap (C396); the picture, the count and the cross stay centred. */
+  .sf-tag.sf-tag--wrap .sf-tag-container {
+    overflow: visible;
+    overflow-wrap: break-word;
+    text-align: start;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  /* A word wider than the tag breaks with a hyphen, as in a button
+     (component.buttons 1.25.0), only while sf-tag measured such a word. The
+     tag keeps the room it has: hyphens lower its least width. */
+  .sf-tag.sf-tag--wrap.sf-tag--hyphens {
+    flex-shrink: 0;
+  }
+
+  .sf-tag.sf-tag--wrap.sf-tag--hyphens .sf-tag-container {
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    hyphenate-limit-chars: 6 3 3;
+  }
+
   .sf-tag .sf-tag-count {
     font-family: var(--sf-tag-count--font-family);
     font-size: var(--sf-tag-count--font-size);

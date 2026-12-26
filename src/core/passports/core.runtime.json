@@ -419,6 +419,7 @@
     "src/core/js/vendor/material-color-utilities/utils/color_utils.js",
     "src/core/js/vendor/material-color-utilities/utils/math_utils.js",
     "src/core/js/vendor/material-color-utilities/utils/string_utils.js",
+    "src/core/js/word-break.js",
     "src/core/js/workspace.js",
     "src/core/kits/block/sample-cards/cases/cards-default.json",
     "src/core/kits/block/sample-cards/cases/cards-plain.json",
@@ -1122,7 +1123,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "dc52a19605cf8d212a269c732a33df67da89e21c60c778a19edcc766fbb75edd",
+  "content_sha256": "0fb0351faee02489b7fd0a67f7b7ec9f6fd1428a932493305186ec1ae504b548",
   "dependencies": [
     {
       "id": "component.kbd",

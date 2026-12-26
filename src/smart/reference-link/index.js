@@ -1,6 +1,7 @@
 import SfBaseElement from '../../core/js/smart-base';
 import { elementFromManifest } from '../../core/js/element-manifest';
 import { fieldSize } from '../../component/field-size';
+import { breaksWord, createHyphenWatch } from '../../core/js/word-break.js';
 import { renderReferenceLinkTemplate } from './js/templates/default';
 import manifest from './component.json';
 import aliases from './aliases.json';
@@ -91,6 +92,7 @@ class SfReferenceLink extends ReferenceLinkElement {
       state: this.state,
       copy: this.copy,
       copyValue: this.copyValue,
+      hyphens: Boolean(this._sfHyphens?.on),
       words: {
         // Said after the name (C147 (4)), as sf-file-download says it (C25).
         newTab: this.sfWord('new-tab-text'),
@@ -130,6 +132,7 @@ class SfReferenceLink extends ReferenceLinkElement {
     this.applyHostDisplayStyle();
     this.markCutName();
     this.observeRoom();
+    this.watchHyphens();
     return undefined;
   }
 
@@ -137,6 +140,7 @@ class SfReferenceLink extends ReferenceLinkElement {
     this._roomObserver?.disconnect();
     this._roomObserver = null;
     this._roomRoot = null;
+    this._sfHyphens?.disconnect();
     super.disconnectedCallback();
   }
 
@@ -145,10 +149,10 @@ class SfReferenceLink extends ReferenceLinkElement {
   // that way has its whole text in the Framework tooltip on hover and
   // keyboard focus (as the breadcrumbs, C93 (6)), through the tooltip
   // component's controller (data-tooltip). Text that wraps in a sentence is
-  // never cut, so an inline reference has none.
+  // never cut, so an inline reference has none, nor one with overflow="wrap".
   markCutName() {
     const root = this.querySelector(':scope > .sf-reference-link');
-    const link = root && !root.classList.contains('sf-reference-link--inline')
+    const link = root && !root.matches('.sf-reference-link--inline, .sf-reference-link--wrap')
       ? root.querySelector('a.sf-reference-link__link')
       : null;
     const label = link?.querySelector('.sf-reference-link__label');
@@ -191,6 +195,27 @@ class SfReferenceLink extends ReferenceLinkElement {
     if (this._cutLink && this._cutLink !== link) this._cutLink.removeAttribute('data-tooltip');
     this._cutLink = link;
     if (link.getAttribute('data-tooltip') !== surface.id) link.setAttribute('data-tooltip', surface.id);
+  }
+
+  // ─── overflow="wrap" (1.4.0, owner decision 2026-12-26) ───────
+  // The drawn name's box while the reference wraps, else null: the link, or
+  // the words where a reference has none (disabled, no address, gone).
+  wrappedName() {
+    return this.querySelector(':scope > .sf-reference-link--wrap > .sf-reference-link__main > :is(.sf-reference-link__link, span)');
+  }
+
+  // A word wider than the room breaks with a hyphen, by the button's
+  // measure (core/js/word-break.js). The words are the
+  // name's, not the new-tab sign's beside it. A reference that does not wrap
+  // is not measured.
+  watchHyphens() {
+    if (!this._sfHyphens && !this.wrappedName()) return;
+    this._sfHyphens ||= createHyphenWatch({
+      label: () => this.wrappedName(),
+      breaks: (box) => breaksWord(box, box?.querySelector('.sf-reference-link__label') ?? box),
+      changed: () => this.requestComponentUpdate('hyphens'),
+    });
+    this._sfHyphens.follow();
   }
 
   // The host is display: contents, so the box watched is the root it draws.

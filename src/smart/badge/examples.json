@@ -265,6 +265,18 @@
         "activity": "running",
         "icon-only": true
       }
+    },
+    {
+      "name": "wrap",
+      "title": "A long value on several lines",
+      "settings": {
+        "text": "Согласование закупочной документации с региональным представительством",
+        "appearance": "tonal",
+        "overflow": "wrap"
+      },
+      "expect": {
+        "overflow": "wrap"
+      }
     }
   ],
   "pages": [

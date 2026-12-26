@@ -7,7 +7,7 @@ const GONE_ICON = 'link_off';
 export function renderReferenceLinkTemplate(context) {
   const {
     component, appearance, icon, label, text, href, target, disabled, ariaLabel, rootClass, size, line,
-    state, copy, copyValue, words = {},
+    state, copy, copyValue, overflow, hyphens, words = {},
   } = context;
 
   const inline = appearance === 'inline';
@@ -24,6 +24,10 @@ export function renderReferenceLinkTemplate(context) {
     !inline && size ? `sf-reference-link--size-${size}` : '',
     !inline && line ? `sf-reference-link--line-${line}` : '',
     !inline && appearance === 'plain' ? 'sf-reference-link--plain' : '',
+    // The whole name, on as many lines as it takes (owner decision
+    // 2026-12-26); in text it wraps with the sentence anyway.
+    !inline && overflow === 'wrap' ? 'sf-reference-link--wrap' : '',
+    !inline && overflow === 'wrap' && hyphens ? 'sf-reference-link--hyphens' : '',
     gone ? `sf-reference-link--gone sf-reference-link--${state}` : '',
     copyButton ? 'sf-reference-link--copy' : '',
     inline ? '' : 'flex',

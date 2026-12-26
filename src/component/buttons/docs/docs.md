@@ -162,6 +162,9 @@ the Smart `sf-button` projection.
   of D): elsewhere (WebKit, Firefox today) the class is not written and the
   sheet draws no hyphens, so the label cannot shrink out of its button. Not on every label: hyphenation lowers a label's least
   size, so a row that does not fit would break its short words.
+  Since 1.26.0 the measure and its watch are `core/js/word-break.js`
+  (`breaksWord`, `createHyphenWatch`) and serve `sf-badge`, `sf-tag` and `sf-reference-link` too, which break a word
+  this way with `overflow="wrap"`; nothing changes on a button.
 
 `radius-default` is the control radius `--sf-radius--ui`, the same as no
 radius class; it stays for the Smart `radius="default"` value. The utility
