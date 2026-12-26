@@ -1,0 +1,31 @@
+{
+  "id": "applied-with-work-left-is-a-warning",
+  "intent": "group.save",
+  "summary": "A save that is done and leaves something to do is applied, with the words and the status warning.",
+  "given": {
+    "capabilities": [],
+    "work_left": "Доступ к файлам страниц не обновлён. Обновите его командой: php artisan larena:pages:access"
+  },
+  "when": {
+    "intent": "group.save",
+    "payload": {
+      "record_id": "record-1",
+      "collection": "pages",
+      "section": "main",
+      "group": "about",
+      "values": {
+        "title": "Новое название"
+      },
+      "revision": "7"
+    }
+  },
+  "then": {
+    "answer": "applied",
+    "answer_must_include": [
+      "record",
+      "message",
+      "message_status"
+    ],
+    "note": "message is the work left in plain text and message_status is \"warning\". The record is written at its new revision, so the answer is applied and not refused. The component shows the words as a warning that stays until a person closes it. A host whose writes leave nothing to do passes the case by never sending the field."
+  }
+}

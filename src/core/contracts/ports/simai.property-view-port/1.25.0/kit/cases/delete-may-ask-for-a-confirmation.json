@@ -1,0 +1,29 @@
+{
+  "id": "delete-may-ask-for-a-confirmation",
+  "intent": "record.delete",
+  "summary": "A delete the host confirms first is refused confirm_required with confirm naming the record, and applied when raised again with the digest (and the reason, with change-reason).",
+  "given": {
+    "capabilities": [
+      "change-reason"
+    ],
+    "confirms": [
+      "record.delete"
+    ]
+  },
+  "when": {
+    "intent": "record.delete",
+    "payload": {
+      "record_id": "client-12",
+      "collection": "clients",
+      "revision": "41"
+    }
+  },
+  "then": {
+    "answer": "refused",
+    "answer_must_include": [
+      "reason",
+      "confirm"
+    ],
+    "note": "reason is confirm_required; confirm.summary names the record. Raised again with confirm set to the digest (and reason) it is applied. A host that never asks deletes on the first raise, as before."
+  }
+}
