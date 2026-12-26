@@ -571,8 +571,10 @@ class SfRangeSlider extends RangeSliderElement {
       // drawing is on its way, and lit then holds a style the box never kept.
       if (this._rootStylePatched && this.hasBuiltInTemplate(this.componentTemplateName)) this.writeRootStyle(this._boundRoot);
       bindRangeSlider(this._boundRoot, this);
-      this.catchUpValue(this._boundRoot);
+      // The listeners first: they keep the inner change of the value caught up
+      // from the page, and write the admitted value back to the host.
       this.addSliderListeners(this._boundRoot);
+      this.catchUpValue(this._boundRoot);
 
       if (this.disabled && this._boundRoot.noUiSlider) {
         this._boundRoot.noUiSlider.disable();

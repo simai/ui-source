@@ -175,6 +175,27 @@ for (let turns = 0; turns < 8; turns += 1) {
   }
 }
 
+// A value set from code sends no change to the page (§8), whenever it is set.
+// sf-range-slider-set does reach the page and says the value was written.
+for (let turns = 0; turns < 8; turns += 1) {
+  test(`sf-slider-range: a value set ${turns} microtasks into a drawing sends no change, new or old`, async () => {
+    const host = await make('sf-slider-range', {value: '40'});
+    const heard = [];
+    for (const name of ['change', 'sf-range-slider-change', 'onSliderChange', 'sf-range-slider-set']) host.addEventListener(name, () => heard.push(name));
+    host.setAttribute('size', '2');
+    for (let turn = 0; turn < turns; turn += 1) await null;
+    host.setAttribute('value', '500');
+    await settled();
+    assert.ok(heard.includes('sf-range-slider-set') || turns === 0, 'the value was written into the engine');
+    assert.deepEqual(heard.filter((name) => name !== 'sf-range-slider-set'), []);
+    // Over the maximum: the host says what the handle shows. At 0 the value is
+    // drawn with the rest and stands as written, as on a new element.
+    assert.equal(host.querySelector('[role="slider"]').getAttribute('aria-valuenow'), '100');
+    assert.equal(host.getAttribute('value'), turns ? '100' : '500');
+    host.remove();
+  });
+}
+
 // The host's aria-label changed alone is drawn (it is no setting, §3.1, so the
 // manifest does not watch it).
 for (const [tag, base, part] of [

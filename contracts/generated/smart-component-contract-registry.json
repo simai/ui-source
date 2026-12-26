@@ -3111,7 +3111,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/slider-range/smart.manifest.json",
-      "manifest_sha256": "e030de98f095e13edf272c2cc276d1d05c97aa7c30e2c8c8abb28b1005f0a818",
+      "manifest_sha256": "78789e827cfa69da4c9523a23c69437f5ff799d525261dbb190fe26f9c6f883e",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
