@@ -6,6 +6,8 @@ SF.RuleLoader['cl-header-site'] = {
   js: true,
   css: true,
   relation: [
+    // The panel's rows for the tools that left a collapsed bar (1.18.0).
+    { name: 'cl-button' },
     { name: 'cl-button-icon' },
     { name: 'cl-icon' },
     // The side panel's close (C14).

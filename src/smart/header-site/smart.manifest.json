@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.header-site",
-  "version": "1.17.1",
+  "version": "1.18.0",
   "title": "Site header",
   "summary": "The top bar of a SIMAI site: brand, navigation, actions and tools in one row on the container's width, collapsing below a Framework breakpoint into a menu button that opens the navigation and actions as a side panel in the shared layer stack. Every SIMAI site uses it: the effects catalogue, Docara documentation sites and the simai.io hub.",
   "kind": "smart",
@@ -29,6 +29,7 @@
   "exported_parts": [],
   "composition": {
     "uses": [
+      "smart.button",
       "smart.button-close",
       "smart.button-icon",
       "smart.icon"
@@ -373,23 +374,23 @@
     "source_artifacts": [
       {
         "path": "src/smart/header-site/index.js",
-        "sha256": "a2f5eac8b7decd26df7fb66fb12755e81125b96ecb0894658b2c497fb0e407d9"
+        "sha256": "387869d74502516d7ced3aad61b55b725f8fa1980d226a6478f1b54dcefa87d0"
       },
       {
         "path": "src/smart/header-site/js/templates/default.js",
-        "sha256": "ac4c7c96180e4e7dc8cc63d493b778aec6b69574d0acc2c2595e70294af199b9"
+        "sha256": "d5f74b88a36c828c18900c1f9412303d887d5ffe74db154020fdf9157a60af02"
       },
       {
         "path": "src/smart/header-site/scss/_smart__site_header.scss",
-        "sha256": "df344a85d1b9d72fec3388ddfbb2e58300800ad79e18eab559b2334461d4ecdf"
+        "sha256": "1f37ca3fbf3682da5c62d6801fda4bd09d1c40f877bed5afe6c52e7c544e681b"
       },
       {
         "path": "src/smart/header-site/rule.js",
-        "sha256": "d9cd4f35e29ce83a01f887263bf8f51db04442a07d0a8458260a350133c25472"
+        "sha256": "1f8d37ff7419f566682353bd143822f861c6b223e401c293563eec1bd5a6efc1"
       },
       {
         "path": "src/smart/header-site/docs.md",
-        "sha256": "785a30aa3e3a9361f40f2f2624093707963ea2ca596325344f4fb2b431bf6f24"
+        "sha256": "3570b0b3b57623cd176e02e6bb6eb0275a59b72dc5bb00403a432c8b5073aed9"
       }
     ],
     "generated_runtime": []

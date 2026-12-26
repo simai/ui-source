@@ -24,9 +24,10 @@
 import SfBaseElement from '../../core/js/smart-base';
 import {applied, refused, elementFromManifest} from '../../core/js/element-manifest';
 import {breakpointMedia} from '../../core/js/breakpoints.js';
-import {layoutHeight, layoutRowRoom, layoutWidth} from '../../core/js/overflow-row.js';
+import {actionEntry, controlOf, layoutHeight, layoutRowRoom, layoutWidth, textWidth} from '../../core/js/overflow-row.js';
 import {closeLayer, focusablesIn, isTopLayer, openLayer, returnLayerFocus, landmarksAround} from '../../core/js/layer-stack';
 import {renderSiteHeaderTemplate} from './js/templates/default';
+import {OUT, brandName, brandWords, clearTools, describeTool, drawTools, leaveOrder, opensOwnMenu, planBar, toolLeaves} from './js/tools-overflow.js';
 import manifest from './component.json';
 import aliases from './aliases.json';
 import {files as languageFiles} from './lang/index.mjs';
@@ -137,6 +138,12 @@ class SfSiteHeader extends SiteHeaderElement {
     this._toolsCompact = false;
     this._wholeWidths = new WeakMap();
     this._fitting = false;
+    // Collapsed: what left the bar for the panel (tools-overflow.js), and the
+    // control last chosen there that opens a menu of its own: it stands in the
+    // bar again, so its menu has a place to open from.
+    this._moved = [];
+    this._movedKey = '';
+    this._broughtBack = null;
     this._onFonts = () => this.queueFit();
     this._outsideSwitch = false;
     this._switchFrame = 0;
@@ -301,11 +308,11 @@ class SfSiteHeader extends SiteHeaderElement {
     this.observeParts();
   }
 
-  // collapse auto: the brand and the tools are watched too -- a face that
-  // arrives, a word that changes, a tool that draws late change the room the
-  // nav has without changing the bar's width.
+  // The brand and the tools are watched too -- a face that arrives, a word that
+  // changes, a tool that draws late change the room the nav has, and what a
+  // collapsed bar can hold, without changing the bar's width.
   observeParts() {
-    if (!this._sizeObserver || !this.fitsRow) return;
+    if (!this._sizeObserver) return;
     const header = this.header();
     for (const part of header?.querySelectorAll(':scope > .sf-site-header-row > :is(.sf-site-header-brand, .sf-site-header-tools)') ?? []) {
       if (this._observedParts?.has(part)) continue;
@@ -381,6 +388,11 @@ class SfSiteHeader extends SiteHeaderElement {
       this.fitRow();
       return;
     }
+    this.syncNavFit();
+    this.fitCollapsed();
+  }
+
+  syncNavFit() {
     const header = this.header();
     if (!header || this.collapse === 'none' || this.collapse === 'always' || typeof document === 'undefined') {
       if (this._fitNeed) this.setFit(0);
@@ -476,7 +488,10 @@ class SfSiteHeader extends SiteHeaderElement {
     if (!row) return;
     this._fitting = true;
     try {
+      // A wide row is measured with every tool in it.
+      if (!this.collapsed) this.fitCollapsed();
       this.fitRowNow(row);
+      this.fitCollapsed();
     } finally {
       this._fitting = false;
     }
@@ -496,6 +511,8 @@ class SfSiteHeader extends SiteHeaderElement {
       if (room + 0.5 < this._fitNeed) return;
       this.setFit(0);
       this.syncCollapsed();
+      // No menu to ask the bar back: measured again in the next frame.
+      if (!this.navMenus().length) this.queueFit();
       return;
     }
     // Below the floor (the md step, a phone, until the nav's menu has drawn)
@@ -550,6 +567,12 @@ class SfSiteHeader extends SiteHeaderElement {
       let k = 0;
       while (k < count && besides + toolsWith(k) > room + 0.5) k += 1;
       this.setToolsShrunk(k);
+      // Not even with every tool shrunk: the bar collapses, and what does not
+      // fit stands in the panel (fitCollapsed).
+      if (besides + toolsWith(k) > room + 0.5) {
+        this.setFit(Math.ceil(besides + toolsWith(k)) + 1);
+        this.syncCollapsed();
+      }
       return;
     }
     const needs = this.navNeeds(nav);
@@ -573,6 +596,158 @@ class SfSiteHeader extends SiteHeaderElement {
     // The nav has its room now (the tools' state is drawn by the sheet at
     // once): the menu decides its row in the same task.
     needs.menu?.measureFit({driven: true});
+  }
+
+  // A collapsed bar is one line, always (owner decision q-cc03c96cb8,
+  // 2026-12-26): what does not fit beside the menu button stands in the panel
+  // it opens. The page's nodes stay where they are, out of sight; the panel
+  // draws a row for each, which presses it. Decided in the observer that saw
+  // the width, before the paint, as fitRow is.
+  fitCollapsed() {
+    const row = this.collapseRow();
+    if (!row) return;
+    this.observeParts();
+    const brand = row.querySelector(':scope > .sf-site-header-brand');
+    const tools = row.querySelector(':scope > .sf-site-header-tools');
+    const active = document.activeElement;
+    brand?.classList.remove(OUT);
+    if (tools) clearTools(tools);
+    if (!this.collapsed) {
+      this._broughtBack = null;
+      this.setMoved([]);
+      return;
+    }
+    const all = tools ? toolLeaves(tools).map((element) => describeTool(element)) : [];
+    // Out of sight by the page's own class at this width: not the bar's to move.
+    const drawn = all.filter(({element}) => layoutWidth(this.boxOf(element)) > 0);
+    const names = drawn.filter((tool) => tool.kind === 'words');
+    for (const name of names) {
+      name.whole = layoutWidth(name.element);
+      name.least = this.leastWords(name.element, name.whole);
+    }
+    // The chosen control stays while its menu is open, or until the next one
+    // is chosen or the panel opens again (runOpen).
+    const kept = this._broughtBack?.isConnected ? this._broughtBack : null;
+    row.classList.add('sf-site-header-row--measuring');
+    const brandWhole = brand ? layoutWidth(brand) : 0;
+    const words = brand ? brandWords(brand) : [];
+    const wordsWidth = words.reduce((sum, element) => sum + layoutWidth(element), 0);
+    const pictured = Boolean(brand?.querySelector('img, svg'));
+    const brandLeast = !words.length ? brandWhole
+      : pictured ? brandWhole - wordsWidth
+        : Math.min(brandWhole, this.leastWords(words[0], layoutWidth(words[0])) + brandWhole - wordsWidth);
+    const plan = planBar({
+      room: layoutRowRoom(row),
+      gap: parseFloat(getComputedStyle(row).columnGap) || 0,
+      menu: this.menuButtonWidth(row),
+      brand: brandWhole > 0 ? {whole: brandWhole, least: brandLeast} : null,
+      names,
+      order: leaveOrder(drawn, kept),
+      width: (state) => {
+        if (!tools) return 0;
+        drawTools(tools, drawn, state);
+        return tools.classList.contains(OUT) ? 0 : layoutWidth(tools);
+      },
+    });
+    row.classList.remove('sf-site-header-row--measuring');
+    row.classList.add('sf-site-header-row--fitted');
+    if (tools) drawTools(tools, drawn, plan);
+    brand?.classList.toggle(OUT, brandWhole > 0 && !plan.brand);
+    brand?.classList.toggle('sf-site-header-brand--whole', !words.length);
+    const moved = [];
+    if (brandWhole > 0 && !plan.brand && brand.querySelector('a[href]')) moved.push({kind: 'brand', element: brand});
+    let name = 0;
+    drawn.forEach((tool, at) => {
+      if (tool.kind === 'words') {
+        if (plan.names[name] < tool.whole) moved.push({kind: 'words', element: tool.element});
+        name += 1;
+      } else if (plan.out.includes(at)) moved.push({kind: 'control', element: tool.element});
+    });
+    this.setMoved(moved);
+    // A row left the open panel with the focus on it (the screen turned): the
+    // drawing that follows a change is followed by this measure again.
+    if (this.isOpen && active === document.body && isTopLayer(this)) this.focusFirst();
+    // The focus does not stay on a control that left the bar.
+    if (!this.isOpen && active && active !== document.body && active.closest?.(`.${OUT}`) && row.contains(active)) {
+      this.menuButton()?.focus({preventScroll: true});
+    }
+  }
+
+  // The box a tool draws: an sf-button's host is display: contents.
+  boxOf(element) {
+    let box = element;
+    while (box?.firstElementChild && getComputedStyle(box).display === 'contents') box = box.firstElementChild;
+    return box;
+  }
+
+  // The narrowest a run of words is drawn: its first letter and the ellipsis.
+  leastWords(element, whole) {
+    const widthOf = textWidth(element);
+    const text = element.textContent.trim();
+    if (!widthOf || !text) return whole;
+    const edges = Math.max(0, whole - widthOf(text));
+    return Math.min(whole, Math.ceil(edges + widthOf(`${Array.from(text)[0]}…`)) + 1);
+  }
+
+  // The menu button's room, held before its code draws it: a square of the
+  // bar's control height, the row's own height less its padding.
+  menuButtonWidth(row) {
+    if (this._outsideSwitch) return 0;
+    const button = row.querySelector(':scope > .sf-site-header-menu-button > button');
+    const drawn = button ? layoutWidth(button) : 0;
+    if (drawn > 0) return drawn;
+    const style = getComputedStyle(row);
+    return Math.max(0, (parseFloat(style.minHeight) || 0) - (parseFloat(style.paddingTop) || 0) - (parseFloat(style.paddingBottom) || 0));
+  }
+
+  // Draws the panel again only when what it holds changed.
+  setMoved(moved) {
+    const key = moved.map((item) => `${item.kind}:${item.kind === 'brand' ? brandName(item.element) : JSON.stringify(item.kind === 'words' ? item.element.textContent.trim() : actionEntry(item.element, 0))}`).join('|');
+    const same = key === this._movedKey && moved.every((item, at) => item.element === this._moved[at]?.element);
+    this._moved = moved;
+    this._movedKey = key;
+    if (!same) this.requestComponentUpdate('moved');
+  }
+
+  // The panel's rows for what left the bar, read from the controls themselves
+  // each time the panel is drawn.
+  movedRows() {
+    return this._moved.filter(({element}) => element.isConnected).map(({kind, element}) => {
+      if (kind === 'words') return {kind, text: element.textContent.trim()};
+      if (kind === 'brand') return {kind, text: brandName(element), href: element.querySelector('a[href]').href, press: (event) => this.pressMoved(event, element.querySelector('a[href]'))};
+      const control = controlOf(element);
+      const entry = actionEntry(element, 0);
+      return {
+        ...entry,
+        kind,
+        pressed: entry.kind === 'check' ? entry.checked : undefined,
+        href: control?.matches('a[href]') ? control.href : undefined,
+        target: control?.getAttribute('target') || undefined,
+        press: (event) => this.pressMoved(event, element),
+      };
+    });
+  }
+
+  // A row of the panel presses the control it stands for: the panel closes
+  // first, so what the control opens is not under it, and the press follows
+  // when this one is over, or it would close what it has just opened. A
+  // control with a menu of its own comes back into the bar for it. A link
+  // pressed with a key of the browser's (a new tab) is the browser's.
+  pressMoved(event, element) {
+    const link = event?.target instanceof Element ? event.target.closest('a[href]') : null;
+    if (link && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button)) return;
+    event?.preventDefault();
+    const back = opensOwnMenu(element);
+    this.runClose({reason: 'api', restoreFocus: !back});
+    if (back) {
+      this._broughtBack = element;
+      this.fitCollapsed();
+    }
+    setTimeout(() => {
+      const control = controlOf(element);
+      if (back) control?.focus({preventScroll: true});
+      control?.click();
+    }, 0);
   }
 
   // A sticky bar is the flat place while the page is at its top and the raised
@@ -664,6 +839,10 @@ class SfSiteHeader extends SiteHeaderElement {
     if (this.isOpen) return applied();
     if (!this.collapsed) return refused('not-collapsed');
     if (!this.sfEmit('open', {}, {cancelable: true})) return refused('prevented');
+    if (this._broughtBack) {
+      this._broughtBack = null;
+      this.fitCollapsed();
+    }
     this._returnTo = document.activeElement;
     this._returnAncestors = landmarksAround(this._returnTo);
     this.isOpen = true;
@@ -810,6 +989,8 @@ class SfSiteHeader extends SiteHeaderElement {
       label: this.label,
       menuLabel: this.menuLabel,
       tools,
+      moved: collapsed ? this.movedRows() : [],
+      movedLabel: this.sfWord('tools'),
       settingsLabel: this.sfWord('settings'),
       closeLabel: this.closeLabel,
       slot: (name) => this.getSlotContent(name),

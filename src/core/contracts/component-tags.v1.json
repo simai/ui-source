@@ -405,7 +405,7 @@
     {
       "tag": "sf-header-site",
       "package": "smart",
-      "version": "1.17.1",
+      "version": "1.18.0",
       "loaded_by": "loader",
       "rule": "cl-header-site",
       "id": "smart.header-site"
@@ -813,7 +813,7 @@
     {
       "tag": "sf-site-header",
       "package": "smart",
-      "version": "1.17.1",
+      "version": "1.18.0",
       "loaded_by": "loader",
       "rule": "cl-header-site",
       "id": "smart.header-site",
