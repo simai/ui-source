@@ -287,6 +287,54 @@ test('1.3.0: the toolbar, the headings and the link editor are drawn by the syst
   assert.match(sheet, /\[aria-pressed='true'\] \.sf-icon \{\s*--sf-icon--fill: 0;/u);
 });
 
+// Owner decision q-1d62dff32f: a narrow field shortens the level's word, the
+// tooltip says it whole. The button's own markup of the template and the
+// element's own reading of the level run here; the pointer is the browser
+// probe's (tests/browser/input-rich-narrow-more.browser.mjs).
+test('the text level button: its tooltip is its whole name, at every level, in every language, and follows the caret', () => {
+  const template = readFileSync(new URL('src/smart/input-rich/js/templates/default.js', root), 'utf8');
+  const source = readFileSync(new URL('src/smart/input-rich/index.js', root), 'utf8');
+  const cut = (text, from, to) => {
+    const start = text.indexOf(from);
+    const end = text.indexOf(to, start);
+    assert.ok(start > 0 && end > start, from);
+    return text.slice(start, end);
+  };
+  const tags = cut(source, 'const BLOCK_TAGS = ', '\n');
+  const reads = source.match(/^\s+level: (Object\.keys\(BLOCK_TAGS\)\.find\(.+\) \|\| 'paragraph'),$/mu)[1];
+  const levelOf = new Function('state', `${tags}\nreturn (function () { return ${reads}; }).call({_state: state});`);
+  const draw = new Function('context', 'component', 'html', 'nothing', 'buttonSize', 'disabled', 'readonly',
+    `${cut(template, "const level = context.level || 'paragraph';", '  const moreTool = more')}\nreturn levels;`);
+  const html = (strings, ...values) => strings.reduce((text, part, n) => text + part + (n < values.length ? String(values[n]) : ''), '');
+  const read = (markup, name) => [...markup.matchAll(new RegExp(`\\s${name}="?([^"\\n]+)"?\\n`, 'gu'))].map((match) => match[1].trim());
+  const languages = ['ar', 'de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'pt-br', 'ru', 'zh-hans'];
+  const states = {p: 'paragraph', h2: 'heading-2', h3: 'heading-3', h4: 'heading-4'};
+  let drawn = 0;
+  for (const language of languages) {
+    const words = json(`src/smart/input-rich/lang/${language}.json`).runtime;
+    const component = {sfWord: (key) => words[key]};
+    // The caret goes from block to block, and back to the first one.
+    for (const tag of ['p', 'h2', 'h3', 'h4', 'p']) {
+      const level = levelOf({[tag]: true});
+      assert.equal(level, states[tag]);
+      const markup = draw({level, state: {}, roving: 'levels'}, component, html, '', '1/2', false, false);
+      const whole = `${words['text-level']}: ${words[level]}`;
+      assert.deepEqual(read(markup, 'title'), [whole], `${language} ${level}: the tooltip`);
+      assert.deepEqual(read(markup, 'aria-label'), [whole], `${language} ${level}: the name`);
+      assert.doesNotMatch(markup, /aria-description|aria-describedby/u);
+      drawn += 1;
+    }
+  }
+  assert.equal(drawn, 55);
+  // The printed first paint says the same: 7 examples have the toolbar, the read-only one has none.
+  const printed = ['cleaned', 'disabled', 'empty', 'filled', 'invalid', 'reference', 'size-2'];
+  for (const name of printed) {
+    const button = readFileSync(new URL(`src/smart/input-rich/static/default/${name}.html`, root), 'utf8').match(/<button[^>]*data-sf-tool="levels"[^>]*>/u)[0];
+    assert.match(button, /aria-label="Уровень текста: Абзац"/u, name);
+    assert.match(button, /title="Уровень текста: Абзац"/u, name);
+  }
+});
+
 test('Bold and Italic say the marks only: a heading, bold by its type, is not a mark', () => {
   const source = readFileSync(new URL('src/smart/input-rich/index.js', root), 'utf8');
   // The state is the mark (or the pending mark at a caret), never the browser's computed-style state.
