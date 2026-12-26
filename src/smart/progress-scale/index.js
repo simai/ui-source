@@ -50,6 +50,12 @@ const ProgressScaleElement = elementFromManifest(manifest, {
 });
 
 class SfProgressScale extends ProgressScaleElement {
+  // aria-label is the host's (§3.1), not a setting; it is watched so a name
+  // changed after the first drawing is drawn.
+  static get observedAttributes() {
+    return [...new Set([...super.observedAttributes, 'aria-label'])];
+  }
+
   static get props() {
     return {
       ...super.props,

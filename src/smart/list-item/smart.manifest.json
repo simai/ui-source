@@ -355,7 +355,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/list-item/index.js",
-        "sha256": "d354155a85126c74dda890018bcb8cfd40eb055e6ff0d9d292e50e237983a092"
+        "sha256": "3f0fb4af61d93e989241c1e9ba9d105d0502b6d72c4c74bac2cf052428d634d7"
       }
     ],
     "generated_runtime": [

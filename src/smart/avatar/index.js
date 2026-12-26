@@ -40,6 +40,12 @@ const TEMPLATE_RENDERERS = {
 };
 
 class SfAvatar extends AvatarElement {
+  // aria-label is the host's (§3.1), not a setting; it is watched so a name
+  // changed after the first drawing is drawn.
+  static get observedAttributes() {
+    return [...new Set([...super.observedAttributes, "aria-label"])];
+  }
+
   get templateName() {
     return this.getAttribute("template") || "default";
   }

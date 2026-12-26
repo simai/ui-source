@@ -188,10 +188,9 @@ class SfSlider extends SliderElement {
     this._boundRoot = this.querySelector('.sf-slider');
     if (!this._boundRoot) return;
 
-    if (this._rootBoxPatched) {
-      this._rootBoxPatched = false;
-      if (this.hasBuiltInTemplate(this.componentTemplateName)) this.writeRootBox(this._boundRoot);
-    }
+    // Once patched, always written after a drawing: a patch can land while a
+    // drawing is on its way, and lit then holds a class the box never kept.
+    if (this._rootBoxPatched && this.hasBuiltInTemplate(this.componentTemplateName)) this.writeRootBox(this._boundRoot);
     this.forwardSliderDataAttributes(this._boundRoot);
     await this.waitForSliderControls(this._boundRoot);
     if (!this.isConnected || initToken !== this._sliderInitToken) {

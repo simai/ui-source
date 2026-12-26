@@ -514,6 +514,15 @@ class SfRangeSlider extends RangeSliderElement {
     return requiresRerender ? 'lit' : 'dom';
   }
 
+  // A value set while the drawing was on its way went to the engine this
+  // drawing replaces, and the new one starts from the value drawn (data-start).
+  catchUpValue(root) {
+    const value = this.initialValue;
+    if (!root.hasAttribute('data-start') || root.getAttribute('data-start') === value) return;
+    // Another number of handles draws again (resolveUpdateMode).
+    if (!this.shouldRebuildForValue(value)) setRangeSliderValue(root, value);
+  }
+
   writeRootStyle(root) {
     // The drawn root is the group (F3): the style goes where root-class does.
     const group = root.closest('.sf-range-slider-group') || root;
@@ -558,11 +567,11 @@ class SfRangeSlider extends RangeSliderElement {
 
     this._boundRoot = this.getSliderRoot();
     if (this._boundRoot) {
-      if (this._rootStylePatched) {
-        this._rootStylePatched = false;
-        if (this.hasBuiltInTemplate(this.componentTemplateName)) this.writeRootStyle(this._boundRoot);
-      }
+      // Once patched, always written after a drawing: a patch can land while a
+      // drawing is on its way, and lit then holds a style the box never kept.
+      if (this._rootStylePatched && this.hasBuiltInTemplate(this.componentTemplateName)) this.writeRootStyle(this._boundRoot);
       bindRangeSlider(this._boundRoot, this);
+      this.catchUpValue(this._boundRoot);
       this.addSliderListeners(this._boundRoot);
 
       if (this.disabled && this._boundRoot.noUiSlider) {

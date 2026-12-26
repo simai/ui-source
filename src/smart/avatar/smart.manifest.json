@@ -343,7 +343,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/avatar/index.js",
-        "sha256": "4a35f7b6ad613c274d3817632b5793951da2a2a31df71121ce2b1399614a0017"
+        "sha256": "f205fbbc0378a9f3aeb2f448d522ab01b2049e3fc4fbadbeaf4bba60bb9854fa"
       }
     ],
     "generated_runtime": [

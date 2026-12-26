@@ -307,7 +307,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/progress-scale/index.js",
-        "sha256": "4260221620beb73ad10f7d50fcc51a76c877ae9eff69098544fd3783c89ca55d"
+        "sha256": "cd2bf75540847e7e3a6ba8ba55e1845a64543578de77a0d901ae52c32c76aaf8"
       },
       {
         "path": "src/smart/progress-scale/js/templates/default.js",

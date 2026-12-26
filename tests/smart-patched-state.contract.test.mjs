@@ -138,3 +138,78 @@ test('sf-list-item: a mark the person moved follows the host again', async () =>
   assert.equal(host.querySelector('input'), input, 'the same input');
   host.remove();
 });
+
+// A change that is patched while a drawing asked for before it is on its way:
+// the drawing carries the value of its start and must not win.
+for (let turns = 0; turns < 8; turns += 1) {
+  test(`sf-slider-range: a value set ${turns} microtasks after disabled is on the handle`, async () => {
+    const host = await make('sf-slider-range', {value: '40'});
+    host.setAttribute('disabled', '');
+    for (let turn = 0; turn < turns; turn += 1) await null;
+    host.setAttribute('value', '60');
+    await settled();
+    assert.equal(host.querySelector('[role="slider"]').getAttribute('aria-valuenow'), '60');
+    // The engine is the page's again: the next value is drawn too.
+    host.setAttribute('value', '20');
+    await settled();
+    assert.equal(host.querySelector('[role="slider"]').getAttribute('aria-valuenow'), '20');
+    host.remove();
+  });
+  for (const [tag, base, along, box] of [['sf-slider', {}, {arrows: 'false'}, '.sf-slider'], ['sf-slider-range', {value: '40'}, {size: '2'}, '.sf-range-slider-group']]) {
+    test(`${tag}: a root style patched ${turns} microtasks into a drawing, then one the drawing had`, async () => {
+      const host = await make(tag, {...base, 'root-style': 'width: 1px'});
+      const engine = () => { if (tag === 'sf-slider') host._boundSlider = {destroyed: false}; };
+      engine();
+      write(host, {'root-style': 'width: 2px', ...along});
+      for (let turn = 0; turn < turns; turn += 1) await null;
+      host.setAttribute('root-style', 'width: 3px');
+      await settled();
+      assert.equal(host.querySelector(box).getAttribute('style'), 'width: 3px');
+      engine();
+      // Back to the value that drawing brought, with another drawing.
+      write(host, {'root-style': 'width: 2px', ...Object.fromEntries(Object.keys(along).map((name) => [name, null]))});
+      await settled();
+      assert.equal(host.querySelector(box).getAttribute('style'), 'width: 2px');
+      host.remove();
+    });
+  }
+}
+
+// The host's aria-label changed alone is drawn (it is no setting, §3.1, so the
+// manifest does not watch it).
+for (const [tag, base, part] of [
+  ['sf-button-icon', {icon: 'add'}, 'button'],
+  ['sf-avatar', {text: 'AB'}, '.sf-avatar'],
+  ['sf-avatar', {text: 'AB', 'aria-haspopup': 'menu'}, 'button'],
+  ['sf-list-item', {text: 'Row', interactive: ''}, '.sf-list-item'],
+  ['sf-progress-scale', {value: '40'}, '.sf-progress-scale'],
+]) {
+  test(`${tag} ${Object.keys(base)}: aria-label changed alone is drawn`, async () => {
+    const host = await make(tag, {...base, 'aria-label': 'One'});
+    const name = () => host.querySelector(part).getAttribute('aria-label');
+    assert.equal(name(), 'One');
+    host.setAttribute('aria-label', 'Two');
+    await settled();
+    assert.equal(name(), 'Two');
+    host.removeAttribute('aria-label');
+    await settled();
+    const fresh = await make(tag, base);
+    assert.equal(drawn(host), drawn(fresh));
+    for (const one of [host, fresh]) one.remove();
+  });
+}
+
+test('sf-button-icon, tooltip off: the button gives back the title the host lost', async () => {
+  const host = await make('sf-button-icon', {...icon, tooltip: 'off', title: 'Why'});
+  const title = () => host.querySelector('button').getAttribute('title');
+  assert.equal(title(), 'Why');
+  host.removeAttribute('title');
+  await settled();
+  assert.equal(title(), null);
+  // A title the page put on the button itself is the page's.
+  host.querySelector('button').setAttribute('title', 'Own');
+  host.setAttribute('scheme', 'on-surface');
+  await settled();
+  assert.equal(title(), 'Own');
+  host.remove();
+});

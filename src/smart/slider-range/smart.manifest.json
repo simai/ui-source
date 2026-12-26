@@ -680,7 +680,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/slider-range/index.js",
-        "sha256": "9d7ff5634a218a5dac9d5f146d2fcbdad9453c731f84fd03b655b798b2e6b069"
+        "sha256": "2ae68f1be6825e3c5fd70e08afe0c1f3a9be297fd14aeeb652f4f4a38fe2b2e7"
       }
     ],
     "generated_runtime": [

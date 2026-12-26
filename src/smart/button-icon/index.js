@@ -383,10 +383,12 @@ class SfIconButton extends IconButtonElement {
       // Off: the host's title and a cycle's value stay the browser's title,
       // as before 1.11.0.
       const cycle = this.cycleState();
-      const title = this.getAttribute('title');
-      if (cycle) button.setAttribute('title', cycle.tooltip);
-      else if (title !== null) button.setAttribute('title', title);
-      else if (button.getAttribute('title') === '') button.removeAttribute('title');
+      const title = cycle ? cycle.tooltip : this.getAttribute('title');
+      // Lost by the host, it leaves the button too; a title that is not the
+      // one written here is the page's or its template's.
+      if (title !== null) button.setAttribute('title', title);
+      else if (['', this._writtenTitle].includes(button.getAttribute('title'))) button.removeAttribute('title');
+      this._writtenTitle = title ?? undefined;
       return;
     }
     // An empty title on the button: the host's title (the button's ancestor)

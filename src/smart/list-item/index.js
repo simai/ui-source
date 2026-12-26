@@ -132,6 +132,12 @@ const ListItemElement = elementFromManifest(manifest, {
 });
 
 class SfListItem extends ListItemElement {
+  // aria-label is the host's (§3.1), not a setting; it is watched so a name
+  // changed after the first drawing is drawn.
+  static get observedAttributes() {
+    return [...new Set([...super.observedAttributes, 'aria-label'])];
+  }
+
   connectedCallback() {
     super.connectedCallback();
     if (this._rowBound) return;
