@@ -122,6 +122,7 @@ class Node {
   getAttribute(name) { return this.attributes[name] ?? null; }
   hasAttribute(name) { return name in this.attributes; }
   matches(list) {
+    if (list === '*') return true;
     return list.split(',').map((one) => one.trim()).some((one) => {
       const not = one.match(/:not\((.+)\)/u)?.[1];
       if (not && this.matches(not)) return false;
@@ -173,6 +174,29 @@ test('a wrapper of settings alone, and a setting alone, go whole as before', () 
   assert.deepEqual(settingsBesideTools(el('div', {}, el('sf-language', {}), el('sf-segmented', {'theme-switch': ''})), isSetting), []);
   assert.deepEqual(settingsBesideTools(el('div', {}, el('sf-language', {})), isSetting), []);
   assert.deepEqual(settingsBesideTools(el('sf-language', {}), isSetting), []);
+});
+
+test('sf-search with a glyph of its own stays, by the port its manifest declares', () => {
+  const {port} = JSON.parse(read('src/smart/search/component.json'));
+  assert.equal(port.id, 'simai.search-port');
+  class SearchHost extends Node { static manifest = {port}; }
+  const button = () => el('sf-button-icon', {icon: 'explore', 'aria-label': 'Найти'}, el('button', {}));
+  const search = () => new SearchHost('sf-search', {}, button());
+  assert.equal(describeTool(button()).kind, 'control');
+  assert.equal(describeTool(search()).kind, 'fixed');
+  const plain = el('sf-button-icon', {icon: 'tune', 'aria-label': 'Настройки'}, el('button', {}));
+  const tools = toolLeaves(el('div', {}, search(), plain)).map(describeTool);
+  assert.deepEqual(leaveOrder(tools), [1]);
+  // The language leaves it alone in a wrapper with words of its own, too.
+  const language = el('sf-language', {});
+  assert.deepEqual(settingsBesideTools(el('div', {}, 'Сайт', search(), language), isSetting), [language]);
+  // Its code has not come: not known yet, so it stays, and stays after.
+  globalThis.customElements = {get: (name) => (name === 'sf-search' ? undefined : class {})};
+  try {
+    assert.equal(describeTool(el('sf-search', {}, button())).kind, 'fixed');
+    assert.equal(describeTool(button()).kind, 'control');
+  } finally { delete globalThis.customElements; }
+  assert.match(read('src/smart/header-site/index.js'), /customElements\.whenDefined\(name\)\.then\(\(\) => \{ if \(this\.isConnected\) this\.queueFit\(\); \}\);/u);
 });
 
 test('a switch of plain buttons, and a wrapper with words of its own, give up the setting alone', () => {

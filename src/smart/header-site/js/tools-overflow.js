@@ -19,6 +19,18 @@ const SKIP = 'template, script, style, dialog, [popover], [hidden], input[type="
 const WRAPPER = 'div, form, nav, ul, ol, li, section';
 const CONTROL = 'button, a[href], input:not([type="hidden"]), select, textarea, [tabindex]';
 const SEARCH = '[icon="search"], [icon-start="search"], [role="search"], [type="search"], [enterkeyhint="search"]';
+// The element that speaks this port is a search whatever glyph its button has:
+// it says so in its own manifest, which every element of a component.json gives.
+const SEARCH_PORT = 'simai.search-port';
+
+const withInside = (element) => [element, ...element.querySelectorAll('*')];
+const holdsSearch = (element) => element.matches(SEARCH) || Boolean(element.querySelector(SEARCH))
+  || withInside(element).some((one) => one.constructor?.manifest?.port?.id === SEARCH_PORT);
+
+// The elements of a tool whose code has not come: what they are is not known,
+// so the tool stays until it is (the bar measures again then).
+export const awaited = (element) => (globalThis.customElements
+  ? withInside(element).map((one) => one.localName).filter((name) => name.includes('-') && !globalThis.customElements.get(name)) : []);
 
 const isFramework = (element) => element.localName.startsWith('sf-')
   || Array.from(element.classList).some((name) => name.startsWith('sf-') && name !== OUT && name !== CUT);
@@ -45,9 +57,9 @@ export function settingsBesideTools(node, setting) {
   if (node.nodeType !== 1 || node.matches(setting)) return [];
   // One the bar does not walk into (its own words, a component) with search in
   // it: the settings alone leave it all the same.
-  const inside = (leaf) => (leaf.querySelector(SEARCH) ? Array.from(leaf.querySelectorAll(setting)) : [leaf]);
+  const inside = (leaf) => (holdsSearch(leaf) ? Array.from(leaf.querySelectorAll(setting)) : [leaf]);
   const holds = (leaf) => leaf.matches(setting) || Boolean(leaf.querySelector(setting));
-  if (!isPlainWrapper(node)) return holds(node) && node.querySelector(SEARCH) ? inside(node) : [];
+  if (!isPlainWrapper(node)) return holds(node) && holdsSearch(node) ? inside(node) : [];
   const leaves = toolLeaves(node, [], setting);
   const settings = leaves.filter(holds).flatMap((leaf) => (leaf.matches(setting) ? [leaf] : inside(leaf)));
   return leaves.every((leaf) => settings.includes(leaf)) ? [] : settings;
@@ -93,7 +105,7 @@ export function describeTool(element) {
   if (!controls.length && !isFramework(element)) {
     return {element, kind: element.textContent.trim() ? 'words' : 'mark'};
   }
-  if (element.matches(SEARCH) || element.querySelector(SEARCH)) return {element, kind: 'fixed'};
+  if (holdsSearch(element) || awaited(element).length) return {element, kind: 'fixed'};
   const control = controlOf(element);
   if (controls.length !== 1 || !control?.matches('button, a[href]') || !actionEntry(element, 0).text) return {element, kind: 'fixed'};
   return {element, kind: 'control', rank: opensOwnMenu(element) ? 1 : isMainAction(element) || isPressed(element) ? 2 : 3};

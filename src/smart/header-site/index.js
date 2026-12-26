@@ -27,7 +27,7 @@ import {breakpointMedia} from '../../core/js/breakpoints.js';
 import {actionEntry, controlOf, layoutHeight, layoutRowRoom, layoutWidth, textWidth} from '../../core/js/overflow-row.js';
 import {closeLayer, focusablesIn, isTopLayer, openLayer, returnLayerFocus, landmarksAround} from '../../core/js/layer-stack';
 import {renderSiteHeaderTemplate} from './js/templates/default';
-import {OUT, SettingPlaces, brandName, brandWords, clearTools, describeTool, drawTools, leaveOrder, opensOwnMenu, planBar, toolLeaves} from './js/tools-overflow.js';
+import {OUT, SettingPlaces, awaited, brandName, brandWords, clearTools, describeTool, drawTools, leaveOrder, opensOwnMenu, planBar, toolLeaves} from './js/tools-overflow.js';
 import manifest from './component.json';
 import aliases from './aliases.json';
 import {files as languageFiles} from './lang/index.mjs';
@@ -621,6 +621,12 @@ class SfSiteHeader extends SiteHeaderElement {
       return;
     }
     const all = tools ? toolLeaves(tools).map((element) => describeTool(element)) : [];
+    // A tool whose code has not come stays; the bar measures again when it has.
+    for (const name of new Set(all.flatMap(({element}) => awaited(element)))) {
+      if (this._awaitedTags?.has(name)) continue;
+      (this._awaitedTags ??= new Set()).add(name);
+      customElements.whenDefined(name).then(() => { if (this.isConnected) this.queueFit(); });
+    }
     // Out of sight by the page's own class at this width: not the bar's to move.
     const drawn = all.filter(({element}) => layoutWidth(this.boxOf(element)) > 0);
     const names = drawn.filter((tool) => tool.kind === 'words');

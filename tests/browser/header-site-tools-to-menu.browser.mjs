@@ -12,6 +12,7 @@
 //   shared     the larena wrapper with the language in it: search stays in the
 //              bar, the language stands in the panel, and in its own place of
 //              the wrapper when the bar is wide
+//   finder     sf-search whose button has another glyph, in a crowd: it stays
 //   nameless   the larena wrapper with two icons without a name: they stay,
 //              the menu button is whole on the screen, both sides
 //   direct     every tool its own slotted node, with the language, a name of 40
@@ -68,6 +69,7 @@ const CROWD = ['search', 'help', 'bell', 'mark', 'settings', 'mail', 'profile'];
 const SHAPES = {
   larena: {tools: wrap(search() + settings() + reader('', 'Александра Викторовна')), acts: ['search', 'settings', 'out'], name: 'Александра Викторовна', logo: larenaLogo},
   shared: {tools: wrap(search() + language() + settings() + reader('', 'Александра Викторовна')), acts: ['search', 'settings', 'out'], name: 'Александра Викторовна', logo: larenaLogo, language: true},
+  finder: {tools: crowd.replace(search(), `<sf-search shortcut="">${plain('search', 'explore', 'Найти')}</sf-search>`), acts: CROWD},
   nameless: {tools: wrap(search() + nameless('one') + nameless('two') + reader('', 'Александра Викторовна')), acts: ['search', 'one', 'two', 'out'], name: 'Александра Викторовна', attrs: 'collapse="md" fit menu-placement="inline-end"', fixed: true},
   direct: {tools: search('slot="tools"') + language('slot="tools"') + settings('slot="tools"') + `<span slot="tools" class="page-name" title="${NAME}">${NAME}</span>` + signOut('slot="tools"'), acts: ['search', 'settings', 'out'], name: NAME},
   content: {tools: `<span slot="tools" class="page-name">${NAME}</span><a slot="tools" data-act="words" href="#account">Личный кабинет читателя</a><a slot="tools" data-act="picture" href="#help" aria-label="Справка"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg></a>`, acts: ['words', 'picture'], name: NAME},
