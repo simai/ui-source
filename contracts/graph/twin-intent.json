@@ -1186,6 +1186,22 @@
       "reason": "fix/input-date-refused-text: the element's own script says why a typed text is refused; component.datepicker is style sheets alone and has no script that reads a typed text",
       "decision": "coordinator decision task-bcd8b997 2026-12-26",
       "date": "2026-12-26"
+    },
+    {
+      "unit": "smart.breadcrumbs",
+      "version": "1.2.12",
+      "twin": "component.breadcrumbs",
+      "reason": "feat/menu-phone-sheet: the element marks the sf-menu-context it opens itself (data-sf-menu-owned), so that menu stays beside its control on a phone; nothing is drawn differently, and the class twin's script and sheet stay as they were",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; owner decision q-13415b28ec (2026-12-26)",
+      "date": "2026-12-26"
+    },
+    {
+      "unit": "smart.pagination",
+      "version": "1.11.1",
+      "twin": "component.pagination",
+      "reason": "feat/menu-phone-sheet: the element marks the sf-menu-context it opens itself (data-sf-menu-owned), so that menu stays beside its control on a phone; nothing is drawn differently, and the class twin's script and sheet stay as they were",
+      "decision": "C251 (owner 2026-11-16): a change meant for one side; owner decision q-13415b28ec (2026-12-26)",
+      "date": "2026-12-26"
     }
   ]
 }

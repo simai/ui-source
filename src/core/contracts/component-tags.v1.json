@@ -76,7 +76,7 @@
     {
       "tag": "sf-breadcrumbs",
       "package": "smart",
-      "version": "1.2.11",
+      "version": "1.2.12",
       "loaded_by": "loader",
       "rule": "cl-breadcrumbs",
       "id": "smart.breadcrumbs"
@@ -676,7 +676,7 @@
     {
       "tag": "sf-pagination",
       "package": "smart",
-      "version": "1.11.0",
+      "version": "1.11.1",
       "loaded_by": "loader",
       "rule": "cl-pagination",
       "id": "smart.pagination"

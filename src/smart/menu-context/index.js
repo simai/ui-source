@@ -110,15 +110,15 @@ const onPhone = () => !getComputedStyle(document.documentElement).getPropertyVal
 // below belong to a Framework component, open from its own control and were not
 // in what he saw, so they stay beside that control on a phone until he decides:
 // a component's «Ещё» and the page's one menu SF.menu.open (core overflow-row.js,
-// menu-open.js), the short language list (decided: C142 (5)), a trail's hidden
+// menu-open.js; sf-breadcrumbs and sf-pagination mark theirs the same way), the
+// short language list (decided: C142 (5)), a trail's hidden
 // crumbs, a settings menu that does not drill, a picture's sources, the sizes of
 // a page, a profile's and a notice's actions. A host leaves the list when its
 // look on a phone is decided; nothing outside this file names it.
 const BESIDE_ON_PHONE = [
   "[data-sf-menu-shared]", "[data-sf-menu-owned]",
   ".sf-language-parts > *", ".sf-settings-parts > *", ".sf-image-field-parts > *",
-  ".sf-breadcrumbs-menu", "[data-sf-breadcrumbs-generated]",
-  ".sf-pagination-size-menu", ".sf-profile-picker-actions-menu", ".sf-list-attention-menu",
+  "[data-sf-breadcrumbs-generated]", ".sf-profile-picker-actions-menu", ".sf-list-attention-menu",
 ].join(", ");
 // What a form, a panel or a slot's own markup holds instead of rows: the
 // first of these takes the focus when the menu has no row and no search.
@@ -1017,8 +1017,8 @@ class SfContextMenu extends ContextMenuElement {
         const seen = area.getBoundingClientRect(), box = row.getBoundingClientRect();
         // A sheet's level keeps its head on top (1.30.0): what is under it is
         // not in view.
-        const head = area.querySelector(":scope > .sf-context-menu-drill-head");
-        const top = seen.top + (head && getComputedStyle(head).position === "sticky" ? head.getBoundingClientRect().height : 0);
+        const head = area.closest("[data-sf-sheet]") && area.querySelector(":scope > .sf-context-menu-drill-head");
+        const top = seen.top + (head ? head.getBoundingClientRect().height : 0);
         if (box.top < top) area.scrollTop -= top - box.top;
         else if (box.bottom > seen.bottom) area.scrollTop += box.bottom - seen.bottom;
       }

@@ -52,14 +52,15 @@ test('every menu a component keeps beside its control is named as its component 
     '.sf-language-parts > *': ['src/smart/language/index.js', ':scope > .sf-language-parts > ${tagSelector('],
     '.sf-settings-parts > *': ['src/smart/settings/index.js', ':scope > .sf-settings-parts > ${tagSelector('],
     '.sf-image-field-parts > *': ['src/smart/input-image/index.js', '.sf-image-field-parts > ${tagSelector('],
-    '.sf-breadcrumbs-menu': ['src/smart/breadcrumbs/js/templates/default.js', 'class="sf-breadcrumbs-menu"'],
     '[data-sf-breadcrumbs-generated]': ['src/component/breadcrumbs/js/breadcrumbs.js', "menu.dataset.sfBreadcrumbsGenerated = 'menu';"],
-    '.sf-pagination-size-menu': ['src/smart/pagination/js/templates/default.js', 'class="sf-pagination-size-menu"'],
     '.sf-profile-picker-actions-menu': ['src/smart/profile-picker/index.js', "menu.className = 'sf-profile-picker-actions-menu';"],
     '.sf-list-attention-menu': ['src/smart/list-attention/js/templates/default.js', 'class="sf-list-attention-menu"'],
   };
   assert.deepEqual(beside().sort(), Object.keys(drawn).sort());
   for (const [name, [path, text]] of Object.entries(drawn)) assert.ok(read(path).includes(text), `${name} in ${path}`);
+  // Two components mark their own menu as they open it.
+  assert.match(read('src/smart/breadcrumbs/index.js'), /setAttribute\('data-sf-menu-owned', ''\);[\s\S]*?menu\.toggleFor\(/);
+  assert.match(read('src/smart/pagination/index.js'), /setAttribute\("data-sf-menu-owned", ""\);[\s\S]*?menu\.toggleFor\(/);
 });
 
 test('the sheet is the one there is, followed when the window turns into a phone and back', () => {
@@ -77,10 +78,10 @@ test('a sheet\'s level keeps its head on top, painted, and only a sheet\'s', () 
 });
 
 // A list of 44 px rows under a 40 px head, seen through 200 px from y 100.
-function level({sticky, scrollTop}) {
-  const {showLevelRow} = new Function('getComputedStyle', `return {${method('showLevelRow')}};`)((node) => ({position: node.position}));
-  const head = {position: sticky ? 'sticky' : 'static', getBoundingClientRect: () => ({height: 40})};
-  const area = {scrollTop, getBoundingClientRect: () => ({top: 100, bottom: 300}), querySelector: () => head};
+function level({sheet, scrollTop}) {
+  const {showLevelRow} = new Function(`return {${method('showLevelRow')}};`)();
+  const head = {getBoundingClientRect: () => ({height: 40})};
+  const area = {scrollTop, getBoundingClientRect: () => ({top: 100, bottom: 300}), querySelector: () => head, closest: () => (sheet ? {} : null)};
   const focused = [];
   const row = {dataset: {sfEntry: '2/3'}, focus: (options) => focused.push(options),
     getBoundingClientRect: () => ({top: 100 + 40 + 3 * 44 - area.scrollTop, bottom: 100 + 40 + 4 * 44 - area.scrollTop})};
@@ -89,14 +90,14 @@ function level({sticky, scrollTop}) {
 }
 
 test('a row come back to stands under the head that stays, and is focused without a page scroll', () => {
-  const stays = level({sticky: true, scrollTop: 0});
+  const stays = level({sheet: true, scrollTop: 0});
   stays.run({top: 160});
   assert.equal(stays.row.getBoundingClientRect().top, 140, 'right under the head');
   assert.deepEqual(stays.focused, [{preventScroll: true}]);
-  const scrolls = level({sticky: false, scrollTop: 0});
+  const scrolls = level({sheet: false, scrollTop: 0});
   scrolls.run({top: 160});
   assert.equal(scrolls.area.scrollTop, 160, 'an anchored menu is as it was');
-  const clear = level({sticky: true, scrollTop: 0});
+  const clear = level({sheet: true, scrollTop: 0});
   clear.run({top: 100});
   assert.equal(clear.area.scrollTop, 100, 'a row in view moves nothing');
 });
