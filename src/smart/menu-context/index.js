@@ -105,6 +105,21 @@ const FORM_KINDS = new Set(["form", "form-wide"]);
 // keeps the anchored form; a sheet there was a full-width strip for a field
 // (C32 acceptance, 2026-11-09).
 const onPhone = () => !getComputedStyle(document.documentElement).getPropertyValue("--sf-breakpoint-md").trim();
+// On a phone the menu of a plain button is the bottom sheet too (owner decision
+// q-13415b28ec, 2026-12-26). He saw a page's own button and its menu. The menus
+// below belong to a Framework component, open from its own control and were not
+// in what he saw, so they stay beside that control on a phone until he decides:
+// a component's «Ещё» and the page's one menu SF.menu.open (core overflow-row.js,
+// menu-open.js), the short language list (decided: C142 (5)), a trail's hidden
+// crumbs, a settings menu that does not drill, a picture's sources, the sizes of
+// a page, a profile's and a notice's actions. A host leaves the list when its
+// look on a phone is decided; nothing outside this file names it.
+const BESIDE_ON_PHONE = [
+  "[data-sf-menu-shared]", "[data-sf-menu-owned]",
+  ".sf-language-parts > *", ".sf-settings-parts > *", ".sf-image-field-parts > *",
+  ".sf-breadcrumbs-menu", "[data-sf-breadcrumbs-generated]",
+  ".sf-pagination-size-menu", ".sf-profile-picker-actions-menu", ".sf-list-attention-menu",
+].join(", ");
 // What a form, a panel or a slot's own markup holds instead of rows: the
 // first of these takes the focus when the menu has no row and no search.
 const TABBABLE = 'input:not([type="hidden"]), select, textarea, button, a[href], [tabindex]:not([tabindex="-1"]), [contenteditable=""], [contenteditable="true"]';
@@ -1000,7 +1015,11 @@ class SfContextMenu extends ContextMenuElement {
       area.scrollTop = top;
       if (row) {
         const seen = area.getBoundingClientRect(), box = row.getBoundingClientRect();
-        if (box.top < seen.top) area.scrollTop -= seen.top - box.top;
+        // A sheet's level keeps its head on top (1.30.0): what is under it is
+        // not in view.
+        const head = area.querySelector(":scope > .sf-context-menu-drill-head");
+        const top = seen.top + (head && getComputedStyle(head).position === "sticky" ? head.getBoundingClientRect().height : 0);
+        if (box.top < top) area.scrollTop -= top - box.top;
         else if (box.bottom > seen.bottom) area.scrollTop += box.bottom - seen.bottom;
       }
     }
@@ -1518,6 +1537,18 @@ class SfContextMenu extends ContextMenuElement {
     return this.querySelector(":scope > .sf-context-menu");
   }
 
+  // Whether this opening is a plain button's menu, which is the bottom sheet on
+  // a phone (owner decision q-13415b28ec, 2026-12-26): a menu of entries, opened
+  // from a control and as wide as its content. Not one: a submenu; a menu at a
+  // bare point; a dialog or a panel with tabs; a menu given a width -- a list
+  // or a panel at its field keeps its place (C32); a component's own menu.
+  opensFromButton({parentMenu = null, point = null, width = "content"} = {}) {
+    return !parentMenu && !point && (!width || width === "content")
+      && this.menuRole === "menu" && !this.tabs.length
+      && (this.entries.length > 0 || Boolean(this.search))
+      && !this.matches(BESIDE_ON_PHONE);
+  }
+
   // width: "content" (the default) lets the menu be as wide as its longest
   // line, between the menu's clamps; "trigger" makes it exactly as wide as the
   // control that opened it -- a site switcher, a profile button (owner,
@@ -1636,7 +1667,9 @@ class SfContextMenu extends ContextMenuElement {
     // settings menu, the person menu with its settings rows (owner decision
     // C176, defect SM-3) -- are the one sheet on a phone (C157 (5)): its levels
     // open inside the same sheet with the way back in its head (C157 (6)).
-    const sheets = FORM_KINDS.has(kind) || Boolean(found) || (this.drill && !parentMenu);
+    // So is the menu of a plain button (1.30.0).
+    const sheets = FORM_KINDS.has(kind) || Boolean(found) || (this.drill && !parentMenu)
+      || this.opensFromButton({parentMenu, point, width});
     const sheet = sheets && onPhone();
     const sized = width && width !== "content" && !kind;
     if (sized && content) {

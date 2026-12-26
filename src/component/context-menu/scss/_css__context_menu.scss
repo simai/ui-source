@@ -1048,6 +1048,22 @@
   padding-bottom: calc(var(--sf-context-menu-content--padding-bottom) + env(safe-area-inset-bottom, var(--sf-a0)));
 }
 
+/* A level of the sheet keeps its head -- the way back and the level's title --
+   on top while its rows scroll (owner decision q-13415b28ec, 2026-12-26), as a
+   level with a search does. The head takes the content's upper padding along,
+   so no row shows above it, and it is painted as the footer is, in the panel's
+   own colour. A row reached by the keys stops under the head, not behind it.
+   An anchored menu, on a phone or not, scrolls its head with the rows. */
+.sf-context-menu[data-sf-sheet] .sf-context-menu-content:not(.sf-context-menu-content--search) > .sf-context-menu-drill-head {
+  position: sticky;
+  inset-block-start: calc(-1 * var(--sf-context-menu-content--padding-top, 0px));
+  z-index: 1;
+}
+
+.sf-context-menu[data-sf-sheet] .sf-context-menu-content:not(.sf-context-menu-content--search):has(> .sf-context-menu-drill-head) {
+  scroll-padding-block-start: calc(var(--sf-context-menu--row-step, var(--sf-context-menu--row-height)) + var(--sf-context-menu-content--padding-top, 0px));
+}
+
 /* On the sheet the heading on top names the object the menu acts on, or
    «Выбрано N» (C164 (6), study #q-phone B): the sheet's text and ink, a row's
    height (44 under a finger), a line under it as a head has. */
@@ -1404,6 +1420,9 @@
   }
   .sf-context-menu-footer {
     border-block-start-color: var(--sf-outline-variant);
+    background-color: var(--sf-context-menu-content--background-color);
+  }
+  .sf-context-menu[data-sf-sheet] .sf-context-menu-content:not(.sf-context-menu-content--search) > .sf-context-menu-drill-head {
     background-color: var(--sf-context-menu-content--background-color);
   }
   .sf-context-menu[data-sf-sheet] {

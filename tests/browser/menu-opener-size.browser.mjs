@@ -188,7 +188,9 @@ try {
       const row = {stand, ...one, refRow: reference[one.want]?.row, refText: reference[one.want]?.text};
       rows.push(row);
       check(`${stand}: ${one.name}: the menu opened`, one.row !== null && one.row !== undefined, {got: one});
-      check(`${stand}: ${one.name}: rows and text as a page menu of size ${one.want}`,
+      // On a phone a page's menu is the sheet (1.30.0), whose rows are size 1
+      // whatever opened it; a list's «⋯» stays anchored: alike is asked of alike.
+      if (one.sheet === reference[one.want]?.sheet) check(`${stand}: ${one.name}: rows and text as a page menu of size ${one.want}`,
         one.row === reference[one.want]?.row && one.text === reference[one.want]?.text, {got: row});
       check(`${stand}: ${one.name}: the surface carries the area's density`, one.density === density, {got: one.density});
       if (width === 1440 && !one.sheet) {

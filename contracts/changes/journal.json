@@ -23382,6 +23382,37 @@
       },
       "owner": "ui-source",
       "source": "src/smart/field-renderers/index.js renderChoiceView, renderChoicesView, renderUserView, renderReferenceView, renderLookupView; src/core/js/word-break.js; tests/overflow-wrap.contract.test.mjs; tests/browser/overflow-wrap.browser.mjs"
+    },
+    {
+      "id": "behaviour-button-menu-sheet-on-a-phone",
+      "recorded_on": "2026-12-26",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "Owner decision q-13415b28ec (2026-12-26, both parts). sf-menu-context 1.30.0, component.context-menu 1.20.0: below the md breakpoint the menu of a plain button opens as the bottom sheet a table's row menu already is, its submenus as levels in the sheet; in a sheet the way back and the level's title stay on top while a long level scrolls. A plain button's menu is a menu of entries, as wide as its content, opened by openFor() or toggleFor() from a control, sf-button's own menu included. A menu with a width of its own, at a bare point, with markup instead of entries, a dialog, and the menus Framework components open themselves (SF.menu.open, «Ещё» of a row, sf-language up to seven languages, sf-breadcrumbs, sf-settings that does not drill, sf-input-image, sf-pagination, sf-profile-picker, sf-list-attention) stay beside their control. Wide screens are unchanged. There is no switch back and nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "sf-menu-context",
+          "from": "on a phone a button's menu stands beside the button and its submenu beside the menu",
+          "to": "it is the bottom sheet and the submenu is a level in it"
+        },
+        {
+          "component": "sf-button",
+          "attribute": "menu",
+          "from": "on a phone its menu stands under the button",
+          "to": "it is the bottom sheet"
+        },
+        {
+          "component": "sf-menu-context",
+          "from": "in a sheet the head of a long level scrolls away with the rows",
+          "to": "it stays on top"
+        }
+      ],
+      "deprecated_on": "2026-12-26",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "Nothing to rewrite. A page or a package that opens its own sf-menu-context looks at it once at 390: the menu is at the bottom of the screen, over the scrim. A test that waits for a submenu beside the menu on a phone waits for a level in the same surface.",
+      "owner": "ui-source",
+      "source": "src/smart/menu-context/index.js opensFromButton, BESIDE_ON_PHONE; src/component/context-menu/scss/_css__context_menu.scss; tests/menu-phone-sheet.contract.test.mjs; tests/browser/menu-phone-sheet.browser.mjs"
     }
   ]
 }

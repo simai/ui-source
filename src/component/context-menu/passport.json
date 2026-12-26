@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.context-menu",
   "kind": "component",
-  "version": "1.19.1",
+  "version": "1.20.0",
   "owner": "simai/ui-source",
   "files": [
     "src/component/context-menu/docs/docs.md",
@@ -14,7 +14,7 @@
     "src/component/context-menu/scss/_panel.scss",
     "src/component/context-menu/scss/index.scss"
   ],
-  "content_sha256": "8675487a1deda08ac1d4a7a1f6418cbfd5cbbc37f29edb6d2dd3947b0229918f",
+  "content_sha256": "8628fe3d59e414ea88a376c26a65d0e0a7c1c193fbf2afe6d8a09c57848e99d3",
   "dependencies": [
     {
       "id": "core.styles",

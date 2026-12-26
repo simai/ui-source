@@ -183,7 +183,7 @@ try {
                 const css = getComputedStyle(p);
                 const look = ['background-color', 'border-top-width', 'border-top-style', 'border-top-color', 'padding-top', 'padding-left', 'overflow-x', 'overflow-y', 'box-shadow', 'border-top-left-radius', 'color', 'font-size']
                   .map((name) => `${name}:${css.getPropertyValue(name)}`).join(';');
-                return {found: true, shown: pr.width > 0 && pr.height > 0, look, size: [Math.round(pr.width), Math.round(pr.height)],
+                return {found: true, sheet: p.hasAttribute('data-sf-sheet'), shown: pr.width > 0 && pr.height > 0, look, size: [Math.round(pr.width), Math.round(pr.height)],
                   dcx: Math.round((pr.left + pr.width / 2) - (ar.left + ar.width / 2)),
                   dx: Math.round(pr.left - ar.left), dy: Math.round(pr.top - ar.top), gap: Math.round(Math.max(gapX, gapY)),
                   inside: pr.left >= -1 && pr.top >= -1 && pr.right <= innerWidth + 1 && pr.bottom <= innerHeight + 1,
@@ -201,14 +201,17 @@ try {
               measures[label] = got;
               if (!got.found || !got.shown) note({case: `${label}: opens`, got});
               else {
-                if (got.gap > (spec.maxGap ?? 8)) note({case: `${label}: within ${spec.maxGap ?? 8}px of its anchor`, got});
+                // A button's menu on a phone is the bottom sheet (sf-menu-context
+                // 1.30.0): it hangs from no anchor, so its place is the screen's.
+                if (popup === 'menu' && got.sheet !== (width === 390)) note({case: `${label}: a sheet on a phone only`, got});
+                if (!got.sheet && got.gap > (spec.maxGap ?? 8)) note({case: `${label}: within ${spec.maxGap ?? 8}px of its anchor`, got});
                 if (!got.inside) note({case: `${label}: inside the viewport`, got});
                 if (!got.own) note({case: `${label}: nothing covers or clips it`, got});
                 const key = `${scrolled}`;
                 if (wrapper === 'page') base[key] = base[key] || got;
                 // Start-aligned panels keep their start, centred ones (a tooltip) their centre: a
                 // tooltip whose text settled a pixel wider moves its start, not its centre.
-                else if (base[key] && ((Math.abs(base[key].dx - got.dx) > 2 && Math.abs(base[key].dcx - got.dcx) > 2) || Math.abs(base[key].dy - got.dy) > 2)) {
+                else if (!got.sheet && base[key] && ((Math.abs(base[key].dx - got.dx) > 2 && Math.abs(base[key].dcx - got.dcx) > 2) || Math.abs(base[key].dy - got.dy) > 2)) {
                   note({case: `${label}: where it opens on the page`, got, page: base[key]});
                 }
                 // Lifted, it looks as it does in place: the user-agent popover look

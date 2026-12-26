@@ -88,9 +88,10 @@ try {
         await menu.openFor(anchor, options);
         await settle();
         const box = menu.surface().getBoundingClientRect();
+        const sheet = menu.surface().hasAttribute('data-sf-sheet');
         menu.close({restoreFocus: false});
         await settle();
-        return {left: box.left, top: box.top, width: box.width};
+        return {left: box.left, top: box.top, width: box.width, sheet, bottom: innerHeight - box.bottom};
       };
       const plain = await at(add);
       const eight = await at(add, {offset: 'var(--sf-space-1\\/3)'});
@@ -103,10 +104,16 @@ try {
     });
     measured[name] = result;
     if (result.hostDisplay !== 'contents') note({viewport: name, check: 'the anchor host draws no box', display: result.hostDisplay});
-    if (Math.abs(result.plain.left - result.button.left) > 1) note({viewport: name, check: 'menu starts at the button', menu: result.plain.left, button: result.button.left});
-    if (Math.abs(result.plain.top - result.button.bottom - 4) > 1) note({viewport: name, check: 'default gap 4px', gap: result.plain.top - result.button.bottom});
-    if (Math.abs(result.eight.top - result.button.bottom - 8) > 1) note({viewport: name, check: 'offset token 8px', gap: result.eight.top - result.button.bottom});
-    if (Math.abs(result.twelve.top - result.button.bottom - 12) > 1) note({viewport: name, check: 'offset 12px', gap: result.twelve.top - result.button.bottom});
+    // On a phone a button's menu is the bottom sheet (sf-menu-context 1.30.0):
+    // no gap and no start to measure; a menu of the trigger's width is anchored.
+    if (result.trigger.sheet) note({viewport: name, check: 'a menu of the trigger\'s width is anchored'});
+    if (name === 'mobile') {
+      for (const one of ['plain', 'eight', 'twelve']) if (!result[one].sheet || Math.abs(result[one].bottom) > 1) note({viewport: name, check: 'the menu is the bottom sheet', one, got: result[one]});
+    }
+    if (name === 'desktop' && Math.abs(result.plain.left - result.button.left) > 1) note({viewport: name, check: 'menu starts at the button', menu: result.plain.left, button: result.button.left});
+    if (name === 'desktop' && Math.abs(result.plain.top - result.button.bottom - 4) > 1) note({viewport: name, check: 'default gap 4px', gap: result.plain.top - result.button.bottom});
+    if (name === 'desktop' && Math.abs(result.eight.top - result.button.bottom - 8) > 1) note({viewport: name, check: 'offset token 8px', gap: result.eight.top - result.button.bottom});
+    if (name === 'desktop' && Math.abs(result.twelve.top - result.button.bottom - 12) > 1) note({viewport: name, check: 'offset 12px', gap: result.twelve.top - result.button.bottom});
     if (Math.abs(result.trigger.width - result.wideWidth) > 1) note({viewport: name, check: 'width trigger is the button width', menu: result.trigger.width, button: result.wideWidth});
     await page.close();
   }
