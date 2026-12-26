@@ -23227,6 +23227,30 @@
       },
       "owner": "ui-source",
       "source": "src/smart/input-rich/js/templates/default.js; tests/rich-text.contract.test.mjs; tests/browser/input-rich-narrow-more.browser.mjs"
+    },
+    {
+      "id": "behaviour-notify-over-sheets",
+      "recorded_on": "2026-12-26",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "SF.notify's messages no longer cover the buttons of an open sheet or side panel (owner decision q-edc17386ff; core.runtime 1.109.0, component.toast 1.10.0). In a bottom corner they stand on the top edge of a bottom sheet (sf-drawer placement bottom, sf-modal at the bottom, a menu drawn as a sheet); where there is no room above it, and over a side panel at every width, above its row of buttons, and that panel's content can be scrolled out from under them. A window in the middle moves them only when its own buttons would be under them. They go back when the layer closes. An area placed at the top does not move. No setting, event or name is added. There is no switch back and nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "component.toast",
+          "from": "the messages stand at the window's bottom corner over an open sheet, on its buttons",
+          "to": "they stand above the sheet, or above its row of buttons"
+        }
+      ],
+      "deprecated_on": "2026-12-26",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "Nothing to do. A page that moved the area itself while a sheet was open (inset-block-end on .sf-notifications, or SF.notifications.configure placement switched on open and close) can drop that: an inline inset-block-end of the page is overwritten.",
+      "examples": {
+        "before": "at 390 px a warning over a sheet takes the press meant for «Сохранить»",
+        "after": "the warning stands above the sheet and the press reaches «Сохранить»"
+      },
+      "owner": "ui-source",
+      "source": "src/core/js/notice-place.js; src/core/js/notify.js placeArea; tests/notice-place.contract.test.mjs; tests/browser/notify-over-sheets.browser.mjs"
     }
   ]
 }

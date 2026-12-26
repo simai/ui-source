@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "core.runtime",
   "kind": "core",
-  "version": "1.108.1",
+  "version": "1.109.0",
   "owner": "simai/ui-source",
   "summary": "The core runtime: the Loader, the Smart base, the composition runtime and the contracts it reads; everything under src/core that no token set, font, port or the core sheet claims.",
   "includes": [
@@ -366,6 +366,7 @@
     "src/core/js/menu-view.js",
     "src/core/js/motion.js",
     "src/core/js/new-tab-link.js",
+    "src/core/js/notice-place.js",
     "src/core/js/notify.js",
     "src/core/js/on-view.js",
     "src/core/js/open-surface-mark.js",
@@ -1121,7 +1122,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "b5d3b263488e749213315999f6808de64c1fa7389e8ed68e323a78e6a15e5290",
+  "content_sha256": "d8663207748ce0998acf57108f175d56869f88aedfdc66fb6380faded916284b",
   "dependencies": [
     {
       "id": "component.kbd",
