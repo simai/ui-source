@@ -16,7 +16,18 @@
 //   window, with the focus in the address, adds the link, and Escape gives the
 //   text the focus back; Mod+K opens the same editor;
 // - with the link editor open the field is widened and narrowed: the editor
-//   stays open and beside the button that opens it, and the row inside.
+//   stays open and beside the button that opens it, and the row inside;
+// - the pointer on the levels button (owner decision q-1d62dff32f), at 1440 and
+//   390, light and dark, left to right and right to left, fields of 192 px at
+//   sizes 1 and 3: the element under the pointer has the tooltip «Уровень
+//   текста: <level>», whole also where the word on the button is shortened;
+//   the caret put into another block, and a level chosen in the menu, change it;
+//   the button is whole inside the window. In Chromium the name is read once:
+//   the description a screen reader gets does not repeat it.
+//   The tooltip is the browser's own (title), as on the other tools: it is
+//   drawn outside the page, so its box and its place are not measured here.
+// Every page is drawn in the theme it names: theme:false keeps the Loader from
+// setting its own, and the ink says so.
 import {createServer} from 'node:http';
 import {existsSync, readFileSync, statSync} from 'node:fs';
 import {extname, join, resolve} from 'node:path';
@@ -31,11 +42,11 @@ const types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'tex
 const SIZES = ['1/3', '1/2', '1', '2', '3'];
 const ORDER = ['levels', 'bold', 'italic', 'link', 'bulleted-list', 'numbered-list', 'quote', 'undo', 'redo'];
 const ROWS = [1, 4, 7, 9].map((count) => ORDER.slice(0, count).join());
-const document$ = ({dir, density, theme, sizes}) => `<!doctype html><html lang="ru" dir="${dir}" class="theme-${theme}"><head><meta charset="utf-8"><title>narrow rich text</title>
+const document$ = ({dir, density, theme, sizes, value = '<p>слово</p>'}) => `<!doctype html><html lang="ru" dir="${dir}" class="theme-${theme}"><head><meta charset="utf-8"><title>narrow rich text</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="/distr/core/css/core.css">
-<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};</script>
+<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={theme:false,preloader:{enabled:false}};</script>
 <script src="/distr/core/lang/ru.js"></script><script src="/distr/core/js/core.js"></script></head>
-<body style="margin:0;padding:16px"${density ? ` data-sf-density="${density}"` : ''}>${sizes.map((size) => `<div class="page-box" style="width:320px;margin-block-end:12px"><sf-input-rich size="${size}" rows="2" aria-label="Текст" value="&lt;p&gt;слово&lt;/p&gt;"></sf-input-rich></div>`).join('')}</body></html>`;
+<body style="margin:0;padding:16px"${density ? ` data-sf-density="${density}"` : ''}>${sizes.map((size) => `<div class="page-box" style="width:320px;margin-block-end:12px"><sf-input-rich size="${size}" rows="2" aria-label="Текст" value="${value.replace(/</gu, '&lt;').replace(/>/gu, '&gt;')}"></sf-input-rich></div>`).join('')}</body></html>`;
 let current = '';
 const server = createServer((request, response) => {
   const path = decodeURIComponent(new URL(request.url, 'http://probe').pathname);
@@ -68,6 +79,15 @@ const open = async (settings, viewport) => {
   await page.waitForFunction((count) => document.querySelectorAll('.sf-rich-text-toolbar[data-sf-row-laid]').length === count, count, {timeout: 60000});
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
+  const theme = settings.theme ?? 'light';
+  const ink = await page.evaluate(() => {
+    const canvas = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+    canvas.fillStyle = getComputedStyle(document.querySelector('.sf-rich-text-editor')).color;
+    canvas.fillRect(0, 0, 1, 1);
+    return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  });
+  checks += 1;
+  if ((ink[0] + ink[1] + ink[2] > 384) !== (theme === 'dark')) failures.push(`${viewport.width} ${settings.dir ?? 'ltr'}: the page is not drawn ${theme} -- ink ${ink}`);
   return page;
 };
 // The fields at a width, once their rows are laid out.
@@ -174,6 +194,70 @@ for (const [viewport, dir, theme] of [[1440, 'ltr', 'light'], [768, 'rtl', 'dark
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
     check('Escape closes it and the text has the focus', await page.evaluate(() => !document.querySelector('.sf-rich-text-link').hasAttribute('open') && document.activeElement?.getAttribute('role') === 'textbox'), await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 90)));
+  } catch (error) {
+    failures.push(`${name}: ${error.message.split('\n')[0]}`);
+  }
+  await page.close();
+}
+
+// The tooltip of the levels button.
+const LEVELS = [['p', 'Абзац'], ['h2', 'Заголовок 2'], ['h3', 'Заголовок 3'], ['h4', 'Заголовок 4']];
+const named = (word) => `Уровень текста: ${word}`;
+for (const viewport of [1440, 390]) for (const theme of ['light', 'dark']) for (const dir of ['ltr', 'rtl']) {
+  const name = `${viewport} ${dir} ${theme} tooltip`;
+  const check = (what, ok, got) => {
+    checks += 1;
+    if (!ok) failures.push(`${name}: ${what} -- ${JSON.stringify(got)}`);
+  };
+  const page = await open({dir, theme, sizes: ['1', '3'], value: LEVELS.map(([tag]) => `<${tag}>слово</${tag}>`).join('')}, {width: viewport, height: 900});
+  let shortened = 0;
+  try {
+    await at(page, 192);
+    for (const [n, size] of ['1', '3'].entries()) {
+      const field = page.locator('sf-input-rich').nth(n);
+      const button = field.locator('button[data-sf-tool="levels"]');
+      // The pointer comes from outside, and what is under it is asked, not the button.
+      const hover = async () => {
+        await page.mouse.move(1, 1);
+        await button.scrollIntoViewIfNeeded();
+        const box = await button.boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {steps: 4});
+        await page.waitForTimeout(100);
+        return button.evaluate((node, [x, y]) => {
+          const under = document.elementFromPoint(x, y);
+          const word = node.querySelector('.sf-button-text-container');
+          const box = node.getBoundingClientRect();
+          return {hovered: node.matches(':hover'), title: under?.closest('[title]')?.getAttribute('title') ?? null, own: under?.closest('[title]') === node,
+            label: node.getAttribute('aria-label'), word: word.textContent.trim(), cut: word.scrollWidth > word.clientWidth,
+            inside: box.left >= -0.5 && box.right <= innerWidth + 0.5 && box.top >= -0.5 && box.bottom <= innerHeight + 0.5};
+        }, [box.x + box.width / 2, box.y + box.height / 2]);
+      };
+      const said = async (what, word) => {
+        const got = await hover();
+        if (got.cut) shortened += 1;
+        check(`size ${size}, ${what}: the pointer reads the level whole`, got.hovered && got.own && got.title === named(word) && got.label === named(word) && got.word === word, got);
+        check(`size ${size}, ${what}: the button is inside the window`, got.inside, got);
+      };
+      for (const [tag, word] of [...LEVELS, LEVELS[0]]) {
+        await field.locator(`.sf-rich-text-editor > ${tag}`).first().click();
+        await page.waitForTimeout(150);
+        await said(`the caret in ${tag}`, word);
+      }
+      await button.click({timeout: 5000});
+      const item = page.locator('sf-menu-context [role^="menuitem"]', {hasText: 'Заголовок 3'}).filter({visible: true}).first();
+      await item.click({timeout: 10000});
+      await page.waitForTimeout(400);
+      await said('«Заголовок 3» chosen in the menu', 'Заголовок 3');
+      if (engineName === 'chromium') {
+        const session = await page.context().newCDPSession(page);
+        const {result} = await session.send('Runtime.evaluate', {expression: `document.querySelectorAll('sf-input-rich button[data-sf-tool="levels"]')[${n}]`});
+        const {nodes} = await session.send('Accessibility.getPartialAXTree', {objectId: result.objectId, fetchRelatives: false});
+        const read = {name: nodes[0]?.name?.value ?? '', description: nodes[0]?.description?.value ?? ''};
+        check(`size ${size}: a screen reader gets the name once`, read.name === named('Заголовок 3') && read.description === '', read);
+        await session.detach();
+      }
+    }
+    check('a level\'s word was shortened on some button, or the case was not looked at', shortened > 0, shortened);
   } catch (error) {
     failures.push(`${name}: ${error.message.split('\n')[0]}`);
   }

@@ -95,7 +95,8 @@ again with the same subset: a request can be written by anyone.
   separator, undo and redo first, then the lists and the quote, then bold,
   italic and link; the levels stay. In a field too narrow for the levels and ⋯
   the level's word is shortened with an ellipsis, so ⋯ is never outside the
-  frame. The link editor opens beside ⋯ while the link button is in it. ⋯ opens a menu with the tools that left, each with
+  frame; the button's tooltip, the browser's own on hover, says the level whole
+  at every width: «Уровень текста: Заголовок 2». The link editor opens beside ⋯ while the link button is in it. ⋯ opens a menu with the tools that left, each with
   its icon, name and shortcut, a pressed one checked; ⋯ itself is never
   pressed. `overflow="wrap"` lets the row wrap as before. Icon buttons of one
   group stand `--sf-space-1/4` apart, with the same step on each side of a

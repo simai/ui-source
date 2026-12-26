@@ -23202,6 +23202,31 @@
       },
       "owner": "ui-source",
       "source": "src/smart/input-quantity/index.js commitDraft, onKeyDown; tests/input-quantity-typing.contract.test.mjs; tests/browser/input-quantity-remove-no.browser.mjs; tests/browser/input-quantity-typing.browser.mjs"
+    },
+    {
+      "id": "behaviour-input-rich-level-tooltip-names-the-level",
+      "recorded_on": "2026-12-26",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "sf-input-rich 1.11.5 (owner decision q-1d62dff32f): the tooltip of the toolbar's text level button, its title, names the level too, in the words of its accessible name: «Text level: Heading 2». It was «Text level» alone. It is the same at every width of the field, where the word on the button is shortened too, and follows the caret as the name does. The accessible name, the word on the button, the settings, events, value and keys are unchanged. There is no switch back and nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "sf-input-rich",
+          "attribute": "title of button[data-sf-tool=\"levels\"]",
+          "from": "«Text level»",
+          "to": "«Text level: Heading 2», equal to its aria-label"
+        }
+      ],
+      "deprecated_on": "2026-12-26",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "Nothing to do on a page. A test or script that looks the button up by its title takes button[data-sf-tool=\"levels\"] instead. A page that keeps a printed first paint of the field prints it again from this version's static/.",
+      "examples": {
+        "before": "<button data-sf-tool=\"levels\" aria-label=\"Text level: Heading 2\" title=\"Text level\">",
+        "after": "<button data-sf-tool=\"levels\" aria-label=\"Text level: Heading 2\" title=\"Text level: Heading 2\">"
+      },
+      "owner": "ui-source",
+      "source": "src/smart/input-rich/js/templates/default.js; tests/rich-text.contract.test.mjs; tests/browser/input-rich-narrow-more.browser.mjs"
     }
   ]
 }
