@@ -23275,6 +23275,50 @@
       },
       "owner": "ui-source",
       "source": "src/smart/input-date/index.js judgeTyped, refuseTyped; tests/input-date-refused-text.contract.test.mjs; tests/browser/input-date-refused-text.browser.mjs"
+    },
+    {
+      "id": "behaviour-header-site-tools-to-menu",
+      "recorded_on": "2026-12-26",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "sf-header-site 1.18.0 (owner decision q-cc03c96cb8): a collapsed bar is one line at every width, and what does not fit stands in the side panel. The page's words among the tools are cut first, then the brand leaves whole, then the words, then the controls one by one; search and the menu button stay. Until now the tools never gave way: a picture in the brand shrank to nothing and the page scrolled sideways. There is no switch back and nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "sf-header-site",
+          "from": "collapsed: the tools stay whole, the brand shrinks to nothing, the page scrolls sideways",
+          "to": "collapsed: one line; the words cut, the brand out, the words out, then the controls, each a row of the panel"
+        }
+      ],
+      "deprecated_on": "2026-12-26",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "manual": "Nothing to rewrite. Give every icon button in the tools an aria-label: a button without a name cannot stand in the panel and stays in the bar.",
+      "owner": "ui-source",
+      "source": "src/smart/header-site/js/tools-overflow.js; src/smart/header-site/index.js fitCollapsed; tests/header-site-tools-overflow.contract.test.mjs; tests/browser/header-site-tools-to-menu.browser.mjs"
+    },
+    {
+      "id": "behaviour-header-site-setting-leaves-its-wrapper",
+      "recorded_on": "2026-12-26",
+      "stage": "compat",
+      "kind": "behaviour",
+      "summary": "sf-header-site 1.18.0 (owner decision q-cc03c96cb8: search stays in the bar the longest): on a collapsed bar an sf-language or a theme switch that shares one wrapper in the tools slot with other tools goes to the panel's settings alone, under its own word, and the wrapper stays in the bar with the rest. Until now the whole wrapper went to the panel as «Tools», search with it. The node is the page's own, moved, not copied, and stands in the same place of the wrapper when the bar is wide again. A wrapper of settings alone goes whole, as before. There is no switch back and nothing is removed on the sweep day.",
+      "items": [
+        {
+          "component": "sf-header-site",
+          "from": "collapsed: a tools wrapper with sf-language or [theme-switch] stands whole in the panel",
+          "to": "collapsed: the setting stands in the panel, the wrapper and its other tools in the bar"
+        }
+      ],
+      "deprecated_on": "2026-12-26",
+      "remove_after": "2027-02-01",
+      "rewrite": "manual",
+      "manual": "Nothing to do for most pages. A style or a script that finds the language or the theme switch through its wrapper (.my-tools sf-language) finds it there only while the bar is wide: address the element itself.",
+      "examples": {
+        "before": ".my-tools sf-language { … }",
+        "after": "sf-language.my-language { … }"
+      },
+      "owner": "ui-source",
+      "source": "src/smart/header-site/index.js toolParts; src/smart/header-site/js/tools-overflow.js SettingPlaces; tests/header-site-tools-overflow.contract.test.mjs; tests/browser/header-site-tools-to-menu.browser.mjs"
     }
   ]
 }

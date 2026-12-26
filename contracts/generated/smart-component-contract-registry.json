@@ -1293,6 +1293,7 @@
       "composition": {
         "public_parts": [],
         "uses": [
+          "smart.button",
           "smart.button-close",
           "smart.button-icon",
           "smart.icon"
@@ -1307,7 +1308,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/header-site/smart.manifest.json",
-      "manifest_sha256": "1da99e0e70b7d081dd25d1732b5f0b0ae2f94d77b80491bf11de09b3fcf96143",
+      "manifest_sha256": "f776d907e2b1742fa2f7e375d48b1f2b6dce39c96d471b2c6654a46ccd188afa",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
