@@ -9,6 +9,11 @@
 // The bar is Larena's documentation header (collapse md, fit). Shapes:
 //   larena     one page wrapper: search (shrink="icon"), reading settings, a
 //              name and «Выйти», a form's submit; Larena's own logo markup
+//   shared     the larena wrapper with the language in it: search stays in the
+//              bar, the language stands in the panel, and in its own place of
+//              the wrapper when the bar is wide
+//   nameless   the larena wrapper with two icons without a name: they stay,
+//              the menu button is whole on the screen, both sides
 //   direct     every tool its own slotted node, with the language, a name of 40
 //   content    a name, a link in words, a link with a picture; no search
 //   hidden     the name hidden by the page's own class: it stays hidden
@@ -55,12 +60,15 @@ const signOut = (slot = '') => `<form ${slot} method="post" action="#out"><input
 const reader = (cls = '', name = NAME) => `<div class="flex flex-wrap items-cross-center gap-1"><span class="page-name ${cls}" title="${name}">${name}</span>${signOut()}</div>`;
 const wrap = (inner) => `<div slot="tools" class="flex items-cross-center gap-1/3">${inner}</div>`;
 const plain = (act, glyph, name, more = '') => `<sf-button-icon data-act="${act}" size="1" icon="${glyph}" appearance="ghost" scheme="on-surface" aria-label="${name}" ${more}></sf-button-icon>`;
+const nameless = (act) => `<sf-button-icon data-act="${act}" size="1" icon="tune" appearance="ghost" scheme="on-surface"></sf-button-icon>`;
 const PROFILE = `<button type="button" class="page-profile" data-act="profile" aria-haspopup="menu" aria-expanded="false" aria-label="Профиль" style="inline-size:36px;block-size:36px;flex:none">АК</button>`;
 const larenaLogo = logo.replace('<img ', '<img class="max-w-full object-contain" ');
 const crowd = wrap(search() + plain('help', 'help', 'Справка') + plain('bell', 'notifications', 'Уведомления') + plain('mark', 'bookmark', 'Закладки', 'pressed="true"') + plain('settings', 'tune', 'Настройки чтения') + plain('mail', 'mail', 'Почта') + PROFILE);
 const CROWD = ['search', 'help', 'bell', 'mark', 'settings', 'mail', 'profile'];
 const SHAPES = {
   larena: {tools: wrap(search() + settings() + reader('', 'Александра Викторовна')), acts: ['search', 'settings', 'out'], name: 'Александра Викторовна', logo: larenaLogo},
+  shared: {tools: wrap(search() + language() + settings() + reader('', 'Александра Викторовна')), acts: ['search', 'settings', 'out'], name: 'Александра Викторовна', logo: larenaLogo, language: true},
+  nameless: {tools: wrap(search() + nameless('one') + nameless('two') + reader('', 'Александра Викторовна')), acts: ['search', 'one', 'two', 'out'], name: 'Александра Викторовна', attrs: 'collapse="md" fit menu-placement="inline-end"', fixed: true},
   direct: {tools: search('slot="tools"') + language('slot="tools"') + settings('slot="tools"') + `<span slot="tools" class="page-name" title="${NAME}">${NAME}</span>` + signOut('slot="tools"'), acts: ['search', 'settings', 'out'], name: NAME},
   content: {tools: `<span slot="tools" class="page-name">${NAME}</span><a slot="tools" data-act="words" href="#account">Личный кабинет читателя</a><a slot="tools" data-act="picture" href="#help" aria-label="Справка"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg></a>`, acts: ['words', 'picture'], name: NAME},
   hidden: {tools: wrap(search() + settings() + reader('hidden')), acts: ['search', 'settings', 'out'], hidden: true},
@@ -197,8 +205,14 @@ try {
     if ((theme === 'theme-dark') !== (ground < 384)) fail(`the ${theme} ground is ${m.dark}`);
     if (m.logo && m.logo.w < 122) fail(`the logo is squeezed to ${m.logo.w} px`);
     const boxes = [{act: 'logo', box: m.logo}, {act: 'menu', box: m.menu}, {act: 'name', box: m.name?.box}, ...m.controls].filter((one) => one.box);
-    for (const {act, box} of boxes) if (box.l < -0.5 || box.r > m.width + 0.5) fail(`${act} leaves the screen (${box.l}-${box.r} of ${m.width})`);
-    boxes.forEach((one, index) => boxes.slice(index + 1).forEach((two) => { if (crosses(one.box, two.box)) fail(`${one.act} lies over ${two.act}`); }));
+    if (m.menu && (m.menu.l < -0.5 || m.menu.r > m.width + 0.5 || m.menu.w < 35)) fail(`the menu button is not whole on the screen (${m.menu.l}-${m.menu.r})`);
+    if (spec.fixed && (m.gone.includes('one') || m.gone.includes('two'))) fail('a button without a name left the bar');
+    if (spec.language) {
+      const place = await tab.evaluate(() => { const element = document.querySelector('#h sf-language'); return {panel: Boolean(element.closest('.sf-site-header-settings')), after: element.previousElementSibling?.getAttribute('icon-start') ?? null, count: document.querySelectorAll('#h sf-language').length}; });
+      if (place.count !== 1 || place.panel !== m.collapsed || (!m.collapsed && place.after !== 'search')) fail(`the language stands ${JSON.stringify(place)}`);
+    }
+    for (const {act, box} of spec.fixed ? [] : boxes) if (box.l < -0.5 || box.r > m.width + 0.5) fail(`${act} leaves the screen (${box.l}-${box.r} of ${m.width})`);
+    if (!spec.fixed) boxes.forEach((one, index) => boxes.slice(index + 1).forEach((two) => { if (crosses(one.box, two.box)) fail(`${one.act} lies over ${two.act}`); }));
     if (spec.hidden && m.name?.box) fail('the name the page hid is drawn');
     if (spec.acts.includes('search') && m.gone.includes('search')) fail('search left the bar');
     if (width <= 390 && !m.collapsed) fail('the bar did not collapse');

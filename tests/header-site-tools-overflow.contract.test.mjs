@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {leaveOrder, planBar} from '../src/smart/header-site/js/tools-overflow.js';
+import {SettingPlaces, describeTool, leaveOrder, planBar, settingsBesideTools, toolLeaves} from '../src/smart/header-site/js/tools-overflow.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const GAP = 8;
@@ -25,7 +25,7 @@ function bar({screen, scale = 1, tools, logo = 96, ranks = {}, kept = null}) {
   const room = screen - 24 * scale;
   const plan = planBar({room, menu: 36 * scale, gap: 12 * scale, brand: logo ? {whole: logo * scale, least: logo * scale} : null, names, order: leaveOrder(list, kept), width});
   const parts = [36 * scale, plan.brand ? logo * scale : 0, width(plan)].filter((one) => one > 0);
-  return {...plan, over: parts.reduce((sum, one) => sum + one, 0) + 12 * scale * (parts.length - 1) - room};
+  return {...plan, over: Boolean(plan.over), excess: parts.reduce((sum, one) => sum + one, 0) + 12 * scale * (parts.length - 1) - room};
 }
 const READER = [-36, 36, {name: 238}, 84];
 
@@ -41,7 +41,7 @@ test('the reader bar at 390: the name is cut, the brand and every control stay',
   assert.equal(plan.brand, true);
   assert.deepEqual(plan.out, []);
   assert.ok(plan.names[0] >= 24 && plan.names[0] < 238);
-  assert.ok(plan.over <= 0.5);
+  assert.ok(plan.excess <= 0.5);
 });
 
 test('at 320 the brand leaves whole and the name takes the room it left', () => {
@@ -49,7 +49,7 @@ test('at 320 the brand leaves whole and the name takes the room it left', () => 
   assert.equal(plan.brand, false);
   assert.deepEqual(plan.out, []);
   assert.ok(plan.names[0] > 24);
-  assert.ok(plan.over <= 0.5);
+  assert.ok(plan.excess <= 0.5);
 });
 
 test('at 200% text the name leaves before a control does, and search never', () => {
@@ -57,7 +57,7 @@ test('at 200% text the name leaves before a control does, and search never', () 
   assert.equal(plan.brand, false);
   assert.deepEqual(plan.names, [0]);
   assert.deepEqual(plan.out, [3]);
-  assert.ok(plan.over <= 0.5);
+  assert.ok(plan.excess <= 0.5);
   const tight = bar({screen: 130, tools: READER});
   assert.deepEqual([...tight.out].sort(), [1, 3]);
 });
@@ -76,7 +76,7 @@ test('at every width the row fits, and a narrower bar never shows a control a wi
     let before = null;
     for (let screen = 1000; screen >= 150 * scale; screen -= 1) {
       const plan = bar({screen, scale, tools: [-36, 36, {name: 238}, 84, 36]});
-      assert.ok(plan.over <= 0.5, `${scale} ${screen}: over by ${plan.over}`);
+      assert.ok(plan.excess <= 0.5, `${scale} ${screen}: over by ${plan.excess}`);
       if (before) for (const at of before.out) assert.ok(plan.out.includes(at), `${scale} ${screen}`);
       if (before && !before.brand) assert.equal(plan.brand, false);
       if (plan.out.length) assert.deepEqual([plan.brand, plan.names], [false, [0]]);
@@ -103,4 +103,95 @@ test('the docs say the order and what stays, and no setting was added', () => {
   assert.equal(component.version, '1.18.0');
   assert.deepEqual(Object.keys(component.settings), ['collapse', 'fit', 'menu-placement', 'sticky', 'size', 'navigation-align', 'label', 'menu-label', 'close-label']);
   assert.match(read('src/smart/header-site/docs.md'), /### Не поместилось — в меню/u);
+});
+
+// A page's markup in as much of a DOM as the tools' walk reads.
+class Node {
+  constructor(localName, attributes = {}, ...nodes) {
+    Object.assign(this, {localName, attributes, nodeType: localName === '#comment' ? 8 : localName === '#text' ? 3 : 1, childNodes: [], parentNode: null});
+    this.ownerDocument = {createComment: () => new Node('#comment')};
+    for (const node of nodes) {
+      const child = typeof node === 'string' ? Object.assign(new Node('#text'), {words: node}) : node;
+      child.parentNode = this;
+      this.childNodes.push(child);
+    }
+  }
+  get children() { return this.childNodes.filter((node) => node.nodeType === 1); }
+  get classList() { return (this.attributes.class ?? '').split(' ').filter(Boolean); }
+  get textContent() { return this.words ?? this.childNodes.map((node) => node.textContent).join(''); }
+  getAttribute(name) { return this.attributes[name] ?? null; }
+  hasAttribute(name) { return name in this.attributes; }
+  matches(list) {
+    return list.split(',').map((one) => one.trim()).some((one) => {
+      const not = one.match(/:not\((.+)\)/u)?.[1];
+      if (not && this.matches(not)) return false;
+      const [, tag, attribute, , value] = one.replace(/:not\(.+\)/u, '').match(/^([\w-]*)(?:\[([\w-]+)(="([^"]*)")?\])?$/u) ?? [];
+      return (!tag || tag === this.localName) && (!attribute || (this.hasAttribute(attribute) && (value === undefined || this.getAttribute(attribute) === value))) && Boolean(tag || attribute);
+    });
+  }
+  querySelectorAll(list) {
+    const last = list.replace(/:scope > /gu, '');
+    return this.children.flatMap((child) => [...(child.matches(last) ? [child] : []), ...child.querySelectorAll(last)]);
+  }
+  querySelector(list) { return this.querySelectorAll(list)[0] ?? null; }
+  contains(node) { return node === this || this.childNodes.some((child) => child.contains(node)); }
+  remove() { this.parentNode?.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1); this.parentNode = null; }
+  put(node, drop) { const {parentNode: parent} = this; const at = parent.childNodes.indexOf(this); node.remove(); parent.childNodes.splice(at, drop, node); node.parentNode = parent; if (drop) this.parentNode = null; }
+  before(node) { this.put(node, 0); }
+  replaceWith(node) { this.put(node, 1); }
+}
+const el = (name, attributes, ...nodes) => new Node(name, attributes, ...nodes);
+const isSetting = 'sf-language, [theme-switch]';
+const reader = () => el('div', {}, el('span', {}, 'Анна'), el('form', {}, el('input', {type: 'hidden'}), el('sf-button', {text: 'Выйти'}, el('button', {}))));
+const searchTool = () => el('sf-button', {'icon-start': 'search', text: 'Поиск'}, el('button', {}));
+
+test('the tools are read through the page\'s wrappers, and search is fixed in the bar', () => {
+  const wrapper = el('div', {}, searchTool(), el('sf-button-icon', {icon: 'tune', 'aria-label': 'Настройки'}, el('button', {})), reader());
+  const tools = toolLeaves(wrapper).map(describeTool);
+  assert.deepEqual(tools.map((tool) => tool.kind), ['fixed', 'control', 'words', 'control']);
+  // Nothing to name it by, a field, a set of switches: they stay.
+  for (const stays of [el('sf-button-icon', {icon: 'tune'}, el('button', {})), el('input', {type: 'text'}), el('sf-segmented', {}, el('button', {}), el('button', {}))]) assert.equal(describeTool(stays).kind, 'fixed');
+});
+
+test('the language leaves a wrapper it shares with search, the wrapper stays, and it comes back to its place', () => {
+  const language = el('sf-language', {});
+  const nested = el('div', {}, searchTool(), el('div', {}, language, el('sf-button-icon', {'aria-label': 'Настройки'}, el('button', {}))), reader());
+  const was = nested.children[1].childNodes.slice();
+  const places = new SettingPlaces();
+  assert.deepEqual(places.take(nested, isSetting), [language]);
+  assert.ok(!nested.contains(language));
+  assert.equal(nested.children.length, 3);
+  assert.equal(toolLeaves(nested).length, 4);
+  // Drawn again while collapsed: the same answer, nothing taken twice.
+  assert.deepEqual(places.take(nested, isSetting), [language]);
+  places.putBack();
+  assert.deepEqual(nested.children[1].childNodes, was);
+  assert.equal(places.marks.size, 0);
+});
+
+test('a wrapper of settings alone, and a setting alone, go whole as before', () => {
+  assert.deepEqual(settingsBesideTools(el('div', {}, el('sf-language', {}), el('sf-segmented', {'theme-switch': ''})), isSetting), []);
+  assert.deepEqual(settingsBesideTools(el('div', {}, el('sf-language', {})), isSetting), []);
+  assert.deepEqual(settingsBesideTools(el('sf-language', {}), isSetting), []);
+});
+
+test('a switch of plain buttons, and a wrapper with words of its own, give up the setting alone', () => {
+  const theme = el('div', {'theme-switch': ''}, el('button', {}), el('button', {}));
+  assert.deepEqual(settingsBesideTools(el('div', {}, searchTool(), theme), isSetting), [theme]);
+  assert.deepEqual(settingsBesideTools(theme, isSetting), []);
+  const language = el('sf-language', {});
+  const worded = el('div', {}, 'Сайт', searchTool(), language);
+  assert.deepEqual(settingsBesideTools(worded, isSetting), [language]);
+  assert.deepEqual(settingsBesideTools(el('div', {}, worded, reader()), isSetting), [language]);
+});
+
+test('Larena at 320 and 200%: what cannot leave, and when it is wider than the bar', () => {
+  // Search and one icon without a name: 256 of 272.
+  assert.equal(bar({screen: 320, scale: 2, tools: [-36, -36, {name: 238}, 84]}).over, false);
+  // Two such icons: 344, over; a field of 100 px at 100% beside search: 320.
+  assert.equal(bar({screen: 320, scale: 2, tools: [-36, -36, -36, {name: 238}, 84]}).over, true);
+  assert.equal(bar({screen: 320, scale: 2, tools: [-36, -100]}).over, true);
+  const sheet = read('src/smart/header-site/scss/_smart__site_header.scss');
+  assert.match(sheet, /\.sf-site-header-menu-button > button \{\s*@if paint\.writes-shape\(\) \{\s*flex: none;/u);
+  assert.match(sheet, /\.sf-site-header-row--over \.sf-site-header-tools \{[^}]*overflow-x: auto;/u);
 });

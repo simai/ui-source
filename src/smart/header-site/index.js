@@ -27,7 +27,7 @@ import {breakpointMedia} from '../../core/js/breakpoints.js';
 import {actionEntry, controlOf, layoutHeight, layoutRowRoom, layoutWidth, textWidth} from '../../core/js/overflow-row.js';
 import {closeLayer, focusablesIn, isTopLayer, openLayer, returnLayerFocus, landmarksAround} from '../../core/js/layer-stack';
 import {renderSiteHeaderTemplate} from './js/templates/default';
-import {OUT, brandName, brandWords, clearTools, describeTool, drawTools, leaveOrder, opensOwnMenu, planBar, toolLeaves} from './js/tools-overflow.js';
+import {OUT, SettingPlaces, brandName, brandWords, clearTools, describeTool, drawTools, leaveOrder, opensOwnMenu, planBar, toolLeaves} from './js/tools-overflow.js';
 import manifest from './component.json';
 import aliases from './aliases.json';
 import {files as languageFiles} from './lang/index.mjs';
@@ -55,9 +55,9 @@ function settingKind(node) {
   if (node?.nodeType !== 1) return null;
   const setting = node.matches(SETTING_TOOLS) ? node : node.querySelector?.(SETTING_TOOLS);
   if (!setting) return null;
-  // A wrapper that holds the setting beside other tools (search, language,
-  // theme in one row) is the tools row, not the language: it was labelled
-  // «Язык» though it held more (GB10). Its word is the neutral «Инструменты».
+  // A wrapper of several settings (language and theme in one row) goes whole:
+  // its word is the neutral «Инструменты», not the language's (GB10). One that
+  // holds other tools too is taken apart before this (toolParts).
   if (setting !== node && node.children.length > 1) return 'tools';
   return setting.localName === 'sf-language' ? 'language' : 'theme';
 }
@@ -144,6 +144,8 @@ class SfSiteHeader extends SiteHeaderElement {
     this._moved = [];
     this._movedKey = '';
     this._broughtBack = null;
+    // The settings taken out of the page's wrappers, with their places there.
+    this._settingPlaces = new SettingPlaces();
     this._onFonts = () => this.queueFit();
     this._outsideSwitch = false;
     this._switchFrame = 0;
@@ -611,6 +613,7 @@ class SfSiteHeader extends SiteHeaderElement {
     const tools = row.querySelector(':scope > .sf-site-header-tools');
     const active = document.activeElement;
     brand?.classList.remove(OUT);
+    row.classList.remove('sf-site-header-row--over');
     if (tools) clearTools(tools);
     if (!this.collapsed) {
       this._broughtBack = null;
@@ -651,6 +654,7 @@ class SfSiteHeader extends SiteHeaderElement {
     });
     row.classList.remove('sf-site-header-row--measuring');
     row.classList.add('sf-site-header-row--fitted');
+    row.classList.toggle('sf-site-header-row--over', Boolean(plan.over));
     if (tools) drawTools(tools, drawn, plan);
     brand?.classList.toggle(OUT, brandWhole > 0 && !plan.brand);
     brand?.classList.toggle('sf-site-header-brand--whole', !words.length);
@@ -964,11 +968,24 @@ class SfSiteHeader extends SiteHeaderElement {
   // The tools split by the bar's form (C161 (8)): wide, every tool in the
   // bar in the page's order; collapsed, the settings (language, theme) in the
   // panel's «Настройки» group, each with its word, and the rest in the bar.
+  // Wide again, a setting stands where it was in the page's own wrapper.
   toolParts(collapsed) {
     const nodes = [].concat(this.hasSlotContent('tools') ? this.getSlotContent('tools') : []).filter((node) => node && typeof node === 'object' && 'nodeType' in node);
-    if (!collapsed) return {bar: nodes, settings: []};
-    const settings = nodes.filter((node) => settingKind(node)).map((node) => ({node, kind: settingKind(node), label: this.sfWord(settingKind(node))}));
-    return {bar: nodes.filter((node) => !settingKind(node)), settings};
+    if (!collapsed) {
+      this._settingPlaces.putBack();
+      return {bar: nodes, settings: []};
+    }
+    // A wrapper with other tools beside the language or the theme stays in the
+    // bar and gives up the setting alone (q-cc03c96cb8: search stays).
+    const bar = [];
+    const settings = [];
+    for (const node of nodes) {
+      const taken = node.nodeType === 1 ? this._settingPlaces.take(node, SETTING_TOOLS) : [];
+      const own = taken.length ? taken : settingKind(node) ? [node] : [];
+      if (!own.length || taken.length) bar.push(node);
+      settings.push(...own.map((element) => ({node: element, kind: settingKind(element), label: this.sfWord(settingKind(element))})));
+    }
+    return {bar, settings};
   }
 
   templateContext() {

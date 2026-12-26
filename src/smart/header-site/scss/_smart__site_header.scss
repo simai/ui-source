@@ -38,6 +38,27 @@
     }
   }
 
+  /* What cannot leave for the panel (a field, a set of switches, an icon with
+     no name) may be wider than the bar: the tools scroll in the room beside the
+     menu button, which keeps its size and its place on the screen. */
+  .sf-site-header-menu-button > button {
+    @if paint.writes-shape() {
+      flex: none;
+    }
+  }
+
+  .sf-site-header-row--over .sf-site-header-tools {
+    @if paint.writes-shape() {
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+      /* room for the focus ring, which a scrolling box cuts */
+      padding: var(--sf-space-1\/3);
+      margin: calc(-1 * var(--sf-space-1\/3));
+    }
+  }
+
   /* menu-placement inline-end (C104): the button is drawn last, after the
      tools, and stands at the end of the bar; behind the tools it follows them
      at the row's gap. */

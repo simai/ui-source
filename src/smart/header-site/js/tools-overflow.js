@@ -18,20 +18,68 @@ const TOLERANCE = 0.5;
 const SKIP = 'template, script, style, dialog, [popover], [hidden], input[type="hidden"]';
 const WRAPPER = 'div, form, nav, ul, ol, li, section';
 const CONTROL = 'button, a[href], input:not([type="hidden"]), select, textarea, [tabindex]';
-const SEARCH = 'sf-search, [icon="search"], [icon-start="search"], [role="search"], [type="search"]';
+const SEARCH = '[icon="search"], [icon-start="search"], [role="search"], [type="search"], [enterkeyhint="search"]';
 
 const isFramework = (element) => element.localName.startsWith('sf-')
   || Array.from(element.classList).some((name) => name.startsWith('sf-') && name !== OUT && name !== CUT);
 const ownWords = (element) => Array.from(element.childNodes).some((node) => node.nodeType === 3 && node.textContent.trim());
 
-// The tools one by one, reached through the page's plain wrappers.
-export function toolLeaves(parent, found = []) {
+const isPlainWrapper = (element) => element.matches(WRAPPER) && !isFramework(element) && element.children.length > 0 && !ownWords(element);
+
+// The tools one by one, reached through the page's plain wrappers. whole: a
+// selector of what is one tool even when it is a plain element with controls.
+export function toolLeaves(parent, found = [], whole = null) {
   for (const child of parent.children) {
     if (child.matches(SKIP)) continue;
-    if (child.matches(WRAPPER) && !isFramework(child) && child.children.length && !ownWords(child)) toolLeaves(child, found);
+    if (isPlainWrapper(child) && !(whole && child.matches(whole))) toolLeaves(child, found, whole);
     else found.push(child);
   }
   return found;
+}
+
+// The settings (language, theme) one of the page's wrappers holds beside other
+// tools: they go to the panel one by one and the wrapper stays in the bar, so
+// search never leaves with the language. Empty when node is a setting itself,
+// or a wrapper of settings alone: that one goes whole, as it always did.
+export function settingsBesideTools(node, setting) {
+  if (node.nodeType !== 1 || node.matches(setting)) return [];
+  // One the bar does not walk into (its own words, a component) with search in
+  // it: the settings alone leave it all the same.
+  const inside = (leaf) => (leaf.querySelector(SEARCH) ? Array.from(leaf.querySelectorAll(setting)) : [leaf]);
+  const holds = (leaf) => leaf.matches(setting) || Boolean(leaf.querySelector(setting));
+  if (!isPlainWrapper(node)) return holds(node) && node.querySelector(SEARCH) ? inside(node) : [];
+  const leaves = toolLeaves(node, [], setting);
+  const settings = leaves.filter(holds).flatMap((leaf) => (leaf.matches(setting) ? [leaf] : inside(leaf)));
+  return leaves.every((leaf) => settings.includes(leaf)) ? [] : settings;
+}
+
+// The page's settings out of their wrappers and back: a comment keeps the place
+// of each, and nothing else in the wrapper is touched. The node is the page's
+// own, moved as a slotted setting is, never copied.
+export class SettingPlaces {
+  constructor() {
+    this.marks = new Map();
+  }
+
+  take(node, setting) {
+    // A wrapper the page drew anew holds its own setting; the old one goes.
+    for (const element of settingsBesideTools(node, setting)) {
+      const mark = element.ownerDocument.createComment('sf-header-site setting');
+      element.before(mark);
+      this.marks.set(element, mark);
+      element.remove();
+    }
+    return this.heldFrom(node);
+  }
+
+  heldFrom(node) {
+    return Array.from(this.marks).filter(([, mark]) => node.contains(mark)).map(([element]) => element);
+  }
+
+  putBack() {
+    for (const [element, mark] of this.marks) if (mark.parentNode) mark.replaceWith(element);
+    this.marks.clear();
+  }
 }
 
 // How a tool gives way. words: the page's own text, a person's name, cut
@@ -98,7 +146,8 @@ export function planBar({room, menu, gap, brand, names, order, width}) {
   const out = [];
   const queue = [...order];
   while (queue.length && !fits(0, width({names: gone, out}))) out.push(queue.shift());
-  return {brand: false, names: gone, out};
+  // over: what cannot leave is wider than the bar.
+  return {brand: false, names: gone, out, over: !fits(0, width({names: gone, out}))};
 }
 
 // Draws a state of the tools: names at their widths, controls out, and a
