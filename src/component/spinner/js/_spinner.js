@@ -1,6 +1,6 @@
 import { ComponentObserver } from '../../../core/js/ComponentObserver';
 import registerComponent from '../../register-helper';
-import { pageText } from '../../../core/js/page-language';
+import { keepWord } from '../../../core/js/late-words';
 import { noteDeprecated } from '../../../core/js/deprecations.js';
 // The words live in the component's language files (localization study LC-4):
 // one place for every language, as the Smart components keep them.
@@ -415,7 +415,7 @@ class Spinner extends ComponentObserver {
       // overrode every size class.
       width,
       height,
-      label = pageText(SPINNER_TEXT, 'label', props?.root ?? document.documentElement, 'sf-spinner'),
+      label,
       // No look unless one is asked for: the page's (data-sf-spinner) applies.
       variant,
       dots = SPINNER_DOTS,
@@ -450,7 +450,21 @@ class Spinner extends ComponentObserver {
 
     if (width !== undefined && width !== null && width !== '') this.template.dataset.width = String(width);
     if (height !== undefined && height !== null && height !== '') this.template.dataset.height = String(height);
-    this.template.dataset.label = String(label ?? '');
+    if (label === undefined) {
+      // The word may come after the spinner (C282): drawn again with it.
+      const { template } = this;
+      keepWord(template, {
+        words: SPINNER_TEXT, key: 'label', component: 'sf-spinner', attribute: 'data-label',
+        from: () => props?.root ?? template,
+        after: () => {
+          if (template.dataset[SPINNER_BOUND_FLAG] !== '1') return;
+          const text = template.querySelector('.sf-loader--text');
+          // The ring turns on where the words have their place already.
+          if (text && template.dataset.label) text.textContent = template.dataset.label;
+          else renderSpinner(template);
+        },
+      });
+    } else this.template.dataset.label = String(label ?? '');
     if (variant !== undefined && variant !== null && variant !== '') {
       this.template.dataset.variant = String(variant);
     }

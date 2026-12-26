@@ -5,7 +5,8 @@ import { syncFieldContract } from '../../field-contract';
 import { ladderSize } from '../../field-size';
 import { bindFormReset } from '../../form-reset-helper';
 import { maskService } from '../../mask-service';
-import { pageLocale, pageText } from '../../../core/js/page-language';
+import { keepWord } from '../../../core/js/late-words';
+import { pageLocale } from '../../../core/js/page-language';
 import { tagSelector } from '../../../core/js/tag-aliases.js';
 // The words live in the component's language files (localization study LC-4):
 // one place for every language, as the Smart components keep them.
@@ -709,8 +710,8 @@ class Quantity extends ComponentObserver {
       disabled = false,
       readonly = false,
       placeholder = '',
-      decrementLabel = pageText(QUANTITY_TEXT, 'decrement', document.documentElement, 'sf-quantity'),
-      incrementLabel = pageText(QUANTITY_TEXT, 'increment', document.documentElement, 'sf-quantity'),
+      decrementLabel,
+      incrementLabel,
       decrementIcon = 'remove',
       incrementIcon = 'add',
     } = this.params || {};
@@ -757,7 +758,12 @@ class Quantity extends ComponentObserver {
       'sf-icon-button--on-surface-variant',
       'sf-icon-button--size-1/3',
     );
-    minus.setAttribute('aria-label', String(decrementLabel));
+    // The page language's words may come after the field (C282).
+    const named = (button, label, key) => {
+      if (label === undefined) keepWord(button, { words: QUANTITY_TEXT, key, component: 'sf-quantity', attribute: 'aria-label' });
+      else button.setAttribute('aria-label', String(label));
+    };
+    named(minus, decrementLabel, 'decrement');
     minus.innerHTML = `<i class="sf-icon">${decrementIcon}</i>`;
 
     const input = document.createElement('input');
@@ -809,7 +815,7 @@ class Quantity extends ComponentObserver {
       'sf-icon-button--on-surface-variant',
       'sf-icon-button--size-1/3',
     );
-    plus.setAttribute('aria-label', String(incrementLabel));
+    named(plus, incrementLabel, 'increment');
     plus.innerHTML = `<i class="sf-icon">${incrementIcon}</i>`;
 
     wrap.append(minus, input, plus);

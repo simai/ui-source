@@ -48,7 +48,7 @@ test('RG-FAB-4: default secondary draws as default on-surface, journaled and sai
 test('RG-FAB-5: the Fab helper draws arrow_upward unturned and names itself in the page language', () => {
   assert.match(js, /icon = 'arrow_upward'/);
   assert.doesNotMatch(js, /rotate-90|chevron_left'/);
-  assert.match(js, /pageText\(FAB_TEXT, 'top', document\.documentElement, 'sf-fab'\)/);
+  assert.match(js, /keepWord\(this\.button, \{ words: FAB_TEXT, key: 'top', component: 'sf-fab', attribute: 'aria-label' \}\)/);
   assert.equal(JSON.parse(read('src/component/fab/lang/ru.json')).runtime.top, 'Наверх');
   assert.equal(JSON.parse(read('src/component/fab/lang/en.json')).runtime.top, 'Back to top');
 });

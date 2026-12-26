@@ -1,6 +1,6 @@
 import { ComponentObserver } from '../../../core/js/ComponentObserver';
 import registerComponent from '../../register-helper';
-import { pageText } from '../../../core/js/page-language';
+import { keepWord } from '../../../core/js/late-words';
 // The words live in the component's language files (localization study LC-4).
 import LANG_WORDS from '../lang/index.mjs';
 import { watchFabs } from './_fab-checks.js';
@@ -77,7 +77,7 @@ class Fab extends ComponentObserver {
     // says nothing to a screen reader. The page's language (ru «Наверх»,
     // en «Back to top»); a caller's aria-label or aria-labelledby wins.
     if (!this.button.hasAttribute('aria-label') && !this.button.hasAttribute('aria-labelledby')) {
-      this.button.setAttribute('aria-label', pageText(FAB_TEXT, 'top', document.documentElement, 'sf-fab'));
+      keepWord(this.button, { words: FAB_TEXT, key: 'top', component: 'sf-fab', attribute: 'aria-label' });
     }
     this.icon = document.createElement('i');
     this.icon.classList.add(

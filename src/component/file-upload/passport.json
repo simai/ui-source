@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.file-upload",
   "kind": "component",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "owner": "simai/ui-source",
   "files": [
     "src/component/file-upload/docs/docs.md",
@@ -29,7 +29,7 @@
     "src/component/file-upload/scss/_css__upload_progress.scss",
     "src/component/file-upload/scss/index.scss"
   ],
-  "content_sha256": "4d081e037b53b2160b644ad35aa373e59fbea7ed38400c7e4981da5d64446964",
+  "content_sha256": "6068a570ba3a52bde2a9bbab4747f48a7c7b4e3bcc1d4956fe820c9f2b17dd8a",
   "dependencies": [
     {
       "id": "component.inputs",

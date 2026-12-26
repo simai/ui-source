@@ -21,7 +21,7 @@
 // open; Escape closes the message in focus and moves the focus to the next.
 // The list of earlier pairs, every message whole with a gap, is a setting:
 // SF.notifications.configure({layout: 'list'}).
-import {pageText} from './page-language';
+import {keepWord} from './late-words.js';
 // English built in; the other languages from a language file (C282).
 import NOTIFY_TEXT from './lang/notify/index.mjs';
 import {closeLayer, hasLayer, openLayer, openLayers, raiseLayer} from './layer-stack';
@@ -187,23 +187,38 @@ function toastApi() {
   return globalThis.SF?.Toast?.create ? globalThis.SF.Toast : null;
 }
 
-// The toast component, fetched once: its rule is the Loader's 'toast'.
+// The toast component, fetched once: its rule is the Loader's 'toast'. A
+// notice said while the page opens may come before the Loader (Larena,
+// 2026-12-24): the toast is asked for when the Loader is there -- looked for
+// every 100 ms for five seconds, and at sf-loader-ready however late that is --
+// once for every notice waiting, which then go in the order they were said. On
+// a page without a Loader the toast script may be included by hand; with
+// neither, the notice is told by its event and kept in the history, not drawn.
+let toastWait = null;
 function whenToast() {
   if (toastApi()) return Promise.resolve(toastApi());
-  globalThis.SF?.Loader?.ensurePlugin?.('toast');
-  return new Promise((resolve) => {
-    const done = () => {
-      globalThis.removeEventListener('Toast:ready', done);
-      resolve(toastApi());
+  toastWait ??= new Promise((resolve) => {
+    let asked = false;
+    const look = () => {
+      const api = toastApi();
+      if (!api) {
+        const loader = globalThis.SF?.Loader;
+        // false: a Loader that does not know the toast (yet).
+        if (!asked && loader?.ensurePlugin) asked = loader.ensurePlugin('toast') !== false;
+        return false;
+      }
+      for (const name of ['Toast:ready', 'sf-loader-ready']) globalThis.removeEventListener(name, look);
+      toastWait = null;
+      resolve(api);
+      return true;
     };
-    globalThis.addEventListener('Toast:ready', done);
-    // A page without the Loader that includes the toast script by hand.
+    for (const name of ['Toast:ready', 'sf-loader-ready']) globalThis.addEventListener(name, look);
     const poll = (tries) => {
-      if (toastApi()) return done();
-      if (tries > 0) setTimeout(() => poll(tries - 1), 100);
+      if (!look() && tries > 0) setTimeout(() => poll(tries - 1), 100);
     };
     poll(50);
   });
+  return toastWait;
 }
 
 function region() {
@@ -211,7 +226,7 @@ function region() {
   const area = document.createElement('section');
   area.className = 'sf-notifications';
   area.dataset.placement = state.placement;
-  area.setAttribute('aria-label', pageText(NOTIFY_TEXT, 'region', document.documentElement, 'sf-notify'));
+  keepWord(area, {words: NOTIFY_TEXT, key: 'region', component: 'sf-notify', attribute: 'aria-label'});
   if (typeof area.showPopover === 'function') area.setAttribute('popover', 'manual');
   area.addEventListener('sf-toast-close', (event) => {
     const entry = state.shown.find((item) => item.toast === event.target);
@@ -413,7 +428,8 @@ function actionsOf(options) {
 // read; messages arriving in the same frame are said together, none lost.
 const pendingWords = new WeakMap();
 function announce(entry) {
-  if (entry.announced) return;
+  // Said in <head>, before there is a body to say it in: when it is drawn.
+  if (entry.announced || !document.body) return;
   entry.announced = true;
   const {record} = entry;
   const area = region();
@@ -515,6 +531,8 @@ async function waitForSheets(area, first) {
 async function display(entry) {
   state.shown.push(entry);
   const api = await whenToast();
+  // The toast can be here before <body> is, on a page still being read.
+  if (!document.body) await new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, {once: true}));
   if (!api || !state.shown.includes(entry)) return;
   const {record, options, actions} = entry;
   const link = actions.length === 1 && (actions[0].href || actions[0].kind === 'link') ? actions[0] : null;
