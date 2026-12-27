@@ -146,11 +146,8 @@
     }
   }
 
-  /* Before the bar has measured itself its row does not widen the page: the
-     printed first paint, and a row just drawn. The measure takes the mark off,
-     so the printed markup holds no state that only a measure gives. */
-  &[data-sf-static] .sf-site-header-row,
-  .sf-site-header-row--unmeasured {
+  /* The printed first paint of a collapsed bar does not widen the page. */
+  &[data-sf-static] .sf-site-header-row {
     @if paint.writes-shape() {
       overflow-x: clip;
     }
@@ -350,6 +347,27 @@
     }
   }
 
+  /* At 200% text on a phone a word of a row, or of a setting's control, can be
+     wider than the panel: it breaks there, as the panel's heading does, and
+     the panel does not scroll sideways. */
+  .sf-site-header-moved-row .sf-button-text-container,
+  .sf-site-header-setting .sf-button-text-container {
+    @if paint.writes-shape() {
+      min-inline-size: 0;
+      overflow-wrap: break-word;
+      text-align: start;
+      -webkit-hyphens: auto;
+      hyphens: auto;
+      hyphenate-limit-chars: 6 3 3;
+    }
+  }
+
+  .sf-site-header-setting .sf-button {
+    @if paint.writes-shape() {
+      max-inline-size: 100%;
+    }
+  }
+
   /* The settings group (C161 (8)): the language and the theme the bar's
      tools held on a wide screen, under the sections as a group of the panel
      -- its padding, gap and top line -- headed «Настройки» in the quiet
@@ -383,10 +401,12 @@
     }
   }
 
+  /* The control stands under its word where both have no room on one row. */
   .sf-site-header-setting {
     @if paint.writes-shape() {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       justify-content: space-between;
       gap: var(--sf-space-1);
       min-inline-size: 0;
@@ -499,6 +519,14 @@
   /* Shown again once this sheet is in (core.css keeps it out of view before,
      HD-13). */
   visibility: inherit;
+}
+
+/* Before the bar has measured itself its row does not widen the page, wide or
+   collapsed. The measure takes the mark off, so the printed markup holds no
+   state that only a measure gives; a wide row whose menu has not drawn is not
+   measured yet. */
+.sf-site-header-row--unmeasured {
+  overflow-x: clip;
 }
 
 .sf-site-header-brand {

@@ -615,10 +615,15 @@ class SfSiteHeader extends SiteHeaderElement {
     brand?.classList.remove(OUT);
     row.classList.remove('sf-site-header-row--over');
     if (tools) clearTools(tools);
+    // A bar without fit keeps its tools whole while they have room (below).
+    if (!this.fitsRow && this._toolsCompact) this.setToolsCompact(false);
     if (!this.collapsed) {
       this._broughtBack = null;
       this.setMoved([]);
-      row.classList.remove('sf-site-header-row--unmeasured');
+      // A nav whose code has not come has nothing decided for the row yet: the
+      // mark stays until the menu has drawn and asks the bar again.
+      const nav = this.fitsRow ? row.querySelector('.sf-site-header-nav') : null;
+      if (!nav?.firstElementChild || this.navNeeds(nav)) row.classList.remove('sf-site-header-row--unmeasured');
       return;
     }
     const all = tools ? toolLeaves(tools).map((element) => describeTool(element)) : [];
@@ -646,7 +651,7 @@ class SfSiteHeader extends SiteHeaderElement {
     const brandLeast = !words.length ? brandWhole
       : pictured ? brandWhole - wordsWidth
         : Math.min(brandWhole, this.leastWords(words[0], layoutWidth(words[0])) + brandWhole - wordsWidth);
-    const plan = planBar({
+    const decide = () => planBar({
       room: layoutRowRoom(row),
       gap: parseFloat(getComputedStyle(row).columnGap) || 0,
       menu: this.menuButtonWidth(row),
@@ -659,6 +664,13 @@ class SfSiteHeader extends SiteHeaderElement {
         return tools.classList.contains(OUT) ? 0 : layoutWidth(tools);
       },
     });
+    let plan = decide();
+    // What cannot leave is wider than the bar: a tool that may draw its glyph
+    // alone (shrink="icon") does, before anything has to be scrolled.
+    if (plan.over && !this.fitsRow && this.shrinkingTools().length) {
+      this.setToolsCompact(true);
+      plan = decide();
+    }
     row.classList.remove('sf-site-header-row--measuring');
     row.classList.remove('sf-site-header-row--unmeasured');
     row.classList.toggle('sf-site-header-row--over', Boolean(plan.over));

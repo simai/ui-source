@@ -25,7 +25,8 @@
 // Each at 320, 360, 390, 768 and 1440, ltr and rtl, text at 100% and 200%, the
 // light and the real dark theme (the runtime's own, checked by the ground):
 //   - the page is not wider than the screen, the bar is one line (its height is
-//     its control and padding), nothing lies over anything or leaves the screen;
+//     its control and padding), nothing lies over anything or leaves the screen
+//     (what cannot leave and is wider than the bar scrolls beside the menu);
 //   - the logo is drawn whole or not at all; a cut name has room for a letter;
 //   - the order: a name leaves only after the logo, a control only after the
 //     name; menu and search always stand in the bar;
@@ -121,6 +122,34 @@ const server = createServer((request, response) => {
 await new Promise((settle) => server.once('listening', settle));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
+// Whether the whole control stands in the row's window: after a swipe over it
+// towards the end it leaves by, and after Tab has reached it.
+const inSight = (tab, act) => tab.evaluate((name) => {
+  const control = document.querySelector(`#h :is(button, a)[data-act="${name}"]`).getBoundingClientRect();
+  const window_ = document.querySelector('#h .sf-site-header-row > .sf-site-header-tools').getBoundingClientRect();
+  const {clientWidth} = document.documentElement;
+  return {whole: control.left >= Math.max(0, window_.left) - 0.5 && control.right <= Math.min(clientWidth, window_.right) + 0.5,
+    focused: document.activeElement?.closest?.('[data-act]')?.getAttribute('data-act') === name || document.activeElement?.getAttribute?.('data-act') === name,
+    x: (Math.max(control.left, window_.left) + Math.min(control.right, window_.right)) / 2, y: (control.top + control.bottom) / 2, start: control.left < window_.left};
+}, act);
+const reach = async (tab, act) => {
+  const before = await inSight(tab, act);
+  const session = await tab.context().newCDPSession(tab);
+  await session.send('Input.synthesizeScrollGesture', {x: before.x, y: before.y, xDistance: before.start ? 80 : -80, yDistance: 0, gestureSourceType: 'touch', speed: 400});
+  await settle(tab);
+  const touch = (await inSight(tab, act)).whole;
+  await tab.evaluate(() => { document.querySelector('#h .sf-site-header-row > .sf-site-header-tools').scrollLeft = 0; document.activeElement?.blur?.(); });
+  let key = false;
+  for (let step = 0; step < 12 && !key; step += 1) {
+    await tab.keyboard.press('Tab');
+    await settle(tab);
+    const now = await inSight(tab, act);
+    if (now.focused) { key = now.whole; break; }
+  }
+  await tab.evaluate(() => { document.querySelector('#h .sf-site-header-row > .sf-site-header-tools').scrollLeft = 0; document.activeElement?.blur?.(); });
+  return {touch, key};
+};
+
 const measure = (tab) => tab.evaluate(() => {
   const root = document.documentElement;
   const round = (value) => Math.round(value * 10) / 10;
@@ -129,13 +158,16 @@ const measure = (tab) => tab.evaluate(() => {
     return rect && rect.width && rect.height ? {l: round(rect.left), r: round(rect.right), t: round(rect.top), b: round(rect.bottom), w: round(rect.width)} : null;
   };
   const bar = document.querySelector('#h .sf-site-header-row');
+  // What cannot leave is wider than the bar: the tools scroll beside the menu.
+  const tools = bar.querySelector(':scope > .sf-site-header-tools');
+  const scrolls = bar.classList.contains('sf-site-header-row--over') && getComputedStyle(tools).overflowX === 'auto' && tools.scrollWidth > tools.clientWidth && box(tools).l >= -0.5 && box(tools).r <= document.documentElement.clientWidth + 0.5;
   const style = getComputedStyle(bar);
   const all = [...bar.querySelectorAll('.sf-site-header-tools :is(button, a)[data-act]')].map((element) => ({act: element.dataset.act, box: box(element)}));
   const menu = document.querySelector('#h .sf-site-header-menu-button > button');
   const name = document.querySelector('#h .page-name');
   const tallest = Math.max(0, ...[menu, ...bar.querySelectorAll('.sf-site-header-tools :is(button, a), .sf-site-header-brand img')].map((element) => element?.getBoundingClientRect().height ?? 0));
   return {
-    sideways: root.scrollWidth - root.clientWidth, width: root.clientWidth, shift: window.__shift, wide: window.__wide,
+    sideways: root.scrollWidth - root.clientWidth, width: root.clientWidth, scrolls, shift: window.__shift, wide: window.__wide,
     dark: getComputedStyle(document.querySelector('#h .sf-site-header')).backgroundColor,
     collapsed: Boolean(box(menu)), menu: box(menu), logo: box(document.querySelector('#h .sf-site-header-brand img')),
     controls: all.filter((one) => one.box), gone: all.filter((one) => !one.box).map((one) => one.act),
@@ -206,6 +238,13 @@ try {
     const ground = m.dark.match(/[\d.]+/gu).slice(0, 3).map(Number).reduce((sum, value) => sum + value, 0);
     if ((theme === 'theme-dark') !== (ground < 384)) fail(`the ${theme} ground is ${m.dark}`);
     if (m.logo && m.logo.w < 122) fail(`the logo is squeezed to ${m.logo.w} px`);
+    // Wider than the bar and unable to leave: good only if a finger and the Tab
+    // key bring each such control whole into sight.
+    if (m.scrolls) for (const act of spec.fixed ? [] : m.controls.filter(({box}) => box && (box.l < -0.5 || box.r > m.width + 0.5)).map((one) => one.act)) {
+      const {touch, key} = await reach(tab, act);
+      if (!touch) fail(`${act} is wider than the bar and a finger does not scroll it into sight`);
+      if (!key) fail(`${act} is wider than the bar and Tab does not bring it into sight`);
+    }
     const boxes = [{act: 'logo', box: m.logo}, {act: 'menu', box: m.menu}, {act: 'name', box: m.name?.box}, ...m.controls].filter((one) => one.box);
     if (m.menu && (m.menu.l < -0.5 || m.menu.r > m.width + 0.5 || m.menu.w < 35)) fail(`the menu button is not whole on the screen (${m.menu.l}-${m.menu.r})`);
     if (spec.fixed && (m.gone.includes('one') || m.gone.includes('two'))) fail('a button without a name left the bar');
@@ -213,7 +252,7 @@ try {
       const place = await tab.evaluate(() => { const element = document.querySelector('#h sf-language'); return {panel: Boolean(element.closest('.sf-site-header-settings')), after: element.previousElementSibling?.getAttribute('icon-start') ?? null, count: document.querySelectorAll('#h sf-language').length}; });
       if (place.count !== 1 || place.panel !== m.collapsed || (!m.collapsed && place.after !== 'search')) fail(`the language stands ${JSON.stringify(place)}`);
     }
-    for (const {act, box} of spec.fixed ? [] : boxes) if (box.l < -0.5 || box.r > m.width + 0.5) fail(`${act} leaves the screen (${box.l}-${box.r} of ${m.width})`);
+    for (const {act, box} of spec.fixed ? [] : boxes) if (!(m.scrolls && spec.acts.includes(act)) && (box.l < -0.5 || box.r > m.width + 0.5)) fail(`${act} leaves the screen (${box.l}-${box.r} of ${m.width})`);
     if (!spec.fixed) boxes.forEach((one, index) => boxes.slice(index + 1).forEach((two) => { if (crosses(one.box, two.box)) fail(`${one.act} lies over ${two.act}`); }));
     if (spec.hidden && m.name?.box) fail('the name the page hid is drawn');
     if (spec.acts.includes('search') && m.gone.includes('search')) fail('search left the bar');
@@ -246,6 +285,7 @@ try {
         const inPanel = await walk(tab, names.length + 14);
         for (const act of m.gone) if (!inPanel.rows.has(NAMES[act])) fail(`the keyboard does not reach ${act} in the panel`);
         for (const act of m.gone) {
+          if (!NAMES[act]) continue; // no name, no row: said above
           if (!(await panelRows(tab)).open) await openPanel(tab);
           await tab.evaluate(() => { window.__said = []; });
           await tab.focus(`#h .sf-site-header-moved-row[text="${NAMES[act]}"] > :is(button, a)`);
