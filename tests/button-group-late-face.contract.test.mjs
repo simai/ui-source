@@ -102,6 +102,18 @@ class Button extends HTMLElement {
   }
 }
 customElements.define('sf-button', Button);
+// The page here tells of every attribute; the runtime asks for a few, and
+// writes others itself.
+const Observer = globalThis.MutationObserver;
+globalThis.MutationObserver = class extends Observer {
+  constructor(callback) {
+    super((records) => {
+      const asked = records.filter((record) => !this.filter || this.filter.includes(record.attributeName));
+      if (asked.length) callback(asked, this);
+    });
+  }
+  observe(node, options) { this.filter = options?.attributeFilter; super.observe(node, options); }
+};
 const {initButtonGroups} = await import('../src/component/button-group/js/_button-group.js');
 
 // 22 letters: 316 px in the wide face, 272 in the narrow one.
