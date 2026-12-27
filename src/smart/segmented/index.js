@@ -365,11 +365,15 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
 
   onConnected() {
     window.addEventListener('sf-theme-change', this.handleThemeChange);
+    globalThis.document?.fonts?.addEventListener?.('loadingdone', this.handleFacesLoaded);
     this.syncThemePreference();
   }
 
   onDisconnected() {
     window.removeEventListener('sf-theme-change', this.handleThemeChange);
+    globalThis.document?.fonts?.removeEventListener?.('loadingdone', this.handleFacesLoaded);
+    this._back = null;
+    this._torn = null;
     this._plateObserver?.disconnect();
     this._plateObserver = null;
     this._fitObserver?.disconnect();
@@ -507,6 +511,11 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
     return Boolean(root) && globalThis.getComputedStyle?.(root)?.flexWrap === 'wrap';
   }
 
+  // A face that comes after the fit changes the labels and not the box of a
+  // full-width track, so the observer does not tell. Measured again, a track
+  // whose labels are as wide as they were (an icon's face) stays as drawn.
+  handleFacesLoaded = () => this.checkFit();
+
   checkFit() {
     if (!this.isConnected || this.withoutBox()) return;
     if (!this.foldable || this.wrapsLines()) {
@@ -520,8 +529,18 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
     const fit = this.measureFit();
     if (!fit || !fit.need || !fit.room) return;
     // A pixel of slack: a track that fits exactly is a track.
-    const fold = fit.need > fit.room + 1;
-    if (fold === Boolean(this._folded)) return;
+    // The track can take room itself: on a line of its own under its
+    // neighbours it makes the page taller, and a classic scrollbar comes that
+    // the dropdown does not need. Taken back and folded again at once, it stays
+    // folded until there is more room or the labels need less.
+    const torn = Boolean(this._folded && this._torn) && fit.need >= this._torn.need - 0.5 && fit.room <= this._torn.room + 0.5;
+    const fold = fit.need > fit.room + 1 || torn;
+    if (fold === Boolean(this._folded)) {
+      this._back = null;
+      return;
+    }
+    if (fold) this._torn = this._back;
+    this._back = fold ? null : fit;
     this._folded = fold;
     this.toggleAttribute('data-sf-folded', fold);
     this.requestComponentUpdate?.('fit');
@@ -565,7 +584,6 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
         if (this._noBox) return;
         this.scheduleFit();
       });
-      globalThis.document?.fonts?.ready?.then?.(() => this.checkFit());
     }
     this._fitObserver.disconnect();
     const root = this.querySelector(':scope > .sf-button-group');

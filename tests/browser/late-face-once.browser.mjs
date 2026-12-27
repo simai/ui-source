@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+// Usage: node this-file /absolute/path/to/output [--no-assert]
+// (LF_ENGINES=chromium,firefox,webkit picks the engines; LF_LOADS the loads.)
+//
+// The components that waited for the page's faces once: what each shows follows
+// its room and the final face of its words, not the face that was there first
+// (support/late-face.mjs says what is asked). The unit half is
+// tests/late-face-once.contract.test.mjs.
+import {lateFace} from './support/late-face.mjs';
+
+const element = (tag, attributes, more = '') => `(box) => {
+  const host = document.createElement('${tag}');
+  for (const [name, value] of Object.entries(${JSON.stringify(attributes)})) host.setAttribute(name, value);
+  ${more}
+  box.append(host);
+}`;
+const LABELS = ['Address', 'Database', 'Mail', 'Finish'];
+const LONG = LABELS.map((label) => `${label} of the server`);
+const rooms = (from, to, step) => Array.from({length: Math.floor((to - from) / step) + 1}, (_, at) => from + at * step);
+
+await lateFace({
+  name: 'late-face-once',
+  out: process.argv[2],
+  asserting: !process.argv.includes('--no-assert'),
+  forms: {
+    // sf-segmented 1.8.10: the track, or the dropdown in its place.
+    'sf-segmented': {
+      widths: [390, 1440], rooms: rooms(220, 380, 8), grow: 24,
+      draw: element('sf-segmented', {'full-width': '', value: 'Mail', items: JSON.stringify(LABELS.map((label) => ({label, value: label})))}),
+      reads: `(box) => (box.querySelector('.sf-button-group-narrow sf-dropdown') ? 'dropdown' : box.querySelector('.sf-button-group') ? 'track' : '')`,
+    },
+  },
+});
