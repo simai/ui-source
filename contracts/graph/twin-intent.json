@@ -1202,6 +1202,62 @@
       "reason": "feat/menu-phone-sheet: the element marks the sf-menu-context it opens itself (data-sf-menu-owned), so that menu stays beside its control on a phone; nothing is drawn differently, and the class twin's script and sheet stay as they were",
       "decision": "C251 (owner 2026-11-16): a change meant for one side; owner decision q-13415b28ec (2026-12-26)",
       "date": "2026-12-26"
+    },
+    {
+      "unit": "smart.button-icon",
+      "version": "1.15.1",
+      "twin": "component.icon-buttons",
+      "reason": "fix/button-icon-disabled-sync: the element wrote a setting into its drawn markup past the template, which then kept the old value; the class twin draws its button once, in its constructor, and keeps no drawn value to compare with",
+      "decision": "Framework coordinator, 2026-12-27: the class twins need no change; the desk accepted both branches by code (2026-12-27-late-face-rest-r2-accept; 2026-12-27-smart-patched-state-r2-accept, at b4d2e9b3d)",
+      "date": "2026-12-27"
+    },
+    {
+      "unit": "smart.progress-scale",
+      "version": "1.5.3",
+      "twin": "component.progress-scale",
+      "reason": "fix/button-icon-disabled-sync: the element wrote a setting into its drawn markup past the template, which then kept the old value; the class twin has no template and writes its markup itself",
+      "decision": "Framework coordinator, 2026-12-27: the class twins need no change; the desk accepted both branches by code (2026-12-27-late-face-rest-r2-accept; 2026-12-27-smart-patched-state-r2-accept, at b4d2e9b3d)",
+      "date": "2026-12-27"
+    },
+    {
+      "unit": "smart.slider",
+      "version": "1.5.1",
+      "twin": "component.slider",
+      "reason": "fix/button-icon-disabled-sync: the element wrote a setting into its drawn markup past the template, which then kept the old value; the root's class and style belong to the element's template; the class twin has none",
+      "decision": "Framework coordinator, 2026-12-27: the class twins need no change; the desk accepted both branches by code (2026-12-27-late-face-rest-r2-accept; 2026-12-27-smart-patched-state-r2-accept, at b4d2e9b3d)",
+      "date": "2026-12-27"
+    },
+    {
+      "unit": "smart.slider-range",
+      "version": "1.8.2",
+      "twin": "component.range-slider",
+      "reason": "fix/button-icon-disabled-sync: the element wrote a setting into its drawn markup past the template, which then kept the old value; the root style and the value belong to the element's template; the class twin has none",
+      "decision": "Framework coordinator, 2026-12-27: the class twins need no change; the desk accepted both branches by code (2026-12-27-late-face-rest-r2-accept; 2026-12-27-smart-patched-state-r2-accept, at b4d2e9b3d)",
+      "date": "2026-12-27"
+    },
+    {
+      "unit": "smart.steps",
+      "version": "1.5.2",
+      "twin": "component.step",
+      "reason": "fix/late-face-rest: the element measures its words once and now measures again when their face has loaded; the class twin chooses no layout by its words' width",
+      "decision": "Framework coordinator, 2026-12-27: the class twins need no change; the desk accepted both branches by code (2026-12-27-late-face-rest-r2-accept; 2026-12-27-smart-patched-state-r2-accept, at b4d2e9b3d)",
+      "date": "2026-12-27"
+    },
+    {
+      "unit": "smart.file-preview",
+      "version": "1.6.2",
+      "twin": "component.file-preview",
+      "reason": "fix/late-face-rest: the element measures its words once and now measures again when their face has loaded; the class twin has no script and cuts no name in the middle",
+      "decision": "Framework coordinator, 2026-12-27: the class twins need no change; the desk accepted both branches by code (2026-12-27-late-face-rest-r2-accept; 2026-12-27-smart-patched-state-r2-accept, at b4d2e9b3d)",
+      "date": "2026-12-27"
+    },
+    {
+      "unit": "smart.tag",
+      "version": "1.14.2",
+      "twin": "component.tags",
+      "reason": "fix/late-face-rest: the element measures its words once and now measures again when their face has loaded; the row with «+N» is the element's own (js/tag-row.js); the class twin measures nothing",
+      "decision": "Framework coordinator, 2026-12-27: the class twins need no change; the desk accepted both branches by code (2026-12-27-late-face-rest-r2-accept; 2026-12-27-smart-patched-state-r2-accept, at b4d2e9b3d)",
+      "date": "2026-12-27"
     }
   ]
 }
