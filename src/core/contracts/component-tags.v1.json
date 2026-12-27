@@ -84,7 +84,7 @@
     {
       "tag": "sf-bulk-actions",
       "package": "smart",
-      "version": "1.4.2",
+      "version": "1.4.3",
       "loaded_by": "loader",
       "rule": "cl-bulk-actions",
       "id": "smart.bulk-actions"
@@ -676,7 +676,7 @@
     {
       "tag": "sf-pagination",
       "package": "smart",
-      "version": "1.11.2",
+      "version": "1.11.3",
       "loaded_by": "loader",
       "rule": "cl-pagination",
       "id": "smart.pagination"

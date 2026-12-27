@@ -776,16 +776,28 @@ class SfPagination extends PaginationElement {
     this.noteFigures(list);
     const need = list.scrollWidth;
     let cramped = this._sfCramped === true;
+    // Seven may take room themselves: a scrollbar that five do not need. Then
+    // the room five have is no room for seven, and five stay, the ones that
+    // fit for sure, until there is more of it or other figures.
+    const places = `${list.getAttribute("style")} ${this._sfFitFrom?.drawn?.font}`;
     if (!cramped && need > room + 0.5) {
       this._sfWideNeed = need;
+      if (this._sfSevenFrom) this._sfSevenFailed = { places, room: this._sfSevenFrom };
+      this._sfSevenFrom = 0;
       cramped = true;
-    } else if (cramped) {
+    } else if (!cramped) {
+      this._sfSevenFrom = 0;
+    } else {
       if (!(this._sfWideNeed > 0)) {
         const slot = list.querySelector(":scope > .sf-pagination-slot");
         const gap = Number.parseFloat(globalThis.getComputedStyle?.(list)?.columnGap) || 0;
         this._sfWideNeed = need + 2 * ((slot?.getBoundingClientRect().width || 0) + gap);
       }
-      if (room >= this._sfWideNeed - 0.5) cramped = false;
+      const failed = this._sfSevenFailed?.places === places && room <= this._sfSevenFailed.room + 0.5;
+      if (room >= this._sfWideNeed - 0.5 && !failed) {
+        this._sfSevenFrom = room;
+        cramped = false;
+      }
     }
     if (cramped === (this._sfCramped === true)) return;
     this._sfCramped = cramped;
@@ -822,6 +834,8 @@ class SfPagination extends PaginationElement {
     if (now && now.width === from.drawn?.width) return;
     this._sfFitFrom = null;
     this._sfWideNeed = 0;
+    this._sfSevenFrom = 0;
+    this._sfSevenFailed = null;
     if (this._sfCramped !== true) {
       this.fitPlaces();
       return;

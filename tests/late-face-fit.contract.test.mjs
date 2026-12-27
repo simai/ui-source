@@ -66,8 +66,7 @@ const KINDS = {
   'sf-pagination': {
     // Seven places and two arrows: 9 items, 7 * (2 * face + 16) + 64 + 64.
     rooms: [330, 366, 380, 400], split: 366, wider: 800,
-    draw(box) {
-      const host = document.createElement('sf-pagination');
+    draw(box, host = document.createElement('sf-pagination')) {
       for (const [name, value] of Object.entries({appearance: 'numbers', total: '240', 'page-size': '20', current: '6'})) host.setAttribute(name, value);
       box.append(host);
       return host;
@@ -81,8 +80,7 @@ const KINDS = {
     ['sf-bulk-actions in the list\'s row', 'row', [340, 360, 440, 520, 600], 520, 1200],
   ].map(([name, place, rooms, split, wider]) => [name, {
     rooms, split, wider,
-    draw(box) {
-      const host = document.createElement('sf-bulk-actions');
+    draw(box, host = document.createElement('sf-bulk-actions')) {
       for (const [key, value] of Object.entries({place, count: '12', 'page-count': '12', total: '240'})) host.setAttribute(key, value);
       host.actions = ACTIONS;
       box.append(host);
@@ -159,5 +157,46 @@ for (const [name, kind] of Object.entries(KINDS)) {
     let asked = 0; host.requestComponentUpdate = () => { asked += 1; }; host.refresh = host.requestComponentUpdate;
     await arrive(8);
     assert.equal(asked, 0);
+  });
+}
+
+// A fuller row can take room from itself: it makes the page taller or wider, a
+// classic scrollbar comes and takes 15 px, and the folded row gives them back.
+const fullness = (seen) => seen.split(' ').length - (seen.endsWith('two lines') ? 10 : 0);
+for (const [name, kind] of Object.entries(KINDS)) {
+  test(`${name}: a fold that gives the room of a scrollbar back settles, folded`, async () => {
+    let torn = 0;
+    for (let room = kind.rooms[0]; room <= kind.rooms.at(-1) + 15; room += 10) {
+      const [narrow, wide] = [await fresh(kind, room - 15, 10), await fresh(kind, room, 10)];
+      face = 10;
+      const box = document.createElement('div'); let host = null; let reads = 0;
+      Object.defineProperty(box, 'room', {configurable: true, get() {
+        // An endless round would hold the test itself.
+        reads += 1; if (reads > 50_000) throw new Error(`${room}: the fold goes round without end`);
+        return host?.querySelector('button') && fullness(kind.shown(host)) > fullness(narrow) ? room - 15 : room;
+      }});
+      document.body.append(box);
+      host = document.createElement(name.split(' ')[0]);
+      // Every drawing asked for, but the live line, said 300 ms later.
+      let drawn = 0; const ask = host.requestComponentUpdate;
+      host.requestComponentUpdate = function (why) { if (why !== 'announcement') drawn += 1; return ask.call(this, why); };
+      const said = []; const was = console.error; console.error = (...words) => said.push(words.join(' '));
+      try {
+        kind.draw(box, host); await still(); await resized();
+        const quiet = drawn;
+        await still(); await resized();
+        assert.equal(drawn, quiet, `${room}: at rest`);
+        assert.ok(drawn < 24, `${room}: ${drawn} drawings`);
+        assert.deepEqual(said, [], `${room}: the console`);
+        assert.equal(kind.shown(host), narrow, `${room}: the row that fits for sure`);
+        if (narrow !== wide) torn += 1;
+        // Room from outside is still taken.
+        Object.defineProperty(box, 'room', {value: kind.wider, configurable: true});
+        await resized();
+        assert.equal(kind.shown(host), await fresh(kind, kind.wider, 10), `${room}, then ${kind.wider}`);
+      } finally { console.error = was; }
+      box.remove(); await still();
+    }
+    assert.ok(torn, 'some rooms stand between the two');
   });
 }
