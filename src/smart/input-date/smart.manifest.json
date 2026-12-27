@@ -108,7 +108,7 @@
       "minute-step": {
         "type": "integer",
         "default": 1,
-        "description": "datetime and time: the minutes a step moves, 1 to 60, counted from the hour; a typed time off the step is not taken.",
+        "description": "datetime and time: the minutes a step moves, 1 to 60, counted from the hour; a typed time off the step is not taken: it stays as typed and the field says which minutes it takes.",
         "minimum": 1,
         "maximum": 60
       },
