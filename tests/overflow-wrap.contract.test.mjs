@@ -202,6 +202,19 @@ test('a record\'s fields ask for it, a table\'s cells do not', () => {
   assert.equal([...source.matchAll(/overflow="wrap"/gu)].length, asked, 'nowhere else');
 });
 
+test('a word wider than a badge breaks in it and does not stand out of its ends (GB41, probe overflow-wrap)', () => {
+  const sheet = read('src/component/badges/scss/_css__badges.scss').replace(/\/\*[\s\S]*?\*\//gu, '');
+  const words = sheet.match(/\.sf-badge\.sf-badge--wrap \.sf-badge-text \{([^}]*)\}/u)?.[1] ?? '';
+  // Not cut, so by default never narrower than its longest word.
+  assert.match(words, /overflow: visible;/u);
+  assert.match(words, /min-inline-size: 0;/u);
+});
+
+test('a word a tenth of a pixel wider than its line is known to break', () => {
+  const grain = read('src/core/js/word-break.js').match(/const GRAIN = ([\d. /]+);/u)?.[1].split('/').map(Number);
+  assert.ok(grain[0] / (grain[1] ?? 1) < 0.11 && grain[0] / (grain[1] ?? 1) > 1 / 64, 'above the layout grain, under what a reader sees');
+});
+
 test('the journal says what a host sees', () => {
   const record = json('contracts/changes/journal.json').records.find((one) => one.id === 'behaviour-record-fields-long-value-wraps');
   assert.ok(record);

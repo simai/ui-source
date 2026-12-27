@@ -26,7 +26,9 @@ const FONT = [
   'letterSpacing', 'textTransform', 'textRendering',
 ];
 
-const GRAIN = 0.5;
+// The layout's own grain is 1/64 px; half a pixel hid a word 0.11 px wider
+// than its line, which then broke without its hyphen.
+const GRAIN = 1 / 16;
 
 function ruler(doc) {
   const root = globalThis.SF = globalThis.SF || {};

@@ -33,7 +33,7 @@
     "src/component/badges/scss/_css__utility_hint_layout.scss",
     "src/component/badges/scss/index.scss"
   ],
-  "content_sha256": "65ae4f43d4065f6c1d06a24e09115f98ba338c227a756b1da248528e73ae6ca0",
+  "content_sha256": "80100abf86f973c73e2f2cf705e8d6f33f76bc7c035c69e8db3fd06fe7040627",
   "dependencies": [
     {
       "id": "core.runtime",
