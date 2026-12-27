@@ -3,7 +3,7 @@
 // arithmetic here, on widths measured on a phone (control 36, gap 12, tools'
 // gap 8); the drawn bar is tests/browser/header-site-tools-to-menu.browser.mjs.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 import test from 'node:test';
 import {SettingPlaces, describeTool, leaveOrder, planBar, settingsBesideTools, toolLeaves} from '../src/smart/header-site/js/tools-overflow.js';
 
@@ -218,4 +218,31 @@ test('Larena at 320 and 200%: what cannot leave, and when it is wider than the b
   const sheet = read('src/smart/header-site/scss/_smart__site_header.scss');
   assert.match(sheet, /\.sf-site-header-menu-button > button \{\s*@if paint\.writes-shape\(\) \{\s*flex: none;/u);
   assert.match(sheet, /\.sf-site-header-row--over \.sf-site-header-tools \{[^}]*overflow-x: auto;/u);
+});
+
+test('the printed first paint holds no state that only a measure gives', () => {
+  const code = read('src/smart/header-site/index.js');
+  const template = read('src/smart/header-site/js/templates/default.js');
+  const sheet = read('src/smart/header-site/scss/_smart__site_header.scss');
+  // What the printer saves is the bar after its measure: a mark the measure
+  // puts on and never takes off would be printed as if the reader's bar had
+  // been measured. The measure only takes off the mark the drawing put on.
+  const names = (pattern) => [...code.matchAll(pattern)].map((match) => match[1]);
+  const added = names(/row\.classList\.add\('([\w-]+)'\)/gu);
+  const removed = names(/row\.classList\.remove\('([\w-]+)'\)/gu);
+  assert.ok(added.length > 0);
+  for (const name of added) assert.ok(removed.includes(name), `${name} stays on the measured row and is printed`);
+  assert.match(template, /class="sf-site-header-row sf-site-header-row--unmeasured /u);
+  // Both ways out of the measure, collapsed or not.
+  assert.equal(removed.filter((name) => name === 'sf-site-header-row--unmeasured').length, 2);
+  // The printed row and a row just drawn do not widen the page.
+  assert.match(sheet, /&\[data-sf-static\] \.sf-site-header-row,\s*\.sf-site-header-row--unmeasured \{\s*@if paint\.writes-shape\(\) \{\s*overflow-x: clip;/u);
+  const folder = new URL('../src/smart/header-site/static/default/', import.meta.url);
+  const printed = readdirSync(folder).filter((name) => name.endsWith('.html'));
+  assert.ok(printed.length >= 4);
+  for (const name of printed) {
+    const html = readFileSync(new URL(name, folder), 'utf8');
+    assert.match(html, /<header class="sf-site-header [^>]*data-sf-static/u, name);
+    assert.doesNotMatch(html, /sf-site-header-(?:row--|out\b|cut\b)/u, name);
+  }
 });
