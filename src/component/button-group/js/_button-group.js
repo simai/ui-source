@@ -9,9 +9,11 @@ import {
   isMainAction,
   isPressed,
   layoutActionRow,
+  noteWords,
   openRowMenu,
   readPriority,
   rowRoom,
+  wordsChanged,
 } from '../../../core/js/overflow-row.js';
 
 const ROOT_SELECTOR = '.sf-button-group';
@@ -56,6 +58,22 @@ function ownItems(root) {
   return Array.from(root.children).filter((item) =>
     item.matches?.(ITEMS) && !item.classList.contains(MORE),
   );
+}
+
+// The box a button draws: a Smart host has none (display: contents), so an
+// observer of the host itself is never told of anything.
+function drawnOf(item) {
+  return item.matches(HOSTS) ? item.firstElementChild : item;
+}
+
+// The words the row is measured with, those behind «Ещё» too, and whose face
+// they are drawn in (noteWords, wordsChanged).
+function labelsOf(root) {
+  return ownItems(root).map((item) => controlOf(item).textContent.trim()).join('');
+}
+
+function labelFace(root) {
+  return [ownItems(root).map(controlOf).find((control) => control.textContent.trim())];
 }
 
 function setSegment(item, segment) {
@@ -157,6 +175,7 @@ function layoutOverflow(root) {
   const state = root[OVERFLOW_KEY];
   if (!state || state.busy) return;
   state.busy = true;
+  const before = state.out;
   try {
     const more = moreButton(root);
     const units = ownItems(root).map((element) => {
@@ -174,9 +193,30 @@ function layoutOverflow(root) {
     state.out = out.map((at) => units[at].element);
     root.setAttribute('data-sf-row-laid', '');
     syncButtonGroup(root);
+    state.words = noteWords(labelsOf(root), labelFace(root));
   } finally {
     state.busy = false;
   }
+  if (state.watched.length && (before.length !== state.out.length || before.some((item, at) => item !== state.out[at]))) {
+    // A button that leaves or comes back changes its own watched box; the
+    // observer looks again from the next frame, so the change never reads as
+    // a resize loop.
+    state.observer.disconnect();
+    state.watched = [];
+    requestAnimationFrame(() => watchOverflow(root));
+  }
+}
+
+// The parent's box is the room; each button's drawn box changes when its sheet
+// or face arrives later.
+function watchOverflow(root) {
+  const state = root[OVERFLOW_KEY];
+  if (!state) return;
+  const boxes = [root.parentElement, ...ownItems(root).map(drawnOf)].filter(Boolean);
+  if (boxes.length === state.watched.length && boxes.every((box, at) => box === state.watched[at])) return;
+  state.observer.disconnect();
+  for (const box of boxes) state.observer.observe(box);
+  state.watched = boxes;
 }
 
 function openMore(root, event) {
@@ -209,18 +249,11 @@ function bindOverflow(root) {
     return;
   }
   if (!state) {
-    // The parent's box is the room; each button's box widens when its sheet
-    // or face arrives later. The callback runs before paint.
+    // The callback runs before paint.
     const observer = new ResizeObserver(() => layoutOverflow(root));
     root[OVERFLOW_KEY] = { observer, out: [], busy: false, watched: [] };
   }
-  const current = root[OVERFLOW_KEY];
-  const boxes = [root.parentElement, ...ownItems(root)].filter(Boolean);
-  if (boxes.length !== current.watched.length || boxes.some((box, at) => box !== current.watched[at])) {
-    current.observer.disconnect();
-    for (const box of boxes) current.observer.observe(box);
-    current.watched = boxes;
-  }
+  watchOverflow(root);
   layoutOverflow(root);
 }
 
@@ -279,6 +312,7 @@ function layoutStack(root) {
     if (was) root.removeAttribute(STACKED);
     const stacked = rowOverflows(root);
     if (stacked) root.setAttribute(STACKED, '');
+    state.words = noteWords(labelsOf(root), labelFace(root));
     if (stacked !== was && state.observing) {
       // The change resizes the boxes this observer watches; it looks again
       // from the next frame, so the change never reads as a resize loop.
@@ -294,8 +328,9 @@ function layoutStack(root) {
 function watchStack(root) {
   const state = root[STACK_KEY];
   if (!state || state.observing) return;
-  // The room (the parent and the group) and each button, whose box widens
-  // when its face arrives later.
+  // The room (the parent and the group) and each button, whose box in the row
+  // widens when its face arrives later. In the column it is as wide as the
+  // group whatever its face: facesLoaded.
   for (const box of [root.parentElement, root, ...drawnChildren(root)].filter(Boolean)) {
     state.observer.observe(box);
   }
@@ -303,7 +338,7 @@ function watchStack(root) {
 }
 
 function drawnChildren(root) {
-  return getItems(root).map((item) => (item.matches(HOSTS) ? item.firstElementChild : item)).filter(Boolean);
+  return getItems(root).map(drawnOf).filter(Boolean);
 }
 
 function bindStack(root) {
@@ -331,6 +366,25 @@ function bindStack(root) {
   watchStack(root);
 }
 
+// A face that came after the fit (font-display, a slow network): the labels
+// have another width, and a stacked group's boxes do not tell of it.
+function facesLoaded() {
+  for (const root of document.querySelectorAll(ROOT_SELECTOR)) {
+    if (root[OVERFLOW_KEY] && wordsChanged(root[OVERFLOW_KEY].words, labelFace(root))) layoutOverflow(root);
+    if (root[STACK_KEY] && wordsChanged(root[STACK_KEY].words, labelFace(root))) layoutStack(root);
+  }
+}
+
+// A Smart button bound before its first drawing had no box to watch; one drawn
+// anew as a link has another.
+function buttonDrawn(event) {
+  const root = event.currentTarget;
+  const item = event.target;
+  if (item.parentElement !== root || !item.matches(HOSTS) || item.classList.contains(MORE)) return;
+  const drawn = item.firstElementChild;
+  if (root[OVERFLOW_KEY] && !root[OVERFLOW_KEY].busy && !root[OVERFLOW_KEY].watched.includes(drawn)) bindOverflow(root);
+}
+
 function bindButtonGroup(root) {
   if (!(root instanceof HTMLElement) || root[OBSERVER_KEY]) {
     if (root instanceof HTMLElement && !root[OVERFLOW_KEY]?.busy) bindOverflow(root);
@@ -347,6 +401,7 @@ function bindButtonGroup(root) {
     bindOverflow(root);
     bindStack(root);
   });
+  root.addEventListener('sf-after-render', buttonDrawn);
   root[OBSERVER_KEY].observe(root, {
     childList: true,
     attributes: true,
@@ -382,6 +437,7 @@ if (typeof window !== 'undefined') {
 }
 
 if (typeof document !== 'undefined') {
+  document.fonts?.addEventListener?.('loadingdone', facesLoaded);
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => initButtonGroups(document));
   } else {
