@@ -29,5 +29,11 @@ await lateFace({
       draw: element('sf-segmented', {'full-width': '', value: 'Mail', items: JSON.stringify(LABELS.map((label) => ({label, value: label})))}),
       reads: `(box) => (box.querySelector('.sf-button-group-narrow sf-dropdown') ? 'dropdown' : box.querySelector('.sf-button-group') ? 'track' : '')`,
     },
+    // sf-steps 1.5.2: a row, or a column where it does not fit.
+    'sf-steps': {
+      widths: [1440], rooms: rooms(500, 1040, 18), grow: 54,
+      draw: element('sf-steps', {current: '1', items: JSON.stringify(LONG.map((label) => ({label})))}),
+      reads: `(box) => /sf-steps--layout-(\\w+)/u.exec(box.querySelector('.sf-steps')?.className)?.[1] ?? ''`,
+    },
   },
 });

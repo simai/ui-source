@@ -128,7 +128,7 @@ globalThis.getComputedStyle = (node) => ({
   display: node.hasAttribute?.('data-sf-tag-over') ? 'none' : 'flex',
 });
 
-for (const name of ['segmented']) await import(`../src/smart/${name}/index.js`);
+for (const name of ['segmented', 'steps']) await import(`../src/smart/${name}/index.js`);
 
 const set = (host, attributes) => { for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value); };
 const LABELS = ['Address', 'Database', 'Mail', 'Finish'];
@@ -146,6 +146,13 @@ const NAME = 'contract-with-the-supplier-2026-signed.pdf';
 const KINDS = {
   'sf-segmented at full width': track({'full-width': ''}),
   'sf-segmented as wide as its labels': track({}),
+  // 81 letters: 81 * face + 128.
+  'sf-steps': {
+    rooms: [800, 860, 920, 990], torn: [322, 328, 334, 482, 490, 940, 950],
+    tall: (host) => host.querySelector('.sf-steps--layout-column:not([data-sf-measure])'),
+    draw(host) { set(host, {current: '1', items: JSON.stringify(LONG.map((label) => ({label})))}); },
+    shown: (host) => /sf-steps--layout-(\w+)/u.exec(host.querySelector('.sf-steps')?.className)?.[1],
+  },
 };
 
 const place = (room) => { const box = document.createElement('div'); box.room = room; document.body.append(box); return box; };

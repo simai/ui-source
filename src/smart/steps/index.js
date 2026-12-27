@@ -343,7 +343,15 @@ class SfSteps extends StepsElement {
     this.checkFit();
   }
 
+  onConnected() {
+    super.onConnected?.();
+    globalThis.document?.fonts?.addEventListener?.('loadingdone', this.handleFacesLoaded);
+  }
+
   onDisconnected() {
+    globalThis.document?.fonts?.removeEventListener?.('loadingdone', this.handleFacesLoaded);
+    this._left = 0;
+    this._tall = 0;
     this._fitObserver?.disconnect();
     super.onDisconnected();
   }
@@ -352,7 +360,6 @@ class SfSteps extends StepsElement {
     if (typeof ResizeObserver === 'undefined') return;
     if (!this._fitObserver) {
       this._fitObserver = new ResizeObserver(() => this.checkFit());
-      globalThis.document?.fonts?.ready?.then?.(() => this.checkFit());
     }
     this._fitObserver.disconnect();
     const root = this.querySelector(':scope > .sf-steps');
@@ -374,6 +381,11 @@ class SfSteps extends StepsElement {
     return { need, room, rem };
   }
 
+  // A face that comes after the fit changes the labels and not the list's
+  // width, so the observer does not tell. Measured again, steps as wide as they
+  // were (an icon's face) stay as drawn.
+  handleFacesLoaded = () => this.checkFit();
+
   checkFit() {
     if (!this.isConnected || this.layout !== 'auto') return;
     const fit = this.measureFit();
@@ -385,7 +397,17 @@ class SfSteps extends StepsElement {
     else if (fit.room < COLUMN_BELOW_REM * fit.rem) next = 'column';
     // A pixel of slack: a row that fits exactly is a row.
     else if (fit.need > fit.room + 1) next = 'column';
-    if (next === (this._fit || 'row')) return;
+    const was = this._fit || 'row';
+    // The column can take room itself: it is taller than the count line, and a
+    // classic scrollbar comes that the line does not need. Left and come back
+    // to at once, the count line stays until there is more room.
+    if (was === 'count' && fit.room <= (this._tall || 0) + 0.5) next = 'count';
+    if (next === was) {
+      this._left = 0;
+      return;
+    }
+    if (next === 'count') this._tall = this._left;
+    this._left = was === 'count' ? fit.room : 0;
     this._fit = next;
     this.requestComponentUpdate?.('fit');
   }

@@ -864,7 +864,7 @@
     {
       "tag": "sf-steps",
       "package": "smart",
-      "version": "1.5.1",
+      "version": "1.5.2",
       "loaded_by": "loader",
       "rule": "cl-steps",
       "id": "smart.steps"
