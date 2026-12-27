@@ -27,6 +27,7 @@
 // Every bundle that carries sf-tag carries a copy of this module; the rows
 // are kept on one shared record.
 
+import { noteWords, wordsChanged } from '../../../core/js/overflow-row.js';
 import { tagSelector } from '../../../core/js/tag-aliases.js';
 
 const ROWS = Symbol.for('sf.tag.rows');
@@ -109,7 +110,11 @@ export function nameOf(tag) {
   return String(tag.text ?? tag.getAttribute('text') ?? tag.textContent ?? '').trim();
 }
 
+const wordFace = (row) => [row.querySelector(':scope > sf-tag .sf-tag-container')];
+
 function fit(row, state) {
+  // Kept only for a row that is fitted here.
+  state.words = null;
   const tags = tagsOf(row);
   for (const tag of tags) {
     setAttr(tag, OVER, false);
@@ -120,6 +125,7 @@ function fit(row, state) {
     return;
   }
   dropMore(state);
+  state.words = noteWords(tags.map(nameOf).join(''), wordFace(row));
   if (!overflows(row)) return;
   const word = (key, options) => tags[0].sfWord?.(key, options) ?? '';
   const more = moreFor(row, state, tags);
@@ -297,6 +303,7 @@ function forget(row) {
   if (!state) return;
   state.resize?.disconnect();
   state.mutations?.disconnect();
+  document.fonts?.removeEventListener?.('loadingdone', state.faces);
   row.removeEventListener('keydown', state.keydown);
   row.removeEventListener('focusin', state.focusin);
   if (state.frame) cancelAnimationFrame(state.frame);
@@ -333,6 +340,12 @@ export function tagInRow(tag) {
       });
       state.mutations.observe(row, {childList: true});
     }
+    // A face that comes after the fit changes the tags and not the row, so the
+    // observer does not tell. An icon's face leaves the row alone.
+    state.faces = () => {
+      if (state.words && wordsChanged(state.words, wordFace(row))) schedule(row, state);
+    };
+    document.fonts?.addEventListener?.('loadingdone', state.faces);
     state.keydown = (event) => onKeydown(row, state, event);
     state.focusin = (event) => onFocusin(row, state, event);
     row.addEventListener('keydown', state.keydown);

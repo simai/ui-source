@@ -6,6 +6,11 @@
 // The words' face comes two ways: a face of the page's own that is swapped in
 // when it arrives, and the Framework's Inter (font-display: optional). A room
 // is a box of a fixed width; draw and reads run in the page.
+//
+// A form with bars is asked once more on a page with classic scrollbars: what
+// is drawn in the state named by tall is higher than its box, whose bar takes
+// the room the other state gives back. It settles in a few drawings, in one of
+// the two states, and stays so when a face has come.
 import {createServer} from 'node:http';
 import {existsSync, readFileSync, statSync} from 'node:fs';
 import {extname, join, resolve} from 'node:path';
@@ -15,7 +20,7 @@ const TYPES = {'.js': 'text/javascript', '.css': 'text/css', '.json': 'applicati
 const WAITS = [0, 30, 400, 1500, -1]; // ms; -1: the face never comes
 
 /**
- * forms: {name: {rooms, widths, grow, folds, draw: (box) => void, reads: (box) => string}}
+ * forms: {name: {rooms, widths, grow, folds, draw: (box) => void, reads: (box) => string, bars: {rooms, tall}}}
  * -- widths: the viewports it is asked at; folds: a sample both kinds of
  * which must be seen, or the rooms ask nothing.
  */
@@ -50,6 +55,36 @@ ${Object.entries(forms).filter(([, form]) => form.widths.includes(width)).flatMa
   draw(); requestAnimationFrame(look);
 </script></body></html>`;
 
+  const barred = Object.entries(forms).filter(([, form]) => form.bars);
+  const barsPage = () => `<!doctype html><html lang="en" class="theme-light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<script>window.sfPath='/distr/';window.sfSmartPath='/distr/';window.SF_BOOT_CONFIG={preloader:{enabled:false}};</script>
+<link rel="stylesheet" href="/distr/core/css/core.css"><script src="/distr/core/js/core.js"></script>
+<style>.page-bar::-webkit-scrollbar{width:15px;background:#ddd}.page-bar::-webkit-scrollbar-thumb{background:#888}.page-bar{overflow-x:hidden;overflow-y:auto;height:300px}
+.page-more{height:1px}${barred.map(([, form]) => form.bars.tall.map((state) => `.page-bar:has(${state})>.page-more`).join(',')).join(',')}{height:600px}</style>
+</head><body style="margin:0" class="bg-surface">
+<div class="page-bar" id="sample" style="width:100px"><div style="height:600px"></div></div>
+${barred.flatMap(([key, form]) => form.bars.rooms.map((room) => `<div class="page-bar" data-form="${key}" style="width:${room}px"><div class="page-place"></div><div class="page-more"></div></div>`)).join('\n')}
+<script>
+  const FORMS = {${barred.map(([key, form]) => `${JSON.stringify(key)}: {draw: ${form.draw}, reads: ${form.reads}}`).join(',')}};
+  const boxes = () => [...document.querySelectorAll('[data-form]')];
+  const reads = () => boxes().map((box) => FORMS[box.dataset.form].reads(box));
+  const drawings = new Map();
+  document.addEventListener('sf-updated', (event) => { drawings.set(event.target, (drawings.get(event.target) ?? 0) + 1); }, true);
+  const counts = () => boxes().map((box) => drawings.get(box.querySelector('.page-place').firstElementChild) ?? 0);
+  const frames = async (count) => { for (let n = 0; n < count; n += 1) await new Promise(requestAnimationFrame); };
+  const start = async () => {
+    const sample = document.getElementById('sample');
+    for (const box of boxes()) FORMS[box.dataset.form].draw(box.querySelector('.page-place'));
+    for (let n = 0; n < 600 && !reads().every(Boolean); n += 1) await frames(1);
+    await document.fonts.ready; await frames(60);
+    const first = reads(); const drawn = counts();
+    await frames(60);
+    const rest = counts().map((count, index) => count - drawn[index]);
+    document.fonts.dispatchEvent(new Event('loadingdone')); await frames(60);
+    return {bar: sample.offsetWidth - sample.clientWidth, names: boxes().map((box) => box.dataset.form + ' in ' + box.style.width), forms: boxes().map((box) => box.dataset.form), first, drawn, rest, after: reads()};
+  };
+</script></body></html>`;
+
   let wait = 0;
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://x');
@@ -57,6 +92,10 @@ ${Object.entries(forms).filter(([, form]) => form.widths.includes(width)).flatMa
     if (path === '/page') {
       response.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
       return response.end(page({theme: url.searchParams.get('theme'), own: url.searchParams.has('own'), width: Number(url.searchParams.get('width'))}));
+    }
+    if (path === '/bars') {
+      response.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
+      return response.end(barsPage());
     }
     if (path === '/favicon.ico') { response.writeHead(204); return response.end(); }
     const words = path === '/late.woff2' || inter.has(path.split('/').at(-1));
@@ -80,8 +119,30 @@ ${Object.entries(forms).filter(([, form]) => form.widths.includes(width)).flatMa
   let checks = 0;
   let views = 0;
   for (const engine of engines) {
-    const browser = await playwright[engine].launch(engine === 'chromium' ? {ignoreDefaultArgs: ['--hide-scrollbars']} : {});
+    const browser = await playwright[engine].launch({chromium: {ignoreDefaultArgs: ['--hide-scrollbars']}, firefox: {firefoxUserPrefs: {'ui.useOverlayScrollbars': 0}}}[engine] ?? {});
     try {
+      wait = 0;
+      for (let load = 1; barred.length && load <= loads; load += 1) {
+        const pw = await browser.newPage({viewport: {width: 1440, height: 900}});
+        const errors = [];
+        pw.on('console', (message) => ['error', 'warning'].includes(message.type()) && errors.push(message.text()));
+        pw.on('pageerror', (error) => errors.push(String(error)));
+        await pw.goto(`http://127.0.0.1:${server.address().port}/bars`, {waitUntil: 'load'});
+        const seen = await pw.evaluate(() => start());
+        const check = (ok, what, got) => { checks += 1; if (!ok) failures.push({at: `${engine} scrollbars load ${load}`, what, got}); };
+        check(seen.bar >= 8, 'the page has classic scrollbars', seen.bar);
+        for (const [key] of barred) {
+          const shown = new Set(seen.first.filter((_, index) => seen.forms[index] === key));
+          check(shown.size > 1, `${key}: both states stand`, [...shown]);
+        }
+        seen.names.forEach((name, index) => {
+          check(Boolean(seen.first[index]) && seen.drawn[index] <= 12 && seen.rest[index] === 0, `${name}: settles`, {reads: seen.first[index], drawings: seen.drawn[index], after: seen.rest[index]});
+          check(seen.after[index] === seen.first[index], `${name}: a face starts nothing`, {first: seen.first[index], after: seen.after[index]});
+        });
+        check(!errors.length, 'console clean', errors);
+        views += 1;
+        await pw.close();
+      }
       for (const width of [...new Set(Object.values(forms).flatMap((form) => form.widths))]) for (const own of [true, false]) for (const late of WAITS) for (let load = 1; load <= loads; load += 1) {
         wait = late;
         const theme = load % 2 ? 'light' : 'dark';

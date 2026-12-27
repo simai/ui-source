@@ -28,12 +28,16 @@ await lateFace({
       widths: [390, 1440], rooms: rooms(220, 380, 8), grow: 24,
       draw: element('sf-segmented', {'full-width': '', value: 'Mail', items: JSON.stringify(LABELS.map((label) => ({label, value: label})))}),
       reads: `(box) => (box.querySelector('.sf-button-group-narrow sf-dropdown') ? 'dropdown' : box.querySelector('.sf-button-group') ? 'track' : '')`,
+      // Unfolded it stands on a line of its own and makes the page taller.
+      bars: {rooms: rooms(220, 380, 4), tall: ['.sf-button-group:not(.sf-button-group--folded)']},
     },
     // sf-steps 1.5.2: a row, or a column where it does not fit.
     'sf-steps': {
       widths: [1440], rooms: rooms(500, 1040, 18), grow: 54,
       draw: element('sf-steps', {current: '1', items: JSON.stringify(LONG.map((label) => ({label})))}),
       reads: `(box) => /sf-steps--layout-(\\w+)/u.exec(box.querySelector('.sf-steps')?.className)?.[1] ?? ''`,
+      // Near 20rem the column is taller than the count line.
+      bars: {rooms: rooms(296, 356, 4), tall: ['.sf-steps--layout-column']},
     },
     // sf-wizard 1.5.8: the row of its steps, or the count line.
     'sf-wizard': {
@@ -46,6 +50,16 @@ await lateFace({
       widths: [390, 1440], rooms: rooms(120, 360, 12), grow: 36,
       draw: element('sf-tag-group', {'aria-label': 'Cities'}, `for (const text of ['Kazan', 'Samara', 'Perm', 'Ufa', 'Omsk', 'Tver']) { const tag = document.createElement('sf-tag'); tag.setAttribute('text', text); host.append(tag); }`),
       reads: `(box) => [...box.querySelectorAll('sf-tag-group:not([data-sf-tag-group-copy]) > sf-tag:not([data-sf-tag-over]), sf-tag-group:not([data-sf-tag-group-copy]) > [data-sf-tag-group-more] sf-tag[slot="trigger"]')].map((tag) => tag.getAttribute('text')).join(' ')`,
+    },
+    // sf-tag 1.14.1: the same tags in a row of the page's own, no group.
+    'a row of sf-tag': {
+      widths: [390, 1440], rooms: rooms(120, 360, 12), grow: 36,
+      draw: `(box) => {
+  const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:nowrap;gap:4px';
+  for (const text of ['Kazan', 'Samara', 'Perm', 'Ufa', 'Omsk', 'Tver']) { const tag = document.createElement('sf-tag'); tag.setAttribute('text', text); row.append(tag); }
+  box.append(row);
+}`,
+      reads: `(box) => (box.querySelector('sf-tag .sf-tag-container') ? [...box.firstElementChild.children].filter((one) => !one.hasAttribute('data-sf-tag-over')).map((one) => one.getAttribute('text') ?? one.textContent.trim()).join(' ') : '')`,
     },
     // sf-file-preview 1.6.2: where the name is cut.
     'sf-file-preview': {

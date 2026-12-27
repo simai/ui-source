@@ -34,8 +34,9 @@ const sum = (numbers) => numbers.reduce((all, one) => all + one, 0);
 const roomOf = (node) => { for (let at = node; at; at = at.parentElement) if (at.room) return at.room; return 0; };
 const stepsNeed = (list) => sum(list.querySelectorAll('.sf-step-container').map((label) => words(label) + 32));
 const shownName = (name) => name.querySelector(name.hasAttribute('data-fitted') ? '.sf-file-preview-fit' : '.sf-file-preview-full');
-// A tag of the group is a plain one here: its text and 16.
-const tagWidth = (tag) => (tag.getAttribute('text') ?? '').length * face + 16;
+// A tag, and a plain row's «+N»: the text and 16.
+const tagWidth = (tag) => (tag.getAttribute('text') ?? tag.textContent.trim()).length * face + 16;
+const tagRow = (node) => node?.localName === 'sf-tag-group' || has(node, 'page-tags');
 
 function boxOf(node) {
   const room = roomOf(node);
@@ -55,6 +56,7 @@ function boxOf(node) {
     return box(node === list && root.hasAttribute('data-sf-measure') ? stepsNeed(list) : room, height);
   }
   if (node.localName === 'sf-tag') return box(node.hasAttribute('data-sf-tag-over') ? 0 : tagWidth(node));
+  if (node.hasAttribute('data-sf-tag-more')) return box(tagWidth(node));
   if (node.hasAttribute('data-sf-tag-group-more')) return box(tagWidth(node.querySelector('sf-tag')));
   if (has(node, 'sf-file-preview-name')) return box(room, 20 * Math.min(Number(node.dataset.lines), Math.ceil(words(shownName(node)) / room)));
   if (within(node, '.sf-file-preview-name')) return box(Math.min(words(node), room * Number(node.closest('.sf-file-preview-name').dataset.lines)), 20);
@@ -110,14 +112,20 @@ for (const side of ['offsetLeft', 'offsetTop', 'clientLeft', 'clientTop']) HTMLE
 HTMLElement.prototype.getBoundingClientRect = function () {
   const {width, height} = boxOf(this);
   // The tags of a row stand one after another, 4 apart.
-  const row = this.parentElement?.localName === 'sf-tag-group' ? this.parentElement : null;
+  const row = tagRow(this.parentElement) ? this.parentElement : null;
   const before = row ? row.children.slice(0, row.children.indexOf(this)).map((one) => boxOf(one).width).filter(Boolean) : [];
   const left = sum(before) + before.length * 4;
   return {top: 0, bottom: height, height, left, right: left + width, width};
 };
+Object.defineProperty(HTMLElement.prototype, 'innerHTML', {configurable: true, set(markup) { const inert = document.createElement('template'); inert.innerHTML = markup; this.replaceChildren(...inert.content.childNodes); }});
+// The group is asked with inert tags: with two or more tags hidden, its «+N»
+// drawn by the real sf-tag asks the group to fit every frame, older than this
+// test, and a late face would be found by that alone.
+let inertTags = false;
 const make = document.createElement.bind(document);
-document.createElement = (tag, upgrade) => {
+document.createElement = (tag, upgrade = !(inertTags && tag === 'sf-tag')) => {
   const element = make(tag, upgrade);
+  element.classList[Symbol.iterator] = () => element.className.split(/\s+/u).filter(Boolean).values();
   if (tag === 'canvas') element.getContext = () => ({font: '', measureText: (text) => ({width: text.length * face})});
   return element;
 };
@@ -128,7 +136,7 @@ globalThis.getComputedStyle = (node) => ({
   display: node.hasAttribute?.('data-sf-tag-over') ? 'none' : 'flex',
 });
 
-for (const name of ['segmented', 'steps', 'wizard', 'tag-group', 'file-preview']) await import(`../src/smart/${name}/index.js`);
+for (const name of ['segmented', 'steps', 'wizard', 'tag', 'tag-group', 'file-preview']) await import(`../src/smart/${name}/index.js`);
 
 const set = (host, attributes) => { for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value); };
 const LABELS = ['Address', 'Database', 'Mail', 'Finish'];
@@ -165,8 +173,20 @@ const KINDS = {
   'sf-tag-group': {
     rooms: [200, 240, 280, 320, 360], torn: [200, 205, 210, 280, 285, 290, 400, 405, 410],
     tall: (host, narrow) => host.querySelectorAll(':scope > sf-tag:not([data-sf-tag-over])').length > narrow.split(' ').filter((word) => !word.startsWith('+')).length,
-    draw(host) { for (const text of CITIES) { const tag = document.createElement('sf-tag'); set(tag, {text}); const label = document.createElement('span'); label.className = 'sf-tag-container'; label.textContent = text; tag.append(label); host.append(tag); } },
+    draw(host) { inertTags = true; for (const text of CITIES) { const tag = document.createElement('sf-tag'); set(tag, {text}); host.append(tag); } },
     shown: (host) => [...host.children].filter((one) => boxOf(one).width).map((one) => one.getAttribute('text') ?? one.querySelector('sf-tag').getAttribute('text')).join(' '),
+  },
+  // The same tags in a row of the page's own, no group (smart/tag/js/tag-row.js).
+  'div with sf-tag': {
+    rooms: [200, 240, 280, 320, 360], torn: [200, 205, 210, 280, 285, 290, 400, 405, 410],
+    tall: (host, narrow) => host.querySelectorAll(':scope > sf-tag:not([data-sf-tag-over])').length > narrow.split(' ').filter((word) => !word.startsWith('+')).length,
+    draw(host) {
+      inertTags = false;
+      host.className = 'page-tags';
+      host.requestComponentUpdate = (why) => host.querySelector('sf-tag').requestComponentUpdate(why);
+      for (const text of CITIES) { const tag = document.createElement('sf-tag'); set(tag, {text}); host.append(tag); }
+    },
+    shown: (host) => [...host.children].filter((one) => boxOf(one).width).map((one) => one.getAttribute('text') ?? one.textContent.trim()).join(' '),
   },
   'sf-file-preview': {
     rooms: [180, 200, 210], torn: [210, 215, 220, 225],
