@@ -128,7 +128,7 @@ globalThis.getComputedStyle = (node) => ({
   display: node.hasAttribute?.('data-sf-tag-over') ? 'none' : 'flex',
 });
 
-for (const name of ['segmented', 'steps', 'wizard', 'tag-group']) await import(`../src/smart/${name}/index.js`);
+for (const name of ['segmented', 'steps', 'wizard', 'tag-group', 'file-preview']) await import(`../src/smart/${name}/index.js`);
 
 const set = (host, attributes) => { for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value); };
 const LABELS = ['Address', 'Database', 'Mail', 'Finish'];
@@ -167,6 +167,12 @@ const KINDS = {
     tall: (host, narrow) => host.querySelectorAll(':scope > sf-tag:not([data-sf-tag-over])').length > narrow.split(' ').filter((word) => !word.startsWith('+')).length,
     draw(host) { for (const text of CITIES) { const tag = document.createElement('sf-tag'); set(tag, {text}); const label = document.createElement('span'); label.className = 'sf-tag-container'; label.textContent = text; tag.append(label); host.append(tag); } },
     shown: (host) => [...host.children].filter((one) => boxOf(one).width).map((one) => one.getAttribute('text') ?? one.querySelector('sf-tag').getAttribute('text')).join(' '),
+  },
+  'sf-file-preview': {
+    rooms: [180, 200, 210], torn: [210, 215, 220, 225],
+    tall: (host) => host.querySelector('.sf-file-preview-name:not([data-fitted])'),
+    draw(host) { set(host, {'file-name': NAME}); },
+    shown: (host) => shownName(host.querySelector('.sf-file-preview-name')).textContent.trim(),
   },
 };
 

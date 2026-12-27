@@ -357,7 +357,7 @@
     {
       "tag": "sf-file-preview",
       "package": "smart",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "loaded_by": "loader",
       "rule": "cl-file-preview",
       "id": "smart.file-preview"

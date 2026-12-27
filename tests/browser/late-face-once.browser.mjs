@@ -47,5 +47,11 @@ await lateFace({
       draw: element('sf-tag-group', {'aria-label': 'Cities'}, `for (const text of ['Kazan', 'Samara', 'Perm', 'Ufa', 'Omsk', 'Tver']) { const tag = document.createElement('sf-tag'); tag.setAttribute('text', text); host.append(tag); }`),
       reads: `(box) => [...box.querySelectorAll('sf-tag-group:not([data-sf-tag-group-copy]) > sf-tag:not([data-sf-tag-over]), sf-tag-group:not([data-sf-tag-group-copy]) > [data-sf-tag-group-more] sf-tag[slot="trigger"]')].map((tag) => tag.getAttribute('text')).join(' ')`,
     },
+    // sf-file-preview 1.6.2: where the name is cut.
+    'sf-file-preview': {
+      widths: [390, 1440], rooms: rooms(180, 360, 9), grow: 27,
+      draw: element('sf-file-preview', {'file-name': 'contract-with-the-supplier-2026-signed-by-both-sides.pdf', 'file-size': '248000'}),
+      reads: `(box) => { const name = box.querySelector('.sf-file-preview-name'); return name?.querySelector(name.hasAttribute('data-fitted') ? '.sf-file-preview-fit' : '.sf-file-preview-full')?.textContent.trim() ?? ''; }`,
+    },
   },
 });

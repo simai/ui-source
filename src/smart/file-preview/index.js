@@ -2,6 +2,7 @@ import SfBaseElement from '../../core/js/smart-base';
 import { elementFromManifest } from '../../core/js/element-manifest';
 import { noteDeprecated } from '../../core/js/deprecations';
 import {renderFilePreviewTemplate} from './js/templates/default';
+import {noteWords, wordsChanged} from '../../core/js/overflow-row.js';
 import {fileType} from '../../core/js/file-types/index.js';
 import {fileIcon, formatFileSize} from '../../core/js/composition/file-size.mjs';
 import {formatLocale, intlFormatter, toDate} from '../../core/js/format-intl.js';
@@ -542,8 +543,6 @@ class SfFilePreview extends FilePreviewElement {
     this.fitName();
     if (typeof ResizeObserver === 'function' && !this._fitObserver) {
       this._fitObserver = new ResizeObserver(() => this.fitName());
-      // A face that arrives later changes the name's width, not its box.
-      globalThis.document?.fonts?.ready?.then?.(() => this.fitName(true));
     }
     const name = this.querySelector('.sf-file-preview-name');
     if (this._fitObserver && name !== this._fitObserved) {
@@ -553,8 +552,20 @@ class SfFilePreview extends FilePreviewElement {
     }
   }
 
+  onConnected() {
+    super.onConnected?.();
+    globalThis.document?.fonts?.addEventListener?.('loadingdone', this.handleFacesLoaded);
+  }
+
+  // A face that comes after the fit changes the name and not its box, so the
+  // observer does not tell. An icon's face leaves the drawn name alone.
+  handleFacesLoaded = () => {
+    if (wordsChanged(this._fitWords, [this.querySelector('.sf-file-preview-name')])) this.fitName(true);
+  };
+
   onDisconnected() {
     super.onDisconnected?.();
+    globalThis.document?.fonts?.removeEventListener?.('loadingdone', this.handleFacesLoaded);
     this._fitObserver?.disconnect();
     this._fitObserver = null;
     this._fitObserved = null;
@@ -573,6 +584,7 @@ class SfFilePreview extends FilePreviewElement {
     name.removeAttribute('data-fitted');
     fit.replaceChildren();
     this._fitKey = `${full}|${width}`;
+    this._fitWords = noteWords(full, [name]);
     this._fitCut = false;
     if (!width || this.overflows(name) === false) return;
     const tail = full.slice(-KEPT_TAIL);
