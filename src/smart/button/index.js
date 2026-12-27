@@ -830,9 +830,9 @@ class SfButton extends ButtonElement {
     // A cut label (overflow="truncate"): its tooltip says the whole label.
     this.watchCut();
     this.measureCut();
-    // A word wider than the button breaks with a hyphen (option B): read
-    // after layout, by the observer, so a page of buttons is not laid out once
-    // for each.
+    // A word wider than the button breaks with a hyphen (option B): read at
+    // the start of the next frame, after every button of the page is written,
+    // so a page of buttons is not laid out once for each.
     this.watchHyphens();
 
     if (!this._attributeObserver) {

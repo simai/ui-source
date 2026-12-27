@@ -156,14 +156,15 @@ test('the watch: one change a frame, new words read again, off without a label',
   let changes = 0;
   const watch = createHyphenWatch({label: () => label, breaks: (one) => Boolean(one) && broken, changed: () => { changes += 1; }});
   watch.follow();
-  assert.equal(watch.on, false, 'read by the observer, not while drawing');
-  observers[0].run();
+  assert.equal(watch.on, false, 'read before the frame is drawn, not while drawing the element');
+  frame();
   assert.deepEqual([watch.on, changes], [true, 1]);
-  // A second change in the same frame waits for the next one.
+  // The observer writes nothing while it delivers: the label's box would change
+  // in that pass, and the browser tells the page of a loop. The next frame, once.
   broken = false;
   observers[0].run();
-  assert.deepEqual([watch.on, changes], [true, 1]);
-  frame();
+  observers[0].run();
+  assert.deepEqual([watch.on, changes, frames.size], [true, 1, 1]);
   frame();
   assert.deepEqual([watch.on, changes], [false, 2]);
   // Other words in the same label: read again though the box did not move.

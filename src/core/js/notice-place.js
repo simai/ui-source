@@ -236,11 +236,12 @@ export function createNoticePlace() {
     if (next === lift) return false;
     lift = next;
     // The first message of an empty area is not carried there over the sheet.
+    const kept = area.style.transition;
     if (still) area.style.transition = 'none';
     area.style.insetBlockEnd = lift === null ? '' : `${lift}px`;
     if (still) {
       void area.offsetHeight;
-      area.style.transition = '';
+      area.style.transition = kept;
     }
     return true;
   };

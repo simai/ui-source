@@ -158,6 +158,10 @@ function layout() {
 function placeArea(area, height, size = height) {
   state.place.show({area, height, size, still: !state.placed});
   if (height && state.shown.some((entry) => entry.settled)) state.placed = true;
+  // Only an area with a message in its place moves. Its sheet may come after
+  // the area: the way from the window's edge to its place was then a move too,
+  // and the first message started inside the window (GB41, 2026-12-27).
+  if (state.placed && area.style.transition && areaPlaced(area)) area.style.transition = '';
 }
 
 // How far the area stands from the window edge it grows from.
@@ -243,6 +247,7 @@ function region() {
   if (state.region?.isConnected) return state.region;
   const area = document.createElement('section');
   area.className = 'sf-notifications';
+  area.style.transition = 'none';
   area.dataset.placement = state.placement;
   keepWord(area, {words: NOTIFY_TEXT, key: 'region', component: 'sf-notify', attribute: 'aria-label'});
   if (typeof area.showPopover === 'function') area.setAttribute('popover', 'manual');
@@ -410,6 +415,7 @@ function hideRegionWhenEmpty() {
   closeLayer(area, {restoreFocus: false});
   state.place.home();
   state.placed = false;
+  area.style.transition = 'none';
   // An empty area is no longer under the pointer, in focus or tapped open.
   state.hover = false;
   state.focus = false;
