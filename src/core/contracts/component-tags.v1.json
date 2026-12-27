@@ -373,7 +373,7 @@
     {
       "tag": "sf-form",
       "package": "smart",
-      "version": "1.18.0",
+      "version": "1.18.2",
       "loaded_by": "loader",
       "rule": "cl-form",
       "id": "smart.form"
