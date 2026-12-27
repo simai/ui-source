@@ -100,5 +100,5 @@ test('C398: the ink by hand is a public variable; versions', () => {
   assert.ok(slider.variables.some((variable) => variable.name === '--sf-slider-indicator-ink'));
   assert.ok(manifest['css-variables']['--sf-slider-indicator-ink']);
   assert.equal(passport.version, '2.2.1'); // thumbnails keep their names across binds (2.2.1) // GB16 returns: the dots offset is the inside position's
-  assert.equal(manifest.version, '1.5.0');
+  assert.equal(manifest.version, '1.5.1');
 });

@@ -2,7 +2,11 @@ import SfBaseElement from '../../core/js/smart-base';
 import { elementFromManifest } from '../../core/js/element-manifest';
 import { noteDeprecated } from '../../core/js/deprecations';
 import { fieldSize } from '../../component/field-size';
-import { setProgressScaleState } from '../../component/progress-scale/js/_progress_scale';
+// The class component: it binds the scale the template drew (the blocks' box is
+// hidden from a screen reader there). A change is drawn by the template, never
+// by its setState: written past lit, a value stayed when it was taken back
+// together with another setting (1.5.3).
+import '../../component/progress-scale/js/_progress_scale';
 import { effectiveStatus, readThreshold } from '../../component/progress-threshold';
 import { renderProgressScaleTemplate } from './js/templates/default';
 import manifest from './component.json';
@@ -46,6 +50,12 @@ const ProgressScaleElement = elementFromManifest(manifest, {
 });
 
 class SfProgressScale extends ProgressScaleElement {
+  // aria-label is the host's (§3.1), not a setting; it is watched so a name
+  // changed after the first drawing is drawn.
+  static get observedAttributes() {
+    return [...new Set([...super.observedAttributes, 'aria-label'])];
+  }
+
   static get props() {
     return {
       ...super.props,
@@ -154,40 +164,6 @@ class SfProgressScale extends ProgressScaleElement {
     noteDeprecated({ component: 'sf-progress-scale', tag: 'sf-progress-scale', kind: 'action', from: 'getProgress', to: null,
       since: aliases.since, remove_after: aliases.remove_after });
     return normalizeProgressValue(this.value);
-  }
-
-  // A new value, status or name is patched into the drawn scale; whether the
-  // text is drawn at all (show-text) changes what the template holds, so it
-  // is drawn again (1.4.3, PS-1: a text made by the patch stood beside the
-  // one the template drew next).
-  resolveUpdateMode(changedAttributes = []) {
-    const directPatchAttributes = ['value', 'status', 'tone', 'warning-at', 'error-at', 'meter', 'label', 'value-text', 'aria-label'];
-    if (
-      changedAttributes.length > 0 &&
-      changedAttributes.every((attr) => directPatchAttributes.includes(attr))
-    ) {
-      return 'dom';
-    }
-
-    return 'lit';
-  }
-
-  updateDom() {
-    const root = this.querySelector('.sf-progress-scale');
-    if (!root) return false;
-    this.sfHostState('data-status', this.drawnStatus);
-    // A level reads in the element's own words, not the page's (C185 (5)).
-    const steps = this.levelSteps;
-    const lit = steps ? Math.floor((this.value / 100) * steps + 1e-9) : 0;
-    return setProgressScaleState(root, {
-      value: this.value,
-      showText: this.showText,
-      tone: this.drawnStatus,
-      meter: Boolean(this.meter),
-      label: this.accessibleLabel,
-      valueText: this.valueText || (steps ? this.levelWords(lit, steps) : ''),
-      steps,
-    });
   }
 }
 

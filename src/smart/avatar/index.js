@@ -40,6 +40,12 @@ const TEMPLATE_RENDERERS = {
 };
 
 class SfAvatar extends AvatarElement {
+  // aria-label is the host's (§3.1), not a setting; it is watched so a name
+  // changed after the first drawing is drawn.
+  static get observedAttributes() {
+    return [...new Set([...super.observedAttributes, "aria-label"])];
+  }
+
   get templateName() {
     return this.getAttribute("template") || "default";
   }
@@ -270,38 +276,6 @@ class SfAvatar extends AvatarElement {
   template() {
     this.preloadIcons();
     return this.templateRenderer()(this.templateContext());
-  }
-
-  resolveUpdateMode(changedAttributes = []) {
-    const directPatchAttributes = ["disabled"];
-
-    if (
-      changedAttributes.length > 0 &&
-      changedAttributes.every((attr) => directPatchAttributes.includes(attr))
-    ) {
-      return "dom";
-    }
-
-    return "lit";
-  }
-
-  updateDom(changedAttributes = []) {
-    const button = this.querySelector(".sf-avatar");
-
-    // Only a button takes disabled in place; a link or a picture draws again.
-    if (!button || button.localName !== "button") {
-      return false;
-    }
-
-    if (changedAttributes.includes("aria-label")) {
-      button.setAttribute("aria-label", this.spokenName);
-    }
-
-    if (changedAttributes.includes("disabled")) {
-      button.disabled = this.disabled;
-    }
-
-    return true;
   }
 
   get value() {

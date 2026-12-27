@@ -23,7 +23,8 @@ test('Smart Icon Button mirrors blocked loading and declared composition', async
   // focusable-disabled (1.15.0) says aria-disabled in place of disabled.
   assert.match(template, /\?disabled=\$\{\(disabled && !softDisabled\) \|\| loading\}/);
   assert.match(template, /aria-hidden="true"/);
-  assert.match(runtime, /button\.disabled = Boolean\(\(this\.disabled && !soft\) \|\| this\.loading\)/);
+  // 1.15.1: the template alone writes it (smart-patched-state.contract.test.mjs).
+  assert.doesNotMatch(runtime, /button\.disabled = /);
   // segment and filled are made from component.json (core/js/element-manifest.js).
   const component = JSON.parse(await read('src/smart/button-icon/component.json'));
   assert.match(runtime, /elementFromManifest\(manifest/);

@@ -132,6 +132,12 @@ const ListItemElement = elementFromManifest(manifest, {
 });
 
 class SfListItem extends ListItemElement {
+  // aria-label is the host's (§3.1), not a setting; it is watched so a name
+  // changed after the first drawing is drawn.
+  static get observedAttributes() {
+    return [...new Set([...super.observedAttributes, 'aria-label'])];
+  }
+
   connectedCallback() {
     super.connectedCallback();
     if (this._rowBound) return;
@@ -402,57 +408,6 @@ class SfListItem extends ListItemElement {
 
   template() {
     return renderListItemTemplate(this.templateContext());
-  }
-
-  resolveUpdateMode(changedAttributes = []) {
-    if (
-      changedAttributes.length > 0 &&
-      !this.supporting &&
-      !this.interactive &&
-      !this.sortableItem &&
-      changedAttributes.every((attr) =>
-        ['text', 'aria-label', 'disabled', 'selected', 'checked'].includes(attr),
-      )
-    ) {
-      return 'dom';
-    }
-
-    return 'lit';
-  }
-
-  updateDom(changedAttributes = []) {
-    const root = this.querySelector('.sf-list-item');
-    const textNode = this.querySelector(
-      '.sf-list-item-container, .sf-avatar-label-group-title, .sf-tag-container',
-    );
-    const checkbox = this.querySelector('.sf-checkbox input');
-
-    if (!root) return false;
-
-    if (changedAttributes.includes('text') && textNode) {
-      textNode.textContent = this.text;
-    }
-
-    if (changedAttributes.includes('disabled')) {
-      root.classList.toggle('disabled', this.disabled);
-
-      if (checkbox) {
-        checkbox.disabled = this.disabled;
-      }
-    }
-
-    if (changedAttributes.includes('selected')) {
-      root.classList.toggle('selected', this.selected);
-    }
-
-    if (
-      checkbox &&
-      (changedAttributes.includes('checked') || changedAttributes.includes('selected'))
-    ) {
-      checkbox.checked = this.checked || this.selected;
-    }
-
-    return true;
   }
 }
 

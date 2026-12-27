@@ -104,13 +104,20 @@ class SfSlider extends SliderElement {
   updateDom() {
     const root = this._boundRoot;
     if (!root || root !== this.querySelector('.sf-slider')) return false;
+    this.writeRootBox(root);
+    // Written past lit, which keeps the class and style it drew last: the
+    // next drawing writes them again (afterRender).
+    this._rootBoxPatched = true;
+    // Keep slides, focus and Swiper ownership; only recalculate their layout.
+    refreshSlider(root);
+    return true;
+  }
+
+  writeRootBox(root) {
     root.className = ['sf-slider', this.getRootClass()].filter(Boolean).join(' ');
     const style = this.getRootStyle();
     if (style) root.setAttribute('style', style);
     else root.removeAttribute('style');
-    // Keep slides, focus and Swiper ownership; only recalculate their layout.
-    refreshSlider(root);
-    return true;
   }
 
   async waitForSliderControls(root) {
@@ -181,6 +188,9 @@ class SfSlider extends SliderElement {
     this._boundRoot = this.querySelector('.sf-slider');
     if (!this._boundRoot) return;
 
+    // Once patched, always written after a drawing: a patch can land while a
+    // drawing is on its way, and lit then holds a class the box never kept.
+    if (this._rootBoxPatched && this.hasBuiltInTemplate(this.componentTemplateName)) this.writeRootBox(this._boundRoot);
     this.forwardSliderDataAttributes(this._boundRoot);
     await this.waitForSliderControls(this._boundRoot);
     if (!this.isConnected || initToken !== this._sliderInitToken) {

@@ -514,6 +514,23 @@ class SfRangeSlider extends RangeSliderElement {
     return requiresRerender ? 'lit' : 'dom';
   }
 
+  // A value set while the drawing was on its way went to the engine this
+  // drawing replaces, and the new one starts from the value drawn (data-start).
+  catchUpValue(root) {
+    const value = this.initialValue;
+    if (!root.hasAttribute('data-start') || root.getAttribute('data-start') === value) return;
+    // Another number of handles draws again (resolveUpdateMode).
+    if (!this.shouldRebuildForValue(value)) setRangeSliderValue(root, value);
+  }
+
+  writeRootStyle(root) {
+    // The drawn root is the group (F3): the style goes where root-class does.
+    const group = root.closest('.sf-range-slider-group') || root;
+    const style = this.getRootStyle();
+    if (style) group.setAttribute('style', style);
+    else group.removeAttribute('style');
+  }
+
   updateDom(changedAttributes = []) {
     const root = this.getSliderRoot();
     if (!(root instanceof HTMLElement)) {
@@ -521,11 +538,10 @@ class SfRangeSlider extends RangeSliderElement {
     }
 
     if (changedAttributes.includes('style') || changedAttributes.includes('root-style')) {
-      // The drawn root is the group (F3): the style goes where root-class does.
-      const group = root.closest('.sf-range-slider-group') || root;
-      const style = this.getRootStyle();
-      if (style) group.setAttribute('style', style);
-      else group.removeAttribute('style');
+      this.writeRootStyle(root);
+      // Written past lit, which keeps the style it drew last: the next drawing
+      // writes it again (afterRender).
+      this._rootStylePatched = true;
     }
 
     if (
@@ -551,8 +567,14 @@ class SfRangeSlider extends RangeSliderElement {
 
     this._boundRoot = this.getSliderRoot();
     if (this._boundRoot) {
+      // Once patched, always written after a drawing: a patch can land while a
+      // drawing is on its way, and lit then holds a style the box never kept.
+      if (this._rootStylePatched && this.hasBuiltInTemplate(this.componentTemplateName)) this.writeRootStyle(this._boundRoot);
       bindRangeSlider(this._boundRoot, this);
+      // The listeners first: they keep the inner change of the value caught up
+      // from the page, and write the admitted value back to the host.
       this.addSliderListeners(this._boundRoot);
+      this.catchUpValue(this._boundRoot);
 
       if (this.disabled && this._boundRoot.noUiSlider) {
         this._boundRoot.noUiSlider.disable();

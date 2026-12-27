@@ -130,11 +130,10 @@ test('PS-1: the class renderer writes the text into the node the template drew',
   const render = renderer.slice(renderer.indexOf('function renderProgressScale(root) {'), renderer.indexOf('function bindProgressScale(root) {'));
   assert.doesNotMatch(render, /text\.textContent =/u);
   assert.match(render, /writeScaleText\(text, /u);
-  // show-text changes what the template holds: drawn again, not patched.
+  // Every change is drawn by the template, none patched (sf-progress-scale
+  // 1.5.3, smart-patched-state.contract.test.mjs), as sf-progress-bar's.
   const element = read('src/smart/progress-scale/index.js');
-  const patched = element.match(/const directPatchAttributes = \[([^\]]*)\]/u)[1];
-  assert.doesNotMatch(patched, /'show-text'/u);
-  assert.match(patched, /'value'/u);
+  assert.doesNotMatch(element, /resolveUpdateMode\s*\(|updateDom\s*\(|setProgressScaleState/u);
 });
 
 test('FO-4: the field family holds its leave check while a pointer is pressed', () => {

@@ -18,7 +18,8 @@ test('AV-2, AV-4: the name is aria-label, else heading, else text; presence and 
   assert.match(element, /presence \? `\$\{this\.accessibleName\}, \$\{presence\}` : this\.accessibleName/u);
   assert.match(element, /return nameWithBadge\(name, elementBadge\(this\)\.phrase\);/u);
   assert.match(element, /buttonLabel: this\.spokenName,/u);
-  assert.match(element, /button\.setAttribute\("aria-label", this\.spokenName\);/u);
+  // 1.8.9: the template alone writes it (smart-patched-state.contract.test.mjs).
+  assert.doesNotMatch(element, /button\.setAttribute\("aria-label"/u);
   // el.ariaLabel still answers the attribute or the word.
   assert.match(element, /get ariaLabel\(\) \{\s*return this\.getAttribute\("aria-label"\) \|\| this\.sfWord\("aria-label"\);/u);
   const ru = json('src/smart/avatar/lang/ru.json').runtime;

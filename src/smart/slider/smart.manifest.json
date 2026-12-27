@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.slider",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "title": "Slider",
   "summary": "A row of slides moved by arrows, dots, swipe or keys, built on the shared Swiper adapter; with linked thumbnails a second slider picks the slide.",
   "kind": "smart",
@@ -366,7 +366,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/slider/index.js",
-        "sha256": "7cd1d33f3ad9e2bbfcb0f5f6f798bf3e3e88d2dd262c34e4427ff52934bc0498"
+        "sha256": "59dfe568d29edc2aad0613e9b24207995395f89b6b729e0820f7c7c49149fc12"
       }
     ],
     "generated_runtime": [
