@@ -74,7 +74,7 @@ test('5. sf-bulk-actions: a row with nothing left to fold wraps instead of overf
   assert.match(template, /const held = !busy && !context\.done && !context\.rowWrap;/u);
   assert.match(template, /context\.rowWrap \? 'sf-bulk-actions--wrap' : ''/u);
   assert.match(css, /\.sf-bulk-actions--row\.sf-bulk-actions--wrap \.sf-bulk-actions__line \{\n\s+display: none;/u);
-  assert.equal(json('src/smart/bulk-actions/component.json').version, '1.4.3'); // GB42: a late face
+  assert.equal(json('src/smart/bulk-actions/component.json').version, '1.4.4'); // GB42: a late face
 });
 
 test('6. the inline toolbar and the link window stand in the edited text\'s landmark (G-35)', () => {

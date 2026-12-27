@@ -42,7 +42,7 @@ import {elementFromManifest} from '../../core/js/element-manifest';
 import {openLayers} from '../../core/js/layer-stack';
 import {pageLocale} from '../../core/js/page-language';
 import {BREAKPOINTS} from '../../core/js/breakpoints.js';
-import {textWidth} from '../../core/js/overflow-row.js';
+import {noteWords, wordsChanged} from '../../core/js/overflow-row.js';
 import {isDestructiveAction, orderActions} from './js/danger.js';
 import {LONG_OVER, VISIBLE, VISIBLE_COMPACT, actionsThatFit, foldActions, isLongAction, normalizeAction, number, resultRoute, splitActions} from './js/actions.js';
 import {renderBulkActionsTemplate} from './js/templates/default';
@@ -121,7 +121,7 @@ class SfBulkActions extends BulkActionsElement {
     // fit; and what did not fit, by the width it was taken back at (takeBack).
     this._back = null;
     this._failed = new Map();
-    // The words the row was fitted with and their widths (noteWords).
+    // The words the row was fitted with and their widths (fitRow).
     this._fitFrom = null;
     this._onFaces = () => this.facesLoaded();
     this._onKey = (event) => this.onDocumentKey(event);
@@ -368,7 +368,7 @@ class SfBulkActions extends BulkActionsElement {
     // their unstyled widths). The sheet's arrival resizes the bar, and the
     // observer fits it then.
     if (getComputedStyle(root).display !== 'flex') return;
-    this.noteWords(root);
+    this._fitFrom = noteWords(`${this._rowWrapSig}|${this._fitSig}`, this.wordFaces(root), this._fitFrom);
     this.measureActions(root);
     // The row (C441, owner 2026-11-29): «Выбрать все N» and the count never
     // fold, at any width; only the actions go into «⋯», by the bar's width.
@@ -430,27 +430,11 @@ class SfBulkActions extends BulkActionsElement {
     this._back = null;
   }
 
-  // The width of words in the row's two faces: the bar's own (the count) and
-  // a button's (null while no button is drawn).
-  wordsIn(root, text) {
+  // Whose faces the row draws its words in: the bar's own (the count) and a
+  // button's. As in measureActions: one without its sheet yet is no measure.
+  wordFaces(root) {
     const label = root.querySelector('.sf-bulk-actions__offer > button, .sf-bulk-actions__action > button');
-    return [root, label].map((element) => {
-      const style = element ? getComputedStyle(element) : null;
-      // As in measureActions: a button without its sheet yet is no measure.
-      const measure = style?.display.includes('flex') ? textWidth(element) : null;
-      return measure ? {font: style.font, width: measure(text)} : null;
-    });
-  }
-
-  // The words the row is fitted with and their widths. Another width in the
-  // same font is a face that has come and is not told yet: the first note
-  // stays, and facesLoaded finds the difference.
-  noteWords(root) {
-    const from = this._fitFrom;
-    const now = from ? this.wordsIn(root, from.text) : [];
-    if (now.some((face, index) => face && from.drawn[index]?.font === face.font && from.drawn[index].width !== face.width)) return;
-    const text = `${this._rowWrapSig}|${this._fitSig}`;
-    this._fitFrom = {text, drawn: this.wordsIn(root, text)};
+    return [root, label].map((element) => (element && getComputedStyle(element).display.includes('flex') ? element : null));
   }
 
   // A face that comes after the fit changes the words and not the bar, so no
@@ -459,10 +443,7 @@ class SfBulkActions extends BulkActionsElement {
   // as wide as they were, and the drawn row with its «⋯» alone.
   facesLoaded() {
     const root = this._rowRoot;
-    const from = this._fitFrom;
-    if (!from || !root?.isConnected) return;
-    const now = this.wordsIn(root, from.text);
-    if (now[0] && now.every((face, index) => !face || !from.drawn[index] || face.width === from.drawn[index].width)) return;
+    if (!this._fitFrom || !root?.isConnected || !wordsChanged(this._fitFrom, this.wordFaces(root))) return;
     this._fitFrom = null;
     this._widths.clear();
     this._back = null;

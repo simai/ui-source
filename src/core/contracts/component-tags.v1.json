@@ -76,7 +76,7 @@
     {
       "tag": "sf-breadcrumbs",
       "package": "smart",
-      "version": "1.2.13",
+      "version": "1.2.14",
       "loaded_by": "loader",
       "rule": "cl-breadcrumbs",
       "id": "smart.breadcrumbs"
@@ -84,7 +84,7 @@
     {
       "tag": "sf-bulk-actions",
       "package": "smart",
-      "version": "1.4.3",
+      "version": "1.4.4",
       "loaded_by": "loader",
       "rule": "cl-bulk-actions",
       "id": "smart.bulk-actions"
@@ -676,7 +676,7 @@
     {
       "tag": "sf-pagination",
       "package": "smart",
-      "version": "1.11.3",
+      "version": "1.11.4",
       "loaded_by": "loader",
       "rule": "cl-pagination",
       "id": "smart.pagination"

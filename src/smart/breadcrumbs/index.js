@@ -7,9 +7,10 @@ import {
   nextFit,
   starvedFit,
   trailOverflows,
+  trailFace,
   trailStarved,
-  trailWords,
 } from '../../component/breadcrumbs/js/_trail';
+import { noteWords, wordsChanged } from '../../core/js/overflow-row.js';
 import { markCurrent, normalizeItem, parseItems, readFlag } from './js/items';
 import manifest from './component.json';
 import aliases from './aliases.json';
@@ -420,7 +421,7 @@ class SfBreadcrumbs extends BreadcrumbsElement {
     // it has not replaced yet.
     if (!this.isConnected || !this._isMounted || !this._hasRendered) return;
     this.observeRoom();
-    this._fitFrom ??= { width: this.roomSize().width, words: this.trailWords() };
+    this._fitFrom ??= { width: this.roomSize().width, words: noteWords(this.sourceItems.map((item) => item.label).join(''), trailFace(this.trailRow())) };
 
     // Folded as far as it goes, the tail keeps what room is left: cut on the
     // phone, the page's name wrapped on a wider screen.
@@ -481,16 +482,10 @@ class SfBreadcrumbs extends BreadcrumbsElement {
     this.requestComponentUpdate('fit');
   }
 
-  trailWords() {
-    return trailWords(this.trailRow(), this.sourceItems.map((item) => item.label));
-  }
-
   // A face has loaded, as sf-tabs, sf-menu and sf-header-site listen for it.
   // The trail folds again only when its own words have another width.
   handleFacesLoaded = () => {
-    if (!this._isMounted || !this._fitFrom) return;
-    const words = this.trailWords();
-    if (words === null || words !== this._fitFrom.words) this.fitAgain();
+    if (this._isMounted && this._fitFrom && wordsChanged(this._fitFrom.words, trailFace(this.trailRow()))) this.fitAgain();
   };
 
   // A name cut with an ellipsis (C93 item 6) has its whole text as the

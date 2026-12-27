@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "component.breadcrumbs",
   "kind": "component",
-  "version": "1.3.8",
+  "version": "1.3.9",
   "owner": "simai/ui-source",
   "files": [
     "src/component/breadcrumbs/docs/docs.md",
@@ -28,7 +28,7 @@
     "src/component/breadcrumbs/scss/_var__breadcrumbs.scss",
     "src/component/breadcrumbs/scss/index.scss"
   ],
-  "content_sha256": "8f42c1e958ea94d3264056081e95147ae004b41e11a9095f8149cce9285c33f2",
+  "content_sha256": "8f0efb1a666aeee0f400b8fb46ddd20c40786eefa5bec7a3859f12091da7a394",
   "dependencies": [
     {
       "id": "core.runtime",

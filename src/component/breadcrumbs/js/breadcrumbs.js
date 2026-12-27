@@ -1,5 +1,6 @@
 import { followLanguage, language, pageText } from '../../../core/js/page-language';
-import { collapseRange, menuEntries, nextFit, starvedFit, trailOverflows, trailStarved, trailWords } from './_trail';
+import { collapseRange, menuEntries, nextFit, starvedFit, trailOverflows, trailFace, trailStarved } from './_trail';
+import { noteWords, wordsChanged } from '../../../core/js/overflow-row.js';
 // The words live in the component's language files (localization study LC-4):
 // one place for every language, as the Smart components keep them.
 import LANG_WORDS from '../lang/index.mjs';
@@ -443,20 +444,15 @@ function collapseBreadcrumbs(root) {
 
   markCutLabels(root);
   root.__sfBreadcrumbsSettled = settledSize(root);
-  root.__sfBreadcrumbsWords = wordsOf(root);
-}
-
-function wordsOf(root) {
-  return trailWords(root, getContentItems(root).map((item) => (item.querySelector('.sf-breadcrumbs-item-container') || item).textContent.trim()));
+  const words = getContentItems(root).map((item) => (item.querySelector('.sf-breadcrumbs-item-container') || item).textContent.trim());
+  root.__sfBreadcrumbsWords = noteWords(words.join(''), trailFace(root));
 }
 
 // The trail's own face came after the fold (font-display, a slow network): the
-// words have another width, the box has not (trailWords).
+// words have another width, the box has not (wordsChanged).
 function facesLoaded() {
   document.querySelectorAll(ROOT_SELECTOR).forEach((root) => {
-    if (!root[BOUND_KEY]) return;
-    const words = wordsOf(root);
-    if (words === null || words !== root.__sfBreadcrumbsWords) foldLater(root);
+    if (root[BOUND_KEY] && wordsChanged(root.__sfBreadcrumbsWords, trailFace(root))) foldLater(root);
   });
 }
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.pagination",
-  "version": "1.11.3",
+  "version": "1.11.4",
   "title": "Pagination",
   "summary": "Page navigation for a collection split into pages, in five appearances: field (a dense table), numbers (sites, search), arrows (an unknown count), cursor (a cursor list) and more (Show more).",
   "kind": "smart",
@@ -1233,7 +1233,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/pagination/index.js",
-        "sha256": "8fef8087cb328f9943a1bc6afaffb1282a34f970cf837bfbea6f8b24336f3394"
+        "sha256": "0883f801f32fd3fab5d589acc657a30a458c5e0e3cd144739f71dcc74432b7f1"
       }
     ],
     "generated_runtime": [

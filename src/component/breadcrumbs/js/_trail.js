@@ -1,5 +1,3 @@
-import { textWidth } from '../../../core/js/overflow-row.js';
-
 // Which crumbs of a trail are hidden behind «…» (R177 BC-06, BC-11).
 //
 // One answer for every runtime that collapses a trail: the ordinary script
@@ -189,16 +187,9 @@ export function trailOverflows(row, entries = [], view = globalThis) {
   });
 }
 
-// The width of all the trail's words, shown and hidden, in the face they are
-// drawn in now, or null without a canvas. A face that arrives after the fold
-// changes the words and not the box of the trail, so no observer of a size
-// tells of it: both runtimes compare this number when a face has loaded and
-// fold again from the whole trail when it is another one. An icon's face
-// leaves it as it was, and then the «…» under a press or a focus stays.
-export function trailWords(row, labels = []) {
-  const label = row?.querySelector?.('.sf-breadcrumbs-item-container > span');
-  const measure = label ? textWidth(label) : null;
-  return measure ? labels.reduce((sum, text) => sum + measure(String(text ?? '')), 0) : null;
+// Whose face the trail's words are drawn in (noteWords, wordsChanged).
+export function trailFace(row) {
+  return [row?.querySelector?.('.sf-breadcrumbs-item-container > span')];
 }
 
 // The menu entries of crumbs (sf-menu-context entries): hidden crumbs behind

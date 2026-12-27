@@ -37,7 +37,7 @@ test('RG-NV 3: «…» asks the Loader for sf-menu-context and opens the menu', 
 test('RG-NV 4: a crumb rings as a link, two pixels off', async () => {
   const item = await read('src/component/breadcrumbs/scss/_css__breadcrumbs_item.scss');
   assert.match(item, /:focus-visible \{\n\s+--sf-breadcrumbs-item--background-color: var\(--sf-transparent-for-focus\);\n\s+outline: var\(--sf-focus--width\) var\(--sf-focus--style\) var\(--sf-focus--color\);\n\s+outline-offset: var\(--sf-a2\);/u); // C186 (4): a crumb keeps a link's 2 px offset
-  assert.equal((await json('src/component/breadcrumbs/passport.json')).version, '1.3.8'); // GB42: a late face folds the trail again // AM-39: 1.3.6 above fix/heavy-page-recalc's 1.3.5 // DF-9: the trail folds once per frame for a batch of changes // C282: 1.2.0 moved on by the language-file patch (Russian is a language file) // C278: 1.3.1 moved on by the language packs // group build 13: 1.3.2 moved on by the merged branches or a GB11 merge // group build 15: moved on by the merged branches or a GB15 assembly item
+  assert.equal((await json('src/component/breadcrumbs/passport.json')).version, '1.3.9'); // GB42: a late face folds the trail again // AM-39: 1.3.6 above fix/heavy-page-recalc's 1.3.5 // DF-9: the trail folds once per frame for a batch of changes // C282: 1.2.0 moved on by the language-file patch (Russian is a language file) // C278: 1.3.1 moved on by the language packs // group build 13: 1.3.2 moved on by the merged branches or a GB11 merge // group build 15: moved on by the merged branches or a GB15 assembly item
 });
 
 test('RG-NV 5, 6: sf-link is a run of its text, inline; a link with an icon is one inline-flex control', async () => {
@@ -74,7 +74,7 @@ test('RG-NV 12: sf-pagination numbers fit seven or five places by its own room',
   assert.match(source, /return Boolean\(this\._sfNarrow\?\.matches\) \|\| this\._sfCramped === true;/u);
   assert.match(source, /fitPlaces\(\) \{/u);
   assert.match(source, /this\.noteFooterParts\(\);\n(?:\s+this\.\w+\(\);\n)*\s+this\.fitPlaces\(\);/u);
-  assert.equal((await json('src/smart/pagination/component.json')).version, '1.11.3'); // GB42: a late face; // sf.data D3+D4: data-sf-source; // GB17: 1.10.2 bulk snapshot; // reds-before-gb15: 1.10.1 probe only; // LF-11: 1.10.0 // group build 9: 1.7.2 moved on by the merged branches or a GB9 patch // C282: 1.8.4 moved on by the language-file patch (Russian is a language file) // group build 10: 1.8.7 moved on by the merged branches or a GB10 patch // C295: 1.9.0, the band is sf-bulk-actions // GB20 A: top default false in the manifest
+  assert.equal((await json('src/smart/pagination/component.json')).version, '1.11.4'); // GB42: a late face; // sf.data D3+D4: data-sf-source; // GB17: 1.10.2 bulk snapshot; // reds-before-gb15: 1.10.1 probe only; // LF-11: 1.10.0 // group build 9: 1.7.2 moved on by the merged branches or a GB9 patch // C282: 1.8.4 moved on by the language-file patch (Russian is a language file) // group build 10: 1.8.7 moved on by the merged branches or a GB10 patch // C295: 1.9.0, the band is sf-bulk-actions // GB20 A: top default false in the manifest
 });
 
 test('C237: sf-page-number--circle is a retired name that draws the square', async () => {
