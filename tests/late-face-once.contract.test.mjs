@@ -405,6 +405,7 @@ test('sf-tag-group: a number wider than the next one does not take turns with it
 
 const DENSITY = {
   'sf-tag-group': async (room) => { const {box, host, seen} = await quietGroup(room); return {box, host, seen}; },
+  'div with sf-tag': async (room) => { face = 10; return mount('div with sf-tag', room); },
 };
 for (const [name, draw] of Object.entries(DENSITY)) {
   test(`${name}: a live change of density is fitted as a new row is, both ways`, async () => {

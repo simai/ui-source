@@ -51,9 +51,9 @@ await lateFace({
       draw: element('sf-tag-group', {'aria-label': 'Cities'}, `for (const text of ['Kazan', 'Samara', 'Perm', 'Ufa', 'Omsk', 'Tver']) { const tag = document.createElement('sf-tag'); tag.setAttribute('text', text); host.append(tag); }`),
       reads: `(box) => [...box.querySelectorAll('sf-tag-group:not([data-sf-tag-group-copy]) > sf-tag:not([data-sf-tag-over]), sf-tag-group:not([data-sf-tag-group-copy]) > [data-sf-tag-group-more] sf-tag[slot="trigger"]')].map((tag) => tag.getAttribute('text')).join(' ')`,
     },
-    // sf-tag 1.14.1: the same tags in a row of the page's own, no group.
+    // sf-tag 1.14.2: the same tags in a row of the page's own, no group.
     'a row of sf-tag': {
-      widths: [390, 1440], rooms: rooms(120, 360, 12), grow: 36,
+      widths: [390, 1440], rooms: rooms(120, 360, 12), grow: 36, density: true,
       draw: `(box) => {
   const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:nowrap;gap:4px';
   for (const text of ['Kazan', 'Samara', 'Perm', 'Ufa', 'Omsk', 'Tver']) { const tag = document.createElement('sf-tag'); tag.setAttribute('text', text); row.append(tag); }

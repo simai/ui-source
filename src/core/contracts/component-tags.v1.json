@@ -888,7 +888,7 @@
     {
       "tag": "sf-tag",
       "package": "smart",
-      "version": "1.14.1",
+      "version": "1.14.2",
       "loaded_by": "loader",
       "rule": "cl-tag",
       "id": "smart.tag"

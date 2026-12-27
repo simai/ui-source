@@ -326,11 +326,14 @@ export function tagInRow(tag) {
     state = {frame: 0, more: null, group: [], active: 0, busy: false};
     rows().set(row, state);
     if (typeof ResizeObserver === 'function') {
-      let width = -1;
+      let size = '';
+      // The height tells of a change the tags make by the sheet alone (the
+      // density): nothing draws and the row is as wide as it was. A fold that
+      // changes the height itself is fitted once more, to the same end.
       state.resize = new ResizeObserver(([entry]) => {
-        const now = Math.round(entry?.contentRect?.width ?? 0);
-        if (now === width) return;
-        width = now;
+        const now = `${Math.round(entry?.contentRect?.width ?? 0)} ${Math.round(entry?.contentRect?.height ?? 0)}`;
+        if (now === size) return;
+        size = now;
         schedule(row, state);
       });
       state.resize.observe(row);
