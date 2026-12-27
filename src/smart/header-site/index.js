@@ -618,6 +618,7 @@ class SfSiteHeader extends SiteHeaderElement {
     if (!this.collapsed) {
       this._broughtBack = null;
       this.setMoved([]);
+      row.classList.remove('sf-site-header-row--unmeasured');
       return;
     }
     const all = tools ? toolLeaves(tools).map((element) => describeTool(element)) : [];
@@ -659,7 +660,7 @@ class SfSiteHeader extends SiteHeaderElement {
       },
     });
     row.classList.remove('sf-site-header-row--measuring');
-    row.classList.add('sf-site-header-row--fitted');
+    row.classList.remove('sf-site-header-row--unmeasured');
     row.classList.toggle('sf-site-header-row--over', Boolean(plan.over));
     if (tools) drawTools(tools, drawn, plan);
     brand?.classList.toggle(OUT, brandWhole > 0 && !plan.brand);

@@ -146,8 +146,11 @@
     }
   }
 
-  /* Before the bar has measured itself its row does not widen the page. */
-  .sf-site-header-row:not(.sf-site-header-row--fitted) {
+  /* Before the bar has measured itself its row does not widen the page: the
+     printed first paint, and a row just drawn. The measure takes the mark off,
+     so the printed markup holds no state that only a measure gives. */
+  &[data-sf-static] .sf-site-header-row,
+  .sf-site-header-row--unmeasured {
     @if paint.writes-shape() {
       overflow-x: clip;
     }
