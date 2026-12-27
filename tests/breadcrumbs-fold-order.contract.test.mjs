@@ -147,3 +147,69 @@ test('sf-breadcrumbs: room that grows while the trail folds is not lost', async 
     box.remove(); await settled();
   }
 });
+
+// Whole, the trail takes a second line, the page a classic scrollbar, and the
+// trail loses 15 px; folded, it has them back.
+const folded = (host) => (host?.querySelector('ol')?.children ?? []).some((one) => one.hidden || words(one).includes('…'));
+for (const form of Object.keys(FORMS)) {
+  test(`${form}: a fold that gives the room of a scrollbar back settles, folded`, async () => {
+    for (const [whole, given] of [[285, 300], [260, 275], [275, 290], [180, 195]]) {
+      face = 10;
+      const want = await fresh(form, whole, 10);
+      face = 10;
+      const box = document.createElement('div');
+      Object.defineProperty(box, 'room', {configurable: true, get: () => (folded(box) ? given : whole)});
+      document.body.append(box);
+      const said = []; const was = console.error; console.error = (...all) => said.push(all.join(' '));
+      let drawn = 0; box.addEventListener('sf-updated', () => { drawn += 1; });
+      try {
+        const host = trail(form, box); await settled(); await resized(); await settled();
+        const quiet = drawn;
+        await resized(); await settled();
+        assert.equal(drawn, quiet, `${whole}: at rest`);
+        assert.ok(drawn < 10, `${whole}: ${drawn} drawings`);
+        assert.deepEqual(said, [], `${whole}: the console`);
+        assert.ok(folded(host), `${whole}: folded, the trail that fits for sure`);
+        if (whole === 285) assert.equal(shown(host), want);
+        // Room from outside is still taken.
+        Object.defineProperty(box, 'room', {value: 400, configurable: true});
+        await resized(); await settled();
+        assert.equal(shown(host), await fresh(form, 400, 10), `${whole}, then 400`);
+      } finally { console.error = was; }
+      box.remove(); await settled();
+    }
+  });
+}
+
+for (const form of Object.keys(FORMS).filter((one) => one !== 'class markup')) {
+  test(`${form}: a trail moved before its first drawing is drawn`, async () => {
+    const want = await fresh(form, 400, 10);
+    for (let turns = 0; turns < 8; turns += 1) {
+      const [before, after] = [holder(200), holder(400)];
+      const host = trail(form, before);
+      for (let turn = 0; turn < turns; turn += 1) await null;
+      after.append(host); await settled(); await resized();
+      assert.ok(host.querySelector('ol'), `${turns} microtasks in: drawn`);
+      assert.equal(shown(host), want, `${turns} microtasks in`);
+      before.remove(); after.remove(); await settled();
+    }
+  });
+
+  test(`${form}: a trail given to sf-header-page is drawn in its path`, async () => {
+    await import('../src/smart/header-page/index.js');
+    for (const first of ['the trail', 'the header']) {
+      face = 8;
+      const box = holder(600); const head = document.createElement('sf-header-page'); head.setAttribute('heading', 'Rules');
+      const host = document.createElement('sf-breadcrumbs'); host.setAttribute('slot', 'path');
+      if (first === 'the trail' && form !== 'item elements') box.append(host);
+      FORMS[form](host);
+      if (first === 'the trail') box.append(host);
+      head.append(host); box.append(head);
+      for (let turn = 0; turn < 6; turn += 1) await settled();
+      const path = box.querySelector('sf-breadcrumbs');
+      assert.ok(path?.querySelector('ol'), `${first} first: drawn`);
+      assert.equal(shown(path), NAMES.join(' > '), `${first} first`);
+      box.remove(); await settled();
+    }
+  });
+}

@@ -78,6 +78,8 @@ class SfBreadcrumbs extends BreadcrumbsElement {
     this._fitSettled = null;
     // The room and the words the fold started from (fitTrail).
     this._fitFrom = null;
+    // The starts that gave more room, and how much (fitTrail).
+    this._fitGrown = new Set();
     this._roomObserver = null;
     this._roomFrame = 0;
   }
@@ -102,9 +104,9 @@ class SfBreadcrumbs extends BreadcrumbsElement {
     globalThis.document?.fonts?.addEventListener?.('loadingdone', this.handleFacesLoaded);
 
     // A trail placed again (sf-header-page takes it into its path) has its
-    // items already, captured or given as a property: it draws and measures
-    // in its new place. It kept the fold of the old one.
-    if (this.hasAttribute('items') || this.captureInitialItems() || (this._hasRendered && this.sourceItems.length)) {
+    // items already, captured or given as a property, drawn before or not: it
+    // draws and measures in its new place. It kept the fold of the old one.
+    if (this.hasAttribute('items') || this.captureInitialItems() || this.sourceItems.length) {
       this.mountComponent();
       return;
     }
@@ -444,11 +446,21 @@ class SfBreadcrumbs extends BreadcrumbsElement {
 
     // Room that grew while the trail folded, a crumb a drawing: the fold is
     // of the narrow room. Only growth counts, since a holder as wide as its
-    // content gets narrower with the fold itself.
+    // content gets narrower with the fold itself. The fold can give the room
+    // too: whole, the trail takes a second line, the page a scrollbar, and
+    // the fold takes both away. A second start in the same room that grows by
+    // the same tells it, and the fold stays: where neither the whole trail in
+    // its own room nor the folded one in its own overrules the other, the
+    // folded one wins, since it fits and the whole one did not.
     const room = this.roomSize();
     if (this._fitHidden && room.width > this._fitFrom.width + 0.5) {
-      this.fitAgain();
-      return;
+      const grown = `${Math.round(this._fitFrom.width)} ${Math.round(room.width)}`;
+      if (!this._fitGrown.has(grown)) {
+        const seen = this._fitGrown.add(grown);
+        this.fitAgain();
+        this._fitGrown = seen;
+        return;
+      }
     }
 
     this.markCutLabels();
@@ -460,6 +472,7 @@ class SfBreadcrumbs extends BreadcrumbsElement {
     this._fitHidden = 0;
     this._fitTail = null;
     this._fitFrom = null;
+    this._fitGrown = new Set();
   }
 
   fitAgain() {

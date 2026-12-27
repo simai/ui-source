@@ -76,7 +76,7 @@
     {
       "tag": "sf-breadcrumbs",
       "package": "smart",
-      "version": "1.2.12",
+      "version": "1.2.13",
       "loaded_by": "loader",
       "rule": "cl-breadcrumbs",
       "id": "smart.breadcrumbs"
