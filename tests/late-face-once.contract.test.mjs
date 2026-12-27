@@ -128,7 +128,7 @@ globalThis.getComputedStyle = (node) => ({
   display: node.hasAttribute?.('data-sf-tag-over') ? 'none' : 'flex',
 });
 
-for (const name of ['segmented', 'steps', 'wizard']) await import(`../src/smart/${name}/index.js`);
+for (const name of ['segmented', 'steps', 'wizard', 'tag-group']) await import(`../src/smart/${name}/index.js`);
 
 const set = (host, attributes) => { for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value); };
 const LABELS = ['Address', 'Database', 'Mail', 'Finish'];
@@ -160,6 +160,13 @@ const KINDS = {
       for (const label of LONG) { const step = document.createElement('sf-wizard-step'); set(step, {name: label, label}); host.append(step); }
     },
     shown: (host) => (host.querySelector('.sf-steps') ? host.querySelector('.sf-wizard').getAttribute('data-sf-progress-fit') ?? 'row' : 'nothing'),
+  },
+  // Six tags, 26 letters, a gap of 4.
+  'sf-tag-group': {
+    rooms: [200, 240, 280, 320, 360], torn: [200, 205, 210, 280, 285, 290, 400, 405, 410],
+    tall: (host, narrow) => host.querySelectorAll(':scope > sf-tag:not([data-sf-tag-over])').length > narrow.split(' ').filter((word) => !word.startsWith('+')).length,
+    draw(host) { for (const text of CITIES) { const tag = document.createElement('sf-tag'); set(tag, {text}); const label = document.createElement('span'); label.className = 'sf-tag-container'; label.textContent = text; tag.append(label); host.append(tag); } },
+    shown: (host) => [...host.children].filter((one) => boxOf(one).width).map((one) => one.getAttribute('text') ?? one.querySelector('sf-tag').getAttribute('text')).join(' '),
   },
 };
 

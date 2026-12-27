@@ -40,6 +40,7 @@ import { instancePath, partId } from '../../core/js/instance-path.js';
 import SfBaseElement from '../../core/js/smart-base';
 import {elementFromManifest} from '../../core/js/element-manifest';
 import {overflows, setAttr, nameOf, stopOf, stopsIn, said} from '../tag/js/tag-row.js';
+import {noteWords, wordsChanged} from '../../core/js/overflow-row.js';
 import {renderTagGroupTemplate} from './js/templates/default.js';
 import manifest from './component.json';
 import {files as languageFiles} from './lang/index.mjs';
@@ -177,12 +178,22 @@ class SfTagGroup extends GroupElement {
       });
       this._resize.observe(this);
     }
-    // A face that arrives changes the tags' widths.
-    globalThis.document?.fonts?.ready?.then(() => this.schedule());
+    globalThis.document?.fonts?.addEventListener?.('loadingdone', this.handleFacesLoaded);
     this.schedule();
   }
 
+  // A face that comes after the fit changes the tags and not the row, so the
+  // observer does not tell. An icon's face leaves the row alone.
+  handleFacesLoaded = () => {
+    if (wordsChanged(this._words, this.wordFace())) this.schedule();
+  };
+
+  wordFace() {
+    return [this.querySelector(':scope > sf-tag .sf-tag-container')];
+  }
+
   onDisconnected() {
+    globalThis.document?.fonts?.removeEventListener?.('loadingdone', this.handleFacesLoaded);
     this.removeEventListener('keydown', this._keydown);
     this.removeEventListener('focusin', this._focusin);
     this.removeEventListener('change', this._change);
@@ -312,6 +323,7 @@ class SfTagGroup extends GroupElement {
     // one tag too many for a frame (a layout shift at 390).
     if (!this.replacePrintedMore()) return;
     const tags = this.tags;
+    this._words = noteWords(tags.map(nameOf).join(''), this.wordFace());
     for (const tag of tags) {
       setAttr(tag, OVER, false);
       setAttr(tag, SHRINK, false);
