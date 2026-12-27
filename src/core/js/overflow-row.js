@@ -218,6 +218,9 @@ export async function standardMenu(owner, field, select, {setup} = {}) {
   const doc = owner.ownerDocument || globalThis.document;
   const menu = doc.createElement('sf-menu-context');
   menu.setAttribute('popup', '');
+  // A component's own menu, not a page's: sf-menu-context keeps it beside its
+  // control on a phone (BESIDE_ON_PHONE there).
+  menu.setAttribute('data-sf-menu-owned', '');
   if (select) menu.addEventListener('sf-menu-context-select', (event) => select(event.detail?.id, event));
   setup?.(menu);
   (owner.closest('dialog[open]') || doc.body).append(menu);

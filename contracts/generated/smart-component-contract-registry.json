@@ -262,7 +262,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/breadcrumbs/smart.manifest.json",
-      "manifest_sha256": "a2a2a243f33b01772463204ed4b26c309fd4a6e5ee67d7b215311892d67bbf13",
+      "manifest_sha256": "a825e57c3e64f91b22c1c357a4d2effd5c6540f1d1600359f83d7376cd4bac8d",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2377,7 +2377,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/menu-context/smart.manifest.json",
-      "manifest_sha256": "5964371c4e9aa2b3db7494cb8bd0052ddb680fbbc5cb3a3f33447bcf749fba4c",
+      "manifest_sha256": "91e59f16d33fe9dcf10c38907e1d9d6e309ee195f7ddd88961d72803bb823c8f",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",
@@ -2508,7 +2508,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/pagination/smart.manifest.json",
-      "manifest_sha256": "b01cf023de7c8f19f4861d6e34eb51ccd72f1fe6f81e5e067520aae9b298be4a",
+      "manifest_sha256": "2a4a64897ba0deb27e40741c841c60735855f818c5e692c685d629fb5079f76d",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

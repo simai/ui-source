@@ -1246,6 +1246,8 @@ class SfPagination extends PaginationElement {
   togglePageSizeMenu(button) {
     const menu = this.querySelector(".sf-pagination-size-menu");
     if (!menu) return this;
+    // Its own menu: beside its control on a phone too (sf-menu-context 1.30.0).
+    menu.setAttribute("data-sf-menu-owned", "");
     menu.entries = this.pageSizes.map((size) => ({
       id: String(size),
       text: this.sfWord("page-size-text", {vars: {size}}),

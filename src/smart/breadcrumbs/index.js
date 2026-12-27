@@ -741,6 +741,8 @@ class SfBreadcrumbs extends BreadcrumbsElement {
     this._menuCrumbs = crumbs;
     this._menuKind = kind;
     menu.setAttribute('aria-label', label);
+    // Its own menu: beside its control on a phone too (sf-menu-context 1.30.0).
+    menu.setAttribute('data-sf-menu-owned', '');
     menu.entries = menuEntries(crumbs);
     // The Loader brings sf-menu-context with the first trail that needs it;
     // the press asks for it too and waits while its code is on its way

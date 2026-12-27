@@ -47,7 +47,7 @@ const words = (self, file = ru) => (key, {vars = {}} = {}) => String(file.runtim
 const show = (places) => places.map((place) => (place === 'gap' ? '…' : place)).join(' ');
 
 test('C97 point 1: five appearances, field the default; no appearance is the compatible footer', () => {
-  assert.equal(component.version, '1.11.4'); // GB42: a late face // sf.data D3+D4: data-sf-source // GB17: bulk snapshot // reds-before-gb15: 1.10.1 probe only; // LF-11: one page draws no navigation, the footer's Show more only when top is written // 1.8.0: of-pages says {page} (C177 follow-up #86) // group build 9: 1.8.0 moved on by the merged branches or a GB9 patch // C282: 1.8.4 moved on by the language-file patch (Russian is a language file) // group build 10: 1.8.7 moved on by the merged branches or a GB10 patch // C295: 1.9.0, the band is sf-bulk-actions
+  assert.equal(component.version, '1.11.5'); // GB42: its own menu marked; a late face // sf.data D3+D4: data-sf-source // GB17: bulk snapshot // reds-before-gb15: 1.10.1 probe only; // LF-11: one page draws no navigation, the footer's Show more only when top is written // 1.8.0: of-pages says {page} (C177 follow-up #86) // group build 9: 1.8.0 moved on by the merged branches or a GB9 patch // C282: 1.8.4 moved on by the language-file patch (Russian is a language file) // group build 10: 1.8.7 moved on by the merged branches or a GB10 patch // C295: 1.9.0, the band is sf-bulk-actions
   assert.deepEqual(component.settings.appearance.values, ['field', 'numbers', 'arrows', 'cursor', 'more']);
   assert.equal(component.settings.appearance.default, 'field');
   assert.match(source, /get footer\(\) \{\s*return !this\.hasAttribute\("appearance"\);/u);
@@ -174,12 +174,13 @@ test('C97 point 3: the page size is a quiet «По 20 ▾» button with a menu o
   assert.doesNotMatch(size, /sf-dropdown/u, 'no labelled select');
   const entries = [];
   let anchor = null;
-  const menu = {set entries(list) { entries.push(...list); }, toggleFor(at) { anchor = at; }};
+  const menu = {marks: [], setAttribute(name) { this.marks.push(name); }, set entries(list) { entries.push(...list); }, toggleFor(at) { anchor = at; }};
   const self = {pageSizes: [10, 20, 50], pageSize: 20, querySelector: () => menu, sfWord: words({})};
   const inner = {};
   method('togglePageSizeMenu', {self})({querySelector: () => inner});
   assert.deepEqual(entries.map(({id, text, kind, checked}) => [id, text, kind, checked]), [['10', 'По 10', 'radio', false], ['20', 'По 20', 'radio', true], ['50', 'По 50', 'radio', false]]);
   assert.equal(anchor, inner, 'the menu is placed against the button the host draws (display: contents)');
+  assert.deepEqual(menu.marks, ['data-sf-menu-owned'], 'beside its button on a phone too');
   const sizes = [];
   method('choosePageSize', {self: {setPageSize: (value) => sizes.push(value)}})({detail: {id: '50'}, currentTarget: {close() {}}});
   assert.deepEqual(sizes, [50]);

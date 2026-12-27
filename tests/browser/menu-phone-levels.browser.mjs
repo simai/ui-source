@@ -298,7 +298,7 @@ async function wide(name, {width, touch = false, ...options}) {
   await end();
 }
 
-// Not a check: a menu that is no sheet on a phone (a plain button's), measured.
+// Not a check: a plain button's menu, the sheet too since 1.30.0 (menu-phone-sheet.browser.mjs), measured.
 async function plain() {
   const {tab, end} = await open('plain 390', {width: 390, touch: true});
   await press(tab, tab.locator('#plain'), true);

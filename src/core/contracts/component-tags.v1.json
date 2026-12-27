@@ -76,7 +76,7 @@
     {
       "tag": "sf-breadcrumbs",
       "package": "smart",
-      "version": "1.2.14",
+      "version": "1.2.15",
       "loaded_by": "loader",
       "rule": "cl-breadcrumbs",
       "id": "smart.breadcrumbs"
@@ -214,7 +214,7 @@
     {
       "tag": "sf-composition-scope",
       "package": "core",
-      "version": "1.109.0",
+      "version": "1.109.1",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -246,7 +246,7 @@
     {
       "tag": "sf-context-menu",
       "package": "smart",
-      "version": "1.29.6",
+      "version": "1.30.0",
       "loaded_by": "loader",
       "rule": "cl-menu-context",
       "id": "smart.menu-context",
@@ -381,7 +381,7 @@
     {
       "tag": "sf-fragment",
       "package": "core",
-      "version": "1.109.0",
+      "version": "1.109.1",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -633,7 +633,7 @@
     {
       "tag": "sf-menu-context",
       "package": "smart",
-      "version": "1.29.6",
+      "version": "1.30.0",
       "loaded_by": "loader",
       "rule": "cl-menu-context",
       "id": "smart.menu-context"
@@ -660,7 +660,7 @@
     {
       "tag": "sf-page-host",
       "package": "core",
-      "version": "1.109.0",
+      "version": "1.109.1",
       "loaded_by": "core",
       "rule": null,
       "id": "core.runtime"
@@ -676,7 +676,7 @@
     {
       "tag": "sf-pagination",
       "package": "smart",
-      "version": "1.11.4",
+      "version": "1.11.5",
       "loaded_by": "loader",
       "rule": "cl-pagination",
       "id": "smart.pagination"

@@ -374,7 +374,8 @@ for (const scene of scenes) {
           'panel-narrow': steps.panel, 'panel-wide': Math.max(m.trigger, steps.panel), tabs: steps.panel,
           form: steps.form, 'form-wide': steps.formWide,
         }[name];
-        const phoneSheet = scene.label === 'phone' && name.startsWith('form');
+        // A form, and a plain button's menu since sf-menu-context 1.30.0 (owner decision q-13415b28ec).
+        const phoneSheet = scene.label === 'phone' && (name.startsWith('form') || name.startsWith('menu'));
         if (phoneSheet) {
           ok(`${tag} ${name}: a sheet on the phone, the screen's width, at the bottom`, m.sheet && near(m.surface[2], screen) && m.surface[0] === 0
             && near(m.surface[1] + m.surface[3], m.viewport[1]), JSON.stringify(m));
