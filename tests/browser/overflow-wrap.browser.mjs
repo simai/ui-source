@@ -8,7 +8,7 @@
 // built bytes through the loader at 1440, 768 and 390 and at 390 with the text
 // at 200 %, LTR and RTL, light and dark (the page's own theme), three loads:
 //   - a short badge or tag with overflow="wrap" is the one without it: the same
-//     box and the same pixels (one step of 255 aside), every size, line and look, two thin letters too;
+//     box and the same pixels (4 steps of 255 aside), every size, line and look, two thin letters too;
 //   - a long one wraps inside its box: two lines or more, nothing outside, not
 //     wider than its place, its height the lines and the one-line rest;
 //   - a wrapped badge's corner is half the height of its one-line twin;
@@ -314,9 +314,9 @@ try {
       expect(near(plain.box.width, asked.box.width, 0.02) && near(plain.box.height, asked.box.height, 0.02), 'a short value keeps its box', {name, plain: plain.box, asked: asked.box});
       if (plain.lines === 1) {
         // One element at one place, the setting on and off again: two cells at
-        // two places differ by the raster of their edges, wrap or no wrap. One
-        // step of 255 is the raster of a round corner drawn again: the setting
-        // off, on and off gives it too.
+        // two places differ by the raster of their edges, wrap or no wrap. A
+        // step or two of 255 is the raster of a round corner drawn again (the
+        // setting off, on and off gives it too); another corner gives 17 and more.
         const element = cell('truncate').locator(FORMS[name.replace(/ thin$/u, '')][0]);
         const shot = async (value) => {
           await element.evaluate(async (one, overflow) => {
@@ -332,7 +332,7 @@ try {
         const pixels = [await shot(''), await shot('wrap')];
         await shot('');
         const apart = pixels[0].equals(pixels[1]) ? 0 : await page.evaluate(farthest, pixels.map((one) => one.toString('base64')));
-        expect(apart <= 1, 'a short value keeps its pixels', {name, apart});
+        expect(apart <= 4, 'a short value keeps its pixels', {name, apart});
       }
       expect(!asked.hyphens, 'a short value is not hyphenated', {name});
     }
