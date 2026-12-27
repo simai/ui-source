@@ -210,3 +210,25 @@ test('the journal says what a host sees', () => {
     assert.equal(json(`src/component/${folder}/passport.json`).version, version);
   }
 });
+
+test('before the code arrives a wrapping tag and link keep all their lines (gate 24b)', () => {
+  // The bare link held one line, 20, and drew two, 40, at 390 (the first-paint
+  // gate of GB41, 2026-12-27). Measured in tests/browser/wrap-before-code.
+  const sheet = read('src/core/scss/_sf_css__placeholder.scss').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu, '');
+  const rules = [...sheet.matchAll(/([^{}]*overflow="wrap"[^{}]*)\{([^{}]*)\}/gu)].map(([, selector, body]) => ({selector: selector.trim(), body}));
+  for (const [tag, attribute] of [['sf-tag', 'text'], ['sf-reference-link', 'label']]) {
+    const own = rules.filter(({selector}) => selector.includes(`${tag}[overflow="wrap"]`));
+    const box = own.find(({selector, body}) => !selector.includes('::before') && /block-size: auto;/u.test(body));
+    assert.ok(box, `${tag}: the height is the words'`);
+    assert.match(box.body, new RegExp(`min-block-size: var\\(--${tag}--box`, 'u'), `${tag}: one line is the least`);
+    const words = own.find(({selector}) => selector.includes('::before'));
+    assert.match(words?.body ?? '', /white-space: normal;/u, `${tag}: the words wrap`);
+    assert.match(sheet, new RegExp(`${tag}[^{]*::before \\{\\s*content: attr\\(${attribute}\\)`, 'u'));
+  }
+  // Only on request: every rule that names the setting names its value on the
+  // element itself, so the default and truncate are untouched.
+  for (const {selector} of rules) {
+    for (const one of selector.split(/,\s*(?=:where\()/u)) assert.match(one, /^:where\(sf-(?:tag|reference-link)\[overflow="wrap"\]/u, one);
+  }
+  assert.doesNotMatch(sheet, /overflow(?!="wrap")[~|^$*]?=|\[overflow\]/u);
+});
