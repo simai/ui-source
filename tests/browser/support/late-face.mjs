@@ -7,6 +7,9 @@
 // when it arrives, and the Framework's Inter (font-display: optional). A room
 // is a box of a fixed width; draw and reads run in the page.
 //
+// A form with density is also asked after a live change of the page's density,
+// to compact and back: it shows what a new one shows in each.
+//
 // A form with bars is asked once more on a page with classic scrollbars: what
 // is drawn in the state named by tall is higher than its box, whose bar takes
 // the room the other state gives back. It settles in a few drawings, in one of
@@ -20,7 +23,7 @@ const TYPES = {'.js': 'text/javascript', '.css': 'text/css', '.json': 'applicati
 const WAITS = [0, 30, 400, 1500, -1]; // ms; -1: the face never comes
 
 /**
- * forms: {name: {rooms, widths, grow, folds, draw: (box) => void, reads: (box) => string, bars: {rooms, tall}}}
+ * forms: {name: {rooms, widths, grow, folds, draw: (box) => void, reads: (box) => string, density: true, bars: {rooms, tall}}}
  * -- widths: the viewports it is asked at; folds: a sample both kinds of
  * which must be seen, or the rooms ask nothing.
  */
@@ -168,13 +171,23 @@ ${barred.flatMap(([key, form]) => form.bars.rooms.map((room) => `<div class="pag
           const freshGrown = await quiet();
           for (const box of boxes()) box.style.width = `${box.dataset.room}px`;
           draw();
-          return {names, first, grown, freshGrown, fresh: await quiet(), frames};
+          const fresh = await quiet();
+          document.documentElement.setAttribute('data-sf-density', 'compact');
+          const dense = await quiet();
+          draw();
+          const freshDense = await quiet();
+          document.documentElement.removeAttribute('data-sf-density');
+          return {names, first, grown, freshGrown, fresh, dense, freshDense, normal: await quiet(), frames};
         });
         seen.names.forEach(({form, room}, index) => {
           const what = `${form} in ${room}`;
           seenForms[form].add(seen.first[index]);
           check(seen.first[index] === seen.fresh[index], `${what}: shows what a new one shows`, {got: seen.first[index], fresh: seen.fresh[index]});
           check(seen.grown[index] === seen.freshGrown[index], `${what}: and after the room grew`, {got: seen.grown[index], fresh: seen.freshGrown[index]});
+          if (forms[form].density) {
+            check(seen.dense[index] === seen.freshDense[index], `${what}: a live change to the compact density`, {got: seen.dense[index], fresh: seen.freshDense[index]});
+            check(seen.normal[index] === seen.fresh[index], `${what}: and back to the normal one`, {got: seen.normal[index], fresh: seen.fresh[index]});
+          }
           // Once drawn it changes with a face, once, and never back and forth.
           const drawn = seen.frames.map((frame) => ({come: frame.come, reads: frame.all[index]})).filter((frame) => frame.reads);
           const changes = drawn.flatMap((frame, n) => (n && frame.reads !== drawn[n - 1].reads ? [{from: drawn[n - 1].reads, to: frame.reads, come: frame.come}] : []));

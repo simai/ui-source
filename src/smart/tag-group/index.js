@@ -169,11 +169,14 @@ class SfTagGroup extends GroupElement {
       this._mutations.observe(this, {childList: true});
     }
     if (typeof ResizeObserver === 'function') {
-      let width = -1;
+      let size = '';
+      // The height tells of a change the tags make by the sheet alone (the
+      // density): nothing draws and the row is as wide as it was. A fold that
+      // changes the height itself is fitted once more, to the same end.
       this._resize = new ResizeObserver(([entry]) => {
-        const now = Math.round(entry?.contentRect?.width ?? 0);
-        if (now === width) return;
-        width = now;
+        const now = `${Math.round(entry?.contentRect?.width ?? 0)} ${Math.round(entry?.contentRect?.height ?? 0)}`;
+        if (now === size) return;
+        size = now;
         this.schedule();
       });
       this._resize.observe(this);

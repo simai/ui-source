@@ -36,7 +36,11 @@ const stepsNeed = (list) => sum(list.querySelectorAll('.sf-step-container').map(
 const shownName = (name) => name.querySelector(name.hasAttribute('data-fitted') ? '.sf-file-preview-fit' : '.sf-file-preview-full');
 // A tag, and a plain row's «+N»: the text and 16.
 let figures = {};
-const tagWidth = (tag) => { const text = tag.getAttribute('text') ?? tag.textContent.trim(); return text.length * face + 16 + (figures[text] ?? 0); };
+// The compact density: shorter letters, less padding, a lower tag. Nothing is
+// written on any element of a row: its sizes change by the sheet alone.
+let compact = false;
+const tagHeight = () => (compact ? 24 : 32);
+const tagWidth = (tag) => { const text = tag.getAttribute('text') ?? tag.textContent.trim(); return text.length * (compact ? face - 1 : face) + (compact ? 8 : 16) + (figures[text] ?? 0); };
 const tagRow = (node) => node?.localName === 'sf-tag-group' || has(node, 'page-tags');
 
 function boxOf(node) {
@@ -56,6 +60,8 @@ function boxOf(node) {
     const height = has(root, 'sf-steps--layout-column') ? 40 * list.children.length : 32;
     return box(node === list && root.hasAttribute('data-sf-measure') ? stepsNeed(list) : room, height);
   }
+  // «+N» makes its row a little higher, as a fold of its own can.
+  if (tagRow(node)) return box(room, tagHeight() + (node.querySelector(':scope > [data-sf-tag-group-more], :scope > [data-sf-tag-more]') ? 2 : 0));
   if (node.localName === 'sf-tag') return box(node.hasAttribute('data-sf-tag-over') ? 0 : tagWidth(node));
   if (node.hasAttribute('data-sf-tag-more')) return box(tagWidth(node));
   if (node.hasAttribute('data-sf-tag-group-more')) return box(tagWidth(node.querySelector('sf-tag')));
@@ -396,3 +402,36 @@ test('sf-tag-group: a number wider than the next one does not take turns with it
     }
   } finally { figures = {}; }
 });
+
+const DENSITY = {
+  'sf-tag-group': async (room) => { const {box, host, seen} = await quietGroup(room); return {box, host, seen}; },
+};
+for (const [name, draw] of Object.entries(DENSITY)) {
+  test(`${name}: a live change of density is fitted as a new row is, both ways`, async () => {
+    const {shown} = KINDS[name];
+    const hidden = new Set(); let differ = 0;
+    try {
+      for (const start of [false, true]) for (let room = 100; room <= 400; room += 15) {
+        const other = async (dense) => { compact = dense; const one = await draw(room); const reads = shown(one.host); await drop(one.box); return reads; };
+        const [was, want] = [await other(start), await other(!start)];
+        if (was !== want) differ += 1;
+        compact = start;
+        const {box, host, seen} = await draw(room);
+        assert.equal(shown(host), was);
+        hidden.add(hiddenIn(host));
+        const fits = seen?.fits;
+        compact = !start; await still();
+        assert.equal(shown(host), want, `room ${room}, to the ${start ? 'normal' : 'compact'} density`);
+        if (seen) {
+          assert.ok(seen.fits - fits <= 6, `${room}: ${seen.fits - fits} fits`);
+          await silent({seen, host}, `${room}`);
+        } else assert.ok(!deliver(), `${room}: at rest`);
+        compact = start; await still();
+        assert.equal(shown(host), was, `room ${room}, and back`);
+        await drop(box);
+      }
+    } finally { compact = false; }
+    assert.ok([1, 2, 5].every((count) => hidden.has(count)), `hidden: ${[...hidden]}`);
+    assert.ok(differ > 10, `${differ} rooms fit differently`);
+  });
+}
