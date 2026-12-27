@@ -1191,7 +1191,7 @@
       "unit": "smart.breadcrumbs",
       "version": "1.2.15",
       "twin": "component.breadcrumbs",
-      "reason": "feat/menu-phone-sheet: the element marks the sf-menu-context it opens itself (data-sf-menu-owned), so that menu stays beside its control on a phone; nothing is drawn differently, and the class twin's script and sheet stay as they were",
+      "reason": "feat/menu-phone-sheet: the element marks the sf-menu-context it opens itself (data-sf-menu-owned), so that menu stays beside its control on a phone; nothing is drawn differently. The rules for a face that loads late and for the scrollbar came to both twins in this pair (component.breadcrumbs 1.3.9)",
       "decision": "C251 (owner 2026-11-16): a change meant for one side; owner decision q-13415b28ec (2026-12-26)",
       "date": "2026-12-26"
     },
