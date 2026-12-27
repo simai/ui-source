@@ -42,10 +42,11 @@ const isTag = (node) => node?.localName === 'sf-tag';
 const tagsOf = (row) => [...row.children].filter(isTag);
 
 // What a row lays out: a host drawn with display: contents gives its boxes.
-export function boxesOf(row) {
+// except: a child that is not asked about.
+export function boxesOf(row, except = null) {
   const out = [];
   for (const child of row.children) {
-    if (child.hidden) continue;
+    if (child.hidden || child === except) continue;
     const view = getComputedStyle(child);
     if (view.display === 'none') continue;
     if (view.display === 'contents') out.push(...[...child.children].filter((one) => getComputedStyle(one).display !== 'none' && !one.hidden));
@@ -60,12 +61,12 @@ export function oneRow(row) {
 }
 
 // Whether anything the row lays out passes its content box, on either side.
-export function overflows(row) {
+export function overflows(row, except) {
   const view = getComputedStyle(row);
   const box = row.getBoundingClientRect();
   const start = box.left + (parseFloat(view.borderLeftWidth) || 0) + (parseFloat(view.paddingLeft) || 0);
   const end = box.right - (parseFloat(view.borderRightWidth) || 0) - (parseFloat(view.paddingRight) || 0);
-  return boxesOf(row).some((one) => {
+  return boxesOf(row, except).some((one) => {
     const rect = one.getBoundingClientRect();
     return rect.width > 0 && (rect.right > end + 0.5 || rect.left < start - 0.5);
   });

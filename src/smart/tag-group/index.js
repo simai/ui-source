@@ -39,7 +39,7 @@
 import { instancePath, partId } from '../../core/js/instance-path.js';
 import SfBaseElement from '../../core/js/smart-base';
 import {elementFromManifest} from '../../core/js/element-manifest';
-import {overflows, setAttr, nameOf, stopOf, stopsIn, said} from '../tag/js/tag-row.js';
+import {boxesOf, overflows, setAttr, nameOf, stopOf, stopsIn, said} from '../tag/js/tag-row.js';
 import {noteWords, wordsChanged} from '../../core/js/overflow-row.js';
 import {renderTagGroupTemplate} from './js/templates/default.js';
 import manifest from './component.json';
@@ -329,25 +329,33 @@ class SfTagGroup extends GroupElement {
       setAttr(tag, SHRINK, false);
     }
     const shown = tags.filter((tag) => !tag.hidden);
-    if (this.layout === 'wrap' || shown.length < 2 || !overflows(this)) {
+    if (this.layout === 'wrap' || shown.length < 2 || !overflows(this, this._more)) {
+      this._fitted = null;
       this.dropMore();
       return;
     }
     const more = this.moreElement(shown);
+    // «+N» stands in the row while the tags leave it, with the number it shows
+    // now, and is given the final one alone: written, it draws and asks for the
+    // next fit, and a fit that writes nothing new ends that. The numbers are not
+    // equally wide, so in the same row and tags a fit only hides more: two
+    // numbers that each ask for the other would take turns every frame.
+    const measured = [this, ...boxesOf(this, more)].map((one) => one.getBoundingClientRect().width).join(' ');
+    const most = this._fitted?.measured === measured ? this._fitted.count : shown.length;
+    if (more.parentElement !== this || more.nextElementSibling) this.append(more);
     let count = shown.length;
-    while (count > 1) {
+    let fits = false;
+    while (count > 1 && !fits) {
       count -= 1;
       setAttr(shown[count], OVER, true);
-      this.placeMore(more, shown.slice(count));
-      if (!overflows(this)) {
-        this.fillPanel(shown.slice(count));
-        return;
-      }
+      fits = count <= most && !overflows(this);
     }
+    this._fitted = {measured, count};
     // The first tag always stands: it gives up its width and ends in an
     // ellipsis.
-    setAttr(shown[0], SHRINK, true);
-    this.fillPanel(shown.slice(1));
+    if (!fits) setAttr(shown[0], SHRINK, true);
+    this.placeMore(more, shown.slice(count));
+    this.fillPanel(shown.slice(count));
   }
 
   // True when no printed «+N» is left; otherwise the row's own one is made,
@@ -433,7 +441,6 @@ class SfTagGroup extends GroupElement {
   }
 
   placeMore(more, hidden) {
-    if (more.parentElement !== this || more.nextElementSibling) this.append(more);
     const count = hidden.length;
     const trigger = more.querySelector(':scope > sf-popover > sf-tag[slot="trigger"]');
     const text = `+${count}`;

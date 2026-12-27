@@ -35,7 +35,8 @@ const roomOf = (node) => { for (let at = node; at; at = at.parentElement) if (at
 const stepsNeed = (list) => sum(list.querySelectorAll('.sf-step-container').map((label) => words(label) + 32));
 const shownName = (name) => name.querySelector(name.hasAttribute('data-fitted') ? '.sf-file-preview-fit' : '.sf-file-preview-full');
 // A tag, and a plain row's «+N»: the text and 16.
-const tagWidth = (tag) => (tag.getAttribute('text') ?? tag.textContent.trim()).length * face + 16;
+let figures = {};
+const tagWidth = (tag) => { const text = tag.getAttribute('text') ?? tag.textContent.trim(); return text.length * face + 16 + (figures[text] ?? 0); };
 const tagRow = (node) => node?.localName === 'sf-tag-group' || has(node, 'page-tags');
 
 function boxOf(node) {
@@ -118,12 +119,8 @@ HTMLElement.prototype.getBoundingClientRect = function () {
   return {top: 0, bottom: height, height, left, right: left + width, width};
 };
 Object.defineProperty(HTMLElement.prototype, 'innerHTML', {configurable: true, set(markup) { const inert = document.createElement('template'); inert.innerHTML = markup; this.replaceChildren(...inert.content.childNodes); }});
-// The group is asked with inert tags: with two or more tags hidden, its «+N»
-// drawn by the real sf-tag asks the group to fit every frame, older than this
-// test, and a late face would be found by that alone.
-let inertTags = false;
 const make = document.createElement.bind(document);
-document.createElement = (tag, upgrade = !(inertTags && tag === 'sf-tag')) => {
+document.createElement = (tag, upgrade) => {
   const element = make(tag, upgrade);
   element.classList[Symbol.iterator] = () => element.className.split(/\s+/u).filter(Boolean).values();
   if (tag === 'canvas') element.getContext = () => ({font: '', measureText: (text) => ({width: text.length * face})});
@@ -173,7 +170,7 @@ const KINDS = {
   'sf-tag-group': {
     rooms: [200, 240, 280, 320, 360], torn: [200, 205, 210, 280, 285, 290, 400, 405, 410],
     tall: (host, narrow) => host.querySelectorAll(':scope > sf-tag:not([data-sf-tag-over])').length > narrow.split(' ').filter((word) => !word.startsWith('+')).length,
-    draw(host) { inertTags = true; for (const text of CITIES) { const tag = document.createElement('sf-tag'); set(tag, {text}); host.append(tag); } },
+    draw(host) { for (const text of CITIES) { const tag = document.createElement('sf-tag'); set(tag, {text}); host.append(tag); } },
     shown: (host) => [...host.children].filter((one) => boxOf(one).width).map((one) => one.getAttribute('text') ?? one.querySelector('sf-tag').getAttribute('text')).join(' '),
   },
   // The same tags in a row of the page's own, no group (smart/tag/js/tag-row.js).
@@ -181,7 +178,6 @@ const KINDS = {
     rooms: [200, 240, 280, 320, 360], torn: [200, 205, 210, 280, 285, 290, 400, 405, 410],
     tall: (host, narrow) => host.querySelectorAll(':scope > sf-tag:not([data-sf-tag-over])').length > narrow.split(' ').filter((word) => !word.startsWith('+')).length,
     draw(host) {
-      inertTags = false;
       host.className = 'page-tags';
       host.requestComponentUpdate = (why) => host.querySelector('sf-tag').requestComponentUpdate(why);
       for (const text of CITIES) { const tag = document.createElement('sf-tag'); set(tag, {text}); host.append(tag); }
@@ -315,3 +311,88 @@ for (const [name, kind] of Object.entries(KINDS)) {
     }
   });
 }
+
+// The group's «+N» is a real sf-tag: written, it draws and asks the group to fit
+// again. A fit that writes nothing new ends it.
+const quietGroup = async (room, count = 6) => {
+  face = 10;
+  const box = place(room); const host = document.createElement('sf-tag-group');
+  for (let at = 0; at < count; at += 1) { const tag = document.createElement('sf-tag'); set(tag, {text: CITIES[at % CITIES.length]}); host.append(tag); }
+  const seen = {fits: 0, words: []};
+  const {fit, moreElement} = host;
+  host.fit = function () { seen.fits += 1; return fit.call(this); };
+  host.moreElement = function (...given) {
+    const more = moreElement.apply(this, given); const trigger = more.querySelector('sf-tag');
+    if (!trigger.watched) {
+      trigger.watched = true;
+      const write = trigger.setAttribute;
+      trigger.setAttribute = function (name, value) { if (name === 'text' || name === 'aria-label') seen.words.push(`${name} ${value}`); return write.call(this, name, value); };
+    }
+    return more;
+  };
+  box.append(host); await still();
+  return {box, host, seen};
+};
+// Many frames in which nothing is to be done.
+const silent = async ({seen, host}, what) => {
+  const fits = seen.fits; const words = seen.words.length; const shown = KINDS['sf-tag-group'].shown(host);
+  for (let frame = 0; frame < 10; frame += 1) await still();
+  assert.equal(seen.fits - fits, 0, `${what}: fits at rest`);
+  assert.equal(seen.words.length - words, 0, `${what}: words at rest`);
+  assert.equal(KINDS['sf-tag-group'].shown(host), shown);
+};
+const hiddenIn = (host) => host.querySelectorAll(':scope > sf-tag[data-sf-tag-over]').length;
+// What a new group of the same tags shows in the same room and face.
+const newGroup = async (host, room) => {
+  const box = place(room); const other = document.createElement('sf-tag-group');
+  for (const tag of host.querySelectorAll(':scope > sf-tag')) { const copy = document.createElement('sf-tag'); set(copy, {text: tag.getAttribute('text')}); other.append(copy); }
+  box.append(other); await still();
+  const seen = KINDS['sf-tag-group'].shown(other);
+  await drop(box);
+  return seen;
+};
+
+for (const [hidden, room] of [[1, 360], [2, 320], [5, 120]]) {
+  test(`sf-tag-group, ${hidden} hidden: it fits, says the number once and falls silent`, async () => {
+    const all = await quietGroup(room);
+    const {box, host, seen} = all;
+    const {shown} = KINDS['sf-tag-group'];
+    const step = async (what, act) => {
+      const [fits, words] = [seen.fits, seen.words.length];
+      await act(); await still();
+      assert.ok(seen.fits - fits <= 6, `${what}: ${seen.fits - fits} fits`);
+      const said = seen.words.slice(words).filter((word) => word.startsWith('aria-label'));
+      assert.ok(said.length <= 1, `${what}: said once, not ${said.join(', ')}`);
+      assert.equal(shown(host), await newGroup(host, box.room), what);
+      await silent(all, what);
+    };
+    assert.equal(hiddenIn(host), hidden);
+    assert.deepEqual(seen.words.filter((word) => word.startsWith('text')), [`text +${hidden}`], 'the number is written once');
+    assert.equal(seen.words.filter((word) => word.startsWith('aria-label')).length, 1, 'and its word');
+    await silent(all, 'drawn');
+    await step('a narrower face comes late', () => arrive(8));
+    await step('a wider one', () => arrive(11));
+    await step('the first again', () => arrive(10));
+    for (const width of [room - 40, room + 40, room + 80, 420, 900, room]) await step(`a room of ${width}`, () => { box.room = width; });
+    // The page here tells of attributes alone; a browser tells of children too.
+    const told = () => host._mutations.tell({type: 'childList', target: host});
+    const added = document.createElement('sf-tag'); set(added, {text: 'Sochi'});
+    await step('a tag added', () => { host.append(added); told(); });
+    await step('a tag removed', () => { added.remove(); told(); });
+    await step('the first tag removed', () => { host.querySelector('sf-tag').remove(); told(); });
+    await drop(box);
+  });
+}
+
+test('sf-tag-group: a number wider than the next one does not take turns with it', async () => {
+  // «+3» asks for more room than «+4»: with «+4» drawn three would do.
+  figures = {'+3': 14};
+  try {
+    for (let room = 240; room <= 340; room += 4) {
+      const all = await quietGroup(room);
+      assert.ok(all.seen.fits <= 6, `${room}: ${all.seen.fits} fits`);
+      await silent(all, `${room}`);
+      await drop(all.box);
+    }
+  } finally { figures = {}; }
+});

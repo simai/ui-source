@@ -45,7 +45,7 @@ await lateFace({
       draw: element('sf-wizard', {}, `for (const label of ${JSON.stringify(LONG)}) { const step = document.createElement('sf-wizard-step'); step.setAttribute('name', label); step.setAttribute('label', label); host.append(step); }`),
       reads: `(box) => (box.querySelector('.sf-wizard .sf-steps') ? box.querySelector('.sf-wizard').getAttribute('data-sf-progress-fit') ?? 'row' : '')`,
     },
-    // sf-tag-group 1.2.4: the tags in the row and «+N».
+    // sf-tag-group 1.2.5: the tags in the row and «+N».
     'sf-tag-group': {
       widths: [390, 1440], rooms: rooms(120, 360, 12), grow: 36,
       draw: element('sf-tag-group', {'aria-label': 'Cities'}, `for (const text of ['Kazan', 'Samara', 'Perm', 'Ufa', 'Omsk', 'Tver']) { const tag = document.createElement('sf-tag'); tag.setAttribute('text', text); host.append(tag); }`),
