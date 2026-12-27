@@ -4,6 +4,7 @@ import SfBaseElement, {
 import { elementFromManifest } from "../../core/js/element-manifest";
 import { noteDeprecated } from "../../core/js/deprecations";
 import { breakpointMedia } from "../../core/js/breakpoints.js";
+import { textWidth } from "../../core/js/overflow-row.js";
 import { EDGE_MARGIN, scrollerOf, watchEdge } from "../../core/js/reading-position.js";
 import { renderPaginationTemplate } from "./js/templates/default";
 import { isDestructiveAction } from "./js/actions.js";
@@ -772,6 +773,7 @@ class SfPagination extends PaginationElement {
     const list = nav.querySelector(":scope > .sf-pagination-list");
     const room = nav.clientWidth;
     if (!list || !(room > 0)) return;
+    this.noteFigures(list);
     const need = list.scrollWidth;
     let cramped = this._sfCramped === true;
     if (!cramped && need > room + 0.5) {
@@ -787,6 +789,44 @@ class SfPagination extends PaginationElement {
     }
     if (cramped === (this._sfCramped === true)) return;
     this._sfCramped = cramped;
+    this.refresh("narrow");
+  }
+
+  // The width of figures in the face the places draw theirs in (with 0: a
+  // place is counted in ch); null where nothing can be measured.
+  figuresIn(text, list = this.querySelector(":scope > nav.sf-pagination > .sf-pagination-list")) {
+    const page = list?.querySelector(":scope > .sf-pagination-slot > .sf-pagination-page");
+    const measure = page ? textWidth(page) : null;
+    return measure ? { font: globalThis.getComputedStyle(page).font, width: measure(`0${text}`) } : null;
+  }
+
+  // The figures the fit is made with and their width. Another width in the
+  // same font is a face that has come and is not told yet: the first note
+  // stays, and facesLoaded finds the difference.
+  noteFigures(list) {
+    const from = this._sfFitFrom;
+    const now = from?.drawn ? this.figuresIn(from.text, list) : null;
+    if (now && now.font === from.drawn.font && now.width !== from.drawn.width) return;
+    const text = [...list.querySelectorAll(":scope > .sf-pagination-slot")].map((slot) => slot.textContent.trim()).join("");
+    this._sfFitFrom = { text, drawn: this.figuresIn(text, list) };
+  }
+
+  // A face that comes after the fit changes the figures and not the box, so
+  // no observer tells: the places are fitted again from seven, and the width
+  // seven needed in the old face is forgotten. An icon's face leaves the
+  // figures as wide as they were, and the drawn row alone.
+  facesLoaded() {
+    const from = this._sfFitFrom;
+    if (!from) return;
+    const now = this.figuresIn(from.text);
+    if (now && now.width === from.drawn?.width) return;
+    this._sfFitFrom = null;
+    this._sfWideNeed = 0;
+    if (this._sfCramped !== true) {
+      this.fitPlaces();
+      return;
+    }
+    this._sfCramped = false;
     this.refresh("narrow");
   }
 
@@ -1122,6 +1162,7 @@ class SfPagination extends PaginationElement {
         if (this.appearance === "numbers" && !this.footer) this.refresh("narrow");
       }, { signal: this.sfScope });
     }
+    globalThis.document?.fonts?.addEventListener?.("loadingdone", () => this.facesLoaded(), { signal: this.sfScope });
     this.sfScope?.addEventListener?.("abort", () => {
       this._sfFitObserver?.disconnect();
       this._sfFitObserver = null;
