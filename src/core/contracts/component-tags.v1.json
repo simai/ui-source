@@ -971,7 +971,7 @@
     {
       "tag": "sf-wizard",
       "package": "smart",
-      "version": "1.5.7",
+      "version": "1.5.8",
       "loaded_by": "loader",
       "rule": "cl-wizard",
       "id": "smart.wizard"

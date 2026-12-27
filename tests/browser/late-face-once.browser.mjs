@@ -35,5 +35,11 @@ await lateFace({
       draw: element('sf-steps', {current: '1', items: JSON.stringify(LONG.map((label) => ({label})))}),
       reads: `(box) => /sf-steps--layout-(\\w+)/u.exec(box.querySelector('.sf-steps')?.className)?.[1] ?? ''`,
     },
+    // sf-wizard 1.5.8: the row of its steps, or the count line.
+    'sf-wizard': {
+      widths: [1440], rooms: rooms(500, 1040, 18), grow: 54,
+      draw: element('sf-wizard', {}, `for (const label of ${JSON.stringify(LONG)}) { const step = document.createElement('sf-wizard-step'); step.setAttribute('name', label); step.setAttribute('label', label); host.append(step); }`),
+      reads: `(box) => (box.querySelector('.sf-wizard .sf-steps') ? box.querySelector('.sf-wizard').getAttribute('data-sf-progress-fit') ?? 'row' : '')`,
+    },
   },
 });

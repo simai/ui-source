@@ -128,7 +128,7 @@ globalThis.getComputedStyle = (node) => ({
   display: node.hasAttribute?.('data-sf-tag-over') ? 'none' : 'flex',
 });
 
-for (const name of ['segmented', 'steps']) await import(`../src/smart/${name}/index.js`);
+for (const name of ['segmented', 'steps', 'wizard']) await import(`../src/smart/${name}/index.js`);
 
 const set = (host, attributes) => { for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value); };
 const LABELS = ['Address', 'Database', 'Mail', 'Finish'];
@@ -152,6 +152,14 @@ const KINDS = {
     tall: (host) => host.querySelector('.sf-steps--layout-column:not([data-sf-measure])'),
     draw(host) { set(host, {current: '1', items: JSON.stringify(LONG.map((label) => ({label})))}); },
     shown: (host) => /sf-steps--layout-(\w+)/u.exec(host.querySelector('.sf-steps')?.className)?.[1],
+  },
+  'sf-wizard': {
+    rooms: [800, 860, 920, 990], torn: [940, 945, 950],
+    tall: (host) => host.querySelector('.sf-wizard[data-sf-measure], .sf-wizard:not([data-sf-progress-fit])'),
+    draw(host) {
+      for (const label of LONG) { const step = document.createElement('sf-wizard-step'); set(step, {name: label, label}); host.append(step); }
+    },
+    shown: (host) => (host.querySelector('.sf-steps') ? host.querySelector('.sf-wizard').getAttribute('data-sf-progress-fit') ?? 'row' : 'nothing'),
   },
 };
 

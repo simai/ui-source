@@ -234,6 +234,9 @@ class SfWizard extends WizardElement {
     this._onTrigger = (event) => this.onTrigger(event);
     this._onModal = (event) => this.onModalClose(event);
     this._onPhone = () => this.requestComponentUpdate('phone');
+    // A face that comes after the fit changes the labels and not the wizard's
+    // width, so the observer does not tell.
+    this._onFaces = () => this.fitProgress();
     this._onStepsDrawn = (event) => {
       if (event.target?.classList?.contains('sf-wizard-steps')) this.fitProgress();
     };
@@ -365,6 +368,7 @@ class SfWizard extends WizardElement {
     this.bindTriggers();
     this._phoneQuery = breakpointMedia('sm', {below: true});
     this._phoneQuery?.addEventListener?.('change', this._onPhone);
+    globalThis.document?.fonts?.addEventListener?.('loadingdone', this._onFaces);
     this.restore();
     if (this.isPages && this.focusTitle) this.whenDrawn(() => this.focusStepTitle(), {first: true});
   }
@@ -375,6 +379,7 @@ class SfWizard extends WizardElement {
     this._stepObserver?.disconnect();
     this.unbindTriggers();
     this._phoneQuery?.removeEventListener?.('change', this._onPhone);
+    globalThis.document?.fonts?.removeEventListener?.('loadingdone', this._onFaces);
     this._phoneQuery = null;
     this.unobserveFit();
     if (this._draftTimer) { clearTimeout(this._draftTimer); this._draftTimer = 0; this.keep(); }
@@ -1023,7 +1028,7 @@ class SfWizard extends WizardElement {
    * line (the mark goes when the row fits). The row stays in the markup, out of view, so a wider wizard
    * measures it again. Measured after each drawing of the wizard and of its
    * sf-steps (before the first paint of the row: sf-steps' after-render), when
-   * the fonts are in, and when the wizard's own width changes (a
+   * a face has loaded, and when the wizard's own width changes (a
    * ResizeObserver on the frame, the change applied in the next frame so the
    * observer never sees its own change).
    */
@@ -1074,7 +1079,6 @@ class SfWizard extends WizardElement {
         if (typeof globalThis.requestAnimationFrame === 'function') globalThis.requestAnimationFrame(settle);
         else Promise.resolve().then(settle);
       });
-      globalThis.document?.fonts?.ready?.then?.(() => this.fitProgress());
     }
     this._fitObserver.observe(frame);
   }
