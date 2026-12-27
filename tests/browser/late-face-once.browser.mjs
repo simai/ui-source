@@ -5,7 +5,8 @@
 // The components that waited for the page's faces once: what each shows follows
 // its room and the final face of its words, not the face that was there first
 // (support/late-face.mjs says what is asked). The unit half is
-// tests/late-face-once.contract.test.mjs.
+// tests/late-face-once.contract.test.mjs; of the group of class buttons
+// tests/button-group-late-face.contract.test.mjs.
 import {lateFace} from './support/late-face.mjs';
 
 const element = (tag, attributes, more = '') => `(box) => {
@@ -13,6 +14,12 @@ const element = (tag, attributes, more = '') => `(box) => {
   for (const [name, value] of Object.entries(${JSON.stringify(attributes)})) host.setAttribute(name, value);
   ${more}
   box.append(host);
+}`;
+const buttons = (more) => `(box) => {
+  const root = document.createElement('div'); root.className = 'sf-button-group'; root.setAttribute('role', 'group'); root.setAttribute('aria-label', 'View');
+  ${more ? "root.setAttribute('overflow', 'more');" : ''}
+  for (const text of ['Table', 'List', 'Map', 'Calendar']) { const one = document.createElement('sf-button'); one.setAttribute('appearance', 'outline'); one.setAttribute('text', text); root.append(one); }
+  box.append(root);
 }`;
 const LABELS = ['Address', 'Database', 'Mail', 'Finish'];
 const LONG = LABELS.map((label) => `${label} of the server`);
@@ -60,6 +67,18 @@ await lateFace({
   box.append(row);
 }`,
       reads: `(box) => (box.querySelector('sf-tag .sf-tag-container') ? [...box.firstElementChild.children].filter((one) => !one.hasAttribute('data-sf-tag-over')).map((one) => one.getAttribute('text') ?? one.textContent.trim()).join(' ') : '')`,
+    },
+    // component.button-group 1.7.3: the row, or the column where it does not
+    // fit; with overflow="more" the buttons in the row and «⋯».
+    'a group that stacks': {
+      widths: [390, 1440], rooms: rooms(240, 460, 10), grow: 30, density: true,
+      draw: buttons(false),
+      reads: `(box) => { const root = box.firstElementChild; return root?.hasAttribute('data-orientation') && [...root.children].every((one) => one.querySelector('.sf-button')) ? (root.hasAttribute('data-sf-stacked') ? 'column' : 'row') : ''; }`,
+    },
+    'a group with overflow="more"': {
+      widths: [390, 1440], rooms: rooms(180, 460, 14), grow: 42, density: true,
+      draw: buttons(true),
+      reads: `(box) => { const root = box.firstElementChild; return root?.hasAttribute('data-sf-row-laid') && [...root.children].every((one) => one.querySelector('.sf-button')) ? [...root.children].filter((one) => !one.classList.contains('sf-button-group-out')).map((one) => one.getAttribute('text') ?? '⋯').join(' ') : ''; }`,
     },
     // sf-file-preview 1.6.2: where the name is cut.
     'sf-file-preview': {
