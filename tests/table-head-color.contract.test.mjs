@@ -40,6 +40,6 @@ test('.table declares ten public variables (5-10)', () => {
 });
 
 test('the passport names the minor version that adds it', () => {
-  // DF-9 (1.8.1): the keyed-actions condition cached; C467 (1.9.0): the head fill, merged-cell marks, alignment, the caption's inset.
-  assert.equal(JSON.parse(read('src/utility/table/passport.json')).version, '1.9.0');
+  // DF-9 (1.8.1): the keyed-actions condition cached; C467 (1.9.0): the head fill, merged-cell marks, alignment, the caption's inset. GB42 (1.9.1): no margin of its own.
+  assert.equal(JSON.parse(read('src/utility/table/passport.json')).version, '1.9.1');
 });
