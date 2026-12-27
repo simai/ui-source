@@ -7,8 +7,10 @@ import {
   nextFit,
   starvedFit,
   trailOverflows,
+  trailFace,
   trailStarved,
 } from '../../component/breadcrumbs/js/_trail';
+import { noteWords, wordsChanged } from '../../core/js/overflow-row.js';
 import { markCurrent, normalizeItem, parseItems, readFlag } from './js/items';
 import manifest from './component.json';
 import aliases from './aliases.json';
@@ -75,6 +77,10 @@ class SfBreadcrumbs extends BreadcrumbsElement {
     // cut below a few letters at the narrowest fold (starvedFit), then 1.
     this._fitTail = null;
     this._fitSettled = null;
+    // The room and the words the fold started from (fitTrail).
+    this._fitFrom = null;
+    // The starts that gave more room, and how much (fitTrail).
+    this._fitGrown = new Set();
     this._roomObserver = null;
     this._roomFrame = 0;
   }
@@ -95,7 +101,13 @@ class SfBreadcrumbs extends BreadcrumbsElement {
     this.observeItemChildren();
     this.applyHostDisplayStyle();
 
-    if (this.hasAttribute('items') || this.captureInitialItems()) {
+    // Its face may still be on its way: the words change, the room does not.
+    globalThis.document?.fonts?.addEventListener?.('loadingdone', this.handleFacesLoaded);
+
+    // A trail placed again (sf-header-page takes it into its path) has its
+    // items already, captured or given as a property, drawn before or not: it
+    // draws and measures in its new place. It kept the fold of the old one.
+    if (this.hasAttribute('items') || this.captureInitialItems() || this.sourceItems.length) {
       this.mountComponent();
       return;
     }
@@ -107,6 +119,8 @@ class SfBreadcrumbs extends BreadcrumbsElement {
     this.disconnectItemObserver();
     this.cancelReadyCapture();
     this.disconnectRoom();
+    this.restartFit();
+    globalThis.document?.fonts?.removeEventListener?.('loadingdone', this.handleFacesLoaded);
     super.disconnectedCallback();
   }
 
@@ -407,6 +421,7 @@ class SfBreadcrumbs extends BreadcrumbsElement {
     // it has not replaced yet.
     if (!this.isConnected || !this._isMounted || !this._hasRendered) return;
     this.observeRoom();
+    this._fitFrom ??= { width: this.roomSize().width, words: noteWords(this.sourceItems.map((item) => item.label).join(''), trailFace(this.trailRow())) };
 
     // Folded as far as it goes, the tail keeps what room is left: cut on the
     // phone, the page's name wrapped on a wider screen.
@@ -430,15 +445,48 @@ class SfBreadcrumbs extends BreadcrumbsElement {
       }
     }
 
+    // Room that grew while the trail folded, a crumb a drawing: the fold is
+    // of the narrow room. Only growth counts, since a holder as wide as its
+    // content gets narrower with the fold itself. The fold can give the room
+    // too: whole, the trail takes a second line, the page a scrollbar, and
+    // the fold takes both away. A second start in the same room that grows by
+    // the same tells it, and the fold stays: where neither the whole trail in
+    // its own room nor the folded one in its own overrules the other, the
+    // folded one wins, since it fits and the whole one did not.
+    const room = this.roomSize();
+    if (this._fitHidden && room.width > this._fitFrom.width + 0.5) {
+      const grown = `${Math.round(this._fitFrom.width)} ${Math.round(room.width)}`;
+      if (!this._fitGrown.has(grown)) {
+        const seen = this._fitGrown.add(grown);
+        this.fitAgain();
+        this._fitGrown = seen;
+        return;
+      }
+    }
+
     this.markCutLabels();
-    this._fitSettled = this.roomSize();
+    this._fitSettled = room;
   }
 
   // A new list, setting or width measures the fold again from its start.
   restartFit() {
     this._fitHidden = 0;
     this._fitTail = null;
+    this._fitFrom = null;
+    this._fitGrown = new Set();
   }
+
+  fitAgain() {
+    this._fitSettled = null;
+    this.restartFit();
+    this.requestComponentUpdate('fit');
+  }
+
+  // A face has loaded, as sf-tabs, sf-menu and sf-header-site listen for it.
+  // The trail folds again only when its own words have another width.
+  handleFacesLoaded = () => {
+    if (this._isMounted && this._fitFrom && wordsChanged(this._fitFrom.words, trailFace(this.trailRow()))) this.fitAgain();
+  };
 
   // A name cut with an ellipsis (C93 item 6) has its whole text as the
   // crumb's tooltip; the text itself stays whole for a screen reader.
@@ -482,9 +530,7 @@ class SfBreadcrumbs extends BreadcrumbsElement {
         ) {
           return;
         }
-        this._fitSettled = null;
-        this.restartFit();
-        this.requestComponentUpdate('fit');
+        this.fitAgain();
       });
     });
     this._roomObserver.observe(nav);

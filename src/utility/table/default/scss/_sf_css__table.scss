@@ -42,8 +42,10 @@ $prefix: --sf-table-;
         #{$prefix}hover-color: #{$table-hover-color};
         #{$prefix}hover-bg: #{$table-hover-bg};
 
+        // No outer margin here: the base gives every table the text's block
+        // space (--sf-text--space-bottom). One of its own weighed what .m-0
+        // does and stood after it, so .m-0 lost (Larena 1.7.142 on GB40).
         inline-size: 100%;
-        margin-block-end: var(--sf-b6);
         color: var(#{$prefix}color);
         vertical-align: top;
         border-color: var(#{$prefix}border-color);

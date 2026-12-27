@@ -187,6 +187,11 @@ export function trailOverflows(row, entries = [], view = globalThis) {
   });
 }
 
+// Whose face the trail's words are drawn in (noteWords, wordsChanged).
+export function trailFace(row) {
+  return [row?.querySelector?.('.sf-breadcrumbs-item-container > span')];
+}
+
 // The menu entries of crumbs (sf-menu-context entries): hidden crumbs behind
 // «…» (C93 item 1) or a crumb's siblings (item 3). The id is the crumb's place
 // in the list given, so a choice finds its crumb again.

@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "utility.table",
   "kind": "utility",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "owner": "simai/ui-source",
   "files": [
     "src/utility/table/default/index.js",
@@ -13,7 +13,7 @@
     "src/utility/table/default/scss/_sf_var__table.scss",
     "src/utility/table/default/scss/index.scss"
   ],
-  "content_sha256": "1ec83ccb03099f95e62ba97f5154356541788bfba5ed4d4af483e4e0b15243d9",
+  "content_sha256": "8f3310a5d73967cc77674d41f4baf203f48dbe4d38543b22a28861a367e86063",
   "dependencies": [
     {
       "id": "tokens.breakpoint",

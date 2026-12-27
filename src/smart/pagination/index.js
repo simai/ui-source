@@ -4,6 +4,7 @@ import SfBaseElement, {
 import { elementFromManifest } from "../../core/js/element-manifest";
 import { noteDeprecated } from "../../core/js/deprecations";
 import { breakpointMedia } from "../../core/js/breakpoints.js";
+import { noteWords, wordsChanged } from "../../core/js/overflow-row.js";
 import { EDGE_MARGIN, scrollerOf, watchEdge } from "../../core/js/reading-position.js";
 import { renderPaginationTemplate } from "./js/templates/default";
 import { isDestructiveAction } from "./js/actions.js";
@@ -772,21 +773,63 @@ class SfPagination extends PaginationElement {
     const list = nav.querySelector(":scope > .sf-pagination-list");
     const room = nav.clientWidth;
     if (!list || !(room > 0)) return;
+    this.noteFigures(list);
     const need = list.scrollWidth;
     let cramped = this._sfCramped === true;
+    // Seven may take room themselves: a scrollbar that five do not need. Then
+    // the room five have is no room for seven, and five stay, the ones that
+    // fit for sure, until there is more of it or other figures.
+    const places = `${list.getAttribute("style")} ${this._sfFitFrom.faces[0]?.font}`;
     if (!cramped && need > room + 0.5) {
       this._sfWideNeed = need;
+      if (this._sfSevenFrom) this._sfSevenFailed = { places, room: this._sfSevenFrom };
+      this._sfSevenFrom = 0;
       cramped = true;
-    } else if (cramped) {
+    } else if (!cramped) {
+      this._sfSevenFrom = 0;
+    } else {
       if (!(this._sfWideNeed > 0)) {
         const slot = list.querySelector(":scope > .sf-pagination-slot");
         const gap = Number.parseFloat(globalThis.getComputedStyle?.(list)?.columnGap) || 0;
         this._sfWideNeed = need + 2 * ((slot?.getBoundingClientRect().width || 0) + gap);
       }
-      if (room >= this._sfWideNeed - 0.5) cramped = false;
+      const failed = this._sfSevenFailed?.places === places && room <= this._sfSevenFailed.room + 0.5;
+      if (room >= this._sfWideNeed - 0.5 && !failed) {
+        this._sfSevenFrom = room;
+        cramped = false;
+      }
     }
     if (cramped === (this._sfCramped === true)) return;
     this._sfCramped = cramped;
+    this.refresh("narrow");
+  }
+
+  // Whose face the places draw their figures in.
+  figuresFace(list = this.querySelector(":scope > nav.sf-pagination > .sf-pagination-list")) {
+    return [list?.querySelector(":scope > .sf-pagination-slot > .sf-pagination-page")];
+  }
+
+  // The figures the fit is made with (with 0: a place is counted in ch).
+  noteFigures(list) {
+    const figures = [...list.querySelectorAll(":scope > .sf-pagination-slot")].map((slot) => slot.textContent.trim()).join("");
+    this._sfFitFrom = noteWords(`0${figures}`, this.figuresFace(list), this._sfFitFrom);
+  }
+
+  // A face that comes after the fit changes the figures and not the box, so
+  // no observer tells: the places are fitted again from seven, and the width
+  // seven needed in the old face is forgotten. An icon's face leaves the
+  // figures as wide as they were, and the drawn row alone.
+  facesLoaded() {
+    if (!this._sfFitFrom || !wordsChanged(this._sfFitFrom, this.figuresFace())) return;
+    this._sfFitFrom = null;
+    this._sfWideNeed = 0;
+    this._sfSevenFrom = 0;
+    this._sfSevenFailed = null;
+    if (this._sfCramped !== true) {
+      this.fitPlaces();
+      return;
+    }
+    this._sfCramped = false;
     this.refresh("narrow");
   }
 
@@ -1122,6 +1165,7 @@ class SfPagination extends PaginationElement {
         if (this.appearance === "numbers" && !this.footer) this.refresh("narrow");
       }, { signal: this.sfScope });
     }
+    globalThis.document?.fonts?.addEventListener?.("loadingdone", () => this.facesLoaded(), { signal: this.sfScope });
     this.sfScope?.addEventListener?.("abort", () => {
       this._sfFitObserver?.disconnect();
       this._sfFitObserver = null;

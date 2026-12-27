@@ -1,5 +1,6 @@
 import { followLanguage, language, pageText } from '../../../core/js/page-language';
-import { collapseRange, menuEntries, nextFit, starvedFit, trailOverflows, trailStarved } from './_trail';
+import { collapseRange, menuEntries, nextFit, starvedFit, trailOverflows, trailFace, trailStarved } from './_trail';
+import { noteWords, wordsChanged } from '../../../core/js/overflow-row.js';
 // The words live in the component's language files (localization study LC-4):
 // one place for every language, as the Smart components keep them.
 import LANG_WORDS from '../lang/index.mjs';
@@ -443,6 +444,16 @@ function collapseBreadcrumbs(root) {
 
   markCutLabels(root);
   root.__sfBreadcrumbsSettled = settledSize(root);
+  const words = getContentItems(root).map((item) => (item.querySelector('.sf-breadcrumbs-item-container') || item).textContent.trim());
+  root.__sfBreadcrumbsWords = noteWords(words.join(''), trailFace(root));
+}
+
+// The trail's own face came after the fold (font-display, a slow network): the
+// words have another width, the box has not (wordsChanged).
+function facesLoaded() {
+  document.querySelectorAll(ROOT_SELECTOR).forEach((root) => {
+    if (root[BOUND_KEY] && wordsChanged(root.__sfBreadcrumbsWords, trailFace(root))) foldLater(root);
+  });
 }
 
 function settledSize(root) {
@@ -453,8 +464,8 @@ function settledSize(root) {
   };
 }
 
-// A new width (or a font that came late and changed the words) folds the
-// trail again; the trail's own change of size does not.
+// A new width folds the trail again; the trail's own change of size does not.
+// A face that came late changes neither size: facesLoaded.
 function observeRoom(root) {
   if (typeof ResizeObserver === 'undefined' || root.__sfBreadcrumbsRoom) return;
 
@@ -522,6 +533,7 @@ function relabelAll() {
   document.querySelectorAll(ROOT_SELECTOR).forEach(relabel);
 }
 
+document.fonts?.addEventListener?.('loadingdone', facesLoaded);
 language.onChange(relabelAll);
 if (document.documentElement) followLanguage(document.documentElement, relabelAll);
 

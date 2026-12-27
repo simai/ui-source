@@ -166,6 +166,35 @@ export function textWidth(element) {
   return (text) => context.measureText(text).width;
 }
 
+// The words a fit is made with and their width in the face of each element (an
+// element may be missing). A face that comes after the fit (font-display, a
+// slow network) changes the words and not the box, so no observer of a size
+// tells of it: an owner notes its words when it fits and asks wordsChanged on
+// the document's loadingdone. An owner that keeps widths between its fits gives
+// its earlier note too: another width in the same font is a face that has come
+// and is not told yet, and that note stays until it is.
+export function noteWords(text, elements, earlier) {
+  return earlier && wordsChanged(earlier, elements, false) ? earlier : {text, faces: facesOf(text, elements)};
+}
+
+// True when the noted words have another width now, or cannot be measured. An
+// icon's face leaves them as they were, and the drawn row stays.
+export function wordsChanged(note, elements, told = true) {
+  const faces = note ? facesOf(note.text, elements) : [];
+  if (!faces[0] || !note.faces[0]) return told;
+  return faces.some((now, index) => {
+    const was = note.faces[index];
+    return now && was && now.width !== was.width && (told || now.font === was.font);
+  });
+}
+
+function facesOf(text, elements) {
+  return elements.map((element) => {
+    const widthOf = element && textWidth(element);
+    return widthOf && {font: getComputedStyle(element).font, width: widthOf(text)};
+  });
+}
+
 // extra(count) for a trigger whose text box shows label(count) now.
 export function triggerExtra(textBox, label) {
   const measure = textBox ? textWidth(textBox) : null;

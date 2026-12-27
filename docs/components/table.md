@@ -55,6 +55,11 @@ plain table and `sf-view-table`. What the classes draw:
   class="table table-stripe m-0">`, the same markup as Docara's `table
   table-stripe`. Composition `content.table` 1.4.0 `props.look`: `frame` (the
   default) or `stripe`.
+- **The space under a table** is the text's block space
+  (`--sf-text--space-bottom`: 16, 12 on a phone and in a compact area), as
+  under a paragraph, from the base sheet (utility.table 1.9.1; `.table` had 16
+  of its own on every screen). A margin utility on the table wins, so in the
+  striped look `m-0` leaves the space to the wrapper alone.
 - **Merged cells.** `rowspan` and `colspan` draw in every look. A table whose
   cells span marks them, so the classes read a cell's place by its mark and
   not by `:first-child` or `:nth-child`: `data-sf-cell` holds `first`,

@@ -42,6 +42,7 @@ import {elementFromManifest} from '../../core/js/element-manifest';
 import {openLayers} from '../../core/js/layer-stack';
 import {pageLocale} from '../../core/js/page-language';
 import {BREAKPOINTS} from '../../core/js/breakpoints.js';
+import {noteWords, wordsChanged} from '../../core/js/overflow-row.js';
 import {isDestructiveAction, orderActions} from './js/danger.js';
 import {LONG_OVER, VISIBLE, VISIBLE_COMPACT, actionsThatFit, foldActions, isLongAction, normalizeAction, number, resultRoute, splitActions} from './js/actions.js';
 import {renderBulkActionsTemplate} from './js/templates/default';
@@ -116,6 +117,13 @@ class SfBulkActions extends BulkActionsElement {
     // (_rowWrap: that width, measured on the held line; 0 while one line).
     this._rowWrap = 0;
     this._rowWrapSig = '';
+    // What the row took back, from which width of the bar, until it is seen to
+    // fit; and what did not fit, by the width it was taken back at (takeBack).
+    this._back = null;
+    this._failed = new Map();
+    // The words the row was fitted with and their widths (fitRow).
+    this._fitFrom = null;
+    this._onFaces = () => this.facesLoaded();
     this._onKey = (event) => this.onDocumentKey(event);
     // The row comes in by a short slide when it is shown after being hidden
     // (C453), never on the first drawing (a printed row is already there):
@@ -128,11 +136,13 @@ class SfBulkActions extends BulkActionsElement {
   connectedCallback() {
     super.connectedCallback?.();
     this.ownerDocument.addEventListener('keydown', this._onKey);
+    this.ownerDocument.fonts?.addEventListener?.('loadingdone', this._onFaces);
     this.watchWidth();
   }
 
   disconnectedCallback() {
     this.ownerDocument.removeEventListener('keydown', this._onKey);
+    this.ownerDocument.fonts?.removeEventListener?.('loadingdone', this._onFaces);
     this._widthObserver?.disconnect();
     this._widthObserver = null;
     this._rowObserver?.disconnect();
@@ -358,6 +368,7 @@ class SfBulkActions extends BulkActionsElement {
     // their unstyled widths). The sheet's arrival resizes the bar, and the
     // observer fits it then.
     if (getComputedStyle(root).display !== 'flex') return;
+    this._fitFrom = noteWords(`${this._rowWrapSig}|${this._fitSig}`, this.wordFaces(root), this._fitFrom);
     this.measureActions(root);
     // The row (C441, owner 2026-11-29): «Выбрать все N» and the count never
     // fold, at any width; only the actions go into «⋯», by the bar's width.
@@ -372,6 +383,7 @@ class SfBulkActions extends BulkActionsElement {
         // needed (every action still in «⋯»; they come back by width once
         // the row is held again).
         if (this.rowInner(root) + 0.5 >= this._rowWrap) {
+          if (!this.takeBack('line', width)) return;
           this._rowWrap = 0;
           this.requestComponentUpdate('row-wrap');
         }
@@ -388,17 +400,59 @@ class SfBulkActions extends BulkActionsElement {
       const offerShown = Boolean(root.querySelector('.sf-bulk-actions__offer'));
       if (this._offerFold === null) {
         if (offerShown && this.rowOverflows(root)) {
+          this.foldedAgain();
           this._offerFold = width;
           this.requestComponentUpdate('offer-fold');
           return;
         }
-      } else if (width > this._offerFold + 1) {
+      } else if (width > this._offerFold + 1 && this.takeBack('offer', width)) {
         this._offerFold = null;
         this.requestComponentUpdate('offer-fold');
         return;
       }
     }
     this.fitActions(root, width);
+  }
+
+  // A fuller row may take room itself: a scrollbar the folded one does not
+  // need. Then the width the folded bar has is no width for the fuller one,
+  // and the row went to and fro without end. What was taken back and folded
+  // again before it was seen to fit is taken back only on a wider bar, or
+  // with other words: the folded row wins, the one that fits for sure.
+  takeBack(what, width) {
+    if (width <= (this._failed.get(what) ?? -1) + 0.5) return false;
+    this._back = {what, width};
+    return true;
+  }
+
+  foldedAgain() {
+    if (this._back) this._failed.set(this._back.what, this._back.width);
+    this._back = null;
+  }
+
+  // Whose faces the row draws its words in: the bar's own (the count) and a
+  // button's. As in measureActions: one without its sheet yet is no measure.
+  wordFaces(root) {
+    const label = root.querySelector('.sf-bulk-actions__offer > button, .sf-bulk-actions__action > button');
+    return [root, label].map((element) => (element && getComputedStyle(element).display.includes('flex') ? element : null));
+  }
+
+  // A face that comes after the fit changes the words and not the bar, so no
+  // observer tells: every width taken in the old face is forgotten and the
+  // row is fitted again from all it can show. An icon's face leaves the words
+  // as wide as they were, and the drawn row with its «⋯» alone.
+  facesLoaded() {
+    const root = this._rowRoot;
+    if (!this._fitFrom || !root?.isConnected || !wordsChanged(this._fitFrom, this.wordFaces(root))) return;
+    this._fitFrom = null;
+    this._widths.clear();
+    this._back = null;
+    this._failed.clear();
+    this._fit = null;
+    this._fitAt = 0;
+    this._offerFold = null;
+    this._rowWrap = 0;
+    this.requestComponentUpdate('face');
   }
 
   // A phone's action is an icon button, except in the row, whose actions keep
@@ -446,6 +500,7 @@ class SfBulkActions extends BulkActionsElement {
     if (!actions) return;
     const shown = actions.querySelectorAll(':scope > .sf-bulk-actions__action').length;
     if (this.rowOverflows(root)) {
+      this.foldedAgain();
       if (shown > 0) {
         this._fit = shown - 1;
         this._fitAt = width;
@@ -456,6 +511,9 @@ class SfBulkActions extends BulkActionsElement {
       }
       return;
     }
+    // It fits, once every button in it has drawn.
+    const hosts = [...root.querySelectorAll('.sf-bulk-actions__offer, .sf-bulk-actions__actions > .sf-bulk-actions__action')];
+    if (hosts.every((host) => host.querySelector('button')?.getBoundingClientRect().width > 0)) this._back = null;
     if (this._fit === null) return;
     const base = this.baseSplit();
     const next = base.visible.slice(this._fit);
@@ -470,7 +528,8 @@ class SfBulkActions extends BulkActionsElement {
     const freed = !base.rest.length && !this.offerFolded ? more + gap : 0;
     // A pixel of slack: a measured width that rounds over the edge is not
     // taken back to wrap and fold again.
-    const take = actionsThatFit({room: this.rowRoom(root) - 1, widths, gap, freed});
+    let take = actionsThatFit({room: this.rowRoom(root) - 1, widths, gap, freed});
+    while (take > 0 && !this.takeBack(`${this._fit + take} actions`, width)) take -= 1;
     if (take <= 0) return;
     const fit = this._fit + take;
     this._fit = fit >= base.visible.length ? null : fit;
@@ -849,6 +908,7 @@ class SfBulkActions extends BulkActionsElement {
     this._fit = null;
     this._fitAt = 0;
     this._rowWrap = 0;
+    this._failed.clear();
   }
 
   // «Выбрать все N» once the whole page is selected and the total is larger;
@@ -886,6 +946,7 @@ class SfBulkActions extends BulkActionsElement {
     if (rowWords !== this._rowWrapSig) {
       this._rowWrapSig = rowWords;
       this._rowWrap = 0;
+      this._failed.clear();
     }
     const run = this._run ? {
       text: this.progressText(this._run.done, this._run.total, this._run.text),

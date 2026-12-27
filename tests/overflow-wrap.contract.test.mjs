@@ -42,7 +42,7 @@ const reference = (context) => text(renderReferenceLinkTemplate({label: 'Long va
 const marked = (markup) => /--(?:wrap|hyphens)\b/u.test(markup);
 
 test('the setting: one name and one default on the three elements', () => {
-  for (const [folder, version] of Object.entries({badge: '1.10.0', tag: '1.14.0', 'reference-link': '1.4.0'})) {
+  for (const [folder, version] of Object.entries({badge: '1.10.0', tag: '1.14.2', 'reference-link': '1.4.0'})) {
     const component = json(`src/smart/${folder}/component.json`);
     assert.equal(component.version, version);
     assert.deepEqual(component.settings.overflow.values, ['truncate', 'wrap']);

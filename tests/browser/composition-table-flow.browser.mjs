@@ -53,8 +53,9 @@ const drawn = async (root, options = {}, profile = 'ui-layout') => {
 };
 
 // The next block's space is compared with the same markup whose table stands
-// without its wrapper and its classes: the plain table of a text (the .table
-// utility has a margin of its own, 16 px on a phone too).
+// without its wrapper and its classes: the plain table of a text. The boxes
+// here are the wrapper's; the space inside it, from the table's own bottom, is
+// table-gap-m0.browser.mjs.
 const plainTable = (html) => html.replace(/<div class="(?:table-frame|overflow-x-auto)" data-sf-composition-id="t"><table class="[^"]*">([\s\S]*?)<\/table><\/div>/u, '<table data-sf-composition-id="t">$1</table>');
 
 const failures = [];

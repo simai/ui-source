@@ -27,6 +27,7 @@
 // Every bundle that carries sf-tag carries a copy of this module; the rows
 // are kept on one shared record.
 
+import { noteWords, wordsChanged } from '../../../core/js/overflow-row.js';
 import { tagSelector } from '../../../core/js/tag-aliases.js';
 
 const ROWS = Symbol.for('sf.tag.rows');
@@ -41,10 +42,11 @@ const isTag = (node) => node?.localName === 'sf-tag';
 const tagsOf = (row) => [...row.children].filter(isTag);
 
 // What a row lays out: a host drawn with display: contents gives its boxes.
-export function boxesOf(row) {
+// except: a child that is not asked about.
+export function boxesOf(row, except = null) {
   const out = [];
   for (const child of row.children) {
-    if (child.hidden) continue;
+    if (child.hidden || child === except) continue;
     const view = getComputedStyle(child);
     if (view.display === 'none') continue;
     if (view.display === 'contents') out.push(...[...child.children].filter((one) => getComputedStyle(one).display !== 'none' && !one.hidden));
@@ -59,12 +61,12 @@ export function oneRow(row) {
 }
 
 // Whether anything the row lays out passes its content box, on either side.
-export function overflows(row) {
+export function overflows(row, except) {
   const view = getComputedStyle(row);
   const box = row.getBoundingClientRect();
   const start = box.left + (parseFloat(view.borderLeftWidth) || 0) + (parseFloat(view.paddingLeft) || 0);
   const end = box.right - (parseFloat(view.borderRightWidth) || 0) - (parseFloat(view.paddingRight) || 0);
-  return boxesOf(row).some((one) => {
+  return boxesOf(row, except).some((one) => {
     const rect = one.getBoundingClientRect();
     return rect.width > 0 && (rect.right > end + 0.5 || rect.left < start - 0.5);
   });
@@ -109,7 +111,11 @@ export function nameOf(tag) {
   return String(tag.text ?? tag.getAttribute('text') ?? tag.textContent ?? '').trim();
 }
 
+const wordFace = (row) => [row.querySelector(':scope > sf-tag .sf-tag-container')];
+
 function fit(row, state) {
+  // Kept only for a row that is fitted here.
+  state.words = null;
   const tags = tagsOf(row);
   for (const tag of tags) {
     setAttr(tag, OVER, false);
@@ -120,6 +126,7 @@ function fit(row, state) {
     return;
   }
   dropMore(state);
+  state.words = noteWords(tags.map(nameOf).join(''), wordFace(row));
   if (!overflows(row)) return;
   const word = (key, options) => tags[0].sfWord?.(key, options) ?? '';
   const more = moreFor(row, state, tags);
@@ -297,6 +304,7 @@ function forget(row) {
   if (!state) return;
   state.resize?.disconnect();
   state.mutations?.disconnect();
+  document.fonts?.removeEventListener?.('loadingdone', state.faces);
   row.removeEventListener('keydown', state.keydown);
   row.removeEventListener('focusin', state.focusin);
   if (state.frame) cancelAnimationFrame(state.frame);
@@ -318,11 +326,14 @@ export function tagInRow(tag) {
     state = {frame: 0, more: null, group: [], active: 0, busy: false};
     rows().set(row, state);
     if (typeof ResizeObserver === 'function') {
-      let width = -1;
+      let size = '';
+      // The height tells of a change the tags make by the sheet alone (the
+      // density): nothing draws and the row is as wide as it was. A fold that
+      // changes the height itself is fitted once more, to the same end.
       state.resize = new ResizeObserver(([entry]) => {
-        const now = Math.round(entry?.contentRect?.width ?? 0);
-        if (now === width) return;
-        width = now;
+        const now = `${Math.round(entry?.contentRect?.width ?? 0)} ${Math.round(entry?.contentRect?.height ?? 0)}`;
+        if (now === size) return;
+        size = now;
         schedule(row, state);
       });
       state.resize.observe(row);
@@ -333,6 +344,12 @@ export function tagInRow(tag) {
       });
       state.mutations.observe(row, {childList: true});
     }
+    // A face that comes after the fit changes the tags and not the row, so the
+    // observer does not tell. An icon's face leaves the row alone.
+    state.faces = () => {
+      if (state.words && wordsChanged(state.words, wordFace(row))) schedule(row, state);
+    };
+    document.fonts?.addEventListener?.('loadingdone', state.faces);
     state.keydown = (event) => onKeydown(row, state, event);
     state.focusin = (event) => onFocusin(row, state, event);
     row.addEventListener('keydown', state.keydown);
