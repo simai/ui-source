@@ -47,7 +47,7 @@ const body = (look) => `<!doctype html><html lang="ru" dir="${look === 'rtl' ? '
 <sf-drawer id="short" placement="bottom" heading="Доставка"><div class="page-fields" id="grows">${fields(2)}</div>${foot}</sf-drawer>
 <sf-drawer id="long" placement="bottom" snap="full" heading="Заказ"><div class="page-fields">${fields(14)}</div>${foot}</sf-drawer>
 <sf-drawer id="side" placement="inline-end" heading="Доставка"><div class="page-fields">${fields(14)}</div>${foot}</sf-drawer>
-<sf-modal id="window" modal-id="window" title="Отправить заказ?" size="question"><p slot="content">Курьер заберёт посылку до 18:00.</p>
+<sf-modal id="window" modal-id="window" heading="Отправить заказ?" size="question"><p slot="content">Курьер заберёт посылку до 18:00.</p>
 <sf-button slot="footer" data-save text="Отправить"></sf-button><sf-button slot="footer" data-cancel text="Отмена" appearance="ghost" scheme="on-surface"></sf-button></sf-modal>
 <sf-menu-context id="menu" popup submenu="drill" width="form" aria-label="Действия"></sf-menu-context>
 <sf-drawer id="plain" placement="bottom" heading="Состав"><div>${lines(4)}</div></sf-drawer>
