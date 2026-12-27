@@ -796,8 +796,8 @@ class SfPagination extends PaginationElement {
   // place is counted in ch); null where nothing can be measured.
   figuresIn(text, list = this.querySelector(":scope > nav.sf-pagination > .sf-pagination-list")) {
     const page = list?.querySelector(":scope > .sf-pagination-slot > .sf-pagination-page");
-    const measure = page ? textWidth(page) : null;
-    return measure ? { font: globalThis.getComputedStyle(page).font, width: measure(`0${text}`) } : null;
+    const widthOf = page ? textWidth(page) : null;
+    return widthOf ? { font: globalThis.getComputedStyle(page).font, width: widthOf(`0${text}`) } : null;
   }
 
   // The figures the fit is made with and their width. Another width in the

@@ -1233,7 +1233,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/pagination/index.js",
-        "sha256": "580b8f4756b730a82dceffb0054d85277a28799caeaa6f954c47399817689e01"
+        "sha256": "2ebc762a70ca2fd9b193892caf9fc91aafb0c38b8de42e42cfe7b44b6e2265a5"
       }
     ],
     "generated_runtime": [
