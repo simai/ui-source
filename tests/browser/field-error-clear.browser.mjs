@@ -13,7 +13,8 @@
 // - sf-datepicker: `invalid` and `error-message` reach its field and go away
 //   with the attribute;
 // - the field set's datetime editor (one sf-input-date in datetime mode): a
-//   partial entry is put back, never marked, and the host hears no error.
+//   partial entry stays, is marked and says why (sf-input-date 1.19.0), the host
+//   hears no error and no value; the whole entry leaves no trace of the error.
 import {resolve, join} from 'node:path';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
@@ -122,8 +123,8 @@ try {
 
   // The field set's own datetime editor, driven the way a person does it. It
   // is one sf-input-date in datetime mode (1.4.0): a partial entry -- a day
-  // without its time -- is put back rather than marked, so no error is drawn,
-  // none is left behind and the host hears none.
+  // without its time -- stays with what is wrong; the right one takes the error
+  // away whole. The host hears no error of it: the field tells it itself.
   await page.evaluate(() => {
     const set = window.SF.fieldRenderers;
     window.errors = [];
@@ -145,8 +146,10 @@ try {
   await settle();
   const partial = await look(DAY);
   const partialText = await page.inputValue(`${DAY} input`);
-  check('field set: a day without its time is put back, not marked', partial.ariaInvalid === null && !partial.rootError
-    && partial.border === valid.border && partialText === '15.11.2026 10:30', {valid, partial, partialText});
+  const early = await page.evaluate(() => ({errors: window.errors.length, writes: window.writes.length}));
+  check('field set: a day without its time stays, is marked and says why', partial.ariaInvalid === 'true' && partial.rootError
+    && partial.border !== valid.border && partial.message === 'Введите дату и время в виде ДД.ММ.ГГГГ ЧЧ:ММ.' && partialText === '16.11.2026', {valid, partial, partialText});
+  check('field set: a day without its time is not written, the host hears no error', early.errors === 0 && early.writes === 0, early);
   await page.fill(`${DAY} input`, '16.11.2026 10:30');
   await page.press(`${DAY} input`, 'Enter');
   await settle();
