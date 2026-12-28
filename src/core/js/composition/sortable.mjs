@@ -369,25 +369,36 @@ function placeholder(session) {
   return element;
 }
 
+// A horizontal order runs from the inline start: from the left, or from the
+// right in a right-to-left page. Read along that direction -- the coordinates
+// of a right-to-left row negated -- the next item always stands further on.
+function rightToLeft(element) {
+  return globalThis.getComputedStyle?.(element)?.direction === 'rtl';
+}
+function alongRow(box, rtl) {
+  return rtl ? { start: -box.right, end: -box.left } : { start: box.left, end: box.right };
+}
+
 // Where the outline goes, and the final index it stands for: counted among the
 // items still in the flow -- not the dragged one -- so it is the index the item
 // will have once it is moved.
 function placeSilhouette(session, list, x, y) {
   const horizontal = list.getAttribute('orientation') === 'horizontal';
+  const rtl = rightToLeft(list);
   const visible = items(list).filter((item) => item !== session.source);
   // A grid is read row by row; the outline is one of its cells. Whether the
   // list wraps is asked of the items left in the flow, the dragged one being
   // out of it, or remembered from when the drag began.
-  const wrapped = !horizontal && (isWrapped(visible) || session.wrappedLists?.has(list));
+  const wrapped = !horizontal && (isWrapped(visible, rtl) || session.wrappedLists?.has(list));
   let index;
   if (wrapped) {
-    index = wrappedIndexAt(visible, x, y);
+    index = wrappedIndexAt(visible, x, y, rtl);
   } else {
     const boxes = visible.map((item) => {
       const box = item.getBoundingClientRect();
-      return horizontal ? { start: box.left, end: box.right } : { start: box.top, end: box.bottom };
+      return horizontal ? alongRow(box, rtl) : { start: box.top, end: box.bottom };
     });
-    index = sortableIndexAt(boxes, horizontal ? x : y);
+    index = sortableIndexAt(boxes, horizontal ? (rtl ? -x : x) : y);
   }
   const element = placeholder(session);
   const before = visible[index];
@@ -418,21 +429,22 @@ export function sortableIndexAt(boxes, coordinate, exclude = -1) {
  * row. A list like that is neither vertical nor horizontal, and asking only the
  * vertical axis cannot tell the left half of a row from the right half.
  */
-function isWrapped(all) {
+function isWrapped(all, rtl) {
   for (let position = 1; position < all.length; position += 1) {
     const previous = all[position - 1].getBoundingClientRect();
     const current = all[position].getBoundingClientRect();
-    if (current.top < previous.bottom - 1 && current.left >= previous.right - 1) return true;
+    if (current.top < previous.bottom - 1 && (rtl ? current.right <= previous.left + 1 : current.left >= previous.right - 1)) return true;
   }
   return false;
 }
 
 /** Index where an item would land in a list that wraps, in reading order. */
-function wrappedIndexAt(all, x, y) {
+function wrappedIndexAt(all, x, y, rtl) {
   let index = 0;
   for (let position = 0; position < all.length; position += 1) {
     const box = all[position].getBoundingClientRect();
-    const past = y > box.bottom ? true : y < box.top ? false : x > box.left + box.width / 2;
+    const middle = box.left + box.width / 2;
+    const past = y > box.bottom ? true : y < box.top ? false : rtl ? x < middle : x > middle;
     if (past) index = position + 1;
   }
   return index;
@@ -441,16 +453,17 @@ function wrappedIndexAt(all, x, y) {
 function listTarget(list, x, y) {
   const all = items(list);
   const horizontal = list.getAttribute('orientation') === 'horizontal';
-  if (!horizontal && isWrapped(all)) {
-    const index = wrappedIndexAt(all, x, y);
-    return { list, index, rect: wrappedIndicatorRect(list, all, index) };
+  const rtl = rightToLeft(list);
+  if (!horizontal && isWrapped(all, rtl)) {
+    const index = wrappedIndexAt(all, x, y, rtl);
+    return { list, index, rect: wrappedIndicatorRect(list, all, index, rtl) };
   }
   const boxes = all.map((item) => {
     const box = item.getBoundingClientRect();
-    return horizontal ? { start: box.left, end: box.right } : { start: box.top, end: box.bottom };
+    return horizontal ? alongRow(box, rtl) : { start: box.top, end: box.bottom };
   });
-  const index = sortableIndexAt(boxes, horizontal ? x : y);
-  return { list, index, rect: listIndicatorRect(list, all, index, horizontal) };
+  const index = sortableIndexAt(boxes, horizontal ? (rtl ? -x : x) : y);
+  return { list, index, rect: listIndicatorRect(list, all, index, horizontal, rtl) };
 }
 
 /**
@@ -458,27 +471,28 @@ function listTarget(list, x, y) {
  * row: in a two-column list a full-width line cannot say which of the two halves
  * the item is about to land in.
  */
-function wrappedIndicatorRect(list, all, index) {
+function wrappedIndicatorRect(list, all, index, rtl) {
   const box = list.getBoundingClientRect();
   const before = all[index];
   const after = all[index - 1];
   if (before) {
     const target = before.getBoundingClientRect();
-    return { left: target.left - HALF, top: target.top, width: LINE, height: target.height };
+    return { left: (rtl ? target.right : target.left) - HALF, top: target.top, width: LINE, height: target.height };
   }
   if (after) {
     const target = after.getBoundingClientRect();
-    return { left: target.right - HALF, top: target.top, width: LINE, height: target.height };
+    return { left: (rtl ? target.left : target.right) - HALF, top: target.top, width: LINE, height: target.height };
   }
-  return { left: box.left, top: box.top, width: LINE, height: box.height };
+  return { left: rtl ? box.right - LINE : box.left, top: box.top, width: LINE, height: box.height };
 }
 
-function listIndicatorRect(list, all, index, horizontal) {
+function listIndicatorRect(list, all, index, horizontal, rtl = false) {
   const box = list.getBoundingClientRect();
   const before = all[index];
   const after = all[index - 1];
   if (horizontal) {
-    const x = before ? before.getBoundingClientRect().left : after ? after.getBoundingClientRect().right : box.left;
+    const [start, end] = rtl ? ['right', 'left'] : ['left', 'right'];
+    const x = before ? before.getBoundingClientRect()[start] : after ? after.getBoundingClientRect()[end] : box[start];
     return { left: x - HALF, top: box.top, width: LINE, height: box.height };
   }
   const y = before ? before.getBoundingClientRect().top : after ? after.getBoundingClientRect().bottom : box.top;
@@ -870,7 +884,7 @@ export function defineSortable(registry = globalThis.customElements, { base = nu
           shared.session.silhouette = true;
           // Asked before the item leaves the flow: with it gone, a grid of
           // two cells is one cell and does not look like a grid.
-          shared.session.wrappedLists = new Set(isWrapped(items(this)) ? [this] : []);
+          shared.session.wrappedLists = new Set(isWrapped(items(this), rightToLeft(this)) ? [this] : []);
           item.setAttribute('data-sf-sortable-lifted', '');
           this.retarget(at.clientX, at.clientY);
         }
@@ -1041,7 +1055,7 @@ export function defineSortable(registry = globalThis.customElements, { base = nu
       const sameList = list === shared.session.fromList && shared.session.mode === 'move';
       const positions = full.length + (sameList ? 0 : 1);
       const physical = sameList && shared.session.index > shared.session.sourceIndex ? shared.session.index + 1 : shared.session.index;
-      showIndicator(listIndicatorRect(list, full, Math.min(physical, full.length), list.getAttribute('orientation') === 'horizontal'));
+      showIndicator(listIndicatorRect(list, full, Math.min(physical, full.length), list.getAttribute('orientation') === 'horizontal', rightToLeft(list)));
       if (announce) this.announce(format(messages().moved, { index: shared.session.index + 1, total: positions, list: listName(list) }));
     }
 
@@ -1268,17 +1282,22 @@ export function attachSortable(container, options = {}) {
     const extent = extentOf().getBoundingClientRect();
     const before = boxes[index];
     const after = boxes[index - 1];
-    const startOf = (box) => (vertical ? box.top : box.left);
-    const endOf = (box) => (vertical ? box.bottom : box.right);
-    const origin = vertical ? extent.top : extent.left;
+    const {rtl} = session;
+    const startOf = (box) => (vertical ? box.top : rtl ? box.right : box.left);
+    const endOf = (box) => (vertical ? box.bottom : rtl ? box.left : box.right);
+    const origin = startOf(extent);
     let at;
     if (preview === 'column') {
       // The outline stands where the item will be. Moving towards the start
       // it takes the place of the item it goes before (that one moves on);
       // moving towards the end it ends where the item it goes after ends.
+      // Its left edge is asked for: in a right-to-left row a place starts at
+      // its right edge and ends at its left one.
       const size = session.size;
-      if (index > session.originalIndex && after) at = endOf(after) - size;
-      else at = before ? startOf(before) : (after ? endOf(after) - size : origin);
+      const from = (start) => (rtl ? start - size : start);
+      const upTo = (stop) => (rtl ? stop : stop - size);
+      if (index > session.originalIndex && after) at = upTo(endOf(after));
+      else at = before ? from(startOf(before)) : (after ? upTo(endOf(after)) : from(origin));
     } else {
       at = (before ? startOf(before) : after ? endOf(after) : origin) - HALF;
     }
@@ -1292,12 +1311,11 @@ export function attachSortable(container, options = {}) {
 
   const place = (x, y) => {
     const boxes = peerBoxes();
-    const coordinate = vertical ? y : x;
     let index = boxes.length;
     for (let at = 0; at < boxes.length; at += 1) {
       const box = boxes[at];
       const middle = vertical ? box.top + box.height / 2 : box.left + box.width / 2;
-      if (coordinate < middle) { index = at; break; }
+      if (vertical ? y < middle : session.rtl ? x > middle : x < middle) { index = at; break; }
     }
     session.index = index;
     draw(boxes, index);
@@ -1427,7 +1445,7 @@ export function attachSortable(container, options = {}) {
     if (peers.length < 2) return null;
     const box = item.getBoundingClientRect();
     session = {item, group, pending: new AbortController(), started: false, cells: [], box,
-      size: vertical ? box.height : box.width, originalIndex: peers.indexOf(item), timer: 0, ...extra};
+      size: vertical ? box.height : box.width, rtl: !vertical && rightToLeft(container), originalIndex: peers.indexOf(item), timer: 0, ...extra};
     return session;
   };
 

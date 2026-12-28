@@ -203,7 +203,7 @@
     {
       "tag": "sf-composition-overlay",
       "package": "smart",
-      "version": "1.12.15",
+      "version": "1.12.16",
       "loaded_by": "loader",
       "rule": "cl-editor-overlay",
       "id": "smart.editor-overlay",
@@ -333,7 +333,7 @@
     {
       "tag": "sf-editor-overlay",
       "package": "smart",
-      "version": "1.12.15",
+      "version": "1.12.16",
       "loaded_by": "loader",
       "rule": "cl-editor-overlay",
       "id": "smart.editor-overlay"
@@ -848,7 +848,7 @@
     {
       "tag": "sf-sortable",
       "package": "smart",
-      "version": "1.7.6",
+      "version": "1.7.7",
       "loaded_by": "loader",
       "rule": "cl-sortable",
       "id": "smart.sortable"
