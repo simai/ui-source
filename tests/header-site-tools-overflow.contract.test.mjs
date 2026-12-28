@@ -102,7 +102,7 @@ test('the panel draws the rows, names the group and presses the page\'s own cont
 
 test('the docs say the order and what stays, and no setting was added', () => {
   const component = JSON.parse(read('src/smart/header-site/component.json'));
-  assert.equal(component.version, '1.18.0');
+  assert.equal(component.version, '1.18.1'); // GB42: the words of a panel row without the glyph's
   assert.deepEqual(Object.keys(component.settings), ['collapse', 'fit', 'menu-placement', 'sticky', 'size', 'navigation-align', 'label', 'menu-label', 'close-label']);
   assert.match(read('src/smart/header-site/docs.md'), /### Не поместилось — в меню/u);
 });

@@ -10,7 +10,7 @@ const json = (path) => JSON.parse(read(path));
 
 test('sf-header-site 1.17.0: fit is a boolean setting, default off, documented', () => {
   const component = json('src/smart/header-site/component.json');
-  assert.ok(['1.17.0', '1.17.1', '1.18.0'].includes(component.version));
+  assert.ok(['1.17.0', '1.17.1', '1.18.0', '1.18.1'].includes(component.version));
   assert.deepEqual({type: component.settings.fit.type, default: component.settings.fit.default}, {type: 'boolean', default: false});
   const manifest = json('src/smart/header-site/smart.manifest.json');
   assert.equal(manifest.version, component.version);

@@ -397,7 +397,7 @@
     {
       "tag": "sf-header-page",
       "package": "smart",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "loaded_by": "loader",
       "rule": "cl-header-page",
       "id": "smart.header-page"
@@ -405,7 +405,7 @@
     {
       "tag": "sf-header-site",
       "package": "smart",
-      "version": "1.18.0",
+      "version": "1.18.1",
       "loaded_by": "loader",
       "rule": "cl-header-site",
       "id": "smart.header-site"
@@ -649,7 +649,7 @@
     {
       "tag": "sf-page-header",
       "package": "smart",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "loaded_by": "loader",
       "rule": "cl-header-page",
       "id": "smart.header-page",
@@ -813,7 +813,7 @@
     {
       "tag": "sf-site-header",
       "package": "smart",
-      "version": "1.18.0",
+      "version": "1.18.1",
       "loaded_by": "loader",
       "rule": "cl-header-site",
       "id": "smart.header-site",

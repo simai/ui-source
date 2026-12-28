@@ -375,12 +375,23 @@ export function controlOf(element) {
   return element.querySelector(':scope > button, :scope > a[href], button, a[href]') || element;
 }
 
+// The words an element says itself: its text without the glyphs (an icon's
+// ligature is its name in the font) and without what is hidden from a reader.
+const NOT_WORDS = '.sf-icon, sf-icon, [aria-hidden="true"]';
+
+function wordsOf(element) {
+  return Array.from(element.childNodes ?? []).map((child) => {
+    if (child.nodeType === 3) return child.textContent;
+    return child.nodeType === 1 && !child.matches(NOT_WORDS) ? wordsOf(child) : '';
+  }).join('');
+}
+
 // The menu row an action of a row becomes in «Ещё»: its words, its icon, and
 // a check when it is a pressed toggle (C155 (6), (7)).
 export function actionEntry(element, id) {
   const control = controlOf(element);
   const text = (element.getAttribute('text') || element.getAttribute('aria-label') || element.getAttribute('title')
-    || control?.getAttribute('aria-label') || element.textContent || '').trim();
+    || control?.getAttribute('aria-label') || wordsOf(element).trim() || element.textContent || '').trim();
   const icon = element.getAttribute('icon-start') || element.getAttribute('icon') || element.getAttribute('icon-end')
     || control?.querySelector?.('.sf-icon')?.textContent.trim() || undefined;
   const entry = {id: String(id), text, icon: icon || undefined};
