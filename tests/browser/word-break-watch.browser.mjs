@@ -13,7 +13,10 @@
 //   - after each change the hyphens change once at most, within two frames, and
 //     the box then stands still: no blink, no swing of the width, no circle;
 //   - drawn into a page whose code is there, it has its hyphens in the first
-//     frame that shows it, and its box does not change after it.
+//     frame that shows it, and its box does not change after it;
+//   - drawn in a hidden block that is shown later, or inside a frame callback,
+//     it is the last word from the second frame that shows it: one wrong frame
+//     is the price of the first point (desk note N1 on GB41), two are a fault.
 import {createServer} from 'node:http';
 import {existsSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extname, join, resolve} from 'node:path';
@@ -70,6 +73,8 @@ const watched = async ({act, value, frames}) => {
   const drawn = () => new Promise((done) => { requestAnimationFrame(() => { const channel = new MessageChannel(); channel.port1.onmessage = () => done(read()); channel.port2.postMessage(0); }); });
   const before = window.told.length;
   if (act === 'draw') place.innerHTML = value;
+  // Not awaited: the first reading below is of the very frame that draws it.
+  if (act === 'draw in a frame') requestAnimationFrame(() => { place.innerHTML = value; });
   if (act === 'width') place.style.inlineSize = `${value}px`;
   if (act === 'hide') place.style.display = value ? 'none' : '';
   const seen = [];
@@ -125,6 +130,21 @@ for (const engine of engines) {
         await go('hide', true, 3);
         const shown = await go('hide', false);
         check('shown again it is as it was, from the first frame', shown.every((one) => key(one) === key(narrow)), shown);
+        // The two ways a label misses the start of the frame that shows it.
+        const late = (seen) => {
+          const shownFrames = seen.filter(Boolean);
+          check('it is drawn', shownFrames.length > 6, shownFrames);
+          check('one wrong frame at most', shownFrames.slice(1).every((one) => key(one) === key(shownFrames.at(-1))), shownFrames);
+          check('late or not, it ends as drawn by a task', key(shownFrames.at(-1)) === key(narrow), [shownFrames.at(-1), narrow]);
+        };
+        const empty = (hidden) => tab.evaluate((none) => { const place = document.getElementById('place'); place.innerHTML = ''; place.style.display = none ? 'none' : ''; }, hidden);
+        at('drawn hidden, then shown');
+        await empty(true);
+        await go('draw', draw(words), 4);
+        late(await go('hide', false, 14));
+        at('drawn inside a frame callback');
+        await empty(false);
+        late(await go('draw in a frame', draw(words), 14));
         // A pixel a frame through the width where the word stops fitting.
         for (const [way, from, to] of [['narrower', 330, 90], ['wider', 90, 330]]) {
           at(`${way}, three pixels a frame`);

@@ -94,8 +94,12 @@ export function breaksWord(label, words = label) {
  *   breaks(label)  whether a word of it breaks (breaksWord);
  *   changed()      asked when `on` changed: the element draws again.
  *
- * Always read at the start of a frame, before it is laid out and drawn: a new
- * label in the frame that draws it first, a box that changed in the next one.
+ * Always read at the start of a frame, before it is laid out and drawn. A new
+ * label drawn by a task is right in the frame that draws it first. One frame
+ * stands with the former answer (a word too wide for its place breaks without
+ * its hyphen) where the start of the frame came too early: a box that changed,
+ * a label drawn inside a frame callback, and one drawn or changed in a hidden
+ * block (a window, a tab, a menu), in the frame that shows it. Never two.
  * The observer only asks. Its answer written while it delivers changed the
  * label's own box in that pass, and the browser told the page «ResizeObserver
  * loop completed with undelivered notifications» (window.onerror, WebKit, a
