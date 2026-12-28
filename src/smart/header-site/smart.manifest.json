@@ -374,15 +374,15 @@
     "source_artifacts": [
       {
         "path": "src/smart/header-site/index.js",
-        "sha256": "6fa39e2f424be9d48fef65ab28680f9a8075d1c953564b4316f7d1f98d47c5ce"
+        "sha256": "c24c7f6e6b57dc88108f5575d52e5fb667353fcef7757c781384ab9780fd5bea"
       },
       {
         "path": "src/smart/header-site/js/templates/default.js",
-        "sha256": "d5f74b88a36c828c18900c1f9412303d887d5ffe74db154020fdf9157a60af02"
+        "sha256": "9a9c5db68542b48646ba9d3452831fdf9ae3e76c76f3b6623a0d305a43da1f2f"
       },
       {
         "path": "src/smart/header-site/scss/_smart__site_header.scss",
-        "sha256": "cc53849efdcb94139b4513ce34e01f27fdd13646fd2bafc9486531d19f6eed10"
+        "sha256": "4b34e7c5f7d825ee3fa6c7bbbeef43e3401426b0116fcef4ddc30b4fb12df623"
       },
       {
         "path": "src/smart/header-site/rule.js",

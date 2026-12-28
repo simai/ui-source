@@ -855,8 +855,8 @@
       }
     },
     {
-      "id": "time-off-the-step-is-put-back",
-      "covers": "mode time: a typed time off minute-step is not taken; the field shows the value it held and nothing is emitted",
+      "id": "time-off-the-step-stays-and-says-why",
+      "covers": "mode time: a typed time off minute-step stays as typed and is marked with the minutes it may have; the value is the one held before, nothing is emitted, the form has no entry and does not submit (1.19.0)",
       "field": "<sf-input-date name=\"t\" label=\"Напоминание\" mode=\"time\" value=\"10:00\" minute-step=\"15\" locale=\"ru\"></sf-input-date>",
       "given": [
         {
@@ -871,8 +871,19 @@
       "expect": {
         "value": "10:00",
         "events": [],
+        "formData": {
+          "t": null
+        },
+        "checkValidity": false,
+        "validity": {
+          "host": {
+            "stepMismatch": true,
+            "valid": false
+          }
+        },
         "evaluate": {
-          "el.querySelector('input').value": "10:00"
+          "el.querySelector('input').value": "10:07",
+          "el.querySelector('input').getAttribute('aria-invalid')": "true"
         }
       }
     }

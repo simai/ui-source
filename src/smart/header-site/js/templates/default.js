@@ -36,7 +36,7 @@ export function renderSiteHeaderTemplate(context) {
     rootClass,
   ].filter(Boolean).join(' ');
   return html`<header class=${classes} style=${context.rootStyle || nothing}>
-    <div class="sf-site-header-row container w-full m-inline-auto">
+    <div class="sf-site-header-row sf-site-header-row--unmeasured container w-full m-inline-auto">
       ${ownMenuButton && menuPlacement !== 'inline-end' ? menuButton : nothing}
       ${hasSlot('brand') ? html`<div class="sf-site-header-brand">${slot('brand')}</div>` : nothing}
       <div class="sf-site-header-scrim" aria-hidden="true" @click=${() => component.close({reason: 'outside'})}></div>
@@ -50,8 +50,7 @@ export function renderSiteHeaderTemplate(context) {
             aria-label=${closeLabel} @click=${() => component.close({reason: 'close'})}></sf-button-close>
         </div>
         ${hasSlot('nav') ? html`<div class="sf-site-header-nav">${slot('nav')}</div>` : nothing}
-        ${hasSlot('actions') ? html`<div class="sf-site-header-actions">${slot('actions')}</div>` : nothing}
-        ${moved.length ? html`<div class="sf-site-header-moved" role="group" aria-label=${movedLabel}>
+        ${hasSlot('actions') ? html`<div class="sf-site-header-actions">${slot('actions')}</div>` : nothing}${moved.length ? html`<div class="sf-site-header-moved" role="group" aria-label=${movedLabel}>
           ${moved.map((row) => (row.kind === 'words'
             ? html`<span class="sf-site-header-moved-words">${row.text}</span>`
             : html`<sf-button class="sf-site-header-moved-row" appearance="ghost" scheme="on-surface" size="1" text=${row.text}

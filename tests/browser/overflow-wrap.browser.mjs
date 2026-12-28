@@ -8,12 +8,13 @@
 // built bytes through the loader at 1440, 768 and 390 and at 390 with the text
 // at 200 %, LTR and RTL, light and dark (the page's own theme), three loads:
 //   - a short badge or tag with overflow="wrap" is the one without it: the same
-//     box and the same pixels, every size, line and look, two thin letters too;
+//     box and the same pixels (4 steps of 255 aside), every size, line and look, two thin letters too;
 //   - a long one wraps inside its box: two lines or more, nothing outside, not
 //     wider than its place, its height the lines and the one-line rest;
 //   - a wrapped badge's corner is half the height of its one-line twin;
-//   - ordinary words stay whole; a word wider than the room breaks, the class
-//     --hyphens stands on that one alone, and a hyphen is drawn where the
+//   - ordinary words stay whole in a label where every word fits; a word wider
+//     than the room breaks (read from the browser itself, hyphens off), the class
+//     --hyphens stands on that label alone, and a hyphen is drawn where the
 //     browser has a dictionary for the language;
 //   - a name and value badge (C317) stays one line;
 //   - the picture and the cross of a tag stay on its centre;
@@ -151,6 +152,22 @@ const server = createServer(async (request, response) => {
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const base = `http://127.0.0.1:${server.address().port}`;
 
+// The farthest two pictures of one size stand apart in any channel, of 255.
+const farthest = async (list) => {
+  const data = await Promise.all(list.map(async (bytes) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${bytes}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [image.width, image.height];
+    const drawing = canvas.getContext('2d');
+    drawing.drawImage(image, 0, 0);
+    return {size: `${image.width}x${image.height}`, pixels: drawing.getImageData(0, 0, image.width, image.height).data};
+  }));
+  if (data[0].size !== data[1].size) return 255;
+  return data[0].pixels.reduce((most, value, index) => Math.max(most, Math.abs(value - data[1].pixels[index])), 0);
+};
+
 // The page's own hands: read a drawn element, draw the fields.
 const tools = () => {
   const num = (value) => Number.parseFloat(value) || 0;
@@ -170,19 +187,29 @@ const tools = () => {
     const box = rectOf(root);
     const style = getComputedStyle(root);
     // A word that stands on more than one line is broken.
-    const broken = [];
-    const walker = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      for (const match of node.data.matchAll(/\S+/gu)) {
-        range.setStart(node, match.index);
-        range.setEnd(node, match.index + match[0].length);
-        if (linesOf([...range.getClientRects()].filter((rect) => rect.width > 0)) > 1) broken.push(match[0]);
+    const brokenWords = () => {
+      const found = [];
+      const walker = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        for (const match of node.data.matchAll(/\S+/gu)) {
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          if (linesOf([...range.getClientRects()].filter((rect) => rect.width > 0)) > 1) found.push(match[0]);
+        }
       }
-    }
+      return found;
+    };
+    const broken = brokenWords();
+    // The browser's own answer to which words do not fit: with no hyphens at
+    // all only a word wider than the room breaks.
+    words.style.setProperty('hyphens', 'manual', 'important');
+    const wide = brokenWords();
+    words.style.removeProperty('hyphens');
+    if (!words.getAttribute('style')) words.removeAttribute('style');
     const lines = linesOf(rects);
     const centre = (one) => { const r = one.getBoundingClientRect(); return (r.top + r.bottom) / 2 - (box.top + box.bottom) / 2; };
     return {
-      box, lines, broken,
+      box, lines, broken, wide,
       place: rectOf(place).width,
       radius: ['borderStartStartRadius', 'borderStartEndRadius', 'borderEndStartRadius', 'borderEndEndRadius'].map((name) => num(style[name])),
       line: num(getComputedStyle(words).lineHeight),
@@ -286,8 +313,26 @@ try {
       twins[name] = plain;
       expect(near(plain.box.width, asked.box.width, 0.02) && near(plain.box.height, asked.box.height, 0.02), 'a short value keeps its box', {name, plain: plain.box, asked: asked.box});
       if (plain.lines === 1) {
-        const pixels = [await cell('truncate').screenshot({animations: 'disabled'}), await cell('wrap').screenshot({animations: 'disabled'})];
-        expect(pixels[0].equals(pixels[1]), 'a short value keeps its pixels', {name});
+        // One element at one place, the setting on and off again: two cells at
+        // two places differ by the raster of their edges, wrap or no wrap. A
+        // step or two of 255 is the raster of a round corner drawn again (the
+        // setting off, on and off gives it too); another corner gives 17 and more.
+        const element = cell('truncate').locator(FORMS[name.replace(/ thin$/u, '')][0]);
+        const shot = async (value) => {
+          await element.evaluate(async (one, overflow) => {
+            if (overflow) one.setAttribute('overflow', overflow);
+            else one.removeAttribute('overflow');
+            await one.updateComplete;
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          }, value);
+          const wraps = await cell('truncate').evaluate((one) => window.probeRead(one).wraps);
+          expect(wraps === Boolean(value), 'the setting is taken', {name, value});
+          return cell('truncate').screenshot({animations: 'disabled'});
+        };
+        const pixels = [await shot(''), await shot('wrap')];
+        await shot('');
+        const apart = pixels[0].equals(pixels[1]) ? 0 : await page.evaluate(farthest, pixels.map((one) => one.toString('base64')));
+        expect(apart <= 4, 'a short value keeps its pixels', {name, apart});
       }
       expect(!asked.hyphens, 'a short value is not hyphenated', {name});
     }
@@ -311,8 +356,11 @@ try {
       expect(item.box.width <= item.place + 0.75, 'not wider than its place', detail);
       expect(!item.tooltip, 'a value shown whole has no tooltip', detail);
       if (kind === 'long') {
-        expect(item.broken.length === 0, 'ordinary words stay whole', detail);
-        expect(!item.hyphens && item.css !== 'auto', 'no hyphenation where every word fits', detail);
+        // A tag's picture or cross leaves its words less room than its longest
+        // word at some widths: then, and only then, the label is hyphenated.
+        expect(item.hyphens === item.wide.length > 0 && (item.css === 'auto') === item.hyphens, 'hyphenation only where a word does not fit', detail);
+        if (!item.wide.length) expect(item.broken.length === 0, 'ordinary words stay whole', detail);
+        else report.narrowLong = (report.narrowLong ?? 0) + 1;
       } else if (item.lines >= 2) {
         report.forced += 1;
         expect(item.hyphens && item.css === 'auto', 'a word wider than the room is hyphenated', detail);

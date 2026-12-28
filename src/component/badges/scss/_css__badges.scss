@@ -602,7 +602,11 @@
   min-inline-size: max(var(--sf-a0), calc(var(--sf-badge--min-size) - max(var(--sf-badge--padding-inline-start), var(--sf-badge--border-inline-start-width)) - max(var(--sf-badge--padding-inline-end), var(--sf-badge--border-inline-end-width))));
 }
 
+/* The words may be narrower than their longest word, as the one-line label may:
+   a text that is not cut is by default never narrower than it, and a word
+   wider than the badge then stood out of the badge's ends instead of breaking. */
 .sf-badge.sf-badge--wrap .sf-badge-text {
+  min-inline-size: 0;
   overflow: visible;
   overflow-wrap: break-word;
   text-align: start;

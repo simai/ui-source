@@ -246,3 +246,14 @@ test('notify.js and the toast sheet keep to it', () => {
   assert.match(css, /\.sf-notifications\[data-placement\^="bottom"\] \{[^}]*transition: inset-block-end/u);
   assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.sf-notifications\[data-placement\^="bottom"\],/u);
 });
+
+test('the area moves only when a message stands in its place (GB41, probe notify)', () => {
+  const source = read('src/core/js/notify.js');
+  // Made without a move: its sheet may come after it, and the way from the
+  // window's edge to its place was then drawn as one.
+  assert.match(source, /area\.className = 'sf-notifications';\n\s+area\.style\.transition = 'none';/u);
+  assert.match(source, /state\.placed = false;\n\s+area\.style\.transition = 'none';/u, 'empty again');
+  assert.match(source, /if \(state\.placed && area\.style\.transition && areaPlaced\(area\)\) area\.style\.transition = '';/u);
+  // The first place over a sheet gives back what stood there, not the move.
+  assert.match(read('src/core/js/notice-place.js'), /const kept = area\.style\.transition;[\s\S]*?area\.style\.transition = kept;/u);
+});

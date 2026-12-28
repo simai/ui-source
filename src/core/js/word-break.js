@@ -26,7 +26,9 @@ const FONT = [
   'letterSpacing', 'textTransform', 'textRendering',
 ];
 
-const GRAIN = 0.5;
+// The layout's own grain is 1/64 px; half a pixel hid a word 0.11 px wider
+// than its line, which then broke without its hyphen.
+const GRAIN = 1 / 16;
 
 function ruler(doc) {
   const root = globalThis.SF = globalThis.SF || {};
@@ -92,16 +94,18 @@ export function breaksWord(label, words = label) {
  *   breaks(label)  whether a word of it breaks (breaksWord);
  *   changed()      asked when `on` changed: the element draws again.
  *
- * At most one change a frame: a second one asked in the same frame (the
- * label's box moved again after the first) waits for the next frame, so the
- * observer is never fed a write in the frame it delivers.
+ * Always read at the start of a frame, before it is laid out and drawn: a new
+ * label in the frame that draws it first, a box that changed in the next one.
+ * The observer only asks. Its answer written while it delivers changed the
+ * label's own box in that pass, and the browser told the page «ResizeObserver
+ * loop completed with undelivered notifications» (window.onerror, WebKit, a
+ * wrapping tag made narrower, GB41 2026-12-27). So one change a frame at most.
  */
 export function createHyphenWatch({label, breaks, changed}) {
   let watched = null;
   let words = '';
   let observer = null;
   let frame = 0;
-  let written = false;
   const measureNextFrame = () => {
     if (frame) return;
     frame = requestAnimationFrame(() => {
@@ -112,14 +116,12 @@ export function createHyphenWatch({label, breaks, changed}) {
   const watch = {
     on: false,
     measure() {
-      const on = Boolean(breaks(label()));
+      const now = label();
+      // Not laid out (its block is hidden): the last answer stands, so shown
+      // again it is drawn as it was from its first frame.
+      if (now?.getClientRects?.().length === 0) return;
+      const on = Boolean(breaks(now));
       if (on === watch.on) return;
-      if (written) {
-        measureNextFrame();
-        return;
-      }
-      written = true;
-      requestAnimationFrame(() => { written = false; });
       watch.on = on;
       changed();
     },
@@ -143,10 +145,11 @@ export function createHyphenWatch({label, breaks, changed}) {
       observer?.disconnect();
       observer = null;
       watched = now;
+      if (now) measureNextFrame();
       if (!now || typeof ResizeObserver === 'undefined') return;
       // The label's box follows the width given, the font arriving and the
       // words: each may make a word fit or not.
-      observer = new ResizeObserver(() => watch.measure());
+      observer = new ResizeObserver(measureNextFrame);
       observer.observe(now);
     },
     disconnect() {

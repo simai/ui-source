@@ -37,8 +37,8 @@ test('option B: sf-button measures its own label and writes the class', () => {
   assert.match(element, /import \{ forcesWord \} from "\.\.\/\.\.\/component\/buttons\/js\/label-hyphens\.js";/u);
   // 1.20.2: the watch moved into the module, one for every element that breaks
   // a word (tests/overflow-wrap.contract.test.mjs runs it).
-  assert.match(measure, /if \(written\) \{/u, 'at most one change a frame');
-  assert.match(measure, /new ResizeObserver\(\(\) => watch\.measure\(\)\)/u);
+  assert.match(measure, /const measureNextFrame = \(\) => \{\n\s+if \(frame\) return;/u, 'at most one change a frame');
+  assert.match(measure, /new ResizeObserver\(measureNextFrame\)/u, 'the observer asks and writes nothing itself');
   assert.match(element, /label: \(\) => this\.hyphenLabel\(\),\n\s+breaks: forcesWord,/u);
   assert.match(element, /hyphenLabel\(\) \{\n\s*if \(this\.truncates\(\)\) return null;/u, 'a cut label is never hyphenated');
   const template = read('src/smart/button/js/templates/default.js');

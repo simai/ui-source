@@ -3,7 +3,7 @@
 // arithmetic here, on widths measured on a phone (control 36, gap 12, tools'
 // gap 8); the drawn bar is tests/browser/header-site-tools-to-menu.browser.mjs.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 import test from 'node:test';
 import {SettingPlaces, describeTool, leaveOrder, planBar, settingsBesideTools, toolLeaves} from '../src/smart/header-site/js/tools-overflow.js';
 
@@ -95,7 +95,9 @@ test('the panel draws the rows, names the group and presses the page\'s own cont
   assert.match(source, /control\?\.click\(\);/u);
   assert.match(sheet, /\.sf-site-header-out \{\s*@if paint\.writes-shape\(\) \{\s*display: none !important;/u);
   // One line: the row has no wrap in any state.
-  assert.doesNotMatch(sheet, /flex-wrap/u);
+  // The bar's row never wraps; only a setting of the panel may (200% text).
+  assert.deepEqual([...sheet.replace(/\/\*[\s\S]*?\*\//gu, '').matchAll(/([^{}]*)\{\s*@if [^{]*\{[^}]*flex-wrap/gu)].map(([, selector]) => selector.trim()), ['.sf-site-header-setting']);
+  assert.equal(sheet.match(/flex-wrap/gu).length, 1);
 });
 
 test('the docs say the order and what stays, and no setting was added', () => {
@@ -209,6 +211,21 @@ test('a switch of plain buttons, and a wrapper with words of its own, give up th
   assert.deepEqual(settingsBesideTools(el('div', {}, worded, reader()), isSetting), [language]);
 });
 
+test('a glyph is no name: an icon button without one stays in the bar', () => {
+  // Its text is the glyph's own word; the menu drew a row «tune» for it.
+  const glyph = () => el('i', {class: 'sf-icon', 'aria-hidden': 'true'}, 'tune');
+  assert.equal(describeTool(el('sf-button-icon', {icon: 'tune'}, el('button', {}, glyph()))).kind, 'fixed');
+  assert.equal(describeTool(el('sf-button-icon', {icon: 'tune', 'aria-label': 'Настройки'}, el('button', {}, glyph()))).kind, 'control');
+  assert.equal(describeTool(el('sf-button-icon', {icon: 'tune'}, el('button', {'aria-label': 'Настройки'}, glyph()))).kind, 'control');
+  assert.equal(describeTool(el('sf-button', {}, el('button', {}, glyph(), 'Выйти'))).kind, 'control');
+});
+
+test('the panel does not scroll sideways: a long word of a row or a setting breaks in it (GB41, 200% text)', () => {
+  const sheet = read('src/smart/header-site/scss/_smart__site_header.scss');
+  assert.match(sheet, /\.sf-site-header-moved-row \.sf-button-text-container,\s*\.sf-site-header-setting \.sf-button-text-container \{\s*@if paint\.writes-shape\(\) \{\s*min-inline-size: 0;\s*overflow-wrap: break-word;/u);
+  assert.match(sheet, /\n  \.sf-site-header-setting \{\s*@if paint\.writes-shape\(\) \{[^}]*flex-wrap: wrap;/u);
+});
+
 test('Larena at 320 and 200%: what cannot leave, and when it is wider than the bar', () => {
   // Search and one icon without a name: 256 of 272.
   assert.equal(bar({screen: 320, scale: 2, tools: [-36, -36, {name: 238}, 84]}).over, false);
@@ -218,4 +235,35 @@ test('Larena at 320 and 200%: what cannot leave, and when it is wider than the b
   const sheet = read('src/smart/header-site/scss/_smart__site_header.scss');
   assert.match(sheet, /\.sf-site-header-menu-button > button \{\s*@if paint\.writes-shape\(\) \{\s*flex: none;/u);
   assert.match(sheet, /\.sf-site-header-row--over \.sf-site-header-tools \{[^}]*overflow-x: auto;/u);
+});
+
+test('the printed first paint holds no state that only a measure gives', () => {
+  const code = read('src/smart/header-site/index.js');
+  const template = read('src/smart/header-site/js/templates/default.js');
+  const sheet = read('src/smart/header-site/scss/_smart__site_header.scss');
+  // What the printer saves is the bar after its measure: a mark the measure
+  // puts on and never takes off would be printed as if the reader's bar had
+  // been measured. The measure only takes off the mark the drawing put on.
+  const names = (pattern) => [...code.matchAll(pattern)].map((match) => match[1]);
+  const added = names(/row\.classList\.add\('([\w-]+)'\)/gu);
+  const removed = names(/row\.classList\.remove\('([\w-]+)'\)/gu);
+  assert.ok(added.length > 0);
+  for (const name of added) assert.ok(removed.includes(name), `${name} stays on the measured row and is printed`);
+  assert.match(template, /class="sf-site-header-row sf-site-header-row--unmeasured /u);
+  // Both ways out of the measure, collapsed or not.
+  assert.equal(removed.filter((name) => name === 'sf-site-header-row--unmeasured').length, 2);
+  // The printed row and a row just drawn do not widen the page.
+  assert.match(sheet, /&\[data-sf-static\] \.sf-site-header-row \{\s*@if paint\.writes-shape\(\) \{\s*overflow-x: clip;/u);
+  // Wide or collapsed: a wide row at 200% was 12 px wider than the page for a
+  // frame. It keeps the mark while its menu has not drawn (navNeeds is null).
+  assert.match(sheet, /\n\.sf-site-header-row--unmeasured \{\s*overflow-x: clip;/u);
+  assert.match(read('src/smart/header-site/index.js'), /if \(!nav\?\.firstElementChild \|\| this\.navNeeds\(nav\)\) row\.classList\.remove\('sf-site-header-row--unmeasured'\);/u);
+  const folder = new URL('../src/smart/header-site/static/default/', import.meta.url);
+  const printed = readdirSync(folder).filter((name) => name.endsWith('.html'));
+  assert.ok(printed.length >= 4);
+  for (const name of printed) {
+    const html = readFileSync(new URL(name, folder), 'utf8');
+    assert.match(html, /<header class="sf-site-header [^>]*data-sf-static/u, name);
+    assert.doesNotMatch(html, /sf-site-header-(?:row--|out\b|cut\b)/u, name);
+  }
 });

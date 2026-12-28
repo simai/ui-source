@@ -57,7 +57,7 @@
       "integer": true,
       "min": 1,
       "max": 60,
-      "summary": "datetime and time: the minutes a step moves, 1 to 60, counted from the hour; a typed time off the step is not taken."
+      "summary": "datetime and time: the minutes a step moves, 1 to 60, counted from the hour; a typed time off the step is not taken: it stays as typed and the field says which minutes it takes."
     },
     "range": {
       "type": "boolean",

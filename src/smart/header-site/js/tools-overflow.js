@@ -4,12 +4,12 @@
 //
 // The row engine's rules are kept (core/js/overflow-row.js, C155): what is
 // pressed or main leaves later, and a row's action is drawn in the menu from
-// the action itself (actionEntry) and presses it (controlOf). Its measuring
+// the action itself (actionEntry, in index.js) and presses it (controlOf). Its measuring
 // (layoutActionRow) reads one flat flex row with one gap; the tools here stand
 // in the page's own wrappers -- a name and a form inside a row inside the
 // slot -- so the width is read from the tools as they are laid out, one step
 // after another, and only the order is decided here.
-import {actionEntry, controlOf, isMainAction, isPressed} from '../../../core/js/overflow-row.js';
+import {controlOf, isMainAction, isPressed} from '../../../core/js/overflow-row.js';
 
 export const OUT = 'sf-site-header-out';
 export const CUT = 'sf-site-header-cut';
@@ -94,6 +94,14 @@ export class SettingPlaces {
   }
 }
 
+// Whether a control has a name a menu row can carry. A glyph is drawn as the
+// text of its icon ("tune") and hidden from a reader, so it is no name: a
+// button without another one has none.
+const isHidden = (element) => element.getAttribute('aria-hidden') === 'true';
+const wordsBeside = (node) => Array.from(node.childNodes).map((child) => (child.nodeType === 3 ? child.textContent : child.nodeType === 1 && !isHidden(child) ? wordsBeside(child) : '')).join('');
+const hasName = (element, control) => ['text', 'aria-label', 'title'].some((name) => element.getAttribute(name)?.trim())
+  || Boolean(control.getAttribute('aria-label')?.trim()) || Boolean(wordsBeside(element).trim());
+
 // How a tool gives way. words: the page's own text, a person's name, cut
 // first; control: one button or link, which the menu can press; fixed: what
 // the menu cannot stand for (a field, a set of controls, an icon button with
@@ -107,7 +115,7 @@ export function describeTool(element) {
   }
   if (holdsSearch(element) || awaited(element).length) return {element, kind: 'fixed'};
   const control = controlOf(element);
-  if (controls.length !== 1 || !control?.matches('button, a[href]') || !actionEntry(element, 0).text) return {element, kind: 'fixed'};
+  if (controls.length !== 1 || !control?.matches('button, a[href]') || !hasName(element, control)) return {element, kind: 'fixed'};
   return {element, kind: 'control', rank: opensOwnMenu(element) ? 1 : isMainAction(element) || isPressed(element) ? 2 : 3};
 }
 

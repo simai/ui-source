@@ -156,14 +156,15 @@ test('the watch: one change a frame, new words read again, off without a label',
   let changes = 0;
   const watch = createHyphenWatch({label: () => label, breaks: (one) => Boolean(one) && broken, changed: () => { changes += 1; }});
   watch.follow();
-  assert.equal(watch.on, false, 'read by the observer, not while drawing');
-  observers[0].run();
+  assert.equal(watch.on, false, 'read before the frame is drawn, not while drawing the element');
+  frame();
   assert.deepEqual([watch.on, changes], [true, 1]);
-  // A second change in the same frame waits for the next one.
+  // The observer writes nothing while it delivers: the label's box would change
+  // in that pass, and the browser tells the page of a loop. The next frame, once.
   broken = false;
   observers[0].run();
-  assert.deepEqual([watch.on, changes], [true, 1]);
-  frame();
+  observers[0].run();
+  assert.deepEqual([watch.on, changes, frames.size], [true, 1, 1]);
   frame();
   assert.deepEqual([watch.on, changes], [false, 2]);
   // Other words in the same label: read again though the box did not move.
@@ -202,6 +203,19 @@ test('a record\'s fields ask for it, a table\'s cells do not', () => {
   assert.equal([...source.matchAll(/overflow="wrap"/gu)].length, asked, 'nowhere else');
 });
 
+test('a word wider than a badge breaks in it and does not stand out of its ends (GB41, probe overflow-wrap)', () => {
+  const sheet = read('src/component/badges/scss/_css__badges.scss').replace(/\/\*[\s\S]*?\*\//gu, '');
+  const words = sheet.match(/\.sf-badge\.sf-badge--wrap \.sf-badge-text \{([^}]*)\}/u)?.[1] ?? '';
+  // Not cut, so by default never narrower than its longest word.
+  assert.match(words, /overflow: visible;/u);
+  assert.match(words, /min-inline-size: 0;/u);
+});
+
+test('a word a tenth of a pixel wider than its line is known to break', () => {
+  const grain = read('src/core/js/word-break.js').match(/const GRAIN = ([\d. /]+);/u)?.[1].split('/').map(Number);
+  assert.ok(grain[0] / (grain[1] ?? 1) < 0.11 && grain[0] / (grain[1] ?? 1) > 1 / 64, 'above the layout grain, under what a reader sees');
+});
+
 test('the journal says what a host sees', () => {
   const record = json('contracts/changes/journal.json').records.find((one) => one.id === 'behaviour-record-fields-long-value-wraps');
   assert.ok(record);
@@ -209,4 +223,26 @@ test('the journal says what a host sees', () => {
   for (const [folder, version] of Object.entries({badges: '1.16.0', tags: '1.11.0', 'reference-link': '1.5.0', buttons: '1.26.0'})) {
     assert.equal(json(`src/component/${folder}/passport.json`).version, version);
   }
+});
+
+test('before the code arrives a wrapping tag and link keep all their lines (gate 24b)', () => {
+  // The bare link held one line, 20, and drew two, 40, at 390 (the first-paint
+  // gate of GB41, 2026-12-27). Measured in tests/browser/wrap-before-code.
+  const sheet = read('src/core/scss/_sf_css__placeholder.scss').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu, '');
+  const rules = [...sheet.matchAll(/([^{}]*overflow="wrap"[^{}]*)\{([^{}]*)\}/gu)].map(([, selector, body]) => ({selector: selector.trim(), body}));
+  for (const [tag, attribute] of [['sf-tag', 'text'], ['sf-reference-link', 'label']]) {
+    const own = rules.filter(({selector}) => selector.includes(`${tag}[overflow="wrap"]`));
+    const box = own.find(({selector, body}) => !selector.includes('::before') && /block-size: auto;/u.test(body));
+    assert.ok(box, `${tag}: the height is the words'`);
+    assert.match(box.body, new RegExp(`min-block-size: var\\(--${tag}--box`, 'u'), `${tag}: one line is the least`);
+    const words = own.find(({selector}) => selector.includes('::before'));
+    assert.match(words?.body ?? '', /white-space: normal;/u, `${tag}: the words wrap`);
+    assert.match(sheet, new RegExp(`${tag}[^{]*::before \\{\\s*content: attr\\(${attribute}\\)`, 'u'));
+  }
+  // Only on request: every rule that names the setting names its value on the
+  // element itself, so the default and truncate are untouched.
+  for (const {selector} of rules) {
+    for (const one of selector.split(/,\s*(?=:where\()/u)) assert.match(one, /^:where\(sf-(?:tag|reference-link)\[overflow="wrap"\]/u, one);
+  }
+  assert.doesNotMatch(sheet, /overflow(?!="wrap")[~|^$*]?=|\[overflow\]/u);
 });

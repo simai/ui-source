@@ -15,13 +15,13 @@ const sheet = read('src/smart/form/scss/_smart__form.scss');
 const docs = read('src/smart/form/docs.md');
 
 test('the slot is declared: descriptor, manifest, version and journal', () => {
-  assert.equal(component.version, '1.18.0');
-  assert.equal(manifest.version, '1.18.0');
+  assert.equal(component.version, '1.18.2');
+  assert.equal(manifest.version, '1.18.2');
   assert.deepEqual(Object.keys(component.slots), ['footer-action'], 'one public slot');
   assert.match(component.slots['footer-action']['x-summary'], /far end/u);
   assert.ok(manifest.contracts.slots.properties['footer-action'].description, 'the manifest names the slot');
   assert.deepEqual(Object.keys(manifest.contracts.slots.properties), ['footer-action']);
-  const entry = component['x-decisions'].at(-1);
+  const entry = component['x-decisions'].find((one) => one.startsWith('version 1.18.0 '));
   assert.match(entry, /^version 1\.18\.0 \(2026-12-08/u);
   assert.match(entry, /footer-action/u);
   assert.match(entry, /a minor, a slot added/u);

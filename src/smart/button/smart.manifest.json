@@ -766,7 +766,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/button/index.js",
-        "sha256": "25e9fc1240d49e19c654f5f2c7fee44a80c1c4e6889741af00d55afea29f4632"
+        "sha256": "3d8cb343feaecfe48c8154a836f66e756e3fca85bf7a5e1e9c43f33d345a2b9c"
       }
     ],
     "generated_runtime": [
