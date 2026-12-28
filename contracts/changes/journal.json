@@ -23287,12 +23287,17 @@
           "component": "sf-header-site",
           "from": "collapsed: the tools stay whole, the brand shrinks to nothing, the page scrolls sideways",
           "to": "collapsed: one line; the words cut, the brand out, the words out, then the controls, each a row of the panel"
+        },
+        {
+          "component": "sf-header-site",
+          "from": "collapsed, without fit: a tool with shrink=\"icon\" keeps its word and the page scrolls sideways",
+          "to": "collapsed, without fit too: a tool with shrink=\"icon\" (sf-language: shrink=\"code\") draws its glyph alone when what cannot leave is still wider than the bar"
         }
       ],
       "deprecated_on": "2026-12-26",
       "remove_after": "2027-02-01",
       "rewrite": "none",
-      "manual": "Nothing to rewrite. Give every icon button in the tools an aria-label: a button without a name cannot stand in the panel and stays in the bar.",
+      "manual": "Nothing to rewrite. A tool that must keep its word on a phone takes no shrink. Give every icon button in the tools an aria-label: a button without a name cannot stand in the panel and stays in the bar.",
       "owner": "ui-source",
       "source": "src/smart/header-site/js/tools-overflow.js; src/smart/header-site/index.js fitCollapsed; tests/header-site-tools-overflow.contract.test.mjs; tests/browser/header-site-tools-to-menu.browser.mjs"
     },
