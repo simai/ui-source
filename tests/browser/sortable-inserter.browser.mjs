@@ -318,6 +318,49 @@ try {
     });
     check(toggled.off === 0 && toggled.on === 1, `${tag}: the inserterItems property turns it off and on`, toggled);
 
+    // 11. A grid from the right: the "+" stands at the side its place begins and
+    // the pointer finds it there; an item carried by keyboard goes to the list
+    // the arrow points at. Left to right the same page is the mirror.
+    for (const dir of ['ltr', 'rtl']) {
+      const rtl = dir === 'rtl';
+      await page.evaluate((dir) => {
+        document.getElementById('sides')?.remove();
+        const cell = (id) => `<div data-sf-sortable-item="${id}" style="height:40px;border:1px solid #888;box-sizing:border-box">${id}</div>`;
+        document.getElementById('after').insertAdjacentHTML('beforebegin', `<div id="sides" dir="${dir}" style="inline-size:300px">`
+          + `<sf-sortable id="cells" group="cells" label="Cells" style="display:grid;grid-template-columns:140px 140px;gap:20px">${['c0', 'c1', 'c2', 'c3'].map(cell).join('')}</sf-sortable>`
+          + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-block-start:20px">'
+          + ['one', 'two', 'three'].map((id) => `<sf-sortable id="${id}" group="sides" label="${id}">${cell(`${id}-1`)}${cell(`${id}-2`)}</sf-sortable>`).join('')
+          + '</div></div>');
+        document.getElementById('cells').inserterItems = [{value: 'x', label: 'X'}];
+        document.getElementById('sides').scrollIntoView({block: 'center'});
+      }, dir);
+      await page.waitForTimeout(100);
+      const box = (id) => page.locator(`#sides [data-sf-sortable-item="${id}"]`).boundingBox();
+      const point = () => page.evaluate(() => {
+        const control = document.querySelector('#cells .sf-sortable-insert');
+        const rect = control.querySelector('button').getBoundingClientRect();
+        return {shown: control.hasAttribute('data-shown'), index: Number(control.dataset.index), x: rect.left + rect.width / 2};
+      });
+      const [c0, c1, c3] = [await box('c0'), await box('c1'), await box('c3')];
+      const between = rtl ? (c1.x + c1.width + c0.x) / 2 : (c0.x + c0.width + c1.x) / 2;
+      const beyond = rtl ? c3.x : c3.x + c3.width;
+      for (const [name, x, y, index] of [['between two cells', between, c0.y + 20, 1], ['after the last cell', beyond, c3.y + 20, 4]]) {
+        await page.mouse.move(x + (rtl ? 30 : -30), y);
+        await page.mouse.move(x + (rtl ? 2 : -2), y, {steps: 3});
+        const seen = await point();
+        check(seen.shown && seen.index === index && Math.abs(seen.x - x) < 0.51, `${tag} ${dir}: the point stands ${name}`, {seen, x});
+      }
+      await page.mouse.move(2, 2);
+      const forth = rtl ? 'ArrowLeft' : 'ArrowRight';
+      await page.locator('#sides [data-sf-sortable-item="two-1"]').focus();
+      for (const key of ['Enter', forth, 'Enter']) await page.keyboard.press(key);
+      await page.waitForTimeout(80);
+      const carriedTo = (await page.evaluate(() => window.intents)).at(-1);
+      const [one, three] = [await page.locator('#one').boundingBox(), await page.locator('#three').boundingBox()];
+      check(rtl === (three.x < one.x) && carriedTo?.item === 'two-1' && carriedTo?.to === 'three', `${tag} ${dir}: an item carried by keyboard goes to the list the arrow points at`, {carriedTo, one, three});
+    }
+    await page.evaluate(() => document.getElementById('sides').remove());
+
     const overflow = await page.evaluate(() => ({scroll: document.documentElement.scrollWidth, viewport: innerWidth}));
     check(overflow.scroll <= overflow.viewport, `${tag}: nothing overflows`, overflow);
     await page.close();

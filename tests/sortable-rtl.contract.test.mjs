@@ -56,6 +56,7 @@ Object.assign(globalThis, {
 const {attachSortable, defineSortable} = await import('../src/core/js/composition/sortable.mjs');
 let SfSortable = null;
 defineSortable({get: () => undefined, define: (name, element) => { SfSortable = element; }});
+const {createSortableInserter, insertionGeometry, nearestInsertion} = await import('../src/core/js/composition/sortable-inserter.mjs');
 const shared = globalThis.__sfSortableSharedV1;
 
 const itemsOf = (rects, names) => rects.map((rect, at) => new Node(rect, {'data-sf-sortable-item': names[at]}));
@@ -99,6 +100,41 @@ function listed(rects, {rtl = false, orientation = '', take = 0, x, y, preview =
   shared.session = null;
   body.children = [];
   return {index, outline, order};
+}
+
+// An item picked up by keyboard in one of three lists side by side, and the keys
+// pressed then: the list and the place it stands at after each.
+function carried(keys, {rtl = false, from = 1, stacked = false} = {}) {
+  const row = new Node({left: 0, top: 0, width: WIDTH, height: 200});
+  row.direction = rtl ? 'rtl' : 'ltr';
+  const lists = ['one', 'two', 'three'].map((id, at) => {
+    const box = stacked ? {left: 0, top: at * 90, width: 120, height: 80} : {left: at * 130, top: 0, width: 120, height: 200};
+    const list = Object.assign(new SfSortable(), {isList: true, tagName: 'SF-SORTABLE', rect: rtl ? mirrored(box) : box, direction: row.direction, announce() {}});
+    list.setAttribute('id', id);
+    list.setAttribute('group', 'g');
+    list.append(...itemsOf([0, 40].map((top) => ({left: list.rect.left, top: list.rect.top + top, width: 120, height: 40})), [`${id}-1`, `${id}-2`]));
+    return list;
+  });
+  row.append(...lists);
+  page.querySelectorAll = (selector) => (selector === 'sf-sortable' ? lists : []);
+  const [source] = lists[from].children;
+  shared.session = {source, item: source.getAttribute('data-sf-sortable-item'), sourceIndex: 0, index: 0, fromList: lists[from], list: lists[from],
+    from: lists[from].getAttribute('id'), group: 'g', mode: 'move', input: 'keyboard'};
+  const stood = keys.map((key) => {
+    lists[from].onKeyDown({key, target: source, preventDefault() {}, stopPropagation() {}});
+    return `${shared.session.list.getAttribute('id')} ${shared.session.index}`;
+  });
+  shared.session = null;
+  body.children = [];
+  return stood;
+}
+
+// The insertion places of a list, first to last.
+function places(rects, {rtl = false, orientation = ''} = {}) {
+  const list = Object.assign(new Node({left: 0, top: 0, width: WIDTH, height: 200}), {clientLeft: 0, clientTop: 0, clientWidth: WIDTH, clientHeight: 200, direction: rtl ? 'rtl' : 'ltr'});
+  if (orientation) list.setAttribute('orientation', orientation);
+  const all = rects.map((rect) => new Node(rect));
+  return {at: rects.map((rect, index) => index).concat(rects.length).map((index) => insertionGeometry(list, all, index)), near: (x, y) => nearestInsertion(list, all, x, y)?.index};
 }
 
 const columns = [0, 100, 200, 300].map((left) => ({left, top: 0, width: 100, height: 30}));
@@ -167,4 +203,65 @@ test('sf-sortable: a horizontal list and a grid mirror; a vertical list does not
     assert.deepEqual(listed(rows, {rtl, x: 200, y: 70}), {index: 1, outline: null, order: 'AB_CD'});
     assert.deepEqual(listed(rows, {rtl, x: 200, y: 70, preview: 'line'}), {index: 1, outline: {left: 0, width: WIDTH}, order: 'ABCD'});
   }
+});
+
+test('an item carried by keyboard goes to the list the arrow points at', () => {
+  assert.deepEqual(carried(['ArrowRight', 'ArrowLeft', 'ArrowLeft']), ['three 0', 'two 0', 'one 0']);
+  // Right to left the first list stands at the right, the third at the left.
+  assert.deepEqual(carried(['ArrowRight', 'ArrowLeft', 'ArrowLeft'], {rtl: true}), ['one 0', 'two 0', 'three 0']);
+  // Lists one under another have no side: back and on, either way of writing.
+  for (const rtl of [false, true]) assert.deepEqual(carried(['ArrowRight', 'ArrowLeft', 'ArrowLeft'], {rtl, stacked: true}), ['three 0', 'two 0', 'one 0']);
+  // Nothing stands beyond the last list on either side.
+  assert.deepEqual(carried(['ArrowRight'], {from: 2}), ['three 0']);
+  assert.deepEqual(carried(['ArrowLeft'], {rtl: true, from: 2}), ['three 0']);
+  for (const rtl of [false, true]) assert.deepEqual(carried(['ArrowDown', 'ArrowUp', 'ArrowUp'], {rtl}), ['two 1', 'two 0', 'two 0']);
+});
+
+test('the insertion points of a row and of a grid mirror; those of a vertical list do not change', () => {
+  const uneven = [[0, 40], [50, 180], [240, 60]].map(([left, width]) => ({left, top: 0, width, height: 30}));
+  const cells = [[0, 0, 150], [170, 0, 230], [0, 50, 150], [170, 50, 230]].map(([left, top, width]) => ({left, top, width, height: 40}));
+  assert.deepEqual(places(uneven, {orientation: 'horizontal'}).at.map(({at}) => at), [0, 45, 235, 300]);
+  assert.deepEqual(places(uneven.map(mirrored), {rtl: true, orientation: 'horizontal'}).at.map(({at}) => at), [400, 355, 165, 100]);
+  assert.deepEqual(places(cells).at.map(({at, start}) => [at, start]), [[0, 0], [160, 0], [0, 50], [160, 50], [400, 50]]);
+  assert.deepEqual(places(cells.map(mirrored), {rtl: true}).at.map(({at, start}) => [at, start]), [[400, 0], [240, 0], [400, 50], [240, 50], [0, 50]]);
+  for (let x = 2; x < WIDTH; x += 7) {
+    assert.equal(places(uneven.map(mirrored), {rtl: true, orientation: 'horizontal'}).near(WIDTH - x, 15), places(uneven, {orientation: 'horizontal'}).near(x, 15), `row at ${x}`);
+    for (const y of [20, 70]) assert.equal(places(cells.map(mirrored), {rtl: true}).near(WIDTH - x, y), places(cells).near(x, y), `grid at ${x}, ${y}`);
+  }
+  const down = places(rows);
+  assert.deepEqual(down.at.map(({axis, at}) => [axis, at]), [['y', 0], ['y', 40], ['y', 80], ['y', 120], ['y', 160]]);
+  assert.deepEqual(places(rows, {rtl: true}).at, down.at);
+  assert.deepEqual(places([], {rtl: true, orientation: 'horizontal'}).at, places([], {orientation: 'horizontal'}).at);
+});
+
+test('the arrows on the insertion point go the way they point across a row and a grid', () => {
+  const walk = (rects, {rtl = false, orientation = ''}, keys) => {
+    const list = Object.assign(new Node({left: 0, top: 0, width: WIDTH, height: 200}), {isList: true, clientLeft: 0, clientTop: 0, clientWidth: WIDTH, clientHeight: 200, scrollLeft: 0, scrollTop: 0,
+      direction: rtl ? 'rtl' : 'ltr', inserterItems: [{value: 'text', label: 'Text'}], announce() {}, updateInstructions() {}, toggleAttribute() {}});
+    if (orientation) list.setAttribute('orientation', orientation);
+    list.append(...itemsOf(rects, ['A', 'B', 'C', 'D']));
+    const made = [];
+    page.createElement = () => { const node = Object.assign(new Node(), {toggleAttribute() {}, compareDocumentPosition: () => 0}); made.push(node); return node; };
+    Object.defineProperty(Node.prototype, 'parentNode', {configurable: true, get() { return this.parentElement; }});
+    globalThis.Node ??= {DOCUMENT_POSITION_FOLLOWING: 4};
+    const controller = createSortableInserter(list);
+    controller.connect();
+    const [control] = made;
+    const button = control.children[0];
+    page.activeElement = button;
+    const press = (key) => button.fire('keydown', {key, preventDefault() {}, target: button});
+    press('Home');
+    const stood = keys.map((key) => { press(key); return Number(control.dataset.index); });
+    controller.disconnect();
+    page.activeElement = null;
+    page.createElement = () => new Node();
+    return stood;
+  };
+  const keys = ['ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'];
+  const turned = ['ArrowLeft', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'];
+  for (const [rects, orientation] of [[columns, 'horizontal'], [grid, '']]) {
+    assert.deepEqual(walk(rects, {orientation}, keys), [1, 2, 1, 2, 1]);
+    assert.deepEqual(walk(rects.map(mirrored), {rtl: true, orientation}, turned), [1, 2, 1, 2, 1]);
+  }
+  for (const rtl of [false, true]) assert.deepEqual(walk(rows, {rtl}, keys), [1, 2, 1, 2, 1]);
 });

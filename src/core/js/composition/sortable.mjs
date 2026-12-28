@@ -1124,7 +1124,11 @@ export function defineSortable(registry = globalThis.customElements, { base = nu
         return;
       }
       const vertical = { ArrowUp: -1, ArrowDown: 1 }[event.key];
-      const across = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      // An arrow goes the way it points on screen: lists side by side stand
+      // from the right in a right-to-left page. Lists one under another have no
+      // side, and left and right are back and on there.
+      const forward = rightToLeft(this.parentElement ?? this) && isWrapped(lists, true) ? -1 : 1;
+      const across = { ArrowLeft: -forward, ArrowRight: forward }[event.key];
       if (vertical === undefined && across === undefined) return;
       event.preventDefault();
       if (shared.session.external) {

@@ -47,13 +47,18 @@ function listName(list) {
   return list.getAttribute('label') || list.getAttribute('aria-label') || list.getAttribute('group') || '';
 }
 
+// In a right-to-left page a row runs from the right, as the drag reads it.
+function rightToLeft(list) {
+  return globalThis.getComputedStyle?.(list)?.direction === 'rtl';
+}
+
 // The same test the drag uses: two items side by side on one row make a grid,
 // and a grid is read row by row.
-function isWrapped(all) {
+function isWrapped(all, rtl) {
   for (let position = 1; position < all.length; position += 1) {
     const previous = all[position - 1].getBoundingClientRect();
     const current = all[position].getBoundingClientRect();
-    if (current.top < previous.bottom - 1 && current.left >= previous.right - 1) return true;
+    if (current.top < previous.bottom - 1 && (rtl ? current.right <= previous.left + 1 : current.left >= previous.right - 1)) return true;
   }
   return false;
 }
@@ -74,15 +79,17 @@ export function insertionGeometry(list, all, index) {
   const horizontal = list.getAttribute('orientation') === 'horizontal';
   const before = all[index]?.getBoundingClientRect();
   const after = all[index - 1]?.getBoundingClientRect();
-  if (!horizontal && isWrapped(all)) {
+  const rtl = rightToLeft(list);
+  const [start, end] = rtl ? ['right', 'left'] : ['left', 'right'];
+  if (!horizontal && isWrapped(all, rtl)) {
     const cell = before ?? after;
     if (!cell) return { axis: 'y', at: inner.top + inner.height / 2, start: inner.left, end: inner.left + inner.width };
-    const sameRow = before && after && after.top < before.bottom - 1 && before.left >= after.right - 1;
-    const at = before ? (sameRow ? (after.right + before.left) / 2 : before.left) : after.right;
+    const sameRow = before && after && after.top < before.bottom - 1 && (rtl ? before.right <= after.left + 1 : before.left >= after.right - 1);
+    const at = before ? (sameRow ? (after[end] + before[start]) / 2 : before[start]) : after[end];
     return { axis: 'x', at, start: cell.top, end: cell.bottom };
   }
   if (horizontal) {
-    const at = before && after ? (after.right + before.left) / 2 : before ? before.left : after ? after.right : inner.left + inner.width / 2;
+    const at = before && after ? (after[end] + before[start]) / 2 : before ? before[start] : after ? after[end] : inner.left + inner.width / 2;
     return { axis: 'x', at, start: inner.top, end: inner.top + inner.height };
   }
   const at = before && after ? (after.bottom + before.top) / 2 : before ? before.top : after ? after.bottom : inner.top + inner.height / 2;
@@ -263,8 +270,10 @@ export function createSortableInserter(list) {
   function onButtonKeyDown(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const horizontal = list.getAttribute('orientation') === 'horizontal';
-    const rtl = globalThis.getComputedStyle(list).direction === 'rtl';
-    const steps = horizontal
+    const rtl = rightToLeft(list);
+    // Across a row, a horizontal list's or a grid's, an arrow goes the way it
+    // points on screen; in a vertical list left and right are back and on.
+    const steps = horizontal || (rtl && isWrapped(items(list), rtl))
       ? { ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1, ArrowUp: -1, ArrowDown: 1 }
       : { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 };
     let next = null;

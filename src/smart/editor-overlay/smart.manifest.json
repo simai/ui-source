@@ -963,7 +963,7 @@
       },
       {
         "path": "src/core/js/composition/sortable.mjs",
-        "sha256": "1d7ad3232456b1d7e461c1b145caff8f2e964c80c8b304dcd307b5e15c66fe6e"
+        "sha256": "83c519f1c4af88f602c9fa3b162110b3a3ce7b6fcbd01b71d574b368d92f78ef"
       },
       {
         "path": "src/core/js/composition/canonical.mjs",

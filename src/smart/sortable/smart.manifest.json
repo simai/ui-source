@@ -447,15 +447,15 @@
       },
       {
         "path": "src/smart/sortable/docs.md",
-        "sha256": "ae990b00544ff5c1d7b859ab5c5990d8af77e314b9efd8c8e67c7a1250cc92dd"
+        "sha256": "77adea5abb4a6a7d05e0b1dc2b055c49a5a4697b918cfd11ac68ec3a4fd00cc6"
       },
       {
         "path": "src/core/js/composition/sortable.mjs",
-        "sha256": "1d7ad3232456b1d7e461c1b145caff8f2e964c80c8b304dcd307b5e15c66fe6e"
+        "sha256": "83c519f1c4af88f602c9fa3b162110b3a3ce7b6fcbd01b71d574b368d92f78ef"
       },
       {
         "path": "src/core/js/composition/sortable-inserter.mjs",
-        "sha256": "c6791e662f01d696ed574d3584bf1799d9e0ca112faa188a868d6acf1b04496e"
+        "sha256": "cd2c8c4f1d538c8889aa00ec8c3fded4ee2e7bed034d071d64b15686bdd9c9b5"
       }
     ],
     "generated_runtime": []
