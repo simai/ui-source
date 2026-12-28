@@ -362,6 +362,7 @@
     "src/core/js/locales.js",
     "src/core/js/long-press.js",
     "src/core/js/mask.js",
+    "src/core/js/measure-pass.js",
     "src/core/js/menu-open.js",
     "src/core/js/menu-view.js",
     "src/core/js/motion.js",
@@ -1123,7 +1124,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "7e12a41b5bf84a1bcf48b70d8ba7ee30c77bea600eb83935d212ac878caeedf5",
+  "content_sha256": "b9a7abc3ce0c2bb05e6d379bf29e4f1d4f1a205af05500895a3a51ccd79f16a9",
   "dependencies": [
     {
       "id": "component.kbd",

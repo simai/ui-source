@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.reference-link",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "title": "Reference Link",
   "summary": "Navigation surface that pairs a real destination with a compact reference.",
   "kind": "smart",
@@ -293,7 +293,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/reference-link/index.js",
-        "sha256": "b5ff4b40e17a07177ce762a23ce2b29c2a1024c175dc3e4a165debeefc1b7b34"
+        "sha256": "d605006ece61392d60f3fe0ee628117c2c39dada0ba8638b1d830d3b8d91312c"
       }
     ],
     "generated_runtime": [

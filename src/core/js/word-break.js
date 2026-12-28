@@ -14,6 +14,8 @@
 // Every bundle that breaks words carries its own copy of this module, so the
 // one ruler lives on the shared global.
 
+import { forgetMeasure, measureTogether } from './measure-pass.js';
+
 // The gaps a line may break at: white space, except the no-break spaces.
 const SPACES = /[^\S   ]+/u;
 // A word may also break after a hyphen, a soft hyphen or a dash it holds.
@@ -104,30 +106,32 @@ export function breaksWord(label, words = label) {
  * label's own box in that pass, and the browser told the page «ResizeObserver
  * loop completed with undelivered notifications» (window.onerror, WebKit, a
  * wrapping tag made narrower, GB41 2026-12-27). So one change a frame at most.
+ * Every label of the page is read in one pass and only then changed
+ * (measure-pass.js): a change between two readings lays the page out again.
  */
 export function createHyphenWatch({label, breaks, changed}) {
   let watched = null;
   let words = '';
   let observer = null;
-  let frame = 0;
-  const measureNextFrame = () => {
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      watch.measure();
-    });
+  // undefined where the last answer stands: not laid out (its block is
+  // hidden), so shown again it is drawn as it was from its first frame; or the
+  // same answer.
+  const read = () => {
+    const now = label();
+    if (now?.getClientRects?.().length === 0) return undefined;
+    const on = Boolean(breaks(now));
+    return on === watch.on ? undefined : on;
   };
+  const write = (on) => {
+    watch.on = on;
+    changed();
+  };
+  const measureNextFrame = () => measureTogether(watch, read, write);
   const watch = {
     on: false,
     measure() {
-      const now = label();
-      // Not laid out (its block is hidden): the last answer stands, so shown
-      // again it is drawn as it was from its first frame.
-      if (now?.getClientRects?.().length === 0) return;
-      const on = Boolean(breaks(now));
-      if (on === watch.on) return;
-      watch.on = on;
-      changed();
+      const on = read();
+      if (on !== undefined) write(on);
     },
     // After each drawing: the label may be another element, or the same one
     // with other words, which may keep its box -- read then in the next
@@ -160,8 +164,7 @@ export function createHyphenWatch({label, breaks, changed}) {
       observer?.disconnect();
       observer = null;
       watched = null;
-      if (frame) cancelAnimationFrame(frame);
-      frame = 0;
+      forgetMeasure(watch);
     },
   };
   return watch;

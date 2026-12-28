@@ -2,6 +2,7 @@ import SfBaseElement from '../../core/js/smart-base';
 import { elementFromManifest } from '../../core/js/element-manifest';
 import { fieldSize } from '../../component/field-size';
 import { breaksWord, createHyphenWatch } from '../../core/js/word-break.js';
+import { forgetMeasure, measureTogether } from '../../core/js/measure-pass.js';
 import { renderReferenceLinkTemplate } from './js/templates/default';
 import manifest from './component.json';
 import aliases from './aliases.json';
@@ -140,6 +141,7 @@ class SfReferenceLink extends ReferenceLinkElement {
     this._roomObserver?.disconnect();
     this._roomObserver = null;
     this._roomRoot = null;
+    forgetMeasure(this);
     this._sfHyphens?.disconnect();
     super.disconnectedCallback();
   }
@@ -150,7 +152,16 @@ class SfReferenceLink extends ReferenceLinkElement {
   // keyboard focus (as the breadcrumbs, C93 (6)), through the tooltip
   // component's controller (data-tooltip). Text that wraps in a sentence is
   // never cut, so an inline reference has none, nor one with overflow="wrap".
+  // Every reference of the page is read in one pass at the start of the next
+  // frame and only then written (1.4.1, core/js/measure-pass.js): read and
+  // written each in its turn, 20 rows laid the whole page out 78 times. The
+  // tooltip is hidden, so the first paint is the same.
   markCutName() {
+    measureTogether(this, () => this.readCutName(), (name) => this.writeCutName(name));
+  }
+
+  // What the page shows: the link and its whole name when it is cut.
+  readCutName() {
     const root = this.querySelector(':scope > .sf-reference-link');
     const link = root && !root.matches('.sf-reference-link--inline, .sf-reference-link--wrap')
       ? root.querySelector('a.sf-reference-link__link')
@@ -158,8 +169,12 @@ class SfReferenceLink extends ReferenceLinkElement {
     const label = link?.querySelector('.sf-reference-link__label');
     const cut = Boolean(link && label)
       && (link.scrollWidth > link.clientWidth + 1 || link.scrollHeight > link.clientHeight + 1);
+    return cut ? {link, words: label.textContent.replace(/\s+/gu, ' ').trim()} : {link: null, words: ''};
+  }
+
+  writeCutName({link, words}) {
     let surface = this._cutTooltip;
-    if (!cut) {
+    if (!link) {
       if (surface) {
         if (this._cutLink?.getAttribute('data-tooltip') === surface.id) this._cutLink.removeAttribute('data-tooltip');
         surface.remove();
@@ -169,7 +184,6 @@ class SfReferenceLink extends ReferenceLinkElement {
       return;
     }
     const doc = this.ownerDocument;
-    const words = label.textContent.replace(/\s+/gu, ' ').trim();
     if (!surface) {
       // The Framework's plain tooltip in class markup, as the clipboard
       // component writes it for an icon button's name.
@@ -190,7 +204,9 @@ class SfReferenceLink extends ReferenceLinkElement {
       surface.id = id;
       this._cutTooltip = surface;
     }
-    surface.querySelector('.sf-tooltip-text').textContent = words;
+    const text = surface.querySelector('.sf-tooltip-text');
+    // Written again, the same words would make the page dirty for nothing.
+    if (text.textContent !== words) text.textContent = words;
     if (!surface.isConnected) this.append(surface);
     if (this._cutLink && this._cutLink !== link) this._cutLink.removeAttribute('data-tooltip');
     this._cutLink = link;
@@ -224,13 +240,7 @@ class SfReferenceLink extends ReferenceLinkElement {
     if (typeof ResizeObserver === 'undefined' || !root || root === this._roomRoot) return;
     this._roomObserver?.disconnect();
     this._roomRoot = root;
-    this._roomObserver = new ResizeObserver(() => {
-      if (this._roomFrame) return;
-      this._roomFrame = requestAnimationFrame(() => {
-        this._roomFrame = 0;
-        this.markCutName();
-      });
-    });
+    this._roomObserver = new ResizeObserver(() => this.markCutName());
     this._roomObserver.observe(root);
   }
 
