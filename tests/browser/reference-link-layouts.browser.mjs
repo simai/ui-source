@@ -8,10 +8,17 @@
 // code is there. Chromium counts its own layouts (Performance.getMetrics):
 //   - 200 rows take no more of them than 20 do, give or take a few frames;
 //   - narrowed, so that the short names are cut too, the same.
+// Counted and said, not held: 20 and 200 long names that wrap. The ruler of
+// core/js/word-break.js is written and read word by word for each of them, so
+// Chromium's count may follow the rows there (desk note N2 on GB42); it was so
+// before the one pass. The line WRAPPED_LAYOUTS gives both counts and what one
+// row more costs.
 // In every browser:
 //   - from the first frame that shows it, a reference never moves;
 //   - each cut name, and no other, has its whole words in a tooltip, shown under the
 //     pointer and on the keyboard's focus;
+//   - drawn and given the focus by the page in one task, before the frame that
+//     reads its name, a reference shows the whole of it too (desk note N1);
 //   - overflow="wrap" wraps, has no tooltip, and its long word its hyphen;
 //   - no error reaches the page («ResizeObserver loop», GB41).
 // Red on a build without core/js/measure-pass.js: by the counts, and by them
@@ -36,6 +43,7 @@ const SPARE = 20;
 const LONG = 'Согласование закупочной документации с региональным представительством';
 const SHORT = 'Договор поставки';
 const rowsOf = (count) => Array.from({length: count}, (_, at) => `<tr><td><sf-reference-link line="1" href="#long-${at}" label="${LONG} ${at}"></sf-reference-link></td><td><sf-reference-link line="1" href="#short-${at}" label="${SHORT}"></sf-reference-link></td></tr>`).join('');
+const wrapsOf = (count) => Array.from({length: count}, (_, at) => `<tr><td><sf-reference-link overflow="wrap" href="#wrap-${at}" label="${LONG} ${at}"></sf-reference-link></td><td></td></tr>`).join('');
 const WRAP = '<sf-reference-link overflow="wrap" href="#wrap" label="Высокопревосходительствующему"></sf-reference-link>';
 const page = (dir, count) => `<!doctype html><html lang="ru" dir="${dir}"><head><meta charset="utf-8"><link rel="icon" href="data:,">
 <style>body{margin:0;padding:16px}table{inline-size:560px;table-layout:fixed}td{padding:8px;overflow:hidden}#wrap{inline-size:120px}</style>
@@ -142,6 +150,19 @@ for (const engine of engines) {
         await tab.evaluate(acted, {act: 'width', value: 560, frames: 12});
         await said('widened again');
 
+        // Long names that wrap: every one is measured by the ruler.
+        await tab.evaluate(acted, {act: 'draw', value: '', frames: 4});
+        await counted('wrapped', async () => {
+          await tab.evaluate(acted, {act: 'draw', value: wrapsOf(rows), frames: 20});
+          await tab.waitForFunction((count) => document.querySelectorAll('#rows a.sf-reference-link__link').length === count, rows);
+          await tab.evaluate(acted, {act: 'wait', frames: 12});
+        });
+        const wrapped = await tab.evaluate(() => [...document.querySelectorAll('#rows .sf-reference-link')].map((root) => {
+          const link = root.querySelector('a.sf-reference-link__link');
+          return {wraps: /--wrap\b/u.test(root.className), lines: Math.round(link.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(link).lineHeight)), tip: Boolean(root.parentElement.querySelector('[data-tooltip], .sf-tooltip'))};
+        }));
+        check('wrapped: every long name stands on two lines or more, with no tooltip', wrapped.length === rows && wrapped.every((one) => one.wraps && one.lines >= 2 && !one.tip), wrapped.filter((one) => !one.wraps || !(one.lines >= 2) || one.tip).slice(0, 3));
+
         // Not counted: reading the boxes each frame lays the page out itself.
         await tab.evaluate(acted, {act: 'draw', value: '', frames: 4});
         const boxes = await tab.evaluate(acted, {act: 'draw', value: rowsOf(rows), frames: 20, watch: true});
@@ -166,6 +187,22 @@ for (const engine of engines) {
         check('Tab comes to the first reference', at === '#long-0', at);
         await appears('on the focus');
 
+        // The focus shows (it came by the keyboard just now), so the one the
+        // page gives next does too.
+        const early = await tab.evaluate(async () => {
+          const one = document.createElement('sf-reference-link');
+          one.setAttribute('line', '1');
+          one.setAttribute('href', '#new');
+          one.setAttribute('label', document.querySelector('#rows sf-reference-link').getAttribute('label'));
+          const cell = document.querySelector('#rows td');
+          cell.replaceChildren(one);
+          one.focus();
+          for (let at = 0; at < 60 && !one.querySelector('.sf-tooltip'); at += 1) await new Promise((done) => { requestAnimationFrame(done); });
+          return {focused: document.activeElement?.getAttribute('href'), linked: Boolean(one.querySelector('a[data-tooltip]'))};
+        });
+        check('a new reference has the focus the page gave it', early.focused === '#new' && early.linked, early);
+        await appears('when the page draws it and focuses it in one task');
+
         const wrap = await tab.evaluate(() => { const root = document.querySelector('#wrap .sf-reference-link'); return {name: root.className, tip: Boolean(root.parentElement.querySelector('[data-tooltip], .sf-tooltip'))}; });
         check('the wrapping one has its hyphen and no tooltip', /--wrap\b/u.test(wrap.name) && /--hyphens\b/u.test(wrap.name) && !wrap.tip, wrap);
         const told = await tab.evaluate(() => window.told);
@@ -175,6 +212,10 @@ for (const engine of engines) {
       if (engine !== 'chromium') continue;
       view = `${engine} ${dir} #${load}`;
       counts.push({view, ...taken});
+      {
+        const [few, many] = [taken['wrapped 20'], taken['wrapped 200']];
+        console.log(`WRAPPED_LAYOUTS ${view}: 20 rows ${few.layouts} (${few.ms} ms), 200 rows ${many.layouts} (${many.ms} ms), one row more ${((many.layouts - few.layouts) / 180).toFixed(2)}`);
+      }
       for (const what of ['opened', 'drawn', 'narrowed']) {
         const [few, many] = [taken[`${what} 20`], taken[`${what} 200`]];
         check(`${what}: the layouts do not follow the rows`, many.layouts <= few.layouts + SPARE, {20: few, 200: many});

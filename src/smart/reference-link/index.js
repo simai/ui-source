@@ -24,6 +24,12 @@ const ReferenceLinkElement = elementFromManifest(manifest, {
   aliases,
 });
 
+// The links whose focus came before their tooltip was linked: the tooltip's
+// controller (component tooltip, 1.8.4) shows it when it links one. Page-wide,
+// as the controller's own group: each bundle carries its modules.
+const FOCUSED_FIRST = Symbol.for('sf.tooltip.focused-first');
+const focusedFirst = () => globalThis[FOCUSED_FIRST] || (globalThis[FOCUSED_FIRST] = new WeakSet());
+
 class SfReferenceLink extends ReferenceLinkElement {
 
   get templateName() {
@@ -137,6 +143,17 @@ class SfReferenceLink extends ReferenceLinkElement {
     return undefined;
   }
 
+  onConnected() {
+    super.onConnected?.();
+    this.addEventListener('focusin', this.handleNameFocus);
+  }
+
+  // A page may draw a reference and give it the focus in one task (1.4.2),
+  // before the frame that reads whether its name is cut.
+  handleNameFocus = (event) => {
+    if (this._cutAsked && event.target?.matches?.('a.sf-reference-link__link')) this._focusedLink = event.target;
+  };
+
   disconnectedCallback() {
     this._roomObserver?.disconnect();
     this._roomObserver = null;
@@ -157,11 +174,13 @@ class SfReferenceLink extends ReferenceLinkElement {
   // written each in its turn, 20 rows laid the whole page out 78 times. The
   // tooltip is hidden, so the first paint is the same.
   markCutName() {
+    this._cutAsked = true;
     measureTogether(this, () => this.readCutName(), (name) => this.writeCutName(name));
   }
 
   // What the page shows: the link and its whole name when it is cut.
   readCutName() {
+    this._cutAsked = false;
     const root = this.querySelector(':scope > .sf-reference-link');
     const link = root && !root.matches('.sf-reference-link--inline, .sf-reference-link--wrap')
       ? root.querySelector('a.sf-reference-link__link')
@@ -173,6 +192,8 @@ class SfReferenceLink extends ReferenceLinkElement {
   }
 
   writeCutName({link, words}) {
+    const focused = this._focusedLink;
+    this._focusedLink = null;
     let surface = this._cutTooltip;
     if (!link) {
       if (surface) {
@@ -210,7 +231,9 @@ class SfReferenceLink extends ReferenceLinkElement {
     if (!surface.isConnected) this.append(surface);
     if (this._cutLink && this._cutLink !== link) this._cutLink.removeAttribute('data-tooltip');
     this._cutLink = link;
-    if (link.getAttribute('data-tooltip') !== surface.id) link.setAttribute('data-tooltip', surface.id);
+    if (link.getAttribute('data-tooltip') === surface.id) return;
+    if (focused === link && doc.activeElement === link) focusedFirst().add(link);
+    link.setAttribute('data-tooltip', surface.id);
   }
 
   // ─── overflow="wrap" (1.4.0, owner decision 2026-12-26) ───────
