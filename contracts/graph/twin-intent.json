@@ -1258,6 +1258,14 @@
       "reason": "fix/late-face-rest: the element measures its words once and now measures again when their face has loaded; the row with «+N» is the element's own (js/tag-row.js); the class twin measures nothing",
       "decision": "Framework coordinator, 2026-12-27: the class twins need no change; the desk accepted both branches by code (2026-12-27-late-face-rest-r2-accept; 2026-12-27-smart-patched-state-r2-accept, at b4d2e9b3d)",
       "date": "2026-12-27"
+    },
+    {
+      "unit": "smart.reference-link",
+      "version": "1.4.1",
+      "twin": "component.reference-link",
+      "reason": "fix/gb42-reference-link-layout: when the element reads whether its name is cut, and writes its tooltip, moved to one pass for the whole page; the class twin measures nothing and has no tooltip of its own",
+      "decision": "Marked by the integrator of GB42 on 2026-12-28 after reading the class twin, with the coordinator's order to merge 096a2b996; for the desk to confirm by code",
+      "date": "2026-12-28"
     }
   ]
 }
