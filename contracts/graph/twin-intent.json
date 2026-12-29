@@ -1266,6 +1266,22 @@
       "reason": "fix/gb42-reference-link-layout: when the element reads whether its name is cut, and writes its tooltip, moved to one pass for the whole page; the class twin measures nothing and has no tooltip of its own",
       "decision": "Marked by the integrator of GB42 on 2026-12-28 after reading the class twin, with the coordinator's order to merge 096a2b996; for the desk to confirm by code",
       "date": "2026-12-28"
+    },
+    {
+      "unit": "smart.reference-link",
+      "version": "1.4.2",
+      "twin": "component.reference-link",
+      "reason": "fix/reference-link-focus: the element tells the tooltip's controller of a focus that came before its name was measured; the class twin measures nothing and has no tooltip of its own",
+      "decision": "Marked by the author of the branch on 2026-12-28 after reading the class twin; for the desk to confirm by code",
+      "date": "2026-12-28"
+    },
+    {
+      "unit": "component.tooltip",
+      "version": "1.8.4",
+      "twin": "smart.tooltip",
+      "reason": "fix/reference-link-focus: the controller shows the tooltip of a link whose focus came before it was linked; sf-tooltip draws the surface and has no controller of its own",
+      "decision": "Marked by the author of the branch on 2026-12-28 after reading the Smart twin; for the desk to confirm by code",
+      "date": "2026-12-28"
     }
   ]
 }

@@ -62,6 +62,11 @@ const TOUCH_SHOWN = 1500;
 // one shared record, not on a module-scope one of its own.
 const GROUP = Symbol.for('sf.tooltip.group');
 const group = () => globalThis[GROUP] || (globalThis[GROUP] = {open: 0, closedAt: -Infinity});
+// The triggers whose focus came before their tooltip was linked: a part that
+// measures its name at the start of a frame (sf-reference-link 1.4.2) puts its
+// link here, and the controller answers that focus when it links it. Any
+// other trigger that gets a tooltip under the focus shows none, as before.
+const FOCUSED_FIRST = Symbol.for('sf.tooltip.focused-first');
 const now = () => globalThis.performance?.now?.() ?? Date.now();
 const warm = () => group().open > 0 || now() - group().closedAt < GROUP_WINDOW;
 
@@ -190,6 +195,7 @@ class SfTooltipController {
     this.trigger.addEventListener('click', this.onPress);
     this.trigger.addEventListener('contextmenu', this.onContextMenu);
     tooltipInstances.set(this.trigger, this);
+    if (globalThis[FOCUSED_FIRST]?.delete(this.trigger) && this.trigger.ownerDocument.activeElement === this.trigger) this.handleFocusIn();
   }
 
   // A tooltip that only repeats the trigger's name -- the usual case for an
