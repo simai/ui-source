@@ -139,7 +139,7 @@ globalThis.getComputedStyle = (node) => ({
   display: node.hasAttribute?.('data-sf-tag-over') ? 'none' : 'flex',
 });
 
-for (const name of ['segmented', 'steps', 'wizard', 'tag', 'tag-group', 'file-preview']) await import(`../src/smart/${name}/index.js`);
+for (const name of ['segmented', 'steps', 'wizard', 'tag', 'tag-group', 'file-preview', 'popover']) await import(`../src/smart/${name}/index.js`);
 
 const set = (host, attributes) => { for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value); };
 const LABELS = ['Address', 'Database', 'Mail', 'Finish'];
@@ -389,6 +389,38 @@ for (const [hidden, room] of [[1, 360], [2, 320], [5, 120]]) {
     await drop(box);
   });
 }
+
+// The popover says on «+N» what it opens and that it is closed. Since 1.2.5
+// «+N» is written once, before its button is there, and nothing told the
+// popover of the button: it stayed silent until the first press (GB42).
+test('sf-tag-group: «+N» says that it opens a window, and which, before any press', async () => {
+  const says = (host, what) => {
+    const button = host.querySelector('[data-sf-tag-group-more] sf-tag[slot="trigger"] button');
+    assert.ok(button, `${what}: «+N» is drawn`);
+    assert.equal(button.getAttribute('aria-expanded'), 'false', `${what}: closed`);
+    assert.equal(button.getAttribute('aria-haspopup'), 'dialog', `${what}: opens a dialog`);
+    const panel = host.querySelector('.sf-tag-group__panel');
+    assert.ok(panel.id);
+    assert.equal(button.getAttribute('aria-controls'), panel.id, `${what}: this one`);
+  };
+  const all = await quietGroup(320);
+  const {box, host} = all;
+  const popover = host.querySelector('sf-popover');
+  let told = 0; const {updateDom} = popover;
+  popover.updateDom = function () { told += 1; return updateDom.call(this); };
+  const rest = async (what) => { const was = told; await silent(all, what); assert.equal(told, was, `${what}: the popover rests`); };
+  says(host, 'drawn'); await rest('drawn');
+  for (const [what, act] of [['fewer fit', () => { box.room = 240; }], ['more fit', () => { box.room = 360; }], ['a wider face', () => arrive(11)], ['the first again', () => arrive(10)]]) {
+    await act(); await still();
+    says(host, what); await rest(what);
+  }
+  box.room = 2000; await still();
+  assert.equal(host.querySelector('[data-sf-tag-group-more]'), null, 'all fit: no «+N»');
+  box.room = 240; await still();
+  says(host, 'back'); await rest('back');
+  assert.ok(told <= 12, `${told} drawings of the popover`);
+  await drop(box);
+});
 
 test('sf-tag-group: a number wider than the next one does not take turns with it', async () => {
   // «+3» asks for more room than «+4»: with «+4» drawn three would do.

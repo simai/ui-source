@@ -3393,7 +3393,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/tag-group/smart.manifest.json",
-      "manifest_sha256": "7c7242f702c5869b87ca36a9f2d502dccf4c33f7b2b68f209b51315204d16bed",
+      "manifest_sha256": "df8ab726b5d1f8567e3569c9f78fc3b638aa23fb288f8231c21e0d17ea863793",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

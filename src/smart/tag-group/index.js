@@ -311,6 +311,7 @@ class SfTagGroup extends GroupElement {
       }
       this.fit();
       this.rove();
+      this.tellPopover();
     } finally {
       this._mutations?.takeRecords();
       this._busy = false;
@@ -453,6 +454,15 @@ class SfTagGroup extends GroupElement {
     const popover = more.firstElementChild;
     const panel = this.sfWord('more-panel', {count, vars: {n: count}});
     if (popover.getAttribute('label') !== panel) popover.setAttribute('label', panel);
+  }
+
+  // The popover writes on «+N»'s button that it opens a window, which one and
+  // that it is closed; drawn before the button is there, it wrote on nothing.
+  // The button's own drawing asks for this fit, so it is told once, then.
+  tellPopover() {
+    if (this._more?.parentElement !== this) return;
+    const button = this.stopOfItem(this._more);
+    if (button && !button.hasAttribute('aria-haspopup')) this._more.firstElementChild.requestComponentUpdate?.('trigger');
   }
 
   // The panel's tags: a copy per hidden tag, kept by its tag so a focused
