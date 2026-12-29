@@ -79,14 +79,15 @@ test('a sheet\'s level keeps its head on top, painted, and only a sheet\'s', () 
 
 // A list of 44 px rows under a 40 px head, seen through 200 px from y 100.
 function level({sheet, scrollTop}) {
-  const {showLevelRow} = new Function(`return {${method('showLevelRow')}};`)();
-  const head = {getBoundingClientRect: () => ({height: 40})};
+  const own = new Function(`return {${['showLevelRow', 'stayingHead', 'showRow', 'focusRow'].map(method).join(',')}};`)();
+  const head = {getBoundingClientRect: () => ({height: 40}), contains: (node) => node === back};
   const area = {scrollTop, getBoundingClientRect: () => ({top: 100, bottom: 300}), querySelector: () => head, closest: () => (sheet ? {} : null)};
   const focused = [];
   const row = {dataset: {sfEntry: '2/3'}, focus: (options) => focused.push(options),
     getBoundingClientRect: () => ({top: 100 + 40 + 3 * 44 - area.scrollTop, bottom: 100 + 40 + 4 * 44 - area.scrollTop})};
-  return {area, row, focused, run: (options) => showLevelRow.call({
-    syncMenuItems() {}, scrollArea: () => area, menuItems: () => [row], availableMenuItems: () => [row]}, '2/3', options)};
+  const back = {focus: (options) => focused.push(options)};
+  const menu = {...own, syncMenuItems() {}, scrollArea: () => area, menuItems: () => [row], availableMenuItems: () => [row]};
+  return {area, row, back, focused, menu, run: (options) => menu.showLevelRow('2/3', options)};
 }
 
 test('a row come back to stands under the head that stays, and is focused without a page scroll', () => {
@@ -100,4 +101,25 @@ test('a row come back to stands under the head that stays, and is focused withou
   const clear = level({sheet: true, scrollTop: 0});
   clear.run({top: 100});
   assert.equal(clear.area.scrollTop, 100, 'a row in view moves nothing');
+});
+
+// Firefox scrolls to no row that shows in part: one half under the head that
+// stays was left there (GB42).
+test('a row the keys go to is brought out from under the head that stays', () => {
+  const under = level({sheet: true, scrollTop: 160});
+  under.menu.focusRow(under.row);
+  assert.equal(under.row.getBoundingClientRect().top, 140, 'right under the head');
+  assert.deepEqual(under.focused, [{preventScroll: true}]);
+  const below = level({sheet: true, scrollTop: 0});
+  below.row.getBoundingClientRect = () => ({top: 290 - below.area.scrollTop, bottom: 334 - below.area.scrollTop});
+  below.menu.focusRow(below.row);
+  assert.equal(below.area.scrollTop, 34, 'and from under the lower edge');
+  const anchored = level({sheet: false, scrollTop: 160});
+  anchored.menu.focusRow(anchored.row);
+  assert.deepEqual([anchored.area.scrollTop, anchored.focused], [160, [undefined]], 'an anchored menu leaves it to the browser');
+  const back = level({sheet: true, scrollTop: 160});
+  back.menu.focusRow(back.back);
+  assert.deepEqual([back.area.scrollTop, back.focused], [160, [undefined]], 'so does the way back in the head itself');
+  assert.match(method('handleMenuKeyDown'), /this\.focusRow\(items\[next\]\);/u);
+  assert.match(method('typeahead'), /this\.focusRow\(found\);/u);
 });

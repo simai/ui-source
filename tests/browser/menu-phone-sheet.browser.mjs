@@ -74,7 +74,7 @@ Promise.all(['sf-menu-context', 'sf-button', 'sf-drawer', 'sf-tabs', 'sf-languag
   at('own').menu = entries;
   at('own').addEventListener('sf-button-select', (event) => chosen.push(event.detail.id));
   at('page').addEventListener('click', () => at('menu').toggleFor(at('page')));
-  at('near').addEventListener('pointerdown', (event) => event.preventDefault());
+  at('near').addEventListener('mousedown', (event) => event.preventDefault());
   at('near').addEventListener('click', () => at('menu').toggleFor(at('near')));
   at('list').addEventListener('click', () => at('menu').toggleFor(at('list'), {width: 'list'}));
   at('trigger').addEventListener('click', () => at('menu').toggleFor(at('trigger'), {width: 'trigger'}));
@@ -152,7 +152,8 @@ async function open(name, {width, theme, dir, text = '', touch = false, reduced 
   const tab = await context.newPage();
   const said = [];
   tab.on('pageerror', (error) => said.push(`pageerror ${error.message}`));
-  tab.on('console', (message) => { if (['error', 'warning'].includes(message.type())) said.push(`${message.type()} ${message.text()}`); });
+  // Firefox says of the page's own preloads that they were early.
+  tab.on('console', (message) => { if (['error', 'warning'].includes(message.type()) && !/preloaded with link preload was not used/u.test(message.text())) said.push(`${message.type()} ${message.text()}`); });
   await tab.goto(`${origin}/?theme=${theme}&dir=${dir}&text=${text}`);
   await tab.waitForFunction(() => window.ready && document.querySelector('#own .sf-button') && document.querySelector('#menu .sf-context-menu-item'), null, {timeout: 30000});
   await settle(tab);
@@ -204,6 +205,9 @@ async function phone(name, options) {
   await tab.mouse.move(195, box.y + 60, {steps: 4});
   await tab.mouse.move(195, box.y + box.height * 0.6, {steps: 4});
   await tab.mouse.up();
+  // The mouse of the swipe goes away: a finger has none, and an anchored menu
+  // opened under it later would open the submenu it rests on.
+  await tab.mouse.move(0, 0);
   await settle(tab);
   check('a swipe down closes it', (await look(tab)).surfaces === 0, null);
 
@@ -266,7 +270,10 @@ async function phone(name, options) {
     }), state);
     await tab.keyboard.press('Escape');
     await settle(tab);
-    check(`${id}: Escape closes the menu alone`, (await look(tab)).surfaces === 0 && await tab.evaluate(shown) && (await look(tab)).focus === id, await look(tab));
+    // Safari gives a pressed button no focus: it was, and comes back, on the
+    // window around it.
+    const around = (one) => one === id || (engine === 'webkit' && ['dialog', 'section'].includes(one));
+    check(`${id}: Escape closes the menu alone`, (await look(tab)).surfaces === 0 && await tab.evaluate(shown) && around((await look(tab)).focus), await look(tab));
     await tab.keyboard.press('Escape');
     await settle(tab, 600);
   }
@@ -275,6 +282,10 @@ async function phone(name, options) {
   const more = tab.locator('#tabs .sf-tabs-more button, #tabs button.sf-tabs-more').first();
   for (const [what, control] of [['SF.menu.open', tab.locator('#shared')], ['a list', tab.locator('#list')], ['the trigger\'s width', tab.locator('#trigger')],
     ['three languages', tab.locator('#language button').first()], ['tabs «Ещё»', more]]) {
+    // Escape left the focus on the control before, and its hint stands over the
+    // next one; a finger leaves none.
+    await tab.evaluate(() => document.activeElement?.blur?.());
+    await settle(tab);
     await press(tab, control, touch);
     state = await look(tab);
     check(`${what}: beside its control, as before`, state.surfaces === 1 && !state.sheet, state);

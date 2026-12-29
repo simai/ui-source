@@ -1013,17 +1013,32 @@ class SfContextMenu extends ContextMenuElement {
     const row = this.menuItems().find((item) => item.dataset.sfEntry === path) ?? this.availableMenuItems()[0];
     if (area) {
       area.scrollTop = top;
-      if (row) {
-        const seen = area.getBoundingClientRect(), box = row.getBoundingClientRect();
-        // A sheet's level keeps its head on top (1.30.0): what is under it is
-        // not in view.
-        const head = area.closest("[data-sf-sheet]") && area.querySelector(":scope > .sf-context-menu-drill-head");
-        const top = seen.top + (head ? head.getBoundingClientRect().height : 0);
-        if (box.top < top) area.scrollTop -= top - box.top;
-        else if (box.bottom > seen.bottom) area.scrollTop += box.bottom - seen.bottom;
-      }
+      if (row) this.showRow(row, area, this.stayingHead(area));
     }
     if (focus) row?.focus({preventScroll: true});
+  }
+
+  // A sheet's level keeps its head on top (1.30.0): what is under it is not in
+  // view.
+  stayingHead(area) {
+    return area?.closest("[data-sf-sheet]") ? area.querySelector(":scope > .sf-context-menu-drill-head") : null;
+  }
+
+  showRow(row, area, head) {
+    const seen = area.getBoundingClientRect(), box = row.getBoundingClientRect();
+    const top = seen.top + (head ? head.getBoundingClientRect().height : 0);
+    if (box.top < top) area.scrollTop -= top - box.top;
+    else if (box.bottom > seen.bottom) area.scrollTop += box.bottom - seen.bottom;
+  }
+
+  // A row the keys go to. A browser may leave a row that shows in part where
+  // it is (Firefox), and under a head that stays it is not seen: there the
+  // menu shows it itself. Elsewhere the browser's own scroll is enough.
+  focusRow(row) {
+    const area = this.scrollArea(), head = this.stayingHead(area);
+    if (!head || head.contains(row)) return row.focus();
+    this.showRow(row, area, head);
+    row.focus({preventScroll: true});
   }
 
   focusLevelStart() {
@@ -2029,7 +2044,7 @@ class SfContextMenu extends ContextMenuElement {
       .trim().toLowerCase().startsWith(this._typeahead.text));
     if (!found) return;
     event.preventDefault();
-    found.focus();
+    this.focusRow(found);
   }
 
   // A link row is a menuitem, and a menuitem answers Space as it answers
@@ -2063,7 +2078,7 @@ class SfContextMenu extends ContextMenuElement {
     }
     event.preventDefault();
     event.stopPropagation();
-    items[next].focus();
+    this.focusRow(items[next]);
   }
 
   // The manifest's settings, and what the menu reads more closely (its
