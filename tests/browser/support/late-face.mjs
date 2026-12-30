@@ -159,7 +159,13 @@ ${barred.flatMap(([key, form]) => form.bars.rooms.map((room) => `<div class="pag
         const check = (ok, what, got) => { checks += 1; if (!ok) failures.push({at, what, got}); };
         // commit: a hanging face must not hold the visit's own start.
         await pw.goto(`http://127.0.0.1:${server.address().port}/page?theme=${theme}&width=${width}${own ? '&own' : ''}`, {waitUntil: 'commit'});
-        await pw.waitForFunction(() => typeof boxes === 'function' && boxes().length && boxes().every(reads), null, {timeout: 30_000});
+        // Asked again and again: WebKit's waitForFunction never answers while a
+        // face hangs, though every box is drawn.
+        const until = Date.now() + 30_000;
+        while (!await pw.evaluate(() => typeof boxes === 'function' && boxes().length > 0 && boxes().every((box) => Boolean(reads(box))))) {
+          if (Date.now() > until) throw new Error(`${at}: not every box is drawn in 30 s`);
+          await pw.waitForTimeout(50);
+        }
         await pw.waitForTimeout(Math.max(late, 0) + 700);
         const seen = await pw.evaluate(async () => {
           const names = boxes().map((box) => ({form: box.dataset.form, room: box.dataset.room}));
