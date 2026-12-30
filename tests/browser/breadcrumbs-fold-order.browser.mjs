@@ -80,7 +80,7 @@ const bars = `<!doctype html><html lang="en" class="theme-light"><head><meta cha
   const reads = (box) => (row(box) ? [...row(box).children].map((one) => (one.querySelector('.sf-breadcrumbs-item:not(.sf-breadcrumbs-item--separator)')?.textContent ?? '').trim()).join(' > ') : '');
   const drawings = new Map();
   document.addEventListener('sf-updated', (event) => { drawings.set(event.target, (drawings.get(event.target) ?? 0) + 1); }, true);
-  const boxes = () => [...document.querySelectorAll('#all > div')];
+  const boxes = () => [...document.querySelectorAll('#all > .page-bar')];
   const place = () => { drawings.clear(); for (const box of boxes()) { box.firstElementChild.replaceChildren(); make(box.firstElementChild, LONG); } };
   const quiet = async () => { let last = ''; for (let same = 0, n = 0; same < 20 && n < 600; n += 1) { await new Promise(requestAnimationFrame); const all = boxes().map(reads); const next = all.join('|'); same = next === last && all.every(Boolean) ? same + 1 : 0; last = next; } return boxes().map(reads); };
   const start = async () => {
