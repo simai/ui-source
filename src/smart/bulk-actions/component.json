@@ -289,6 +289,13 @@
       "name": "cl-icon"
     },
     {
+      "name": "icons",
+      "lazy": true,
+      "$comment": [
+        "The measure of the row's words leaves out an icon's name, asked by its class (1.4.5); the sheet itself comes with cl-icon, so nothing more is loaded."
+      ]
+    },
+    {
       "name": "cl-modal",
       "lazy": true,
       "$comment": [

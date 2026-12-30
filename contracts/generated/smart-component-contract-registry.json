@@ -287,6 +287,7 @@
       "composition": {
         "public_parts": [],
         "uses": [
+          "component.icons",
           "smart.button",
           "smart.button-icon",
           "smart.confirm",
@@ -305,7 +306,7 @@
       "kind": "smart",
       "lifecycle": "experimental",
       "manifest_path": "src/smart/bulk-actions/smart.manifest.json",
-      "manifest_sha256": "02cacaca2ca5da75689ed1c7642b6c6be646990d0e624e6f3a9fe92c71a3482e",
+      "manifest_sha256": "fa28b0097923e031d9bc8ee2dd0d00dc4a3c3acb4afb33249b76b4a64adedd53",
       "reuse_mode": "whole",
       "runtime_pair": {
         "ui_revision": "0000000000000000000000000000000000000000",

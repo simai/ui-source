@@ -33,6 +33,7 @@
   "exported_parts": [],
   "composition": {
     "uses": [
+      "component.icons",
       "smart.button",
       "smart.button-icon",
       "smart.confirm",
@@ -444,7 +445,7 @@
       },
       {
         "path": "src/smart/bulk-actions/rule.js",
-        "sha256": "fb6d8a35be408c2bd0c72317e9937ad8064d5754bca9741f62baf363e44535ae"
+        "sha256": "fe5fb531244db1b6ad5774d97b0b56dd2d8a59c02bc06b297dfb3275fc81ac57"
       },
       {
         "path": "src/smart/bulk-actions/docs.md",

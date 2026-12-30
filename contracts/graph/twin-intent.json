@@ -1282,6 +1282,22 @@
       "reason": "fix/reference-link-focus: the controller shows the tooltip of a link whose focus came before it was linked; sf-tooltip draws the surface and has no controller of its own",
       "decision": "Marked by the author of the branch on 2026-12-28 after reading the Smart twin; for the desk to confirm by code",
       "date": "2026-12-28"
+    },
+    {
+      "unit": "smart.steps",
+      "version": "1.5.3",
+      "twin": "component.step",
+      "reason": "fix/gb42-bulk-flash-only: the element asks document.fonts.ready beside loadingdone, which WebKit never sends; the class twin chooses no layout by the width of its words",
+      "decision": "Marked by the author of the branch on 2026-12-30 after reading the class twin; for the desk to confirm by code",
+      "date": "2026-12-30"
+    },
+    {
+      "unit": "smart.file-preview",
+      "version": "1.6.3",
+      "twin": "component.file-preview",
+      "reason": "fix/gb42-bulk-flash-only: the element asks document.fonts.ready beside loadingdone, which WebKit never sends; the class twin has no script and cuts no name in the middle",
+      "decision": "Marked by the author of the branch on 2026-12-30 after reading the class twin; for the desk to confirm by code",
+      "date": "2026-12-30"
     }
   ]
 }
