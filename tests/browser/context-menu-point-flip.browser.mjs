@@ -12,7 +12,8 @@
 //  - a menu too wide for either side of the pointer stands --sf-space-1/2
 //    (12px at 1440, 8px at 390: adaptive) from the window's edge;
 //  - a menu opened at an element (the menu key, Shift+F10, a button) keeps its
-//    placement: below the element, not flipped across it.
+//    placement: below the element, not flipped across it. On a phone (390) it
+//    is the bottom sheet (sf-menu-context 1.30.0): the whole width, at the foot.
 import {resolve, join} from 'node:path';
 import {existsSync} from 'node:fs';
 import {chromium} from 'playwright';
@@ -83,7 +84,7 @@ const measure = (page) => page.evaluate(() => {
   return {
     left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom,
     width: document.documentElement.clientWidth, height: document.documentElement.clientHeight,
-    hscroll: scroller.scrollWidth > scroller.clientWidth, side: surface.dataset.sfSide || '',
+    hscroll: scroller.scrollWidth > scroller.clientWidth, side: surface.dataset.sfSide || '', sheet: surface.hasAttribute('data-sf-sheet'),
     focusIn: document.getElementById('menu').contains(document.activeElement),
   };
 });
@@ -143,7 +144,8 @@ try {
       if (Math.abs(m.top - 100) >= 1) failures.push({case: label, want: 'top on the pointer', top: m.top});
       if (m.hscroll) failures.push({case: label, want: 'no horizontal scroll'});
     }
-    // Opened at an element near the inline end: below it, shifted, not flipped.
+    // Opened at an element near the inline end: below it, shifted, not flipped;
+    // the bottom sheet on a phone.
     {
       const label = `${w} ${dir} opened at a button`;
       await page.focus('#keys');
@@ -152,7 +154,10 @@ try {
       const m = await measure(page);
       const button = await page.evaluate(() => document.getElementById('keys').getBoundingClientRect().toJSON());
       const back = await escape(page);
-      if (m.side !== 'block-end' || m.top < button.bottom) failures.push({case: label, want: 'below the button', side: m.side, top: m.top, buttonBottom: button.bottom});
+      if (w < 640) {
+        if (!m.sheet || Math.abs(m.bottom - m.height) >= 1 || m.left !== 0 || m.right !== m.width) failures.push({case: label, want: 'the bottom sheet', sheet: m.sheet, rect: [m.left, m.top, m.right, m.bottom]});
+        if (!m.focusIn) failures.push({case: label, want: 'focus in the sheet'});
+      } else if (m.side !== 'block-end' || m.top < button.bottom) failures.push({case: label, want: 'below the button', side: m.side, top: m.top, buttonBottom: button.bottom});
       if (m.left < 0 || m.right > m.width || m.hscroll) failures.push({case: label, want: 'on screen, no horizontal scroll', rect: [m.left, m.right]});
       if (back.focus !== 'keys') failures.push({case: label, want: 'Escape gives the focus back to the button', back});
     }
@@ -166,4 +171,4 @@ if (failures.length) {
   console.error(JSON.stringify(failures.slice(0, 20), null, 2));
   throw new Error(`${failures.length} point menu placement check(s) failed`);
 }
-process.stdout.write('Context menu at a point: PASS — the corner on the pointer, flipped across it at the right (RTL: left) and bottom edges, on screen, no horizontal scroll, focus in and back on Escape; too wide for either side: --sf-space-1/2 from the edge; opened at a button: below it, not flipped; 1440 and 390, LTR and RTL\n');
+process.stdout.write('Context menu at a point: PASS — the corner on the pointer, flipped across it at the right (RTL: left) and bottom edges, on screen, no horizontal scroll, focus in and back on Escape; too wide for either side: --sf-space-1/2 from the edge; opened at a button: below it, not flipped, on a phone the bottom sheet; 1440 and 390, LTR and RTL\n');

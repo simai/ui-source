@@ -20,7 +20,7 @@
 // few drawings. The unit half is
 // tests/breadcrumbs-fold-order.contract.test.mjs.
 import {createServer} from 'node:http';
-import {existsSync, readFileSync, statSync} from 'node:fs';
+import {existsSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extname, join, resolve} from 'node:path';
 import * as playwright from 'playwright';
 
@@ -214,6 +214,8 @@ server.closeAllConnections?.();
 server.close();
 // Rooms on both sides of the fold, or nothing was asked.
 if (!folded || !whole) failures.push({at: 'all', what: 'the rooms do not reach both a whole and a folded path', got: {folded, whole}});
+// All of them, to lay two builds side by side.
+if (process.env.PROBE_RECORD) writeFileSync(process.env.PROBE_RECORD, JSON.stringify({checks, failures}));
 if ((asserting && failures.length) || !checks) {
   console.error(JSON.stringify({failures: failures.slice(0, 40), count: failures.length}, null, 1));
   console.log(`breadcrumbs-fold-order: RED, ${failures.length} failure(s) of ${checks} check(s) over ${views} view(s)`);

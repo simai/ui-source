@@ -15,7 +15,7 @@
 // the room the other state gives back. It settles in a few drawings, in one of
 // the two states, and stays so when a face has come.
 import {createServer} from 'node:http';
-import {existsSync, readFileSync, statSync} from 'node:fs';
+import {existsSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {extname, join, resolve} from 'node:path';
 import * as playwright from 'playwright';
 
@@ -213,6 +213,8 @@ ${barred.flatMap(([key, form]) => form.bars.rooms.map((room) => `<div class="pag
   server.close();
   // Rooms on both sides of a fold, or nothing was asked.
   for (const [form, shown] of Object.entries(seenForms)) if (shown.size < 2) failures.push({at: 'all', what: `${form}: the rooms do not reach two fits`, got: [...shown]});
+  // All of them, to lay two builds side by side.
+  if (process.env.PROBE_RECORD) writeFileSync(process.env.PROBE_RECORD, JSON.stringify({checks, failures}));
   if ((asserting && failures.length) || !checks) {
     console.error(JSON.stringify({failures: failures.slice(0, 40), count: failures.length}, null, 1));
     console.log(`${probe}: RED, ${failures.length} failure(s) of ${checks} check(s) over ${views} view(s)`);
