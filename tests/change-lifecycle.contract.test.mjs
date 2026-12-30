@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync} from 'node:fs';
 import {execFileSync, spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {resolve, join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {isSchema} from '../src/core/js/composition/schema-name.mjs';
@@ -12,6 +13,7 @@ const journal = JSON.parse(read('contracts/changes/journal.json'));
 const policy = JSON.parse(read('contracts/lifecycle-policy.json'));
 const schema = JSON.parse(read('contracts/schema/change-journal.v1.schema.json'));
 const recordSchema = schema.$defs.record;
+const january = JSON.parse(read('contracts/changes/january-2027-removal.json'));
 const DATE = /^\d{4}-\d{2}-\d{2}$/u;
 
 // The first sweep day on or after deprecated_on + compat_days.
@@ -23,7 +25,16 @@ const removeAfter = (deprecatedOn) => {
   }
   return date.toISOString().slice(0, 10);
 };
+// The day is the UTC date: it turns at 00:00 UTC, 03:00 in Moscow.
 const today = process.env.SF_TODAY || new Date().toISOString().slice(0, 10);
+
+// The last day a compat record may stay: its extension or its sweep day; for
+// the records the January exception names, and only for them, its day.
+const heldByException = (record) => january.records.includes(record.id);
+const lastDay = (record) => (heldByException(record) ? january.until : record.extended_to || record.remove_after);
+const overdueOn = (records, day) => records
+  .filter((record) => record.stage === 'compat' && day > lastDay(record))
+  .map((record) => `${record.id} (due ${lastDay(record)})`);
 
 /* Legacy leaves the Framework on a calendar: a public name kept for
    compatibility is recorded in the journal with the date it was deprecated and
@@ -242,18 +253,40 @@ test('change journal: what comes due within the notice period is announced', (co
   const horizon = new Date(`${today}T00:00:00Z`);
   horizon.setUTCDate(horizon.getUTCDate() + (policy.notice_days || 7));
   const soon = journal.records
-    .filter((record) => record.stage === 'compat' && (record.extended_to || record.remove_after) <= horizon.toISOString().slice(0, 10))
-    .map((record) => `${record.id} (due ${record.extended_to || record.remove_after})`);
+    .filter((record) => record.stage === 'compat' && lastDay(record) <= horizon.toISOString().slice(0, 10))
+    .map((record) => `${record.id} (due ${lastDay(record)})`);
   // Not a failure: the reminder that a sweep, or an extension made before the
   // day, is due.
   if (soon.length) context.diagnostic(`sweep due soon: ${soon.join(', ')}`);
 });
 
 test('change journal: nothing stays in compat past its sweep day', () => {
-  const overdue = journal.records
-    .filter((record) => record.stage === 'compat' && today > (record.extended_to || record.remove_after))
-    .map((record) => `${record.id} (due ${record.extended_to || record.remove_after})`);
-  assert.deepEqual(overdue, [], 'sweep: remove the code, mark the record removed, or extend it once with a reason');
+  assert.deepEqual(overdueOn(journal.records, today), [], 'sweep: remove the code, mark the record removed, or extend it once with a reason');
+});
+
+/* The owner's one exception (2026-12-08: the old names leave in one January
+   removal). The one-extension rule stands for every record; the 54 that had
+   used their extension are held by name to the last day of January. The list
+   is closed: its size, its names and its day are pinned here, so a 55th
+   record, another one in its place or a later day fails. */
+test('change journal: the January exception is 54 named records and one day, no more', () => {
+  assert.equal(january.until, '2027-01-31', 'the owner set January; a later day is a new decision');
+  assert.equal(january.records.length, 54, 'the list is closed');
+  assert.equal(createHash('sha256').update([...january.records].sort().join('\n')).digest('hex'),
+    '42e4ed3f678edcdc2532501b8693efae8c05beea71e767ec4ab619b93bb7be87', 'the same 54 names');
+  const byId = new Map(journal.records.map((record) => [record.id, record]));
+  for (const id of january.records) {
+    const record = byId.get(id);
+    assert.ok(record, `${id}: a record of the journal`);
+    assert.equal(record.extended_to, '2026-12-31', `${id}: it had used its one extension`);
+  }
+  // Both sides of both days, whatever today is.
+  const compat = {stage: 'compat', remove_after: '2026-12-01', extended_to: '2026-12-31'};
+  const held = {...compat, id: january.records[0]};
+  assert.deepEqual(overdueOn([held], '2027-01-31'), []);
+  assert.deepEqual(overdueOn([held], '2027-02-01'), [`${held.id} (due 2027-01-31)`]);
+  assert.deepEqual(overdueOn([{...compat, id: 'not-in-the-list'}], '2026-12-31'), []);
+  assert.deepEqual(overdueOn([{...compat, id: 'not-in-the-list'}], '2027-01-01'), ['not-in-the-list (due 2026-12-31)']);
 });
 
 test('change journal: records are appended, never deleted', (context) => {

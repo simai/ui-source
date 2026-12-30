@@ -69,6 +69,8 @@
           "of": "sf-list-feed",
           "owner": "framework",
           "remove_after": "2027-01-01",
+          "extended_to": "2027-01-31",
+          "extension_reason": "ui-pro still ships the element (components/src/smart/message-log); it leaves in the one January removal (owner decision 2026-12-08).",
           "record": "tag-sf-message-log-to-sf-list-feed"
         }
       ],
@@ -174,6 +176,8 @@
           "of": "sf-tile-metric",
           "owner": "framework",
           "remove_after": "2027-01-01",
+          "extended_to": "2027-01-31",
+          "extension_reason": "ui-chart still ships the element (package/src/smart/chart-metric); it leaves in the one January removal (owner decision 2026-12-08).",
           "record": "tag-sf-chart-metric-to-sf-tile-metric"
         }
       ],

@@ -136,7 +136,22 @@ test('the pro bundle may copy a set until the bundle ends, never after', () => {
   for (const tag of ['sf-view', 'sf-view-table', 'sf-view-properties', 'sf-editor', 'sf-chat-window']) {
     assert.ok(after.includes(`${tag}: shipped by pro and ${familyOf(tag)}; a tag lives in one package`), `${tag}\n${after.join('\n')}`);
   }
-  assert.ok(after.some((line) => line.includes('sf-message-log: the alias element ended on 2027-01-01')));
+  assert.ok(after.some((line) => line.includes('sf-message-log: the alias element ended on 2027-01-31')));
+});
+
+/* An alias element is extended as its journal record is: once, for at most 30
+   days, with a reason, to the same day. */
+test('an alias element lives to its extension, the journal record\'s own, and not a day longer', () => {
+  const journal = json('contracts/changes/journal.json').records;
+  const ended = (today) => run({today}).filter((line) => line.includes('the alias element ended on'));
+  assert.deepEqual(ended('2027-01-31'), []);
+  assert.deepEqual(ended('2027-02-01').sort(), [
+    'chart sf-chart-metric: the alias element ended on 2027-01-31', 'pro sf-message-log: the alias element ended on 2027-01-31']);
+  for (const row of packages.packages.flatMap((pkg) => pkg.alias_elements ?? [])) {
+    const record = journal.find(({id}) => id === row.record);
+    assert.deepEqual([row.remove_after, row.extended_to], [record.remove_after, record.extended_to], row.element);
+    if (row.extended_to) assert.ok(row.extension_reason.length > 20, `${row.element}: an extension names its reason`);
+  }
 });
 
 test('the package list is the registry\'s sets and the bundle, each read at a revision', () => {

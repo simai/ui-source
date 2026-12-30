@@ -21,6 +21,12 @@ A record is removed on the first sweep day (the 1st of a month) at least 30
 days after it was deprecated. A record may be extended once, by at most 30
 days, with a reason naming the consumer that still depends on it.
 
+One exception stands beside the rule, by the owner's decision of 2026-12-08
+(the old names leave in one January removal):
+`contracts/changes/january-2027-removal.json` holds 54 named records, which had
+used their extension, to 2027-01-31. The list is closed; the test pins its
+names and its day.
+
 ## Deprecating a name
 
 1. Keep the old name working in a shared place: `aliases` or `valueAliases` on

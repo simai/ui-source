@@ -74,7 +74,9 @@ test('tag rows: the Smart base defines them, the element alias shim leaves them'
   assert.deepEqual(tags.refused.map((row) => row.reason), ['not-this-tag', 'bad-old-tag', 'remove-after-before-since']);
 });
 
-test('tag helpers: both names, one selector, the definition and one note per page', async () => {
+test('tag helpers: both names, one selector, the definition and one note per page', async (t) => {
+  // The rows end on 2027-01-01; the test names its day and does not take today's.
+  t.mock.timers.enable({apis: ['Date'], now: Date.parse('2027-01-01T23:59:59Z')});
   const defined = new Map();
   const warnings = [];
   const saved = {customElements: globalThis.customElements, console: globalThis.console, document: globalThis.document};
@@ -121,6 +123,16 @@ test('tag helpers: both names, one selector, the definition and one note per pag
     tags.noteTagAlias(table);
     assert.match(warnings.at(-1), /<sf-table> is now <sf-view-table>; the old tag works until 2027-01-01\. Write <sf-view-table> from the component package pro\./u);
     assert.equal(listDeprecations().find((entry) => entry.kind === 'tag' && entry.from === 'sf-table')?.package, 'pro', 'SF.deprecations points to the package');
+    // The other side of the day: the row is expired, and the console says so once.
+    t.mock.timers.setTime(Date.parse('2027-01-02T00:00:00Z'));
+    const before = warnings.length;
+    const lookup = tags.listTagAliases().find((row) => row.from === 'sf-lookup');
+    tags.noteTagAlias(lookup);
+    tags.noteTagAlias(lookup);
+    assert.equal(warnings.length, before + 1, 'once');
+    assert.match(warnings.at(-1), /was due to leave after 2027-01-01/u);
+    assert.doesNotMatch(warnings.at(-1), /works until/u);
+    assert.equal(listDeprecations().find((entry) => entry.kind === 'tag' && entry.from === 'sf-lookup')?.expired, true);
     assert.equal(typeof globalThis.SF.tags.selector, 'function', 'SF.tags for scripts that are not bundles');
   } finally {
     Object.assign(globalThis, saved);
@@ -157,7 +169,8 @@ for (const row of rows) {
     assert.ok(record, `${where}: no kind "tag" record in contracts/changes/journal.json`);
     assert.equal(record.rewrite, 'rename-tag');
     assert.equal(record.deprecated_on, row.since, `${record.id}: deprecated_on is the row's since`);
-    assert.equal(record.extended_to || record.remove_after, row.remove_after, `${record.id}: the same day as the row`);
+    // An extension moves the removal, not the day the page is told.
+    assert.equal(record.remove_after, row.remove_after, `${record.id}: the same day as the row`);
     if (record.stage === 'compat') assert.ok(existsSync(resolve(root, `src/smart/${folder}/aliases.json`)));
     // The events whose name carried the tag keep their old names too.
     const aliases = readJson(`src/smart/${folder}/aliases.json`).aliases;
@@ -368,7 +381,7 @@ for (const row of packageRows) {
     assert.equal(record.kind, 'tag');
     assert.equal(record.rewrite, 'rename-tag');
     assert.equal(record.deprecated_on, row.since);
-    assert.equal(record.extended_to || record.remove_after, row.remove_after);
+    assert.equal(record.remove_after, row.remove_after);
     assert.ok(record.items.some((entry) => entry.from === from && entry.to === to && entry.component === to), `${where}: the record's item`);
     // Every event the record renames is <old>-<verb> -> <new>-<verb>.
     for (const entry of record.items.filter((one) => one.from.startsWith(`${from}-`) && one.to.startsWith(`${to}-`))) {
