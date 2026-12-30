@@ -164,7 +164,9 @@ test('C187 (8): the small parts leave through the same table', () => {
   for (const folder of ['tab', 'outline', 'hideShow']) assert.match(read(`src/component/${folder}/docs/docs.md`), /Retired \(owner decision C187 \(8\)/u, folder);
 });
 
-test('C187 (1): the Loader notes a retired name or sheet once in SF.deprecations, expired after the date', () => {
+test('C187 (1): the Loader notes a retired name or sheet once in SF.deprecations, expired after the date', (t) => {
+  // The last moment of the day; the test names its day.
+  t.mock.timers.enable({apis: ['Date'], now: Date.parse('2027-01-01T23:59:59Z')});
   clearDeprecations();
   assert.equal(aliases.noteUtilityClassAlias('md:ring-3'), 'md:ring-2');
   assert.equal(aliases.noteRetiredUtilitySheets('md:m-top-a1', ['margin-ext/md']), true);
@@ -175,7 +177,8 @@ test('C187 (1): the Loader notes a retired name or sheet once in SF.deprecations
   assert.ok(notes.some((note) => note.from === 'md:ring-3' && note.to === 'md:ring-2' && note.remove_after === '2027-01-01' && !note.expired));
   assert.ok(notes.some((note) => note.from === 'md:m-top-a1' && note.to === null && note.kind === 'class'));
   assert.ok(notes.some((note) => note.from === 'divide-opacity-5' && note.to === 'divide-outline-variant'));
-  aliases.noteUtilityClassAlias('ease-in', Date.parse('2027-01-02T00:00:00Z'));
+  t.mock.timers.setTime(Date.parse('2027-01-02T00:00:00Z'));
+  aliases.noteUtilityClassAlias('ease-in');
   assert.ok(listDeprecations().some((note) => note.from === 'ease-in' && note.expired === true));
   const loader = read('src/core/js/loader.js');
   assert.match(loader, /noteUtilityClassAlias\(token\);/u);
