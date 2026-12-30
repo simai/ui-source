@@ -544,7 +544,7 @@ class SfBulkActions extends BulkActionsElement {
     };
     const offer = this.currentOffer();
     const taken = offer && root.querySelector('.sf-bulk-actions__offer > button');
-    if (taken?.textContent.trim() === offer?.text && getComputedStyle(taken).display.includes('flex')) {
+    if (taken && taken.textContent.trim() === offer.text && getComputedStyle(taken).display.includes('flex')) {
       const {width} = taken.getBoundingClientRect();
       if (width > 0) keep(this.offerKey(offer), width, offer.text, false);
     }

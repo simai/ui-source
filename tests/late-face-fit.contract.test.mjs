@@ -221,3 +221,34 @@ for (const [name, kind] of Object.entries(KINDS)) {
     assert.ok(torn, 'some rooms stand between the two');
   });
 }
+
+// Most bars have no offer: a part of the page is taken, or nothing more is to
+// be taken. A measure that asks for the offer's button all the same stops the
+// fit, and the row never folds.
+for (const [name, given, room, wider] of [
+  ['part of the page is taken', {place: 'inline', count: '5', 'page-count': '12', total: '240'}, 420, 1200],
+  ['no total is given', {place: 'top', count: '5'}, 420, 1200],
+  ['part of the page is taken, in the list\'s row', {place: 'row', count: '5', 'page-count': '12', total: '240'}, 420, 1200],
+]) test(`sf-bulk-actions without an offer, ${name}: it folds, opens and hears a late face`, async () => {
+  const kind = {...KINDS['sf-bulk-actions on a wide page'], draw(box) {
+    const host = document.createElement('sf-bulk-actions');
+    for (const [key, value] of Object.entries(given)) host.setAttribute(key, value);
+    host.actions = ACTIONS;
+    box.append(host);
+    return host;
+  }};
+  const narrow = await fresh(kind, room, 10);
+  const wide = await fresh(kind, wider, 10);
+  assert.ok(!narrow.includes('offer') && narrow.includes('more'), narrow);
+  assert.ok(fullness(wide) > fullness(narrow), `${wide} against ${narrow}`);
+  for (const [first, last] of [[10, 6], [6, 10]]) {
+    const want = await fresh(kind, room, last);
+    face = first;
+    const box = holder(room); const host = kind.draw(box); await still();
+    await arrive(last);
+    assert.equal(kind.shown(host), want, `a letter ${first} then ${last}`);
+    box.room = wider; await resized();
+    assert.equal(kind.shown(host), await fresh(kind, wider, last), 'on a wider bar');
+    box.remove(); await still();
+  }
+});
