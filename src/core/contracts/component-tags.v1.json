@@ -84,7 +84,7 @@
     {
       "tag": "sf-bulk-actions",
       "package": "smart",
-      "version": "1.4.4",
+      "version": "1.4.5",
       "loaded_by": "loader",
       "rule": "cl-bulk-actions",
       "id": "smart.bulk-actions"

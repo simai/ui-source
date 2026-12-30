@@ -2,7 +2,7 @@
   "$comment": "The source of sf-bulk-actions' element plumbing (core/js/element-manifest.js), in the 1.4 form (scripts/generate-component-files.mjs writes rule.js, studio.fixture.json, studio.scenario.json, probe.json and smart.manifest.json from it). A new component, made against standard simai.smart-component 1.3.16 and vocabulary 1.1.5: owner decisions C291 (1) and C295 (2026-11-17; research ui-control control/research/2026-11-17-sf-bulk-actions/README.md, prototype prototypes/sf-bulk-actions-study.html, variant A).",
   "id": "smart.bulk-actions",
   "tag": "sf-bulk-actions",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "kind": "leaf",
   "family": "bulk",
   "settings": {
@@ -405,7 +405,8 @@
     "version 1.4.1 (2026-12-02, group build 25, View r23b r1 return, msg-dcb0fe83; owner decision C441; above 1.4.0, the highest on every origin branch): a patch, behaviour and look. The row (place=\"row\") whose count and offer -- which never fold (C441) -- with ×, the line and «⋯» do not fit one line even with every action in «⋯» (390 px after «Выбрать все 48»: 372 in 364) wraps onto a second line instead of overflowing: ×, the count and the offer on the first, «⋯» on the second, --sf-gap--actions apart, the parting line not drawn there (class sf-bulk-actions--wrap, not held). It is one held line again when the bar is as wide as that line needs, or when its words change. Other places unchanged. component.json declares its values (none). Settings, values, events, keys and words unchanged.",
     "version 1.4.2 (2026-12-27, fix/gb42-breadcrumbs-table-gap; numbered above every branch; the train may renumber): a patch. The actions in the row, the offer in «⋯» on a phone and the second line of the list's own row follow the bar's room and the final face of its words: a face that loads after the fit changes the words and not the observed bar, and the widths taken in the first face were kept. The element listens for loadingdone, as sf-breadcrumbs, sf-tabs and sf-menu do, forgets those widths and fits again when its own words have another width (an icon's face leaves the row and its «⋯» alone). Settings, values, events, markup, words and look unchanged.",
     "version 1.4.3 (2026-12-27, fix/gb42-breadcrumbs-table-gap; the train may renumber): a patch. A fuller row that takes room itself -- a scrollbar the folded one does not need -- took an action, the offer or the one line back and folded it again, frame after frame without end (older than 1.4.2). What was taken back and folded again before it was seen to fit is taken back only on a wider bar, or with other words: the folded row wins, the one that fits for sure. Settings, values, events, markup, words and look unchanged.",
-    "version 1.4.4 (2026-12-27, fix/late-face-rest; the train may renumber): a patch, nothing seen changes. The words of a fit and their widths, compared when a face has loaded, are kept by one helper of core/js/overflow-row.js (noteWords, wordsChanged) for sf-bulk-actions, sf-pagination and both forms of the breadcrumbs, not by a copy in each."
+    "version 1.4.4 (2026-12-27, fix/late-face-rest; the train may renumber): a patch, nothing seen changes. The words of a fit and their widths, compared when a face has loaded, are kept by one helper of core/js/overflow-row.js (noteWords, wordsChanged) for sf-bulk-actions, sf-pagination and both forms of the breadcrumbs, not by a copy in each.",
+    "version 1.4.5 (2026-12-30, fix/gb42-bulk-flash-only; the train may renumber): a patch. A face that loads after the fit moves the kept widths by what the words have become, and the row folds or opens from where it stands. It was drawn whole to be measured and showed for a moment what does not fit."
   ],
   "x-registry": {
     "capabilities": [

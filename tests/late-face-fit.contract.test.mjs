@@ -42,12 +42,13 @@ HTMLElement.prototype.getBoundingClientRect = function () { return {top: 0, left
 const make = document.createElement.bind(document);
 document.createElement = (tag, upgrade) => {
   const element = make(tag, upgrade);
-  if (tag === 'canvas') element.getContext = () => ({font: '', measureText: (text) => ({width: text.length * face})});
+  if (tag === 'canvas') element.getContext = () => ({font: '', measureText(text) { return {width: text.length * (this.font.includes('Arial') ? 7 : face)}; }});
   return element;
 };
 const style = globalThis.getComputedStyle;
 globalThis.getComputedStyle = (node) => ({
-  ...style(node), font: '500 14px Text', fontSize: '16px', letterSpacing: 'normal', columnGap: `${GAP}px`, paddingInlineStart: '0px', paddingInlineEnd: '0px',
+  // A <button> keeps the browser's own font: the words are drawn in its label.
+  ...style(node), font: node.localName === 'button' && !has(node, 'sf-pagination-page') ? '13px Arial' : '500 14px Text', fontSize: '16px', letterSpacing: 'normal', columnGap: `${GAP}px`, paddingInlineStart: '0px', paddingInlineEnd: '0px',
   display: BOXES.some((name) => has(node, name)) || node.localName === 'button' ? 'flex' : node.localName?.startsWith('sf-') ? 'contents' : 'block',
 });
 
@@ -112,6 +113,26 @@ for (const [name, kind] of Object.entries(KINDS)) {
       box.remove(); await still();
     }
     assert.notEqual(await fresh(kind, kind.split, 10), await fresh(kind, kind.split, 8), `the two faces fit differently at ${kind.split}`);
+  });
+
+  if (name.startsWith('sf-bulk-actions')) test(`${name}: a late face never shows a fuller row on its way`, async () => {
+    // An action in the row, the offer, and one line in place of two.
+    const full = (seen) => seen.split(' ').filter((one) => one !== 'more').length - (seen.endsWith('two lines') ? 10 : 0);
+    let changed = 0;
+    for (const [first, last] of [[10, 8], [8, 10]]) for (let room = kind.rooms[0] - (name.endsWith('a wide page') ? 220 : 40); room <= kind.rooms.at(-1) + 40; room += 6) {
+      const want = await fresh(kind, room, last);
+      face = first;
+      const box = holder(room); const host = kind.draw(box); await still();
+      const seen = [kind.shown(host)];
+      host.addEventListener('sf-updated', () => { const now = kind.shown(host); if (now !== seen.at(-1)) seen.push(now); });
+      await arrive(last);
+      assert.equal(kind.shown(host), want, `room ${room}, a letter ${first} then ${last}`);
+      const most = Math.max(full(seen[0]), full(want));
+      assert.ok(seen.every((one) => full(one) <= most), `room ${room}, a letter ${first} then ${last}: ${seen.join(' | ')}`);
+      if (seen.length > 1) changed += 1;
+      box.remove(); await still();
+    }
+    assert.ok(changed, 'some rooms are fitted otherwise in the other face');
   });
 
   test(`${name}: the widths of the first face are not used after another came`, async () => {

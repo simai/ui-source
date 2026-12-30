@@ -45,6 +45,7 @@ import {BREAKPOINTS} from '../../core/js/breakpoints.js';
 import {noteWords, wordsChanged} from '../../core/js/overflow-row.js';
 import {isDestructiveAction, orderActions} from './js/danger.js';
 import {LONG_OVER, VISIBLE, VISIBLE_COMPACT, actionsThatFit, foldActions, isLongAction, normalizeAction, number, resultRoute, splitActions} from './js/actions.js';
+import {drawsWords, faceWidth, wordsFace} from './js/words.js';
 import {renderBulkActionsTemplate} from './js/templates/default';
 import manifest from './component.json';
 import './scss/index.scss';
@@ -108,6 +109,12 @@ class SfBulkActions extends BulkActionsElement {
     this._fit = null;
     this._fitAt = 0;
     this._widths = new Map();
+    // The words' part of each kept width, and the faces they were drawn in: a
+    // late face is told from it without the button (facesLoaded).
+    this._wordWidths = new Map();
+    this._faces = {};
+    this._rowWrapWords = 0;
+    this._facedAt = -1;
     this._fitSig = '';
     // The row (C441): the count and «Выбрать все N» never fold, so where they,
     // ×, the line and «⋯» do not fit one line even with every action in «⋯»
@@ -434,25 +441,86 @@ class SfBulkActions extends BulkActionsElement {
   // button's. As in measureActions: one without its sheet yet is no measure.
   wordFaces(root) {
     const label = root.querySelector('.sf-bulk-actions__offer > button, .sf-bulk-actions__action > button');
-    return [root, label].map((element) => (element && getComputedStyle(element).display.includes('flex') ? element : null));
+    return [root, label].map((element) => (element && getComputedStyle(element).display.includes('flex') ? (element === root ? root : drawsWords(element)) : null));
   }
 
   // A face that comes after the fit changes the words and not the bar, so no
-  // observer tells: every width taken in the old face is forgotten and the
-  // row is fitted again from all it can show. An icon's face leaves the words
-  // as wide as they were, and the drawn row with its «⋯» alone.
+  // observer tells. Every kept width is moved by what its words have become and
+  // the row is fitted from where it stands: drawn whole to be measured, it
+  // showed for a moment what does not fit. An icon's face leaves the words as
+  // wide as they were, and the drawn row with its «⋯» alone.
   facesLoaded() {
     const root = this._rowRoot;
     if (!this._fitFrom || !root?.isConnected || !wordsChanged(this._fitFrom, this.wordFaces(root))) return;
     this._fitFrom = null;
-    this._widths.clear();
     this._back = null;
     this._failed.clear();
-    this._fit = null;
-    this._fitAt = 0;
-    this._offerFold = null;
-    this._rowWrap = 0;
-    this.requestComponentUpdate('face');
+    this.measureActions(root);
+    for (const [key, width] of this._widths) {
+      const {text, icon, words} = this._wordWidths.get(key);
+      const now = icon ? 0 : this.wordsWidth(text);
+      this._widths.set(key, width + now - words);
+      this._wordWidths.set(key, {text, icon, words: now});
+    }
+    if (this._rowWrap) {
+      const words = this.rowWordsWidth(root);
+      this._rowWrap += words - this._rowWrapWords;
+      this._rowWrapWords = words;
+    }
+    const width = root.getBoundingClientRect().width;
+    this._facedAt = width;
+    if (this._fit !== null) this._fitAt = 0;
+    if (this.offerFolded) {
+      if (this.wholeNeed(root) > this.rowInner(root) + 0.5) this._offerFold = width;
+      else {
+        this._offerFold = null;
+        this._fit = null;
+        this.requestComponentUpdate('face');
+        return;
+      }
+    }
+    this.fitRow();
+  }
+
+  // The width of a button's words in the face it has now.
+  wordsWidth(text) {
+    return (this._faces.label && faceWidth(this._faces.label)?.(text)) || 0;
+  }
+
+  // The words the list's row never folds: the count and the offer.
+  rowWordsWidth(root) {
+    const count = root.querySelector('.sf-bulk-actions__count')?.textContent.trim() ?? '';
+    return (faceWidth(getComputedStyle(root))?.(count) ?? 0) + this.wordsWidth(this.currentOffer()?.text ?? '');
+  }
+
+  // The width of an action by its kept one; of one never drawn, by the frame of
+  // one that was and its own words.
+  widthOf(action) {
+    const kept = this._widths.get(this.widthKey(action));
+    if (Number.isFinite(kept)) return kept;
+    const like = this.baseSplit().visible.find((one) => Boolean(one.icon) === Boolean(action.icon) && this._widths.has(this.widthKey(one)));
+    if (!like || !this._faces.label) return undefined;
+    const key = this.widthKey(like);
+    return this._widths.get(key) - this._wordWidths.get(key).words + (this.iconActions ? 0 : this.wordsWidth(action.text));
+  }
+
+  // What a phone's bar needs with the offer and every action in it. Not known
+  // (NaN) while the offer has never been drawn: then it is tried.
+  wholeNeed(root) {
+    const actions = root.querySelector('.sf-bulk-actions__actions');
+    const lead = root.querySelector('.sf-bulk-actions__lead');
+    const offer = this.currentOffer();
+    if (!actions || !lead || !offer) return NaN;
+    const gapOf = (element) => Number.parseFloat(getComputedStyle(element).columnGap) || 0;
+    const {visible, rest} = this.baseSplit();
+    const away = this._fit === null ? [] : visible.slice(this._fit);
+    const more = rest.length ? 0 : (actions.querySelector(':scope > .sf-bulk-actions__more > button')?.getBoundingClientRect().width ?? 0) + gapOf(actions);
+    return this.rowNeed(root) - more + gapOf(lead) + (this._widths.get(this.offerKey(offer)) ?? NaN)
+      + away.reduce((sum, action) => sum + (this.widthOf(action) ?? NaN) + gapOf(actions), 0);
+  }
+
+  offerKey(offer) {
+    return `offer|${offer.text}|${this.size}`;
   }
 
   // A phone's action is an icon button, except in the row, whose actions keep
@@ -465,8 +533,21 @@ class SfBulkActions extends BulkActionsElement {
     return `${action.id}|${action.text}|${this.size}|${this.iconActions ? 'icon' : 'text'}`;
   }
 
-  // The width of each action button drawn now, kept for when it is in «⋯».
+  // The width of each action button drawn now, kept for when it is in «⋯», and
+  // of the offer.
   measureActions(root) {
+    const drawnIn = this.wordFaces(root)[1];
+    if (drawnIn?.textContent.trim()) this._faces.label = wordsFace(drawnIn);
+    const keep = (key, width, text, icon) => {
+      this._widths.set(key, width);
+      this._wordWidths.set(key, {text, icon, words: icon ? 0 : this.wordsWidth(text)});
+    };
+    const offer = this.currentOffer();
+    const taken = offer && root.querySelector('.sf-bulk-actions__offer > button');
+    if (taken?.textContent.trim() === offer?.text && getComputedStyle(taken).display.includes('flex')) {
+      const {width} = taken.getBoundingClientRect();
+      if (width > 0) keep(this.offerKey(offer), width, offer.text, false);
+    }
     for (const host of root.querySelectorAll('.sf-bulk-actions__actions > .sf-bulk-actions__action')) {
       const id = host.getAttribute('data-sf-bulk-action') ?? host.querySelector('[data-sf-bulk-action]')?.getAttribute('data-sf-bulk-action');
       const button = host.localName === 'button' ? host : host.querySelector('button');
@@ -474,7 +555,7 @@ class SfBulkActions extends BulkActionsElement {
       const box = button?.getBoundingClientRect();
       // A button without its sheet yet is not a width to keep.
       const styled = button && getComputedStyle(button).display.includes('flex');
-      if (action && styled && box.width > 0) this._widths.set(this.widthKey(action), box.width);
+      if (action && styled && box.width > 0) keep(this.widthKey(action), box.width, action.text, this.iconActions);
     }
   }
 
@@ -507,13 +588,19 @@ class SfBulkActions extends BulkActionsElement {
         this.requestComponentUpdate('fit');
       } else if (this.isRow && !this._rowWrap) {
         this._rowWrap = this.rowNeed(root);
+        this._rowWrapWords = this.rowWordsWidth(root);
         this.requestComponentUpdate('row-wrap');
       }
       return;
     }
     // It fits, once every button in it has drawn.
     const hosts = [...root.querySelectorAll('.sf-bulk-actions__offer, .sf-bulk-actions__actions > .sf-bulk-actions__action')];
-    if (hosts.every((host) => host.querySelector('button')?.getBoundingClientRect().width > 0)) this._back = null;
+    const drawn = hosts.every((host) => host.querySelector('button')?.getBoundingClientRect().width > 0);
+    if (drawn) this._back = null;
+    // One just taken back after a late face is not in the need yet: the next
+    // frame reads the row again (afterRender).
+    const faced = width === this._facedAt;
+    if (faced && !drawn) return;
     if (this._fit === null) return;
     const base = this.baseSplit();
     const next = base.visible.slice(this._fit);
@@ -521,14 +608,15 @@ class SfBulkActions extends BulkActionsElement {
       this._fit = null;
       return;
     }
-    const widths = next.map((action) => this._widths.get(this.widthKey(action)));
+    const widths = next.map((action) => (faced ? this.widthOf(action) : this._widths.get(this.widthKey(action))));
     if (!Number.isFinite(widths[0]) && width <= this._fitAt + 1) return;
     const gap = Number.parseFloat(getComputedStyle(actions).columnGap) || 0;
     const more = actions.querySelector(':scope > .sf-bulk-actions__more > button')?.getBoundingClientRect().width ?? 0;
     const freed = !base.rest.length && !this.offerFolded ? more + gap : 0;
     // A pixel of slack: a measured width that rounds over the edge is not
-    // taken back to wrap and fold again.
-    let take = actionsThatFit({room: this.rowRoom(root) - 1, widths, gap, freed});
+    // taken back to wrap and fold again. After a late face the row stands as a
+    // new one would, to the fold's own half pixel.
+    let take = actionsThatFit({room: this.rowRoom(root) + (faced ? 0.5 : -1), widths, gap, freed});
     while (take > 0 && !this.takeBack(`${this._fit + take} actions`, width)) take -= 1;
     if (take <= 0) return;
     const fit = this._fit + take;
