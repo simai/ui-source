@@ -1759,12 +1759,14 @@
         {
           "from": "simai.composition.dependencies.v1",
           "to": "\"schema\": \"simai.composition.dependencies\", \"schema_version\": 1",
-          "match": "[\"']simai\\.composition\\.dependencies\\.v1[\"']"
+          "match": "[\"']simai\\.composition\\.dependencies\\.v1[\"']",
+          "held": "stored documents: a recipe in the older form still resolves to a receipt under this label, and hosts keep the receipt beside the compiled page"
         },
         {
           "from": "simai.composition.document.v1",
           "to": "\"schema\": \"simai.composition.document\", \"schema_version\": 1",
-          "match": "[\"']simai\\.composition\\.document\\.v1[\"']"
+          "match": "[\"']simai\\.composition\\.document\\.v1[\"']",
+          "held": "stored documents: sites keep them in their databases under this label, so its reading stays after the January removal"
         },
         {
           "from": "simai.composition.editor-field-kind-registry.v1",
