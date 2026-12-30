@@ -192,6 +192,7 @@
     "src/core/js/early-port.js",
     "src/core/js/effects.js",
     "src/core/js/element-manifest.js",
+    "src/core/js/faces-ready.js",
     "src/core/js/files-drop.js",
     "src/core/js/float-anchor.js",
     "src/core/js/format-date.js",
@@ -1124,7 +1125,7 @@
     "src/core/types/smart-components.d.ts",
     "src/core/utility-full.js"
   ],
-  "content_sha256": "a86762cbfdc20f44079b4594c953fc0880c5cf0a5cf213f7795ebf70124068bf",
+  "content_sha256": "cd031c3eef362490da30eb819adc9b315c1ab61cd7246a1a8670d1c95512b313",
   "dependencies": [
     {
       "id": "component.kbd",

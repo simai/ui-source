@@ -3,6 +3,7 @@ import { elementFromManifest } from '../../core/js/element-manifest';
 import { noteDeprecated } from '../../core/js/deprecations';
 import {renderFilePreviewTemplate} from './js/templates/default';
 import {noteWords, wordsChanged} from '../../core/js/overflow-row.js';
+import {onFacesReady} from '../../core/js/faces-ready.js';
 import {fileType} from '../../core/js/file-types/index.js';
 import {fileIcon, formatFileSize} from '../../core/js/composition/file-size.mjs';
 import {formatLocale, intlFormatter, toDate} from '../../core/js/format-intl.js';
@@ -541,6 +542,7 @@ class SfFilePreview extends FilePreviewElement {
   // ── the name cut in the middle (C149 (2)) ──
   afterRender() {
     this.fitName();
+    onFacesReady(this, this.handleFacesLoaded);
     if (typeof ResizeObserver === 'function' && !this._fitObserver) {
       this._fitObserver = new ResizeObserver(() => this.fitName());
     }

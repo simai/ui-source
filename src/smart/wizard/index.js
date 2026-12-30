@@ -32,6 +32,7 @@ import {renderWizardTemplate} from './js/templates/default';
 import {NAMED, answerOf, checksOf, fieldName, hiddenWithin, putDraft} from './js/fields.js';
 import BundledPreferences from '../../core/js/preferences.js';
 import {breakpointMedia} from '../../core/js/breakpoints.js';
+import {onFacesReady} from '../../core/js/faces-ready.js';
 import manifest from './component.json';
 import {files as languageFiles} from './lang/index.mjs';
 // Only the words on screen ship in the bundle, English only (owner decision
@@ -1052,6 +1053,7 @@ class SfWizard extends WizardElement {
     root.removeAttribute('data-sf-measure');
     frame.removeAttribute('data-sf-measure');
     this._fitWidth = frame.getBoundingClientRect().width;
+    onFacesReady(this, this._onFaces);
     // Not laid out (a closed window, display none): nothing to decide.
     if (!room) return;
     // Only the count is marked: a row that fits is the frame as drawn, so a

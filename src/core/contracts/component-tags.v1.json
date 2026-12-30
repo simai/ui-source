@@ -116,7 +116,7 @@
     {
       "tag": "sf-button-group",
       "package": "smart",
-      "version": "1.8.10",
+      "version": "1.8.11",
       "loaded_by": "loader",
       "rule": "cl-segmented",
       "id": "smart.segmented",
@@ -357,7 +357,7 @@
     {
       "tag": "sf-file-preview",
       "package": "smart",
-      "version": "1.6.2",
+      "version": "1.6.3",
       "loaded_by": "loader",
       "rule": "cl-file-preview",
       "id": "smart.file-preview"
@@ -797,7 +797,7 @@
     {
       "tag": "sf-segmented",
       "package": "smart",
-      "version": "1.8.10",
+      "version": "1.8.11",
       "loaded_by": "loader",
       "rule": "cl-segmented",
       "id": "smart.segmented"
@@ -864,7 +864,7 @@
     {
       "tag": "sf-steps",
       "package": "smart",
-      "version": "1.5.2",
+      "version": "1.5.3",
       "loaded_by": "loader",
       "rule": "cl-steps",
       "id": "smart.steps"
@@ -896,7 +896,7 @@
     {
       "tag": "sf-tag-group",
       "package": "smart",
-      "version": "1.2.7",
+      "version": "1.2.8",
       "loaded_by": "loader",
       "rule": "cl-tag-group",
       "id": "smart.tag-group"
@@ -971,7 +971,7 @@
     {
       "tag": "sf-wizard",
       "package": "smart",
-      "version": "1.5.8",
+      "version": "1.5.9",
       "loaded_by": "loader",
       "rule": "cl-wizard",
       "id": "smart.wizard"

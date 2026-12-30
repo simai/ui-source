@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.steps",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "title": "Steps",
   "summary": "Where a person is in an ordered process of their own: a list of steps, each a marker (number or dot) and a label joined by a progress line, drawn as a row, a column or a «Step N of M» line by its own width. Passive by default; navigation makes the reachable steps buttons.",
   "kind": "smart",
@@ -400,7 +400,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/steps/index.js",
-        "sha256": "53714f0937b74db95e798b27571f7c32dd8a0eaa97b56595100c7807a7d4f787"
+        "sha256": "d802ef9ceb11068a1dcd687c04d0de9d3b1b8e612bae50ac932d71df699bcb8e"
       }
     ],
     "generated_runtime": [

@@ -8,6 +8,7 @@ import { FormField } from '../helpers/form-field';
 import { instancePath, partId } from '../../core/js/instance-path.js';
 import { preloadControlIcons } from '../helpers/cycle';
 import { layoutHeight, layoutWidth } from '../../core/js/overflow-row.js';
+import { onFacesReady } from '../../core/js/faces-ready.js';
 import manifest from './component.json';
 import aliases from './aliases.json';
 import {files as languageFiles} from './lang/index.mjs';
@@ -639,6 +640,7 @@ class SfButtonGroup extends FormField(ButtonGroupElement) {
     this.placePlate();
     this.observeFit();
     this.checkFit();
+    onFacesReady(this, this.handleFacesLoaded);
   }
 
   // The plate of the track (1.4.0, owner decision D11c): one element under

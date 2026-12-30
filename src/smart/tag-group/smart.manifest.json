@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "id": "smart.tag-group",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "title": "Tag group",
   "summary": "A row of tags: 4 apart, a list to a screen reader, one Tab stop with arrows and Delete, one line with «+N» that opens the hidden tags in a popover, and single or multiple choice for filter tags.",
   "kind": "smart",
@@ -221,7 +221,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/tag-group/index.js",
-        "sha256": "10925358ef6de784be8062e797efaea6208277b91b068d2c21b25216efbdd004"
+        "sha256": "54a22aa836d3e1dda5b26c88b9b25e25f9f1d726588c964b9d1ea5aae566a34e"
       },
       {
         "path": "src/smart/tag-group/js/templates/default.js",

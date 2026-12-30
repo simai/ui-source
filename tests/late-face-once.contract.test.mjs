@@ -244,6 +244,29 @@ for (const [name, kind] of Object.entries(KINDS)) {
     }
   });
 
+  // WebKit sends no loadingdone: ready alone tells, a new promise for each load,
+  // and the load starts when the words are laid out. A row of tags without a
+  // group had no word of a face before GB42 either.
+  if (name !== 'div with sf-tag') test(`${name}: ready alone tells of a face, as in WebKit`, async () => {
+    const {ready} = document.fonts;
+    try {
+      for (const [first, last] of [[10, 8], [8, 10]]) for (const room of kind.rooms) {
+        const want = await fresh(name, room, last);
+        face = first;
+        let come; document.fonts.ready = new Promise((done) => { come = done; });
+        const {box, host} = await mount(name, room);
+        face = last; come(); await still();
+        assert.equal(kind.shown(host), want, `room ${room}, a letter ${first} then ${last}`);
+        // Another load later, asked for by words drawn again.
+        document.fonts.ready = new Promise((done) => { come = done; });
+        host.requestComponentUpdate('again'); await still();
+        face = first; come(); await still();
+        assert.equal(kind.shown(host), await fresh(name, room, first), `room ${room}, back to ${first}`);
+        await drop(box);
+      }
+    } finally { document.fonts.ready = ready; }
+  });
+
   test(`${name}: another face (an icon's) leaves what is drawn alone`, async () => {
     for (const room of kind.rooms) {
       face = 10;

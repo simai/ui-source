@@ -2,7 +2,7 @@
   "$comment": "The source of sf-tag-group's element plumbing (core/js/element-manifest.js), in the 1.4 form (scripts/generate-component-files.mjs writes rule.js, studio.fixture.json, studio.scenario.json, probe.json and smart.manifest.json from it). A new component, made against standard simai.smart-component 1.3.16 and vocabulary 1.1.5: owner decision C145 (3)-(5) (2026-11-14; tags study ui-control control/research/2026-11-14-tags.md #q-group, #q-keys, #q-more, prototype prototypes/tags-study.html).",
   "id": "smart.tag-group",
   "tag": "sf-tag-group",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "kind": "leaf",
   "family": "tag",
   "settings": {
@@ -140,7 +140,8 @@
     "version 1.2.4 (2026-12-27, fix/late-face-rest; the train may renumber): a patch. A face that loads after the fit is measured with too: the fonts were waited for once, by a promise resolved before the tags' face is asked for, and the row's width does not follow its tags, so «+N» kept a tag that fits or the last tag passed the row's end. An icon's face leaves the row alone.",
     "version 1.2.5 (2026-12-27, fix/late-face-rest; the train may renumber): a patch. With two or more tags hidden the row was fitted again in every frame: each fit wrote «+1», «+2» and on into «+N», which drew and asked for the next fit. Only the final number is written, once, with its words; the fit it asks for writes nothing new and is the last. Two numbers of different widths do not take turns, and the tags that all fit are shown whether «+N» stood there before or not.",
     "version 1.2.6 (2026-12-27, fix/late-face-rest; the train may renumber): a patch. After a live change of density the row keeps no old fold: the tags change their widths by the sheet alone, nothing draws and the row is as wide as it was; its height, which changes with them, is heard too.",
-    "version 1.2.7 (2026-12-29, fix/gb42-tag-group-popover; the train may renumber): a patch over 1.2.5. «+N» is written once, before its button is there, so the popover had said aria-haspopup, aria-expanded and aria-controls to nothing and said them only after the first press. When the button has drawn the popover is told once; a button that already says them is left alone, so the row stays silent."
+    "version 1.2.7 (2026-12-29, fix/gb42-tag-group-popover; the train may renumber): a patch over 1.2.5. «+N» is written once, before its button is there, so the popover had said aria-haspopup, aria-expanded and aria-controls to nothing and said them only after the first press. When the button has drawn the popover is told once; a button that already says them is left alone, so the row stays silent.",
+    "version 1.2.8 (2026-12-30, fix/gb42-bulk-flash-only; the train may renumber): a patch. WebKit sends no loadingdone, so in Safari a face that came after the fit was not told since 1.2.6 (a row of another face stayed until the width changed). document.fonts.ready is asked beside it, after each fit (core/js/faces-ready.js). Settings, values, events, keys and words unchanged."
   ],
   "x-registry": {
     "inputs": {

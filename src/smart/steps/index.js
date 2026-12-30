@@ -1,5 +1,6 @@
 import SfBaseElement, { toAttributeName, toNumber } from '../../core/js/smart-base';
 import { elementFromManifest } from '../../core/js/element-manifest';
+import { onFacesReady } from '../../core/js/faces-ready.js';
 import { renderStepsTemplate } from './js/templates/default';
 import {
   COLUMN_BELOW_REM, COUNT_BELOW_REM, LAYOUTS, MARKERS, NAVIGATION, noteOld, parseItems, reachable, resolveStates,
@@ -341,6 +342,7 @@ class SfSteps extends StepsElement {
   afterRender() {
     this.observeFit();
     this.checkFit();
+    onFacesReady(this, this.handleFacesLoaded);
   }
 
   onConnected() {

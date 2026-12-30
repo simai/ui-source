@@ -41,6 +41,7 @@ import SfBaseElement from '../../core/js/smart-base';
 import {elementFromManifest} from '../../core/js/element-manifest';
 import {boxesOf, overflows, setAttr, nameOf, stopOf, stopsIn, said} from '../tag/js/tag-row.js';
 import {noteWords, wordsChanged} from '../../core/js/overflow-row.js';
+import {onFacesReady} from '../../core/js/faces-ready.js';
 import {renderTagGroupTemplate} from './js/templates/default.js';
 import manifest from './component.json';
 import {files as languageFiles} from './lang/index.mjs';
@@ -310,6 +311,7 @@ class SfTagGroup extends GroupElement {
         this._mutations?.observe(tag, {attributes: true, attributeFilter: WATCHED});
       }
       this.fit();
+      onFacesReady(this, this.handleFacesLoaded);
       this.rove();
       this.tellPopover();
     } finally {
