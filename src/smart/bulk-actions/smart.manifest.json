@@ -433,7 +433,7 @@
     "source_artifacts": [
       {
         "path": "src/smart/bulk-actions/index.js",
-        "sha256": "b73c313c390eead59f4e3fa992267f58de206a7ad138118206ec3b8c5cce563a"
+        "sha256": "55905ce436f98806b444af8d202f784c868e7f23c9182d0a203144a9292c943f"
       },
       {
         "path": "src/smart/bulk-actions/js/templates/default.js",

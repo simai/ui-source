@@ -24,12 +24,15 @@ globalThis.ResizeObserver = class {
 const GAP = 8;
 const has = (node, name) => node.classList?.contains(name);
 const words = (node) => node.textContent.trim();
+// An icon's name is one glyph in the icon's own face: it adds no letters.
+const spoken = (node) => (node.nodeType === 3 ? node.textContent : node.nodeType !== 1 || has(node, 'sf-icon') ? '' : [...node.childNodes].map(spoken).join(''));
+const letters = (node) => spoken(node).trim().replace(/\s+/gu, ' ').length;
 const roomOf = (node) => { for (let at = node; at; at = at.parentElement) if (at.room) return at.room; return 0; };
 const BOXES = ['sf-bulk-actions', 'sf-bulk-actions__lead', 'sf-bulk-actions__end', 'sf-bulk-actions__actions'];
 const sum = (widths) => widths.reduce((all, one) => all + one, 0) + Math.max(0, widths.length - 1) * GAP;
 const placeWidth = (item) => (has(item, 'sf-pagination-slot') ? Math.max(28, 2 * face + 16) : 32);
 const widthOf = (node) => {
-  if (node.localName === 'button') return node.closest('sf-button-icon') ? 32 : words(node).length * face + 24;
+  if (node.localName === 'button') return node.closest('sf-button-icon') ? 32 : letters(node) * face + 24;
   if (has(node, 'sf-bulk-actions__count')) return words(node).length * face;
   if (has(node, 'sf-bulk-actions__line')) return 1;
   if (has(node, 'sf-pagination-item')) return placeWidth(node);
@@ -52,6 +55,8 @@ globalThis.getComputedStyle = (node) => ({
   display: BOXES.some((name) => has(node, name)) || node.localName === 'button' ? 'flex' : node.localName?.startsWith('sf-') ? 'contents' : 'block',
 });
 
+// An icon button holds its icon's name as text, in the button's own font.
+await import('../src/smart/icon/index.js');
 await import('../src/smart/button/index.js');
 await import('../src/smart/button-icon/index.js');
 await import('../src/smart/pagination/index.js');

@@ -537,7 +537,7 @@ class SfBulkActions extends BulkActionsElement {
   // of the offer.
   measureActions(root) {
     const drawnIn = this.wordFaces(root)[1];
-    if (drawnIn?.textContent.trim()) this._faces.label = wordsFace(drawnIn);
+    if (drawnIn) this._faces.label = wordsFace(drawnIn);
     const keep = (key, width, text, icon) => {
       this._widths.set(key, width);
       this._wordWidths.set(key, {text, icon, words: icon ? 0 : this.wordsWidth(text)});

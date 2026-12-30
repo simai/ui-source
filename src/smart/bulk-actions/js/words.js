@@ -13,16 +13,17 @@ export function faceWidth(face) {
 }
 
 // The element a button's words stand in. A <button> keeps the browser's own
-// font and draws its words in a label inside. An icon's name is no word.
+// font and draws its words in a label inside. An icon's name is no word, so an
+// icon button has none (null): its font is not the words' one.
 export function drawsWords(button) {
   for (let at = button; at;) {
     if ([...at.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())) return at;
     at = [...at.children].find((child) => child.textContent.trim() && !child.matches('.sf-icon, sf-icon'));
   }
-  return button;
+  return null;
 }
 
-export function wordsFace(button) {
-  const {font, letterSpacing} = getComputedStyle(drawsWords(button));
+export function wordsFace(element) {
+  const {font, letterSpacing} = getComputedStyle(element);
   return {font, letterSpacing};
 }
