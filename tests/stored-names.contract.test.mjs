@@ -68,7 +68,7 @@ test('sf-upgrade reports a stored document and leaves its bytes', () => {
   try {
     const text = `${JSON.stringify(page({schema: 'simai.composition.document.v1'}), null, 2)}\n`;
     writeFileSync(join(project, 'page.json'), text);
-    const result = spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', '--apply'], {encoding: 'utf8'});
+    const result = spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', '--apply', '--without-pair'], {encoding: 'utf8'});
     const rows = JSON.parse(result.stdout).findings.filter(({record}) => record === formats.id);
     assert.deepEqual(rows.map(({from, mechanical}) => [from, mechanical]), [['simai.composition.document.v1', false]]);
     assert.match(rows[0].held, /^stored documents/u);
@@ -85,7 +85,7 @@ test('sf-upgrade leaves the keys of a person\'s choices as they are', () => {
     const block = '<script type="application/json" data-sf-preferences>{"sf-table/orders":{"v":1},"sf-view/*":{"v":1},"sf-color-recent":["#005bbe"]}</script>\n';
     writeFileSync(join(project, 'page.js'), script);
     writeFileSync(join(project, 'page.html'), block);
-    const result = spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', '--apply'], {encoding: 'utf8'});
+    const result = spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', '--apply', '--without-pair'], {encoding: 'utf8'});
     assert.equal(result.stderr, '');
     assert.equal(readFileSync(join(project, 'page.js'), 'utf8'), script);
     assert.equal(readFileSync(join(project, 'page.html'), 'utf8'), block);

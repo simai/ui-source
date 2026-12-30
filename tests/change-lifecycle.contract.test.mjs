@@ -62,6 +62,13 @@ test('change journal: every record is well formed and dated by the policy', () =
     previous = record.recorded_on;
     assert.equal(record.remove_after, removeAfter(record.deprecated_on), `${where}: remove_after follows the policy`);
     assert.ok(record.items.length > 0 && record.items.every((item) => item.from), `${where}: items name what changed`);
+    const itemSchema = recordSchema.properties.items.items.properties;
+    for (const item of record.items) {
+      if ('held_in' in item) assert.ok(itemSchema.held_in.enum.includes(item.held_in), `${where} ${item.from}: held_in`);
+      // A reason that speaks of stored data says where the item is held, or
+      // sf-upgrade would leave the old name in a product's code.
+      assert.equal('held_in' in item, /^stored (?:values|documents): /u.test(item.held ?? ''), `${where} ${item.from}: held_in goes with a reason of stored data`);
+    }
     if (record.rewrite === 'manual' || record.rewrite === 'none') assert.ok(record.manual, `${where}: a manual record says what to do`);
     if (record.extended_to) {
       assert.ok(record.extension_reason && record.extension_reason.length > 20, `${where}: an extension names its reason`);
@@ -182,7 +189,7 @@ test('sf-upgrade: the Loader\'s sf-theme-change on window is not the theme gener
     const run = (...extra) => spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', ...extra], {encoding: 'utf8'});
     const findings = JSON.parse(run().stdout).findings.filter((row) => row.from === 'sf-theme-change');
     assert.deepEqual([...new Set(findings.map((row) => `${row.line} ${row.mechanical}`))], ['3 false']);
-    run('--apply');
+    run('--apply', '--without-pair');
     assert.equal(readFileSync(page, 'utf8'), source, 'nothing rewritten');
   } finally {
     rmSync(project, {recursive: true, force: true});
@@ -201,9 +208,9 @@ test('sf-upgrade: a rename a later record reverses is history', () => {
     const run = (...extra) => spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', ...extra], {encoding: 'utf8'});
     const findings = JSON.parse(run().stdout).findings.filter((row) => /ghost|link/u.test(`${row.from} ${row.to}`));
     assert.deepEqual(findings.map((row) => `${row.line} ${row.from}->${row.to} ${row.record}`), ['2 sf-button--link->sf-button--ghost class-button-link-to-ghost']);
-    run('--apply');
+    run('--apply', '--without-pair');
     assert.equal(readFileSync(page, 'utf8'), '<button class="sf-button sf-button--ghost"></button>\n<button class="sf-button sf-button--ghost"></button>\n<sf-button appearance="ghost"></sf-button>\n');
-    run('--apply');
+    run('--apply', '--without-pair');
     assert.match(readFileSync(page, 'utf8'), /^<button class="sf-button sf-button--ghost"><\/button>\n<button class="sf-button sf-button--ghost">/u, 'a second run changes nothing');
   } finally {
     rmSync(project, {recursive: true, force: true});
@@ -235,7 +242,7 @@ test('sf-upgrade: a format declaration moves to a name and schema_version', () =
     assert.equal(before.length, 9);
     assert.ok(!before.some((row) => row.file.includes('distr')), 'a distribution copy is not searched');
     assert.equal(before.find((row) => row.from === 'simai.composite.host-port.v1')?.held, 'published port editions are pinned by digest');
-    run('--apply');
+    run('--apply', '--without-pair');
     assert.deepEqual(JSON.parse(readFileSync(join(project, 'doc.json'), 'utf8')), {schema: 'simai.composition.type-manifest', schema_version: 1, root: {effect: {schema: 'simai.effect', schema_version: 1}}});
     assert.match(readFileSync(join(project, 'doc.json'), 'utf8'), /^\{\n {2}"schema": "simai\.composition\.type-manifest",\n {2}"schema_version": 1,/u, 'the layout is kept, schema_version right after schema');
     assert.equal(readFileSync(join(project, 'odd.json'), 'utf8'), '{"schema":   "simai.effect.v1"}\n', 'another layout is left');
@@ -364,7 +371,7 @@ test('sf-upgrade: an older value-type label is reported, never rewritten', () =>
     const ports = '{"outputs": {"picked": {"value": "record-ids.v1"}}, "inputs": {"query": {"value": "text.v1"}}}\n';
     writeFileSync(join(project, 'page.js'), page);
     writeFileSync(join(project, 'ports.json'), ports);
-    const result = spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', '--apply'], {encoding: 'utf8'});
+    const result = spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', '--apply', '--without-pair'], {encoding: 'utf8'});
     assert.equal(result.stderr, '');
     const rows = JSON.parse(result.stdout).findings.filter(({record}) => record === 'value-types-without-version');
     assert.deepEqual(rows.map(({file, line, from, to, mechanical}) => `${file}:${line} ${from}→${to} ${mechanical}`).sort(),
