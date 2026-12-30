@@ -257,7 +257,9 @@
         {
           "component": "sf-badge",
           "from": "scheme",
-          "to": "status"
+          "to": "status",
+          "held": "stored values: a text saved in a site database keeps the word of the badge in it; a status word written as the scheme is printed as it was stored, and the element reads it as the status",
+          "held_in": "stored-data"
         }
       ],
       "deprecated_on": "2026-10-09",
@@ -461,7 +463,9 @@
           "component": "sf-badge",
           "attribute": "status",
           "from": "danger",
-          "to": "error"
+          "to": "error",
+          "held": "stored values: a text saved in a site database keeps the word of the badge in it; it is printed as it was stored, and the element reads it as error",
+          "held_in": "stored-data"
         }
       ],
       "deprecated_on": "2026-10-09",
@@ -1760,13 +1764,15 @@
           "from": "simai.composition.dependencies.v1",
           "to": "\"schema\": \"simai.composition.dependencies\", \"schema_version\": 1",
           "match": "[\"']simai\\.composition\\.dependencies\\.v1[\"']",
-          "held": "stored documents: a recipe in the older form still resolves to a receipt under this label, and hosts keep the receipt beside the compiled page"
+          "held": "stored documents: a recipe in the older form still resolves to a receipt under this label, and hosts keep the receipt beside the compiled page",
+          "held_in": "stored-data"
         },
         {
           "from": "simai.composition.document.v1",
           "to": "\"schema\": \"simai.composition.document\", \"schema_version\": 1",
           "match": "[\"']simai\\.composition\\.document\\.v1[\"']",
-          "held": "stored documents: sites keep them in their databases under this label, so its reading stays after the January removal"
+          "held": "stored documents: sites keep them in their databases under this label, so its reading stays after the January removal",
+          "held_in": "stored-data"
         },
         {
           "from": "simai.composition.editor-field-kind-registry.v1",
@@ -6284,7 +6290,9 @@
           "component": "sf-button",
           "attribute": "appearance",
           "from": "link",
-          "to": "ghost"
+          "to": "ghost",
+          "held": "stored values: a page saved in a site database keeps the look chosen in the block editor, and a text the look of a button in it; it is read and translated, never offered",
+          "held_in": "stored-data"
         }
       ],
       "deprecated_on": "2026-11-08",
@@ -6315,13 +6323,17 @@
           "component": "sf-button-icon",
           "attribute": "appearance",
           "from": "surface",
-          "to": "tonal"
+          "to": "tonal",
+          "held": "stored values: a page saved in a site database keeps the look chosen in the block editor; it is read and translated, never offered",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-button-icon",
           "attribute": "scheme",
           "from": "secondary",
-          "to": "on-surface-variant"
+          "to": "on-surface-variant",
+          "held": "stored values: a page saved in a site database keeps the look chosen in the block editor; it is read and translated, never offered",
+          "held_in": "stored-data"
         }
       ],
       "deprecated_on": "2026-11-08",
@@ -9484,7 +9496,9 @@
           "attribute": "scheme",
           "from": "on-surface-variant",
           "to": "on-surface",
-          "when": "appearance=\"surface\""
+          "when": "appearance=\"surface\"",
+          "held": "stored values: a page saved in a site database, or a button in its text, may keep the pair; it is read as the retired surface is, never offered",
+          "held_in": "stored-data"
         }
       ],
       "deprecated_on": "2026-11-09",
@@ -10811,7 +10825,9 @@
           "attribute": "catalogue.group",
           "from": "structure",
           "to": "layout",
-          "match": "[\"']group[\"']\\s*:\\s*[\"']structure[\"']"
+          "match": "[\"']group[\"']\\s*:\\s*[\"']structure[\"']",
+          "held": "stored values: a site's own block definitions keep their catalogue group; it is read as layout",
+          "held_in": "stored-data"
         },
         {
           "attribute": "groups",
@@ -12706,14 +12722,18 @@
           "component": "sf-button",
           "attribute": "scheme",
           "from": "secondary",
-          "to": "on-surface"
+          "to": "on-surface",
+          "held": "stored values: a page saved in a site database keeps the look chosen in the block editor; it is read and translated, never offered",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-button",
           "attribute": "appearance",
           "from": "surface",
           "to": "tonal",
-          "when": "scheme becomes on-surface"
+          "when": "scheme becomes on-surface",
+          "held": "stored values: a page saved in a site database keeps the look chosen in the block editor; it is read and translated, never offered",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-button",
@@ -13454,31 +13474,41 @@
           "component": "sf-icon",
           "attribute": "size",
           "from": "1",
-          "to": "data-sf-icon-scale=\"ladder\" size=\"1/3\""
+          "to": "data-sf-icon-scale=\"ladder\" size=\"1/3\"",
+          "held": "stored values: a page saved in a site database keeps the size as a number of the former scale; its meaning changes with the ladder, so the page is printed with the ladder name that draws the same",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-icon",
           "attribute": "size",
           "from": "2",
-          "to": "data-sf-icon-scale=\"ladder\" size=\"1/2\""
+          "to": "data-sf-icon-scale=\"ladder\" size=\"1/2\"",
+          "held": "stored values: a page saved in a site database keeps the size as a number of the former scale; its meaning changes with the ladder, so the page is printed with the ladder name that draws the same",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-icon",
           "attribute": "size",
           "from": "3",
-          "to": "data-sf-icon-scale=\"ladder\" size=\"1\""
+          "to": "data-sf-icon-scale=\"ladder\" size=\"1\"",
+          "held": "stored values: a page saved in a site database keeps the size as a number of the former scale; its meaning changes with the ladder, so the page is printed with the ladder name that draws the same",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-icon",
           "attribute": "size",
           "from": "1/2",
-          "to": "data-sf-icon-scale=\"ladder\" size=\"1/3\" (14 has no ladder step; 16 is the smallest)"
+          "to": "data-sf-icon-scale=\"ladder\" size=\"1/3\" (14 has no ladder step; 16 is the smallest)",
+          "held": "stored values: an icon in a saved text keeps the size as a step of the former scale; its meaning changes with the ladder, so the text needs the size that draws the nearest",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-icon",
           "attribute": "size",
           "from": "1/3",
-          "to": "data-sf-icon-scale=\"ladder\" size=\"1/3\" (12 has no ladder step; 16 is the smallest)"
+          "to": "data-sf-icon-scale=\"ladder\" size=\"1/3\" (12 has no ladder step; 16 is the smallest)",
+          "held": "stored values: an icon in a saved text keeps the size as a step of the former scale; its meaning changes with the ladder, so the text needs the size that draws the nearest",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-icon",
@@ -13560,7 +13590,9 @@
         {
           "component": "sf-badge",
           "from": "appearance=\"main\" (with a colour other than error)",
-          "to": "appearance=\"tonal\" (or no appearance: tonal is the default)"
+          "to": "appearance=\"tonal\" (or no appearance: tonal is the default)",
+          "held": "stored values: a page saved in a site database keeps the look chosen in the block editor; it is read and translated, never offered",
+          "held_in": "stored-data"
         },
         {
           "component": "badges",
@@ -14393,7 +14425,9 @@
         {
           "component": "sf-display-settings",
           "from": "scheme white, black, yellow, blue, green (SF.displaySettings.write)",
-          "to": "black-on-white, white-on-black, yellow-on-black, blue-on-sky, yellow-on-black"
+          "to": "black-on-white, white-on-black, yellow-on-black, blue-on-sky, yellow-on-black",
+          "held": "stored values: a person's choice in this browser (sf-display-settings); it is read as the nearest scheme, never written",
+          "held_in": "stored-data"
         }
       ],
       "deprecated_on": "2026-11-15",
@@ -18308,7 +18342,9 @@
         {
           "component": "content inline atom badge",
           "from": "compact",
-          "to": "icon-only"
+          "to": "icon-only",
+          "held": "stored values: a text saved in a site database keeps compact on the badge in it; it is read as icon-only when the text is printed, never written again",
+          "held_in": "stored-data"
         }
       ],
       "deprecated_on": "2026-11-16",
@@ -19044,19 +19080,25 @@
           "component": "sf-field-renderers",
           "attribute": "filter operator",
           "from": "today",
-          "to": "period today"
+          "to": "period today",
+          "held": "stored values: a saved filter, a saved view and a page link keep the entry a person chose; it is read and translated, never written",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-field-renderers",
           "attribute": "filter operator",
           "from": "week",
-          "to": "period this-week"
+          "to": "period this-week",
+          "held": "stored values: a saved filter, a saved view and a page link keep the entry a person chose; it is read and translated, never written",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-field-renderers",
           "attribute": "filter operator",
           "from": "month",
-          "to": "period this-month"
+          "to": "period this-month",
+          "held": "stored values: a saved filter, a saved view and a page link keep the entry a person chose; it is read and translated, never written",
+          "held_in": "stored-data"
         }
       ],
       "deprecated_on": "2026-11-17",
@@ -19340,7 +19382,9 @@
           "component": "simai.dataview-port",
           "from": "package",
           "to": "system",
-          "match": "[\"']level[\"']\\s*[:=]>?\\s*[\"']package[\"']"
+          "match": "[\"']level[\"']\\s*[:=]>?\\s*[\"']package[\"']",
+          "held": "stored values: a server keeps saved views with this level; it is read as system, never written",
+          "held_in": "stored-data"
         }
       ],
       "deprecated_on": "2026-11-20",
@@ -22914,43 +22958,57 @@
           "component": "sf-field-renderers",
           "attribute": "filter operator",
           "from": "not-empty",
-          "to": "not_empty"
+          "to": "not_empty",
+          "held": "stored values: a saved filter, a saved view and a page link keep the entry a person chose; it is read and translated, never written",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-field-renderers",
           "attribute": "filter operator",
           "from": "startsWith",
-          "to": "starts_with"
+          "to": "starts_with",
+          "held": "stored values: a saved filter, a saved view and a page link keep the entry a person chose; it is read and translated, never written",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-field-renderers",
           "attribute": "filter operator",
           "from": "last-days",
-          "to": "last_days"
+          "to": "last_days",
+          "held": "stored values: a saved filter, a saved view and a page link keep the entry a person chose; it is read and translated, never written",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-field-renderers",
           "attribute": "filter operator",
           "from": "next-days",
-          "to": "next_days"
+          "to": "next_days",
+          "held": "stored values: a saved filter, a saved view and a page link keep the entry a person chose; it is read and translated, never written",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-field-renderers",
           "attribute": "filter operator",
           "from": "notContains",
-          "to": "not_contains"
+          "to": "not_contains",
+          "held": "stored values: a saved filter, a saved view and a page link keep the entry a person chose; it is read and translated, never written",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-field-renderers",
           "attribute": "filter operator",
           "from": "ne",
-          "to": "neq"
+          "to": "neq",
+          "held": "stored values: a saved filter, a saved view and a page link keep the entry a person chose; it is read and translated, never written",
+          "held_in": "stored-data"
         },
         {
           "component": "sf-field-renderers",
           "attribute": "filter operator",
           "from": "not_eq",
-          "to": "neq"
+          "to": "neq",
+          "held": "stored values: a saved filter, a saved view and a page link keep the entry a person chose; it is read and translated, never written",
+          "held_in": "stored-data"
         }
       ],
       "rewrite": "manual",
@@ -22977,7 +23035,9 @@
           "component": "sf-field-renderers",
           "attribute": "boolean filter value",
           "from": "{operator: eq, value} | {operator: empty}",
-          "to": "{operator: in, values: [true | false | null]}"
+          "to": "{operator: in, values: [true | false | null]}",
+          "held": "stored values: a saved filter, a saved view and a page link keep the entry a person chose; it is read and translated, never written",
+          "held_in": "stored-data"
         }
       ],
       "rewrite": "manual",

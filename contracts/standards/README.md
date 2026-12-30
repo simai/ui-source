@@ -60,6 +60,10 @@ Requirements did not change. The lifecycle policy pin stays 1.0.0: the live
 policy declares no version of its own, so it cannot be pinned as a newer
 edition until it does.
 
+The live journal schema is 1.4.0 since 2026-12-30: an item may say `held_in`,
+where alone its older form stays. The field is optional, so every journal of
+1.3.0 is valid by it; the standard pins the new copy with its next edition.
+
 When the port declaration form had moved on from the copy its standard pinned
 (2026-11-23, group build 18: `simai.composite-host-port` 1.0.4 pinned
 `pinned/composite-host-port.v1.schema.json` at `x-simai-version` 1.0.0, titled
