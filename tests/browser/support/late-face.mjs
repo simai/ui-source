@@ -21,6 +21,7 @@ import * as playwright from 'playwright';
 
 const TYPES = {'.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml'};
 const WAITS = [0, 30, 400, 1500, -1]; // ms; -1: the face never comes
+const attribute = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;'); // a form's name may hold quotes
 
 /**
  * forms: {name: {rooms, widths, grow, folds, draw: (box) => void, reads: (box) => string, density: true, bars: {rooms, tall}}}
@@ -42,7 +43,7 @@ export async function lateFace({name: probe, out, asserting, forms}) {
 <link rel="stylesheet" href="/distr/core/css/core.css"><script src="/distr/core/js/core.js"></script>
 <style>@font-face{font-family:Late;font-display:swap;font-weight:100 900;src:url(/late.woff2) format("woff2")}${own ? 'body{font-family:Late,monospace}' : ''}</style>
 </head><body style="margin:0" class="bg-surface">
-${Object.entries(forms).filter(([, form]) => form.widths.includes(width)).flatMap(([key, form]) => form.rooms.map((room) => `<div data-room="${room}" data-form="${key}" style="width:${room}px"></div>`)).join('\n')}
+${Object.entries(forms).filter(([, form]) => form.widths.includes(width)).flatMap(([key, form]) => form.rooms.map((room) => `<div data-room="${room}" data-form="${attribute(key)}" style="width:${room}px"></div>`)).join('\n')}
 <script>
   const FORMS = {${Object.entries(forms).map(([key, form]) => `${JSON.stringify(key)}: {draw: ${form.draw}, reads: ${form.reads}, grow: ${form.grow}}`).join(',')}};
   const boxes = () => [...document.querySelectorAll('[data-room]')];
@@ -66,7 +67,7 @@ ${Object.entries(forms).filter(([, form]) => form.widths.includes(width)).flatMa
 .page-more{height:1px}${barred.map(([, form]) => form.bars.tall.map((state) => `.page-bar:has(${state})>.page-more`).join(',')).join(',')}{height:600px}</style>
 </head><body style="margin:0" class="bg-surface">
 <div class="page-bar" id="sample" style="width:100px"><div style="height:600px"></div></div>
-${barred.flatMap(([key, form]) => form.bars.rooms.map((room) => `<div class="page-bar" data-form="${key}" style="width:${room}px"><div class="page-place"></div><div class="page-more"></div></div>`)).join('\n')}
+${barred.flatMap(([key, form]) => form.bars.rooms.map((room) => `<div class="page-bar" data-form="${attribute(key)}" style="width:${room}px"><div class="page-place"></div><div class="page-more"></div></div>`)).join('\n')}
 <script>
   const FORMS = {${barred.map(([key, form]) => `${JSON.stringify(key)}: {draw: ${form.draw}, reads: ${form.reads}}`).join(',')}};
   const boxes = () => [...document.querySelectorAll('[data-form]')];
