@@ -307,6 +307,7 @@
         "smart.button",
         "smart.button-icon",
         "smart.checkbox",
+        "smart.drawer",
         "smart.dropdown",
         "smart.empty-state",
         "smart.file-preview",

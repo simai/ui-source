@@ -23479,6 +23479,26 @@
       "manual": "Nothing to rewrite. A page or a package that opens its own sf-menu-context looks at it once at 390: the menu is at the bottom of the screen, over the scrim. A test that waits for a submenu beside the menu on a phone waits for a level in the same surface.",
       "owner": "ui-source",
       "source": "src/smart/menu-context/index.js opensFromButton, BESIDE_ON_PHONE; src/component/context-menu/scss/_css__context_menu.scss; tests/menu-phone-sheet.contract.test.mjs; tests/browser/menu-phone-sheet.browser.mjs"
+    },
+    {
+      "id": "value-pro-reference-view-table-drawer",
+      "recorded_on": "2026-12-31",
+      "stage": "compat",
+      "kind": "value",
+      "summary": "Pro package reference (pro.package.json and its larena alias): cl-view-table requires smart.drawer. On a phone the filter of sf-view-table in its list layout is the Framework's bottom sheet, sf-drawer, and its rule names cl-drawer, lazy; the reference did not list it, so the package receipt refused the package over this pair.",
+      "items": [
+        {
+          "component": "core.contracts.packages",
+          "from": "smart.view-table requirements without smart.drawer",
+          "to": "smart.view-table requirements include smart.drawer"
+        }
+      ],
+      "deprecated_on": "2026-12-31",
+      "remove_after": "2027-02-01",
+      "rewrite": "none",
+      "manual": "Nothing to do on a page. A Pro package built over this pair has the cl-drawer relation in the rule of sf-view-table: its package receipt compares the two lists and refuses a difference, a package without the relation included.",
+      "owner": "ui-source",
+      "source": "src/core/contracts/packages/pro.package.json"
     }
   ]
 }
