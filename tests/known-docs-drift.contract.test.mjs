@@ -15,7 +15,9 @@ const {entries} = JSON.parse(read('tests/known-docs-drift.json'));
 // 2 since the acceptance return R2 (2026-12-08): the one badge entry became
 // two tests, the former-names guide and the class reference, so that the
 // second page is read while the first still fails. One drift, no new one.
-const KNOWN_DOCS_DRIFT_LIMIT = 2;
+// 0 since 2026-12-31: ui-doc main (a0d704865) names sf-badge--error in the
+// former-names guide and in the badge's class reference; both tests pass.
+const KNOWN_DOCS_DRIFT_LIMIT = 0;
 
 test('the known documentation drift list is counted, reasoned and points at real tests', () => {
   assert.equal(entries.length, KNOWN_DOCS_DRIFT_LIMIT, 'an entry left: lower the limit; an entry came: it needs a decision, not a longer list');
