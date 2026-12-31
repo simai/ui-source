@@ -113,7 +113,8 @@ export function checkComponentNames({registry, framework, packages, tagAliases =
     }
     for (const row of pkg.alias_elements ?? []) {
       if (!homes.get(row.of)?.includes(row.owner)) problems.push(`${pkg.id} ${row.element}: alias element of ${row.of}, which ${row.owner} does not ship`);
-      if (!(row.remove_after >= today)) problems.push(`${pkg.id} ${row.element}: the alias element ended on ${row.remove_after}`);
+      const lastDay = row.extended_to ?? row.remove_after;
+      if (!(lastDay >= today)) problems.push(`${pkg.id} ${row.element}: the alias element ended on ${lastDay}`);
     }
   }
 

@@ -21,6 +21,12 @@ A record is removed on the first sweep day (the 1st of a month) at least 30
 days after it was deprecated. A record may be extended once, by at most 30
 days, with a reason naming the consumer that still depends on it.
 
+One exception stands beside the rule, by the owner's decision of 2026-12-08
+(the old names leave in one January removal):
+`contracts/changes/january-2027-removal.json` holds 54 named records, which had
+used their extension, to 2027-01-31. The list is closed; the test pins its
+names and its day.
+
 ## Deprecating a name
 
 1. Keep the old name working in a shared place: `aliases` or `valueAliases` on
@@ -122,14 +128,101 @@ come due as a diagnostic, without failing.
 
 ## Upgrading a product
 
-`node scripts/sf-upgrade.mjs <project> [--since YYYY-MM-DD] [--apply] [--json]`
+`node scripts/sf-upgrade.mjs <project> [--since YYYY-MM-DD] [--apply [--without-pair]] [--json]`
 
 It reads every record, compat and removed, finds each old form in the project
 (HTML, Blade, Twig, Vue, JS, CSS, Markdown, JSON), rewrites what is mechanical
 with `--apply`, and lists the rest with the record's instruction and example.
 `--since` limits it to records deprecated on or after the date of the pair the
-product last moved to. A product is upgraded when the tool reports nothing and
+product last moved to. A product is upgraded when the tool leaves nothing to do and
 `SF.deprecations.list()` is empty on its pages.
+
+`--apply` rewrites a name only where its place says it is one: a class in a
+class list (`class`, `className`, `classList`, a JSON `"class"`) or in a
+selector, an attribute and its value on the element the record names, an
+element with both its tags, an event where a script listens to it on its
+component. The same word in a text, an address, a label, a JSON key or a
+script's variable is listed for a person and may simply be right as it is. An
+element whose opening and closing tags do not pair within the file is listed
+too: rename both halves by hand. HTML in the strings of a JSON file is read
+when it is written plainly; where its `<` is written `\u003C`, the tool says
+`not read` for the file, and that file needs a look of its own.
+
+An old and a new name of one attribute on the same tag become the new one
+alone. Where a template or a script puts the tag together, the two may stand in
+two branches of a choice, so the tag is listed for a person; so is a name after
+a condition with a `>` or a quote in it (`@if($a > 1)`).
+
+A name the journal holds (`held`: a published edition is pinned with it) stays:
+it is named under "Stays on purpose", with the reason, and is neither rewritten
+nor listed for a person. A data file with a held format keeps its other format
+labels too.
+
+A name held in stored data alone (`"held_in": "stored-data"`) leaves a
+product's code like any other: it is rewritten or listed there. The file
+decides:
+
+- Data, where it stays on purpose: a JSON file that declares a format of stored
+  documents; a JSON, HTML or Markdown file in a folder `fixtures`, `snapshots`,
+  `dumps`, `backups`, `archives`, `exports`, `testdata` or `tests`, in the cases
+  of a kit, or named so (`page.snapshot.html`, `page.bak.html`).
+- Doubtful, where a person decides: any other JSON file (settings, a manifest
+  and a saved page look alike) and the scripts and pages of tests.
+- Code: everything else.
+
+`--apply` needs a sign that the project runs a Framework 5 pair: its lock, a
+manifest of `simai/ui`, a dependency on `@simai-studio/ui`, a page that sets
+`SF_BOOT_CONFIG` or loads `simai/ui` at a version. Without one it refuses: a
+Framework 4 site has classes of the same names. `--without-pair` allows it.
+
+A file is rewritten whole and right, or left as it was and named:
+
+- A file that is not UTF-8 is not read. It is `skipped` when it has words of
+  old names; the others are counted in one line and listed with `--json`.
+- What is written is the file's own bytes with the replacements between them,
+  put beside the file and renamed over it. The mode is kept; a hard link to the
+  file elsewhere keeps the old text.
+- JSON, `.js`, `.mjs` and PHP (where `php` is at hand) are parsed before and
+  after; a file that would no longer parse is `left`. HTML, scripts and styles
+  inside a page, Blade directives, Twig, Vue, JSX, TypeScript, CSS and Markdown
+  have no such check: look through their changes.
+- A string of PHP's `serialize` keeps its own length (`s:74:"..."`), however it
+  is escaped or nested. A file where a replacement falls into one is `left`:
+  unserialize the value, change it and serialize it again.
+- A file whose checksum the project keeps (an `integrity`, a manifest, a list of
+  sums; md5, sha1, sha256, sha384, sha512, a git blob) is `left`, with the file
+  the checksum stands in. A checksum made in another way, of a part of a file or
+  kept outside the project is not seen. Neither is one in a tool's own folder
+  (`.simai/`, `.cache/`), which is made anew.
+- A write-protected file is `left`, and the run goes on.
+- What a link outside the project leads to is read and `left`, never written.
+  A link into `vendor` or another folder the tool does not read is `skipped`,
+  as are a broken link and a link to what is read under its own name.
+
+A folder with a `.git` of its own, a folder or a file, is not read: a worktree, a
+submodule, a clone. One line says how many there are; submodules are products
+of their own, so run the tool in each by itself.
+
+No file is skipped for its size. A long run says on stderr every five seconds
+where it is. Before a run, clear what the project makes for itself and can make
+again (previews, caches, runtimes kept for old releases): it is read as the
+project's own.
+
+Before `--apply`, delete the copies of former Framework releases that carry no
+description of their own, such as `public/larena/assets/sf5` in larena: the tool
+cannot tell them from the project's files and would rewrite them. In a set of
+packages run the tool in each package, not at the root: a package with a `.git`
+of its own is not read from there.
+
+A copy of the Framework inside the project is not read either: it changes only
+with a new pair. The tool knows a copy by the description that came with it (a
+manifest or a receipt that names a `simai/ui` source and lists its files, a
+lock that names the pair's commit, a published bundle that keeps a checksum of
+each tree in it, a provenance in a folder of the release's name such as
+`ui-<commit>`), not by the folder's name, and prints one
+`copy` line for each. A project's own file beside the description is read as
+usual. The last line counts what `--apply` rewrites, the places left in tags
+and attributes, and the words elsewhere.
 
 ### With an AI
 
@@ -141,5 +234,5 @@ Give the AI three things and one rule:
 
 Rule: apply `--apply` first, then change each manual place as its record
 instructs, using its example; never invent a mapping the journal does not
-state; finish when `sf-upgrade` reports nothing, the product's checks pass and
+state, and leave what stays on purpose; finish when `sf-upgrade` lists nothing to do, the product's checks pass and
 `SF.deprecations.list()` is empty on the pages that were touched.

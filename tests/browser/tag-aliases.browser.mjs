@@ -15,6 +15,11 @@
 //      and the date, however many there are, and noted in SF.deprecations;
 //      a page with the new tag alone prints nothing.
 //
+// Everything is asked on both sides of the tags' last day (UNTIL): the page is
+// given its day, never today's. On the day the console says the old tag works
+// until then; from the next midnight UTC it says the tag was due to leave. The
+// tag loads and draws the same on both.
+//
 // sf-close -> sf-button-close is the first row, with the glyph inside a close
 // icon button as the case of another component's sheet.
 //
@@ -137,7 +142,33 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 const failures = [];
 const evidence = {};
-const check = (name, pass, detail = {}) => { if (!pass) failures.push({name, ...detail}); };
+
+// The last day of the old tags, and the two sides of it.
+const UNTIL = '2027-01-01';
+const SIDES = [
+  {name: 'on the last day', now: '2027-01-01T12:00:00Z', expired: false,
+    note: (from, to) => new RegExp(`<${from}> is now <${to}>; the old tag works until (\\d{4}-\\d{2}-\\d{2})`, 'u')},
+  {name: 'after the last day', now: '2027-01-02T00:00:00Z', expired: true,
+    note: (from, to) => new RegExp(`${to}: tag ${from} was due to leave after (\\d{4}-\\d{2}-\\d{2}); write ${to}\\.`, 'u')},
+];
+// Any console line about an old tag, on either side.
+const TAG_NOTE = /<sf-[a-z0-9-]+> is now <sf-|: tag sf-[a-z0-9-]+ was due to leave/u;
+
+// The page's Date starts at `now` and runs on: a frozen clock would hold the
+// Loader's own waits.
+const setDay = (now) => {
+  const shift = Date.parse(now) - Date.now();
+  globalThis.Date = new Proxy(Date, {
+    construct: (Real, args, target) => (args.length ? Reflect.construct(Real, args, target === globalThis.Date ? Real : target) : new Real(Real.now() + shift)),
+    apply: (Real) => new Real(Real.now() + shift).toString(),
+    get: (Real, key) => (key === 'now' ? () => Real.now() + shift : Reflect.get(Real, key)),
+  });
+};
+async function newTab(browser, side) {
+  const tab = await browser.newPage({viewport: {width: 1000, height: 600}});
+  await tab.addInitScript(setDay, side.now);
+  return tab;
+}
 
 // What draws: the host box and the glyph's parts, as the browser computes them.
 const DRAWN = ['display', 'width', 'height', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'background-color', 'color'];
@@ -151,8 +182,8 @@ const drawn = (tab, selector) => tab.evaluate(([selector, drawnProps, iconProps]
   return {host: pick(host, ['display']), root: pick(root, drawnProps), icon: pick(icon, iconProps), rootBox: box(root), iconBox: box(icon)};
 }, [selector, DRAWN, ICON]);
 
-async function open(browser, name, ready) {
-  const tab = await browser.newPage({viewport: {width: 1000, height: 600}});
+async function open(browser, side, name, ready) {
+  const tab = await newTab(browser, side);
   const warnings = [];
   const errors = [];
   const scripts = [];
@@ -165,12 +196,13 @@ async function open(browser, name, ready) {
   return {tab, warnings, errors, scripts};
 }
 
-const NOTE = /<sf-close> is now <sf-button-close>; the old tag works until (\d{4}-\d{2}-\d{2})/u;
-const browser = await chromium.launch();
-try {
+async function probe(browser, side) {
+  const evidence = {};
+  const check = (name, pass, detail = {}) => { if (!pass) failures.push({name: `${side.name}: ${name}`, ...detail}); };
+  const NOTE = side.note('sf-close', 'sf-button-close');
   // 1. Only the old tag.
   {
-    const {tab, warnings, errors, scripts} = await open(browser, 'old.html',
+    const {tab, warnings, errors, scripts} = await open(browser, side, 'old.html',
       () => customElements.get('sf-close') && document.querySelectorAll('#fixture .sf-close').length === 2);
     const state = await tab.evaluate(() => ({
       oldIsSubclass: customElements.get('sf-close')?.prototype instanceof customElements.get('sf-button-close'),
@@ -184,9 +216,9 @@ try {
     check('old-tag markup alone loads the renamed bundle', scripts.some((path) => /\/smart\/button-close\/js\/button-close(\.min)?\.js$/u.test(path)), {scripts});
     check('the old tag is a subclass of the new tag\'s class', state.oldIsSubclass === true);
     check('both old-tag elements draw with their sizes', state.sizes[0]?.includes('sf-close--size-2') && state.sizes[1]?.includes('sf-close--size-1/2'), {sizes: state.sizes});
-    check('the console names the new tag and the date once for two elements', notes.length === 1 && NOTE.exec(notes[0])?.[1] === '2027-01-01', {notes, warnings});
+    check('the console names the new tag and the date once for two elements', notes.length === 1 && NOTE.exec(notes[0])?.[1] === UNTIL && warnings.filter((text) => TAG_NOTE.test(text)).length === 1, {notes, warnings});
     const note = state.deprecations.find((entry) => entry.from === 'sf-close');
-    check('SF.deprecations notes the old tag with its replacement, its date and both uses', note?.to === 'sf-button-close' && note?.remove_after === '2027-01-01' && note?.count === 2, {deprecations: state.deprecations});
+    check('SF.deprecations notes the old tag with its replacement, its date and both uses', note?.to === 'sf-button-close' && note?.remove_after === UNTIL && (note?.expired === true) === side.expired && note?.count === 2, {deprecations: state.deprecations});
     check('SF.tags answers for both names', state.selector === ':is(sf-button-close, sf-close)' && state.canonical === 'sf-button-close', {selector: state.selector, canonical: state.canonical});
     check('no page error', errors.length === 0, {errors});
     await tab.close();
@@ -194,7 +226,7 @@ try {
 
   // 2. Old and new side by side.
   {
-    const {tab, warnings, errors} = await open(browser, 'both.html',
+    const {tab, warnings, errors} = await open(browser, side, 'both.html',
       () => customElements.get('sf-close') && customElements.get('sf-button-close') && customElements.get('sf-button-icon')
         && document.querySelectorAll('#fixture .sf-close-icon').length === 5 && document.querySelector('#loader-asks-icon-button .sf-icon-button'));
     // The icon button's sheet is on the page before the glyphs are compared.
@@ -217,10 +249,10 @@ try {
   for (const one of SAMPLE) {
     const ready = ([tag, drawnSelector]) => customElements.get(tag) && document.querySelector('#host')?.matches(':defined')
       && (document.querySelector(`#host${drawnSelector}`) || document.querySelector(`#host ${drawnSelector}`));
-    const note = new RegExp(`<${one.from}> is now <${one.to}>; the old tag works until (\\d{4}-\\d{2}-\\d{2})`, 'u');
+    const note = side.note(one.from, one.to);
     const shots = {};
     for (const [kind, tag] of [['old', one.from], ['new', one.to]]) {
-      const tab = await browser.newPage({viewport: {width: 1000, height: 600}});
+      const tab = await newTab(browser, side);
       const warnings = [];
       const errors = [];
       const scripts = [];
@@ -243,7 +275,7 @@ try {
         });
       });
       const tagNotes = await tab.evaluate(() => (window.SF?.deprecations?.list?.() ?? []).filter((entry) => entry.kind === 'tag').map(({from, to, remove_after: until}) => ({from, to, until})));
-      shots[kind] = {settled, print, notes: warnings.filter((text) => note.test(text)), tagWarnings: warnings.filter((text) => /is now <sf-/u.test(text)), tagNotes, errors,
+      shots[kind] = {settled, print, notes: warnings.filter((text) => note.test(text)), tagWarnings: warnings.filter((text) => TAG_NOTE.test(text)), tagNotes, errors,
         bundles: scripts.filter((path) => /\/smart\//u.test(path))};
       await tab.close();
     }
@@ -257,21 +289,27 @@ try {
     check(`${where}: both pages draw`, old.settled && fresh.settled && fresh.print.length > 1, {old: old.settled, new: fresh.settled});
     check(`${where}: old-tag markup alone loads smart/${one.folder}/`, old.bundles.some((path) => new RegExp(`/smart/${one.folder}/js/${one.folder}(\\.min)?\\.js$`, 'u').test(path)), {bundles: old.bundles});
     check(`${where}: the old tag draws exactly as the new one (geometry and colours of ${fresh.print.length} elements)`, sameDrawing, evidence.sample[one.from].firstDiff ?? {});
-    check(`${where}: one console note naming the new tag and the date`, old.notes.length === 1 && note.exec(old.notes[0])?.[1] === '2027-01-01', {notes: old.notes});
-    check(`${where}: SF.deprecations notes the old tag`, old.tagNotes.some((entry) => entry.from === one.from && entry.to === one.to && entry.until === '2027-01-01'), {tagNotes: old.tagNotes});
+    check(`${where}: one console note naming the new tag and the date`, old.notes.length === 1 && note.exec(old.notes[0])?.[1] === UNTIL, {notes: old.notes, tagWarnings: old.tagWarnings});
+    check(`${where}: SF.deprecations notes the old tag`, old.tagNotes.some((entry) => entry.from === one.from && entry.to === one.to && entry.until === UNTIL), {tagNotes: old.tagNotes});
     check(`${where}: the new tag alone prints no tag note`, fresh.tagWarnings.length === 0 && fresh.tagNotes.length === 0, {warnings: fresh.tagWarnings, tagNotes: fresh.tagNotes});
     check(`${where}: no page error`, old.errors.length === 0 && fresh.errors.length === 0, {errors: [...old.errors, ...fresh.errors]});
   }
 
   // 3. The new tag alone.
   {
-    const {tab, warnings, errors} = await open(browser, 'new.html', () => document.querySelector('#n .sf-close-icon'));
+    const {tab, warnings, errors} = await open(browser, side, 'new.html', () => document.querySelector('#n .sf-close-icon'));
     const tagNotes = await tab.evaluate(() => (window.SF?.deprecations?.list?.() ?? []).filter((note) => note.kind === 'tag'));
     evidence.newOnly = {warnings, tagNotes, errors};
-    check('a page with the new tag alone prints no tag note', !warnings.some((text) => /is now <sf-/u.test(text)) && tagNotes.length === 0, {warnings, tagNotes});
+    check('a page with the new tag alone prints no tag note', !warnings.some((text) => TAG_NOTE.test(text)) && tagNotes.length === 0, {warnings, tagNotes});
     check('no page error', errors.length === 0, {errors});
     await tab.close();
   }
+  return evidence;
+}
+
+const browser = await chromium.launch();
+try {
+  for (const side of SIDES) evidence[side.name] = await probe(browser, side);
 } finally {
   await browser.close();
   server.close();

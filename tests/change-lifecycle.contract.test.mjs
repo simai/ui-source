@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync} from 'node:fs';
 import {execFileSync, spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {resolve, join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {isSchema} from '../src/core/js/composition/schema-name.mjs';
@@ -12,6 +13,7 @@ const journal = JSON.parse(read('contracts/changes/journal.json'));
 const policy = JSON.parse(read('contracts/lifecycle-policy.json'));
 const schema = JSON.parse(read('contracts/schema/change-journal.v1.schema.json'));
 const recordSchema = schema.$defs.record;
+const january = JSON.parse(read('contracts/changes/january-2027-removal.json'));
 const DATE = /^\d{4}-\d{2}-\d{2}$/u;
 
 // The first sweep day on or after deprecated_on + compat_days.
@@ -23,7 +25,16 @@ const removeAfter = (deprecatedOn) => {
   }
   return date.toISOString().slice(0, 10);
 };
+// The day is the UTC date: it turns at 00:00 UTC, 03:00 in Moscow.
 const today = process.env.SF_TODAY || new Date().toISOString().slice(0, 10);
+
+// The last day a compat record may stay: its extension or its sweep day; for
+// the records the January exception names, and only for them, its day.
+const heldByException = (record) => january.records.includes(record.id);
+const lastDay = (record) => (heldByException(record) ? january.until : record.extended_to || record.remove_after);
+const overdueOn = (records, day) => records
+  .filter((record) => record.stage === 'compat' && day > lastDay(record))
+  .map((record) => `${record.id} (due ${lastDay(record)})`);
 
 /* Legacy leaves the Framework on a calendar: a public name kept for
    compatibility is recorded in the journal with the date it was deprecated and
@@ -51,6 +62,13 @@ test('change journal: every record is well formed and dated by the policy', () =
     previous = record.recorded_on;
     assert.equal(record.remove_after, removeAfter(record.deprecated_on), `${where}: remove_after follows the policy`);
     assert.ok(record.items.length > 0 && record.items.every((item) => item.from), `${where}: items name what changed`);
+    const itemSchema = recordSchema.properties.items.items.properties;
+    for (const item of record.items) {
+      if ('held_in' in item) assert.ok(itemSchema.held_in.enum.includes(item.held_in), `${where} ${item.from}: held_in`);
+      // A reason that speaks of stored data says where the item is held, or
+      // sf-upgrade would leave the old name in a product's code.
+      assert.equal('held_in' in item, /^stored (?:values|documents): /u.test(item.held ?? ''), `${where} ${item.from}: held_in goes with a reason of stored data`);
+    }
     if (record.rewrite === 'manual' || record.rewrite === 'none') assert.ok(record.manual, `${where}: a manual record says what to do`);
     if (record.extended_to) {
       assert.ok(record.extension_reason && record.extension_reason.length > 20, `${where}: an extension names its reason`);
@@ -171,7 +189,7 @@ test('sf-upgrade: the Loader\'s sf-theme-change on window is not the theme gener
     const run = (...extra) => spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', ...extra], {encoding: 'utf8'});
     const findings = JSON.parse(run().stdout).findings.filter((row) => row.from === 'sf-theme-change');
     assert.deepEqual([...new Set(findings.map((row) => `${row.line} ${row.mechanical}`))], ['3 false']);
-    run('--apply');
+    run('--apply', '--without-pair');
     assert.equal(readFileSync(page, 'utf8'), source, 'nothing rewritten');
   } finally {
     rmSync(project, {recursive: true, force: true});
@@ -190,9 +208,9 @@ test('sf-upgrade: a rename a later record reverses is history', () => {
     const run = (...extra) => spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', ...extra], {encoding: 'utf8'});
     const findings = JSON.parse(run().stdout).findings.filter((row) => /ghost|link/u.test(`${row.from} ${row.to}`));
     assert.deepEqual(findings.map((row) => `${row.line} ${row.from}->${row.to} ${row.record}`), ['2 sf-button--link->sf-button--ghost class-button-link-to-ghost']);
-    run('--apply');
+    run('--apply', '--without-pair');
     assert.equal(readFileSync(page, 'utf8'), '<button class="sf-button sf-button--ghost"></button>\n<button class="sf-button sf-button--ghost"></button>\n<sf-button appearance="ghost"></sf-button>\n');
-    run('--apply');
+    run('--apply', '--without-pair');
     assert.match(readFileSync(page, 'utf8'), /^<button class="sf-button sf-button--ghost"><\/button>\n<button class="sf-button sf-button--ghost">/u, 'a second run changes nothing');
   } finally {
     rmSync(project, {recursive: true, force: true});
@@ -207,16 +225,16 @@ test('sf-upgrade: a format declaration moves to a name and schema_version', () =
   const project = mkdtempSync(join(tmpdir(), 'sf-upgrade-'));
   const run = (...flags) => JSON.parse(spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', ...flags], {encoding: 'utf8'}).stdout);
   try {
-    writeFileSync(join(project, 'doc.json'), `${JSON.stringify({schema: 'simai.composition.document.v1', root: {effect: {schema: 'simai.effect.v1', schema_version: 1}}}, null, 2)}\n`);
+    writeFileSync(join(project, 'doc.json'), `${JSON.stringify({schema: 'simai.composition.type-manifest.v1', root: {effect: {schema: 'simai.effect.v1', schema_version: 1}}}, null, 2)}\n`);
     writeFileSync(join(project, 'ports.json'), `${JSON.stringify({ports: [{schema: 'simai.composite.host-port.v1'}]}, null, 2)}\n`);
     writeFileSync(join(project, 'odd.json'), '{"schema":   "simai.effect.v1"}\n');
-    writeFileSync(join(project, 'page.js'), "const doc = {schema: 'simai.composition.document.v1'};\nif (doc.schema === 'simai.composition.document.v1') go();\n");
+    writeFileSync(join(project, 'page.js'), "const doc = {schema: 'simai.composition.type-manifest.v1'};\nif (doc.schema === 'simai.composition.type-manifest.v1') go();\n");
     writeFileSync(join(project, 'reader.php'), "<?php $d = ['schema' => 'simai.effect.v1'];\n");
     // A file holding a held format is pinned as a whole; a copy of the
     // Framework is not the project's to edit.
     // (A recipe is not held since Recipe 1.1.0 reads both forms; a port
     // conformance kit still is.)
-    const fixture = `${JSON.stringify({kit: {schema: 'simai.composite.host-port.conformance.v1'}, expected: {schema: 'simai.composition.document.v1'}}, null, 2)}\n`;
+    const fixture = `${JSON.stringify({kit: {schema: 'simai.composite.host-port.conformance.v1'}, expected: {schema: 'simai.composition.type-manifest.v1'}}, null, 2)}\n`;
     writeFileSync(join(project, 'fixture.json'), fixture);
     mkdirSync(join(project, 'public/ui/distr/core'), {recursive: true});
     writeFileSync(join(project, 'public/ui/distr/core/flags.json'), `${JSON.stringify({schema: 'simai.framework.flag-set.v1'}, null, 2)}\n`);
@@ -224,11 +242,11 @@ test('sf-upgrade: a format declaration moves to a name and schema_version', () =
     assert.equal(before.length, 9);
     assert.ok(!before.some((row) => row.file.includes('distr')), 'a distribution copy is not searched');
     assert.equal(before.find((row) => row.from === 'simai.composite.host-port.v1')?.held, 'published port editions are pinned by digest');
-    run('--apply');
-    assert.deepEqual(JSON.parse(readFileSync(join(project, 'doc.json'), 'utf8')), {schema: 'simai.composition.document', schema_version: 1, root: {effect: {schema: 'simai.effect', schema_version: 1}}});
-    assert.match(readFileSync(join(project, 'doc.json'), 'utf8'), /^\{\n {2}"schema": "simai\.composition\.document",\n {2}"schema_version": 1,/u, 'the layout is kept, schema_version right after schema');
+    run('--apply', '--without-pair');
+    assert.deepEqual(JSON.parse(readFileSync(join(project, 'doc.json'), 'utf8')), {schema: 'simai.composition.type-manifest', schema_version: 1, root: {effect: {schema: 'simai.effect', schema_version: 1}}});
+    assert.match(readFileSync(join(project, 'doc.json'), 'utf8'), /^\{\n {2}"schema": "simai\.composition\.type-manifest",\n {2}"schema_version": 1,/u, 'the layout is kept, schema_version right after schema');
     assert.equal(readFileSync(join(project, 'odd.json'), 'utf8'), '{"schema":   "simai.effect.v1"}\n', 'another layout is left');
-    assert.equal(readFileSync(join(project, 'page.js'), 'utf8'), "const doc = {schema: 'simai.composition.document', schema_version: 1};\nif (doc.schema === 'simai.composition.document.v1') go();\n");
+    assert.equal(readFileSync(join(project, 'page.js'), 'utf8'), "const doc = {schema: 'simai.composition.type-manifest', schema_version: 1};\nif (doc.schema === 'simai.composition.type-manifest.v1') go();\n");
     assert.equal(readFileSync(join(project, 'reader.php'), 'utf8'), "<?php $d = ['schema' => 'simai.effect', 'schema_version' => 1];\n");
     assert.equal(readFileSync(join(project, 'fixture.json'), 'utf8'), fixture, 'a file with a held format is left whole');
     const after = run().findings.filter((row) => row.record === 'format-names-without-version');
@@ -242,18 +260,40 @@ test('change journal: what comes due within the notice period is announced', (co
   const horizon = new Date(`${today}T00:00:00Z`);
   horizon.setUTCDate(horizon.getUTCDate() + (policy.notice_days || 7));
   const soon = journal.records
-    .filter((record) => record.stage === 'compat' && (record.extended_to || record.remove_after) <= horizon.toISOString().slice(0, 10))
-    .map((record) => `${record.id} (due ${record.extended_to || record.remove_after})`);
+    .filter((record) => record.stage === 'compat' && lastDay(record) <= horizon.toISOString().slice(0, 10))
+    .map((record) => `${record.id} (due ${lastDay(record)})`);
   // Not a failure: the reminder that a sweep, or an extension made before the
   // day, is due.
   if (soon.length) context.diagnostic(`sweep due soon: ${soon.join(', ')}`);
 });
 
 test('change journal: nothing stays in compat past its sweep day', () => {
-  const overdue = journal.records
-    .filter((record) => record.stage === 'compat' && today > (record.extended_to || record.remove_after))
-    .map((record) => `${record.id} (due ${record.extended_to || record.remove_after})`);
-  assert.deepEqual(overdue, [], 'sweep: remove the code, mark the record removed, or extend it once with a reason');
+  assert.deepEqual(overdueOn(journal.records, today), [], 'sweep: remove the code, mark the record removed, or extend it once with a reason');
+});
+
+/* The owner's one exception (2026-12-08: the old names leave in one January
+   removal). The one-extension rule stands for every record; the 54 that had
+   used their extension are held by name to the last day of January. The list
+   is closed: its size, its names and its day are pinned here, so a 55th
+   record, another one in its place or a later day fails. */
+test('change journal: the January exception is 54 named records and one day, no more', () => {
+  assert.equal(january.until, '2027-01-31', 'the owner set January; a later day is a new decision');
+  assert.equal(january.records.length, 54, 'the list is closed');
+  assert.equal(createHash('sha256').update([...january.records].sort().join('\n')).digest('hex'),
+    '42e4ed3f678edcdc2532501b8693efae8c05beea71e767ec4ab619b93bb7be87', 'the same 54 names');
+  const byId = new Map(journal.records.map((record) => [record.id, record]));
+  for (const id of january.records) {
+    const record = byId.get(id);
+    assert.ok(record, `${id}: a record of the journal`);
+    assert.equal(record.extended_to, '2026-12-31', `${id}: it had used its one extension`);
+  }
+  // Both sides of both days, whatever today is.
+  const compat = {stage: 'compat', remove_after: '2026-12-01', extended_to: '2026-12-31'};
+  const held = {...compat, id: january.records[0]};
+  assert.deepEqual(overdueOn([held], '2027-01-31'), []);
+  assert.deepEqual(overdueOn([held], '2027-02-01'), [`${held.id} (due 2027-01-31)`]);
+  assert.deepEqual(overdueOn([{...compat, id: 'not-in-the-list'}], '2026-12-31'), []);
+  assert.deepEqual(overdueOn([{...compat, id: 'not-in-the-list'}], '2027-01-01'), ['not-in-the-list (due 2026-12-31)']);
 });
 
 test('change journal: records are appended, never deleted', (context) => {
@@ -331,7 +371,7 @@ test('sf-upgrade: an older value-type label is reported, never rewritten', () =>
     const ports = '{"outputs": {"picked": {"value": "record-ids.v1"}}, "inputs": {"query": {"value": "text.v1"}}}\n';
     writeFileSync(join(project, 'page.js'), page);
     writeFileSync(join(project, 'ports.json'), ports);
-    const result = spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', '--apply'], {encoding: 'utf8'});
+    const result = spawnSync(process.execPath, [resolve(root, 'scripts/sf-upgrade.mjs'), project, '--json', '--apply', '--without-pair'], {encoding: 'utf8'});
     assert.equal(result.stderr, '');
     const rows = JSON.parse(result.stdout).findings.filter(({record}) => record === 'value-types-without-version');
     assert.deepEqual(rows.map(({file, line, from, to, mechanical}) => `${file}:${line} ${from}→${to} ${mechanical}`).sort(),

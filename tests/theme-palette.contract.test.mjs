@@ -188,6 +188,8 @@ test('themeChecks says what a person should know about a colour (TG-04)', async 
 // compatibility note (contracts/lifecycle-policy.json) each use is in
 // SF.deprecations always, and in the console only when the page opts in.
 test('a status override is ignored and a status palette still reads; noted in SF.deprecations, printed only on opt-in (TG-01 compat)', async (t) => {
+  // The last moment of the compatibility day; the test names its day.
+  t.mock.timers.enable({apis: ['Date'], now: Date.parse('2027-01-01T23:59:59Z')});
   const {STATUS_COMPAT, withStatusCompat} = await import('../src/core/js/theme-palette.js');
   const warnings = [];
   t.mock.method(console, 'warn', (message) => warnings.push(String(message)));
@@ -247,6 +249,18 @@ test('a status override is ignored and a status palette still reads; noted in SF
     globalThis.SF.deprecations.warn = before;
     globalThis.SF.deprecations.clear();
   }
+});
+
+test('after 2027-01-01 a status override is refused and a status palette is gone; the theme itself is the same (TG-01 compat)', (t) => {
+  t.mock.timers.enable({apis: ['Date'], now: Date.parse('2027-01-01T23:59:59Z')});
+  const before = themeVariables(themeFromColor('#2e7d32'));
+  t.mock.timers.setTime(Date.parse('2027-01-02T00:00:00Z'));
+  for (const status of ['error', 'warning', 'success', 'info']) {
+    assert.throws(() => themeFromHct({hue: 265, chroma: 85}, {[status]: {chroma: 10}}), {name: 'TypeError', message: /a status palette is core's static hue/u}, status);
+    assert.throws(() => themeFromColor('#2e7d32', {[status]: {hue: 10}}), TypeError, status);
+    assert.equal(themeFromColor('#2e7d32').palettes[status], undefined, status);
+  }
+  assert.deepEqual(themeVariables(themeFromColor('#2e7d32')), before);
 });
 
 test('brandVariables: a light colour fills the header and the cover as it is, with dark text; any other is the primary role (C84)', () => {
